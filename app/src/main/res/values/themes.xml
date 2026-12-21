@@ -18,7 +18,7 @@
       intero, ma con i dialoghi nello stile dell'app (il menu delle schede si apre anche li').
     -->
     <style name="Theme.OpenBox.Car" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
-        <item name="android:alertDialogTheme">@style/Theme.OpenBox.Dialog</item>
+        <item name="android:alertDialogTheme">@style/Theme.OpenBox.Dialog.Car</item>
     </style>
 
     <!-- Dialoghi: pannello scuro arrotondato, testo chiaro, accento azzurro. -->
@@ -30,5 +30,35 @@
         <item name="android:textColorSecondary">#FF8C96A3</item>
         <item name="android:textColorAlertDialogListItem">#FFFFFFFF</item>
         <item name="android:backgroundDimAmount">0.55</item>
+    </style>
+
+    <!--
+      Dialoghi sull'auto: voci alte e testo grande, da toccare col dito durante la guida
+      (sul telefono le voci erano alte 36 px sullo schermo dell'auto).
+    -->
+    <style name="Theme.OpenBox.Dialog.Car">
+        <item name="android:listPreferredItemHeightSmall">60dp</item>
+        <item name="android:listPreferredItemPaddingLeft">24dp</item>
+        <item name="android:listPreferredItemPaddingRight">24dp</item>
+        <item name="android:textAppearanceListItemSmall">@style/OpenBox.CarDialogItem</item>
+        <item name="android:textAppearanceMedium">@style/OpenBox.CarDialogItem</item>
+        <item name="android:windowTitleStyle">@style/OpenBox.CarDialogTitle</item>
+        <item name="android:buttonBarButtonStyle">@style/OpenBox.CarDialogButton</item>
+    </style>
+
+    <style name="OpenBox.CarDialogItem" parent="@android:style/TextAppearance.Material.Subhead">
+        <item name="android:textSize">19sp</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+    </style>
+
+    <style name="OpenBox.CarDialogTitle" parent="@android:style/TextAppearance.Material.Title">
+        <item name="android:textSize">21sp</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+    </style>
+
+    <style name="OpenBox.CarDialogButton" parent="@android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:textSize">17sp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:minWidth">96dp</item>
     </style>
 </resources>

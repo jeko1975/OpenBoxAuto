@@ -28,7 +28,7 @@ import dev.openboxauto.ShizukuBridge
  * che la avvia sullo stesso display (un'app normale non potrebbe avviarne altre li').
  *
  * Android Auto passa solo tocchi singoli (niente pressione prolungata), quindi i preferiti si
- * modificano con il pulsante "Modifica preferiti": finche' e' attivo, toccare un'app la
+ * modificano con il pulsante «★ Preferiti» (in basso): finche' e' attivo, toccare un'app la
  * aggiunge o la toglie. Si possono scegliere anche dall'app sul telefono.
  */
 open class CarLauncherActivity : Activity() {
@@ -82,27 +82,6 @@ open class CarLauncherActivity : Activity() {
                 rebuild()
             }
         }
-        val widgetsButton = TextView(this).apply {
-            text = "◫  Widget"
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setPadding(dp(14), 0, dp(14), 0)
-            background = GradientDrawable().apply {
-                setColor(0xFF2A2F36.toInt())
-                cornerRadius = dp(18).toFloat()
-            }
-            setOnClickListener { openWidgets() }
-        }
-        // I pulsanti stanno a sinistra: in alto a destra compare la barra di Android Auto.
-        val header = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(4))
-            addView(widgetsButton, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginEnd = dp(8) })
-            addView(editButton, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
-        }
         // Filtri per categoria, in una fila che scorre di lato.
         chips = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -114,18 +93,28 @@ open class CarLauncherActivity : Activity() {
         }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), 0, dp(8), dp(12))
+            setPadding(dp(8), dp(8), dp(8), dp(4))
         }
         scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             addView(content)
         }
+        // Una sola barra, in basso: categorie (scorrono di lato) e «Modifica preferiti».
+        // In alto la fascia non riceve tocchi per qualche secondo dopo ogni tocco, mentre
+        // Android Auto mostra il suo pulsante; i widget si aprono da quel pulsante o dalla
+        // linguetta, quindi qui non serve piu' «Widget».
+        val bar = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), dp(12), dp(8))
+            addView(chipsScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(editButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(4) })
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF101418.toInt())
-            addView(header)
-            addView(chipsScroll)
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(bar)
         }
         setContentView(root)
         CarTheme.applyBackground(root)
@@ -187,7 +176,7 @@ open class CarLauncherActivity : Activity() {
 
     private fun rebuild() {
         if (!::content.isInitialized) return
-        editButton.text = if (editing) "Fine" else "★ Modifica preferiti"
+        editButton.text = if (editing) "Fine" else "★ Preferiti"
         editButton.background = GradientDrawable().apply {
             setColor(if (editing) 0xFF3D8BFF.toInt() else 0xFF2A2F36.toInt())
             cornerRadius = dp(18).toFloat()
@@ -217,7 +206,7 @@ open class CarLauncherActivity : Activity() {
         if (favorites.isEmpty()) {
             hint(
                 if (editing) "Tocca le app qui sotto per aggiungerle ai preferiti."
-                else "Nessun preferito: tocca \"★ Modifica preferiti\" e poi le app."
+                else "Nessun preferito: tocca \"★ Preferiti\" in basso e poi le app."
             )
         } else {
             grid(favorites, cols)
