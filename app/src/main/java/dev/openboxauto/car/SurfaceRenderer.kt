@@ -278,7 +278,7 @@ class SurfaceRenderer(
 
         if (ShizukuBridge.service != null) {
             try {
-                val c = compositor ?: Compositor(displayFactory).also { compositor = it }
+                val c = compositor ?: Compositor(carContext, displayFactory).also { compositor = it }
                 surfaceDpi = dpi
                 // I riquadri usano la densita' dello zoom scelto; la linguetta quella vera.
                 // Col dock acceso i riquadri lasciano libera la sua colonna a destra.

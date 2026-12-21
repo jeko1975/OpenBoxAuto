@@ -1,5 +1,7 @@
 package dev.openboxauto.car
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.opengl.GLUtils
@@ -10,10 +12,12 @@ import android.opengl.EGLDisplay
 import android.opengl.EGLSurface
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
+import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
 import dev.openboxauto.Diag
+import dev.openboxauto.LauncherPrefs
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
@@ -31,9 +35,16 @@ import java.util.concurrent.CountDownLatch
  * Con il dock dei comandi acceso ([setReservedRight]) i riquadri occupano lo schermo meno la
  * colonna del dock a destra, che resta nera sotto il livello disegnato da [NavRail].
  *
+ * App bloccate in verticale: su Android 11 fanno ruotare il display virtuale del riquadro
+ * (da 800x400 a 400x800), ma il buffer resta della misura del riquadro e SurfaceFlinger ci
+ * mette dentro l'immagine ridotta al centro, con il nero ai lati gia' nei pixel. Il buffer non
+ * dice nulla: la rotazione si legge dal display (e' pubblico, l'app lo vede) con un
+ * [DisplayManager.DisplayListener]. Per i riquadri ruotati si disegna prima lo sfondo
+ * dell'auto ([CarTheme.backdrop]) e poi l'immagine solo nel rettangolo che occupa davvero.
+ *
  * Tutti i metodi pubblici sono sicuri da qualsiasi thread; il lavoro GL avviene su [thread].
  */
-class Compositor(private val listener: Listener) {
+class Compositor(context: Context, private val listener: Listener) {
 
     interface Listener {
         /** Sul thread del compositore: crea il display per la superficie del riquadro. */
@@ -49,6 +60,8 @@ class Compositor(private val listener: Listener) {
         var displayId: Int = -1,
         var width: Int = 0,
         var bufferWidth: Int = 0,
+        /** Display ruotato di 90 o 270 gradi (app bloccata nell'altro verso): ha le bande. */
+        var turned: Boolean = false,
     )
 
     private val thread = HandlerThread("OpenBoxCompositor").apply { start() }
@@ -98,6 +111,31 @@ class Compositor(private val listener: Listener) {
     private var coverW = 0
     private var coverH = 0
 
+    // Sfondo delle bande dei riquadri ruotati: si prepara solo quando serve la prima volta.
+    private var backdropTex = 0
+    private var backdropW = 0
+    private var backdropH = 0
+    private var backdropStale = true
+    private val appContext: Context = context.applicationContext
+    /**
+     * Sfondo o velo notturno cambiati: le bande si rifanno. Le preferenze tengono gli
+     * ascoltatori con riferimenti deboli: lo tiene il compositore.
+     */
+    private val backdropPrefs = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (CarTheme.isBackgroundKey(key)) refreshBackdrop()
+    }
+
+    // Rotazione dei display dei riquadri. Gli eventi arrivano su [handler], cioe' sul thread
+    // del compositore, dove vivono i riquadri.
+    private val displayManager = appContext.getSystemService(DisplayManager::class.java)
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            panes.forEachIndexed { i, p -> if (p.displayId == displayId) updateRotation(i, p) }
+        }
+    }
+
     // Stato condiviso con il thread principale (per i tocchi).
     @Volatile var split = false
         private set
@@ -113,6 +151,8 @@ class Compositor(private val listener: Listener) {
 
     init {
         runSync { initEgl() }
+        displayManager?.registerDisplayListener(displayListener, handler)
+        LauncherPrefs.prefs(appContext).registerOnSharedPreferenceChangeListener(backdropPrefs)
     }
 
     // ---- API ----
@@ -298,6 +338,17 @@ class Compositor(private val listener: Listener) {
 
     fun isCovered(pane: Int): Boolean = covered.getOrElse(pane) { false }
 
+    /**
+     * Lo sfondo dell'auto o il velo notturno sono cambiati: lo sfondo delle bande si rifa'
+     * alla prossima occasione (subito se c'e' un riquadro ruotato).
+     */
+    private fun refreshBackdrop() {
+        handler.post {
+            backdropStale = true
+            if (panes.any { it.turned }) requestDraw()
+        }
+    }
+
     private fun uploadTexture(existing: Int, bitmap: Bitmap): Int {
         var tex = existing
         if (tex == 0) {
@@ -317,9 +368,13 @@ class Compositor(private val listener: Listener) {
 
     /** Rilascia tutto: display e thread. */
     fun release() {
+        displayManager?.unregisterDisplayListener(displayListener)
+        LauncherPrefs.prefs(appContext).unregisterOnSharedPreferenceChangeListener(backdropPrefs)
         runSync {
             panes.forEach { releasePane(it) }
             panes.clear()
+            if (backdropTex != 0) GLES20.glDeleteTextures(1, intArrayOf(backdropTex), 0)
+            backdropTex = 0
             detachWindow()
             if (pbuffer != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(eglDisplay, pbuffer)
             EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
@@ -331,7 +386,7 @@ class Compositor(private val listener: Listener) {
 
     /** Il servizio e' morto: i display non esistono piu'. Si ripartira' da zero. */
     fun forgetDisplays() = runSync {
-        panes.forEach { it.displayId = -1 }
+        panes.forEach { it.displayId = -1; it.turned = false }
     }
 
     /** Ricrea i display mancanti (dopo un riavvio del servizio). Restituisce i riquadri rifatti. */
@@ -342,6 +397,7 @@ class Compositor(private val listener: Listener) {
                 if (p.displayId < 0 && p.width > 0) {
                     p.displayId = listener.createDisplay(i, p.surface, p.width, surfaceHeight, dpi)
                     p.bufferWidth = p.width
+                    updateRotation(i, p)
                     if (p.displayId >= 0) redone.add(i)
                 }
             }
@@ -381,6 +437,76 @@ class Compositor(private val listener: Listener) {
         pane.bufferWidth = w
         st.setDefaultBufferSize(w, surfaceHeight)
         pane.displayId = listener.createDisplay(panes.size - 1, pane.surface, w, surfaceHeight, dpi)
+        updateRotation(panes.size - 1, pane)
+    }
+
+    /**
+     * Rilegge la rotazione del display del riquadro. Un display virtuale nasce nel verso del
+     * riquadro (rotazione 0): 90 o 270 vuol dire che l'app in primo piano e' bloccata nell'altro
+     * verso e SurfaceFlinger la rimpicciolisce al centro del buffer, con le bande ai lati.
+     */
+    private fun updateRotation(index: Int, p: Pane) {
+        val rotation = if (p.displayId < 0) Surface.ROTATION_0 else runCatching {
+            displayManager?.getDisplay(p.displayId)?.rotation
+        }.getOrNull() ?: Surface.ROTATION_0
+        val turned = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+        if (turned == p.turned) return
+        p.turned = turned
+        Diag.log("Riquadro ${index + 1}: display ${p.displayId} " +
+            if (turned) "ruotato (rotazione $rotation), bande con lo sfondo" else "di nuovo nel suo verso")
+        requestDraw()
+    }
+
+    /**
+     * Rettangolo dove SurfaceFlinger mette l'immagine di un display ruotato dentro il buffer
+     * del riquadro (che comincia a [x]): x, y dal basso, larghezza, altezza in coordinate GL.
+     * Null se il riquadro non e' ruotato o l'immagine riempie gia' il buffer.
+     */
+    private fun contentRect(p: Pane, x: Int): IntArray? {
+        if (!p.turned) return null
+        val pw = p.bufferWidth
+        val ph = surfaceHeight
+        if (pw <= 0 || ph <= 0) return null
+        // Display ruotato: le misure logiche sono quelle del buffer scambiate.
+        val lw = ph
+        val lh = pw
+        // Stessa aritmetica intera di LogicalDisplay.configureDisplayLocked (adatta e centra).
+        val rw: Int
+        val rh: Int
+        if (pw * lh < ph * lw) { rw = pw; rh = pw * lh / lw } else { rw = ph * lw / lh; rh = ph }
+        if (pw - rw < 2 && ph - rh < 2) return null
+        var rx = x + (pw - rw) / 2
+        var ry = (ph - rh) / 2
+        var w = rw
+        var h = rh
+        // Un pixel dentro sul lato delle bande: un arrotondamento diverso da quello di
+        // SurfaceFlinger lascerebbe una riga nera fra l'app e lo sfondo, peggio di un pixel
+        // d'app in meno.
+        if (rw < pw) { rx += 1; w -= 2 }
+        if (rh < ph) { ry += 1; h -= 2 }
+        return intArrayOf(rx, ry, w.coerceAtLeast(0), h.coerceAtLeast(0))
+    }
+
+    /** Prepara (o rifa') la texture dello sfondo delle bande. False se non c'e'. */
+    private fun ensureBackdrop(): Boolean {
+        // Gia' fatto per questa misura (anche se e' venuto null: non si riprova a ogni fotogramma).
+        if (!backdropStale && backdropW == surfaceWidth && backdropH == surfaceHeight) return backdropTex != 0
+        backdropStale = false
+        backdropW = surfaceWidth
+        backdropH = surfaceHeight
+        // Lo sfondo scelto, piccolo, sfocato e scurito (anche col velo notturno se serve).
+        val bmp = runCatching { CarTheme.backdrop(appContext, surfaceWidth, surfaceHeight) }
+            .onFailure { Diag.error("sfondo delle bande", it) }
+            .getOrNull()
+        if (bmp == null) {
+            if (backdropTex != 0) GLES20.glDeleteTextures(1, intArrayOf(backdropTex), 0)
+            backdropTex = 0
+            return false
+        }
+        backdropTex = uploadTexture(backdropTex, bmp)
+        Diag.log("Sfondo delle bande pronto (${bmp.width}x${bmp.height} per ${surfaceWidth}x$surfaceHeight)")
+        bmp.recycle()
+        return true
     }
 
     private fun releasePane(p: Pane) {
@@ -422,6 +548,28 @@ class Compositor(private val listener: Listener) {
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
 
+        // Riquadri ruotati (app bloccata nell'altro verso): prima lo sfondo su tutto il riquadro,
+        // steso sull'intero schermo come una carta da parati, cosi' con lo schermo diviso le
+        // bande dei due riquadri mostrano parti diverse dello stesso sfondo.
+        val rects = arrayOfNulls<IntArray>(panes.size)
+        var bx = 0
+        panes.forEachIndexed { i, p ->
+            rects[i] = contentRect(p, bx)
+            if (i == 0) bx = p.width + BAR
+        }
+        if (rects.any { it != null } && ensureBackdrop()) {
+            GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+            var sx = 0
+            panes.forEachIndexed { i, p ->
+                if (rects[i] != null) {
+                    GLES20.glScissor(sx, 0, p.width, surfaceHeight)
+                    drawTexture(backdropTex, 0, 0, surfaceWidth, surfaceHeight)
+                }
+                if (i == 0) sx = p.width + BAR
+            }
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+        }
+
         GLES20.glUseProgram(program)
         quad.position(0)
         GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 16, quad)
@@ -433,6 +581,8 @@ class Compositor(private val listener: Listener) {
         // Ogni riquadro si disegna 1:1 alla dimensione reale del suo display, mai stirato:
         // mentre la barra si sposta (prima del ridimensionamento) il contenuto viene tagliato
         // o lascia un bordo nero, finche' il display non ha la nuova larghezza.
+        // Nei riquadri ruotati il taglio si stringe al rettangolo dell'immagine: il nero delle
+        // bande, che e' nei pixel del buffer, non copre lo sfondo appena disegnato.
         GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
         var x = 0
         panes.forEachIndexed { i, p ->
@@ -440,7 +590,15 @@ class Compositor(private val listener: Listener) {
             GLES20.glUniformMatrix4fv(uTex, 1, false, texMatrix, 0)
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, p.texture)
-            GLES20.glScissor(x, 0, p.width, surfaceHeight)
+            val r = rects[i]
+            if (r == null || backdropTex == 0) {
+                GLES20.glScissor(x, 0, p.width, surfaceHeight)
+            } else {
+                // Intersezione fra il rettangolo dell'immagine e il riquadro.
+                val left = maxOf(r[0], x)
+                val right = minOf(r[0] + r[2], x + p.width)
+                GLES20.glScissor(left, r[1], (right - left).coerceAtLeast(0), r[3])
+            }
             GLES20.glViewport(x, 0, p.bufferWidth, surfaceHeight)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             if (i == 0) x = p.width + BAR
