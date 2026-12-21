@@ -594,6 +594,24 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           la scelta del file l'ha fatta solo il salvataggio. Per provare il ripristino senza
           selettore (build di debug): copia il file in `/sdcard/Android/data/dev.openboxauto/files/`
           e `am start -n dev.openboxauto/.MainActivity --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/<file>`.
+      - **Configurazione guidata** (`SetupGuideActivity.kt`, verifiche in `SetupChecks.kt`):
+        alla prima apertura sul telefono un passo per schermata, con la spunta verde dove l'app
+        verifica da sola e un pulsante che porta all'impostazione giusta.
+        1. Shizuku: installato (Play Store), avviato («Come fare» apre la guida dell'avviso
+           «Shizuku è fermo»), su ColorOS «Disabilita il
+           monitoraggio autorizzazione» (letto da `persist.sys.permission.enable`), permesso.
+        2. Android Auto: installato, poi i passi per modalita' sviluppatore e «Origini
+           sconosciute» (non verificabili) con il pulsante per le sue impostazioni.
+        3. Permessi spiegati: posizione, microfono, accesso alle notifiche, notifiche dell'app
+           (per l'avviso «Shizuku è fermo»), calendario facoltativo. Negato due volte, il pulsante apre la pagina dell'app nelle Impostazioni.
+        4. Opzioni sviluppatore: attive, «Rimani attivo», «Forza attivita' ridimensionabili».
+           Con Shizuku pronto le ultime due si accendono dalla guida (`putGlobalSetting` del
+           servizio, solo quelle due chiavi), senza aprono le Opzioni sviluppatore.
+        5. Fine: riepilogo dei passi e cosa fare in auto.
+        Si salta in ogni momento («Salta», o Indietro dal primo passo) e si riapre da Diagnosi →
+        «Configurazione guidata». Chi aveva gia' impostazioni salvate non la vede da sola.
+        «Da sistemare» resta e usa le stesse verifiche. Prova in debug, senza cancellare i dati:
+        `am start -n dev.openboxauto/.MainActivity --ez debug_guide true`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

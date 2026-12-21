@@ -57,6 +57,10 @@ independent.
   after reinstalling. Android widgets and permissions are not included: add them again.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
+- **Guided setup.** On first launch the phone app walks you through Shizuku, Android Auto's
+  developer mode, permissions and the recommended developer options, one step per screen, with
+  a green tick for what it can check and a button to the right setting. Skip it any time and
+  reopen it from Diagnostics.
 - **Update check (optional, off by default).** Once a day, looks for a newer version in the
   GitHub Releases and offers to open its page; it never downloads or installs anything by itself.
 
@@ -81,7 +85,8 @@ independent.
 5. Connect the car (or the Desktop Head Unit) and open **OpenBoxAuto** from the Android Auto
    launcher.
 
-The app's setup screen lists anything still missing under *To fix*.
+On first launch the app's guided setup walks you through these steps; afterwards the setup
+screen lists anything still missing under *To fix*.
 
 ## Build
 
