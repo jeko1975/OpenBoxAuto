@@ -524,6 +524,47 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           (una posizione al secondo in curva larga, ogni 20 una imprecisa, ogni 30 un salto di
           3 km: nel registro «Viaggio finito: … posizioni scartate N»); `--ei kmh -1 --ez route
           false` torna al GPS.
+      - **Manovra sul quadro strumenti** (`car/ClusterNav.kt`). OpenBoxAuto e' un'app di
+        navigazione per Android Auto: con `NavigationManager` dice all'auto che sta navigando e
+        le manda la prossima manovra di Maps letta dalla notifica (`NavInfo`), perche' l'auto la
+        mostri nel quadro strumenti o nell'head-up display. Maps in un riquadro non lo fa: per
+        Android Auto non e' Maps a navigare ma un'app del telefono su un display nostro.
+        - `navigationStarted()` alla prima manovra, `updateTrip()` a ogni cambio (non a ogni
+          notifica uguale), `navigationEnded()` quando la navigazione di Maps finisce, a
+          sessione chiusa o con l'interruttore spento. Il viaggio: distanza nell'unita' di Maps,
+          via, freccia di Maps in bianco come icona, tempo e arrivo dal sottotesto («1 h 59 min
+          · 174 km · Arrivo 00:01»). Tipo di svolta dal testo («Svolta a destra», «Rimani su»,
+          rotatoria, inversione, nelle 5 lingue) o dal lato verso cui punta la freccia; se non
+          si capisce, `TYPE_UNKNOWN` (meglio nessuna svolta che una sbagliata). Nel registro una
+          riga per manovra con il tipo scelto.
+        - Se l'auto ci ferma (`onStopNavigation`: per esempio parte la navigazione di un'altra
+          app per Android Auto) non si riprende fino alla prossima navigazione.
+        - Interruttore «Manovra sul quadro strumenti» nelle Destinazioni del telefono, acceso di
+          base; vale subito anche con l'auto collegata.
+        - Disturba? Provato il 21/12 sul DHU con una navigazione vera di Maps nel riquadro
+          (verso Firenze, 174 km): Maps del telefono non prende il «navigation focus» di Android
+          Auto, quindi la nostra navigazione non lo ferma; Maps ha continuato a navigare e a
+          aggiornare la notifica, e chiudendo la navigazione in Maps Android Auto ha rilasciato
+          il focus (`CarApp.H.Nav: started/ended navigation`, `GhNavFocusManager GRANTED` →
+          `RELEASED`). La superficie e la schermata dell'auto non cambiano (a 800x480 nessuna
+          scheda di svolta di Android Auto, nemmeno con un'altra app in primo piano). Effetti
+          visti: quando la navigazione diventa attiva Android Auto chiude il proprio assistente
+          se era aperto. Android Auto ci tratta gia' come navigatore predefinito appena si apre
+          OpenBoxAuto (categoria NAVIGATION, anche prima di questa modifica): se si apre Google
+          Maps per Android Auto (l'app dell'auto, non quella nel riquadro) e lo si fa navigare,
+          lui prende il focus e noi ci fermiamo (non provato).
+        - Quadro strumenti del DHU: si accende con `instrumentcluster = true` nel file di
+          configurazione (`desktop-head-unit.exe -c <file>.ini`; `config\all_720p.ini` e
+          `loaded_720p.ini` lo hanno gia'), che apre una seconda finestra «Instrument cluster».
+          La console del DHU ha anche `screenshot <file>`, ma cattura solo lo schermo principale.
+          Il contenuto della finestra del quadro non l'ho visto (serviva l'accesso allo schermo
+          del PC); da provare a vista sul DHU e poi sullo Starray, che e' il vero obiettivo:
+          tipo di svolta, freccia, distanza e via sul quadro e nell'HUD.
+        - Prova senza guidare: `DebugNavActivity --es distance "'150 m'" --es street "'Svolta a
+          destra in Via Roma'" --es arrival "'12 min · 4,2 km · Arrivo 22:15'" --ez arrow true`
+          (`--ez stop true` la toglie). Se il DHU viene chiuso a forza (Stop-Process) Android
+          Auto puo' restare bloccato sulla vecchia connessione: Android Auto → ⋮ → «Arresta» e
+          «Avvia server unità principale»; meglio chiuderlo con `quit` nella sua console.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

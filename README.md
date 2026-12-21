@@ -33,6 +33,9 @@ independent.
   depending on the region. Uses the GPS the app already listens to, no extra one.
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
   navigation card shows the next turn, distance and arrival time, with an animated arrow.
+- **Next turn on the instrument cluster.** OpenBoxAuto passes Google Maps' next turn to Android
+  Auto as its own navigation, so cars that show turns in the instrument cluster or head-up
+  display can show it (Maps inside a pane can't). Can be switched off in Destinations.
 - **Where did I park.** When the car disconnects, the phone's location is saved with the time
   and address (it never leaves the phone). The Parking card shows the address, how long ago
   and how far away; a tap starts Google Maps walking directions back to the car.
@@ -118,6 +121,9 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   override that).
 - Waze does not share its turn-by-turn instructions with other apps: with Waze the navigation
   card only says that Waze is open, and a tap brings it back.
+- The next turn on the instrument cluster is tested on the Desktop Head Unit only (Android Auto
+  accepts it and Maps keeps navigating); what a real car's cluster or head-up display shows is
+  still to be checked.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
