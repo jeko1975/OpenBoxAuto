@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scelta del navigatore per Destinazioni e scheda «Navigazione» (Navigators.kt). -->
+<resources>
+    <string name="nav_app_title">Navigatore</string>
+</resources>

@@ -1,12 +1,11 @@
 package dev.openboxauto
 
 import android.content.Context
-import android.net.Uri
 
 /**
  * Destinazioni rapide della scheda "Destinazioni": Casa, Lavoro e una a scelta, con
- * l'indirizzo scritto sul telefono. Toccandole parte la navigazione di Google Maps
- * (`google.navigation:q=`), che sull'auto si apre nel riquadro della scheda.
+ * l'indirizzo scritto sul telefono. Toccandole parte la navigazione nel navigatore preferito
+ * (Google Maps o Waze, vedi [Navigators]), che sull'auto si apre nel riquadro della scheda.
  */
 object Destinations {
 
@@ -32,11 +31,4 @@ object Destinations {
             .apply { if (label != null) putString(labelKey(id), label.trim()) }
             .apply()
     }
-
-    /** Intent di navigazione: argomenti per `am start` (auto) e Uri (telefono). */
-    fun navigationUri(address: String): Uri = Uri.parse("google.navigation:q=" + Uri.encode(address))
-
-    fun amArgs(address: String): List<String> = listOf(
-        "-a", "android.intent.action.VIEW", "-d", navigationUri(address).toString(), "-f", "0x10000000",
-    )
 }

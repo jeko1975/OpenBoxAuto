@@ -1041,21 +1041,21 @@ open class CarDashboardActivity : Activity() {
         Diag.log("Navigazione verso ${p.label}")
         if (phone) {
             runCatching {
-                startActivity(Intent(Intent.ACTION_VIEW, dev.openboxauto.Destinations.navigationUri(p.address))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Nel navigatore preferito (Maps o Waze, scelto sul telefono).
+                startActivity(dev.openboxauto.Navigators.intent(this, p.address))
             }.onFailure { Diag.error("navigazione", it) }
             return
         }
         val service = ShizukuBridge.service ?: return
         val displayId = display?.displayId ?: return
         Thread {
-            val out = runCatching { service.start(displayId, dev.openboxauto.Destinations.amArgs(p.address)) }
+            val out = runCatching { service.start(displayId, dev.openboxauto.Navigators.amArgs(this, p.address)) }
                 .getOrElse { "errore: ${it.message}" }
             Diag.log("Navigazione su $displayId: $out")
         }.start()
     }
 
-    // ---- scheda «Navigazione»: prossima manovra di Google Maps, dalla sua notifica (NavInfo) ----
+    // ---- scheda «Navigazione»: prossima manovra di Google Maps o Waze, dalla loro notifica (NavInfo) ----
 
     /**
      * Freccia, distanza, via e arrivo previsto. Si iscrive a NavInfo finche' e' sullo schermo:
@@ -1093,7 +1093,7 @@ open class CarDashboardActivity : Activity() {
             override fun onViewDetachedFromWindow(v: View) { dev.openboxauto.NavInfo.removeListener(update) }
         })
         update()
-        setOnClickListener { openMaps() }
+        setOnClickListener { openNavigator() }
     }
 
     private fun showNavInfo(arrow: NavArrowView, distance: TextView, street: TextView, arrival: TextView) {
@@ -1134,11 +1134,12 @@ open class CarDashboardActivity : Activity() {
         arrow.imageTintList = if (shape) android.content.res.ColorStateList.valueOf(Color.WHITE) else null
     }
 
-    /** Apre Google Maps: sull'auto nel riquadro della scheda, sul telefono sul telefono. */
-    private fun openMaps() {
-        val cn = packageManager.getLaunchIntentForPackage(dev.openboxauto.NavInfo.MAPS)?.component
-            ?: run { Diag.log("Scheda Navigazione: Google Maps non installato"); return }
-        Diag.log("Scheda Navigazione: apro Maps")
+    /** Apre il navigatore: sull'auto nel riquadro della scheda, sul telefono sul telefono. */
+    private fun openNavigator() {
+        // Quello che sta navigando (Maps o Waze), altrimenti il navigatore preferito.
+        val cn = dev.openboxauto.Navigators.launchComponent(this, dev.openboxauto.NavInfo.current?.pkg)
+            ?: run { Diag.log("Scheda Navigazione: navigatore non installato"); return }
+        Diag.log("Scheda Navigazione: apro ${cn.packageName}")
         openApp(cn.flattenToString())
     }
 

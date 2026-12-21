@@ -203,6 +203,10 @@ class MainActivity : ComponentActivity() {
                 editDestination(p.id, r)
             }
         }
+        // Navigatore in cui partono le Destinazioni (Maps o Waze).
+        lateinit var navRow: PhoneUi.Row
+        navRow = PhoneUi.row(dest, R.drawable.ic_navigation, PhoneUi.GREEN, getString(R.string.nav_app_title),
+            getString(Navigators.preferred(this).labelRes)) { chooseNavigator(navRow) }
         PhoneUi.addSection(page, dest)
 
         // ---- assistente ----
@@ -420,6 +424,21 @@ class MainActivity : ComponentActivity() {
                 d.dismiss()
             }
             .setNegativeButton("Annulla", null)
+            .show()
+    }
+
+    /** Sceglie fra i navigatori installati quello delle Destinazioni. */
+    private fun chooseNavigator(row: PhoneUi.Row) {
+        val choices = Navigators.installed(this).ifEmpty { listOf(Navigators.preferred(this)) }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.nav_app_title))
+            .setSingleChoiceItems(choices.map { getString(it.labelRes) }.toTypedArray(),
+                choices.indexOf(Navigators.preferred(this))) { d, which ->
+                Navigators.setPreferred(this, choices[which])
+                row.subtitle.text = getString(choices[which].labelRes)
+                d.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 

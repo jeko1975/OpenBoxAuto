@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scelta del navigatore per Destinazioni e scheda «Navigazione» (Navigators.kt). -->
+<resources>
+    <string name="nav_app_title">Navigation app</string>
+    <string name="nav_app_maps" translatable="false">Google Maps</string>
+    <string name="nav_app_waze" translatable="false">Waze</string>
+</resources>
