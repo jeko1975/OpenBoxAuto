@@ -135,7 +135,7 @@ open class CarDashboardActivity : Activity() {
             addView(content)
         }
         setContentView(scroll)
-        CarTheme.applyBackground(scroll)
+        CarTheme.applyBackground(scroll, phone)
         build()
         Diag.log("Widget auto sul display ${display?.displayId}")
     }
@@ -597,7 +597,10 @@ open class CarDashboardActivity : Activity() {
         if (!MediaListener.isEnabled(this)) { idle("Musica non collegata", "Attivala dal telefono"); return }
         val c = MediaListener.activeController(this)
         val md = c?.metadata
-        if (c == null || md == null) { idle("Niente in riproduzione", "Avvia la musica da un'app"); return }
+        // Sessioni senza brano (es. l'app Google) non contano: niente "—" come titolo.
+        if (c == null || md == null || md.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank()) {
+            idle("Niente in riproduzione", "Avvia la musica da un'app"); return
+        }
         title.text = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "—"
         mediaArtist?.text = md.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""

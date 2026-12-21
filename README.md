@@ -209,6 +209,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - Tocco sulla scheda Agenda: apre il calendario. Saluto della dashboard del telefono che
       si rimpicciolisce invece di troncarsi; le spiegazioni degli interruttori seguono lo stato
       (`PhoneUi.switchRow(subtitleOn = ...)`).
+    - **Sfondo scuro di notte** ("Sfondo e tema" → "Di notte", acceso di serie): la sessione
+      di Android Auto scrive giorno/notte dell'auto (`CarContext.isDarkMode`, all'avvio e a
+      ogni cambio) e cruscotto e griglia mettono un velo nero al 70% sopra sfondi colorati e
+      immagini. La dashboard del telefono non cambia. Prova in debug:
+      `am start -n dev.openboxauto/.DebugDriveActivity --ez night true` (poi `false`).
+      Provato cosi' sull'emulatore; il cambio vero giorno/notte dell'auto e' da provare in auto.
+    - La scheda Musica ignora le sessioni senza brano (l'app Google mostrava "—").
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

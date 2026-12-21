@@ -96,6 +96,32 @@ object CarTheme {
         prefs(context).edit().putInt(KEY_ACCENT, color).apply()
     }
 
+    // ---- notte ----
+
+    /** Interruttore sul telefono "Sfondo scuro di notte" (acceso di serie). */
+    private const val KEY_NIGHT_DIM = "car_night_dim"
+    /** Stato giorno/notte riferito dall'auto (scritto dalla sessione di Android Auto). */
+    private const val KEY_CAR_NIGHT = "car_is_night"
+    /** Velo in piu' di notte: nero all'70% sopra lo sfondo scelto. */
+    private const val NIGHT_VEIL = 0xB3000000.toInt()
+
+    fun nightDim(context: Context) = prefs(context).getBoolean(KEY_NIGHT_DIM, true)
+
+    fun setNightDim(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_NIGHT_DIM, on).apply()
+    }
+
+    fun carNight(context: Context) = prefs(context).getBoolean(KEY_CAR_NIGHT, false)
+
+    fun setCarNight(context: Context, night: Boolean) {
+        if (carNight(context) == night) return
+        prefs(context).edit().putBoolean(KEY_CAR_NIGHT, night).apply()
+        Diag.log("Auto: ${if (night) "notte" else "giorno"}")
+    }
+
+    /** Sfondo da scurire ora: l'auto dice notte e l'interruttore e' acceso. */
+    fun dimmed(context: Context) = nightDim(context) && carNight(context)
+
     /** Colore del titolo di una scheda: il suo, oppure l'accento unico se scelto. */
     fun titleColor(context: Context, perCard: Int): Int = accent(context).takeIf { it != 0 } ?: perCard
 
@@ -174,15 +200,19 @@ object CarTheme {
      * aggiornato finche' la vista e' attaccata alla finestra. Da chiamare una volta per vista,
      * dopo averle dato il suo colore: quello resta lo sfondo "predefinito".
      */
-    fun applyBackground(view: View) {
+    fun applyBackground(view: View, phone: Boolean = false) {
         val original = view.background
         fun refresh() {
-            view.background = drawable(view.context) ?: original
+            val bg = drawable(view.context)
+            // Di notte (solo sull'auto) un velo scuro in piu' sopra sfondi colorati e immagini.
+            view.background = if (bg != null && !phone && dimmed(view.context))
+                android.graphics.drawable.LayerDrawable(arrayOf(bg, android.graphics.drawable.ColorDrawable(NIGHT_VEIL)))
+            else bg ?: original
         }
         // Le SharedPreferences tengono gli ascoltatori con riferimenti deboli: lo tiene la vista.
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
-                KEY_BG, KEY_BG_VER -> view.post { refresh() }
+                KEY_BG, KEY_BG_VER, KEY_NIGHT_DIM, KEY_CAR_NIGHT -> view.post { refresh() }
                 // I titoli si colorano quando si costruiscono le schede: si ricrea il cruscotto.
                 KEY_ACCENT -> (view.context as? CarDashboardActivity)?.let { a -> view.post { a.recreate() } }
             }

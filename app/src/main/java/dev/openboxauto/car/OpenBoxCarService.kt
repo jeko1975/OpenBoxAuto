@@ -1,6 +1,7 @@
 package dev.openboxauto.car
 
 import android.content.Intent
+import android.content.res.Configuration
 import androidx.car.app.CarAppService
 import androidx.car.app.Screen
 import androidx.car.app.Session
@@ -18,7 +19,13 @@ class OpenBoxCarService : CarAppService() {
 
 class OpenBoxSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
+        // Giorno/notte dell'auto (fari, sensore o orario, lo decide l'auto): scurisce lo sfondo.
+        CarTheme.setCarNight(carContext, carContext.isDarkMode)
         val renderer = SurfaceRenderer(carContext, lifecycle)
         return MainScreen(carContext, renderer)
+    }
+
+    override fun onCarConfigurationChanged(newConfiguration: Configuration) {
+        CarTheme.setCarNight(carContext, carContext.isDarkMode)
     }
 }

@@ -166,6 +166,19 @@ class CarThemeActivity : ComponentActivity() {
         }
         grid(swatches, 4, LinearLayout.LayoutParams.WRAP_CONTENT)
         root.addView(hint("\"Per scheda\" lascia a ogni scheda il suo colore; gli altri danno a tutti i titoli lo stesso accento."))
+
+        // ---- notte ----
+        root.addView(heading("Di notte"))
+        val night = PhoneUi.section(this, "")
+        PhoneUi.switchRow(night, R.drawable.ic_moon, PhoneUi.LAVENDER, "Sfondo scuro di notte",
+            "Lo sfondo resta come di giorno anche di notte",
+            CarTheme.nightDim(this),
+            subtitleOn = "Quando l'auto passa al tema notte, lo sfondo si scurisce per non abbagliare",
+        ) { CarTheme.setNightDim(this, it) }
+        root.addView(night, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = PhoneUi.dp(this@CarThemeActivity, 4)
+        })
+        root.addView(hint("Ora l'auto dice: ${if (CarTheme.carNight(this)) "notte" else "giorno"}."))
     }
 
     /** L'app Foto del telefono; se non c'e', il selettore dei file. */

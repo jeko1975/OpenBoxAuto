@@ -18,6 +18,8 @@ class DebugDriveActivity : Activity() {
         if (intent.hasExtra("kmh")) e.putInt(DrivingPrefs.KEY_SIM_KMH, intent.getIntExtra("kmh", -1))
         e.apply()
         if (intent.hasExtra("video")) DrivingPrefs.setVideoInMotion(this, intent.getBooleanExtra("video", true))
+        // --ez night true/false: come se l'auto passasse a notte/giorno (lo riscrive l'auto al prossimo cambio).
+        if (intent.hasExtra("night")) dev.openboxauto.car.CarTheme.setCarNight(this, intent.getBooleanExtra("night", false))
         finish()
     }
 }
