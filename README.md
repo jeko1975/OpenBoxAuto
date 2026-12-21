@@ -200,6 +200,13 @@ non dice dove e' cominciato. Quindi:
 4. Per non perdere lo schermo dell'auto: opzioni sviluppatore → **Non usare schermata di blocco**
    e **Mantieni lo schermo acceso durante la ricarica**. Con lo schermo spento Android mette in
    pausa anche le app sul display dell'auto.
+5. Per lo schermo diviso: opzioni sviluppatore → **Forza attivita' ridimensionabili** acceso
+   (`adb shell settings put global force_resizable_activities 1`; vale per le app aperte dopo).
+   Senza, le app dichiarate non ridimensionabili (Calcolatrice di ColorOS) restano ferme alla
+   larghezza con cui si sono aperte quando si sposta la barra: tagliate, spostate e con il
+   pulsante ⟳ di Android, che riavvia l'app e sembra un crash. Con l'opzione si adattano;
+   quelle bloccate in verticale restano con le bande nere ai lati se il riquadro e' largo.
+   Effetto anche sul telefono: tutte le app si possono mettere in schermo diviso.
 
 ## Installare e provare in auto (prototipo 1)
 
