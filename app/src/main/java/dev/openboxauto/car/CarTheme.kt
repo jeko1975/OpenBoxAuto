@@ -35,7 +35,7 @@ import kotlin.math.max
  */
 object CarTheme {
 
-    /** "default", "g:<id>" di una sfumatura, oppure "image". */
+    /** "default", "g:<id>" di una sfumatura, "s:<id>" di una scena ([CarScenes]), oppure "image". */
     private const val KEY_BG = "car_bg"
     /** Cambia a ogni nuova immagine: invalida la copia in memoria e avvisa le schermate. */
     private const val KEY_BG_VER = "car_bg_ver"
@@ -111,6 +111,7 @@ object CarTheme {
         else -> {
             if (value == background(context)) releaseImage() // non serve piu': si libera la memoria
             if (value.startsWith("g:")) gradients.firstOrNull { "g:${it.id}" == value }?.let { gradient(it) }
+            else if (value.startsWith("s:")) CarScenes.drawable(value.removePrefix("s:"))
             else null
         }
     }

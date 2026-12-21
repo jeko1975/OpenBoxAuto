@@ -90,6 +90,18 @@ class CarThemeActivity : ComponentActivity() {
             if (hasImage) { CarTheme.setBackground(this, CarTheme.BG_IMAGE); build() } else chooseImage()
         }
         grid(tiles, 3, dp(64))
+        // Sfondi disegnati: cinque paesaggi e cinque astratti.
+        fun scenes(title: String, list: List<dev.openboxauto.car.CarScenes.Scene>) {
+            root.addView(heading(title))
+            grid(list.map { s ->
+                val value = "s:${s.id}"
+                tile(s.label, dev.openboxauto.car.CarScenes.drawable(s.id)!!, current == value) {
+                    CarTheme.setBackground(this, value); build()
+                }
+            }, 3, dp(64))
+        }
+        scenes("Paesaggi", dev.openboxauto.car.CarScenes.landscapes)
+        scenes("Astratti", dev.openboxauto.car.CarScenes.abstracts)
         root.addView(Button(this).apply {
             text = if (hasImage) "Scegli un'altra immagine dal telefono" else "Scegli un'immagine dal telefono"
             setOnClickListener { chooseImage() }

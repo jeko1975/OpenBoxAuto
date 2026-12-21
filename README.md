@@ -148,8 +148,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - **Stato del telefono, sfondi e temi**: scheda "Stato" (`car/StatusCard.kt`: Wi-Fi e rete,
       Bluetooth, rete attiva, GPS, RAM e spazio, aggiornata ogni 3 s, solo permessi normali).
       "Sfondo e tema dell'auto" (`CarThemeActivity.kt`, `car/CarTheme.kt`): colore predefinito,
-      sei sfumature scure o un'immagine del telefono scurita, e colore dei titoli per scheda o
-      accento unico. Le scelte si vedono subito sull'auto (provato: "Notte blu" e "Ambra").
+      sei sfumature scure, cinque paesaggi e cinque astratti colorati disegnati nel codice
+      (`car/CarScenes.kt`: niente immagini da scaricare ne' licenze), oppure un'immagine del
+      telefono scurita; e colore dei titoli per scheda o accento unico. Nella griglia delle app
+      le scritte hanno un'ombra, per leggerle anche sugli sfondi chiari.
+    - **Scorrimento fra widget e app**: come il cassetto di Ottocast, sui widget uno
+      scorrimento verso sinistra apre la griglia delle app, sulla griglia verso destra torna ai
+      widget (`car/PaneSwipe.kt`). Nella build di debug `DebugThemeActivity --es bg s:<scena>`
+      cambia lo sfondo da adb. Le scelte si vedono subito sull'auto (provato: "Notte blu" e "Ambra").
     - **Avvio automatico in auto** (`AutoStartPrefs.kt`, `AutoStartDialog.kt`): spento, app
       scelte (sinistra o intero e, facoltativa, destra: lo schermo si divide) oppure ultime app
       usate per riquadro. Parte una volta per sessione (`SurfaceRenderer.runAutoStart`), non

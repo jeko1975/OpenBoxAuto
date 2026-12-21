@@ -45,6 +45,21 @@ open class CarLauncherActivity : Activity() {
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
 
+    // Scorrendo verso destra si torna ai widget (solo se sono la schermata iniziale).
+    private val swipe by lazy {
+        PaneSwipe(dp(CarDashboardActivity.SWIPE_DP).toFloat(), onRight = {
+            if (dev.openboxauto.WidgetPrefs.startWithWidgets(this)) {
+                Diag.log("Scorrimento sulla griglia: widget")
+                openWidgets()
+            }
+        })
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        swipe.onTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         runOnUiThread { rebuild() }
     }
@@ -179,10 +194,14 @@ open class CarLauncherActivity : Activity() {
         grid(apps, cols)
     }
 
+    /** Ombra scura sotto il testo: si legge anche sugli sfondi chiari e colorati. */
+    private fun readable(t: TextView) = t.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
+
     private fun section(title: String) {
         content.addView(TextView(this).apply {
             text = title
-            setTextColor(0xFF9AA4B0.toInt())
+            setTextColor(0xFFDDE3EA.toInt())
+            readable(this)
             textSize = 14f
             setPadding(dp(8), dp(12), 0, dp(4))
         })
@@ -191,7 +210,8 @@ open class CarLauncherActivity : Activity() {
     private fun hint(text: String) {
         content.addView(TextView(this).apply {
             this.text = text
-            setTextColor(0xFF6F7883.toInt())
+            setTextColor(0xFFB8C0CA.toInt())
+            readable(this)
             textSize = 13f
             setPadding(dp(8), dp(2), dp(8), dp(6))
         })
@@ -232,6 +252,7 @@ open class CarLauncherActivity : Activity() {
             addView(TextView(context).apply {
                 text = app.label
                 setTextColor(Color.WHITE)
+                readable(this)
                 textSize = 13f
                 gravity = Gravity.CENTER
                 maxLines = 1

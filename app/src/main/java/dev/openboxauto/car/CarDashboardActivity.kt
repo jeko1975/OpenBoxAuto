@@ -65,6 +65,19 @@ open class CarDashboardActivity : Activity() {
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
 
+    // Scorrendo verso sinistra si apre la griglia delle app, come il cassetto di Ottocast.
+    private val swipe by lazy {
+        PaneSwipe(dp(SWIPE_DP).toFloat(), onLeft = {
+            Diag.log("Scorrimento sui widget: griglia delle app")
+            openLauncher()
+        })
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        swipe.onTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             updateClock()
@@ -478,6 +491,8 @@ open class CarDashboardActivity : Activity() {
 
     companion object {
         private const val CARD_H = 150
+        /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
+        const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()
         private const val CARD = 0xFF1A1F27.toInt()
         private const val CARD_2 = 0xFF141820.toInt()
