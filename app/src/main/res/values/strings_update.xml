@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Controllo degli aggiornamenti sulle Release di GitHub (UpdateCheck.kt). -->
+<resources>
+    <string name="update_title">Check for updates</string>
+    <string name="update_sub_off">Off. Once a day, looks for a new version in the GitHub Releases</string>
+    <string name="update_sub_on">On: checks the GitHub Releases once a day</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_uptodate">Version %1$s is the latest</string>
+    <string name="update_unavailable">No release available yet on GitHub</string>
+    <string name="update_new_sub">New version %1$s: tap to download it</string>
+    <string name="update_new_title">OpenBoxAuto %1$s</string>
+    <string name="update_new_message">A new version is available (installed: %1$s). The download page opens in the browser.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+</resources>

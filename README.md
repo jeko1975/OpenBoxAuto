@@ -43,6 +43,8 @@ independent.
   dashboard or open an app of your choice.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
+- **Update check (optional, off by default).** Once a day, looks for a newer version in the
+  GitHub Releases and offers to open its page; it never downloads or installs anything by itself.
 
 ## Requirements
 
@@ -76,8 +78,15 @@ Standard Android/Gradle project (Kotlin, Car App Library 1.4).
 ```
 
 `build.ps1` keeps the SDK, Gradle cache and debug key on `E:\Android`; adapt the paths at the
-top of the script, or run `gradlew assembleDebug` with your own SDK. The APK ends up in
-`app\build\outputs\apk\debug\app-debug.apk`.
+top of the script, or run `gradle assembleDebug` (Gradle 8.11.1, JDK 17+) with your own SDK. The
+APK ends up in `app\build\outputs\apk\debug\app-debug.apk`.
+
+GitHub Actions builds a debug APK on every push to `main` (downloadable from the run's
+artifacts) and, for every `v*` tag, a signed release published in GitHub Releases. The release
+key is read only from the repository secrets (`OPENBOX_KEYSTORE_BASE64`,
+`OPENBOX_KEYSTORE_PASSWORD`, `OPENBOX_KEY_ALIAS`, `OPENBOX_KEY_PASSWORD`); without them the
+release workflow stops with an error instead of signing with a debug key. Step-by-step setup (in
+Italian) in [README.it.md](README.it.md#pubblicare-github-actions).
 
 ## Try it without a car
 
@@ -101,6 +110,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
+- The update check reads the GitHub Releases API, which only works once the repository is
+  public and has a release; until then it reports that no release is available.
 - Not a replacement for paying attention to the road: use it with care and follow local laws.
 
 ## Credits

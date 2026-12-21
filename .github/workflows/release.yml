@@ -1,0 +1,121 @@
+# Release firmata: a ogni tag v* (es. v0.18.0) compila l'APK di release, lo firma con la chiave
+# dei secret del repository e lo pubblica nelle Release di GitHub con il suo sha256.
+#
+# Secret richiesti (Settings → Secrets and variables → Actions), vedi README.it.md, "Pubblicare":
+#   OPENBOX_KEYSTORE_BASE64    il keystore .jks codificato in base64
+#   OPENBOX_KEYSTORE_PASSWORD  password del keystore
+#   OPENBOX_KEY_ALIAS          alias della chiave
+#   OPENBOX_KEY_PASSWORD       password della chiave
+# Se ne manca uno il workflow si ferma con un errore: non firma mai con la chiave di debug.
+#
+# Prova senza pubblicare: Actions → Release → Run workflow (da main). Controlla i secret,
+# compila e firma, e lascia l'APK firmato fra gli artefatti invece di creare la release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Controlla i secret della firma
+        env:
+          KS: ${{ secrets.OPENBOX_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.OPENBOX_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.OPENBOX_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.OPENBOX_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KS" ]       || missing="$missing OPENBOX_KEYSTORE_BASE64"
+          [ -n "$KS_PASS" ]  || missing="$missing OPENBOX_KEYSTORE_PASSWORD"
+          [ -n "$ALIAS" ]    || missing="$missing OPENBOX_KEY_ALIAS"
+          [ -n "$KEY_PASS" ] || missing="$missing OPENBOX_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error title=Firma non configurata::Mancano i secret:$missing. Caricali in Settings → Secrets and variables → Actions (istruzioni in README.it.md, sezione Pubblicare), poi rilancia il workflow. La release non viene firmata con la chiave di debug."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - name: Il tag corrisponde a versionName
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$TAG" != "v$version" ]; then
+            echo "::error title=Versione diversa::Il tag $TAG non corrisponde a versionName \"$version\" di app/build.gradle.kts (atteso v$version)."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v4
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.11.1'
+          cache-read-only: true
+
+      - name: Prepara il keystore
+        env:
+          KS: ${{ secrets.OPENBOX_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "OPENBOX_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Compila l'APK di release
+        env:
+          OPENBOX_KEYSTORE_PASSWORD: ${{ secrets.OPENBOX_KEYSTORE_PASSWORD }}
+          OPENBOX_KEY_ALIAS: ${{ secrets.OPENBOX_KEY_ALIAS }}
+          OPENBOX_KEY_PASSWORD: ${{ secrets.OPENBOX_KEY_PASSWORD }}
+        run: gradle assembleRelease --console=plain
+
+      - name: Verifica la firma
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error title=APK non firmato::Gradle non ha prodotto $apk (firma non applicata)."
+            exit 1
+          fi
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          if grep -q "CN=Android Debug" certs.txt; then
+            echo "::error title=Chiave di debug::L'APK e' firmato con la chiave di debug: release annullata."
+            exit 1
+          fi
+          mkdir -p out
+          cp "$apk" "out/OpenBoxAuto-$VERSION.apk"
+          (cd out && sha256sum "OpenBoxAuto-$VERSION.apk" > "OpenBoxAuto-$VERSION.apk.sha256")
+
+      - name: APK firmato di prova (avvio a mano, niente release)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: OpenBoxAuto-${{ env.VERSION }}-release-prova
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Pubblica la release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$TAG" in *-*) pre="--prerelease" ;; esac
+          gh release create "$TAG" out/* --title "OpenBoxAuto $VERSION" --generate-notes --verify-tag $pre
+
+      - name: Pulizia
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

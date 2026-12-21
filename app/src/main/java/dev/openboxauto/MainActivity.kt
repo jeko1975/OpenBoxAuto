@@ -240,6 +240,7 @@ class MainActivity : ComponentActivity() {
             ShizukuBridge.requestPermission()
         }
         PhoneUi.row(diag, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.setup_install_title), InstallSource.describe(this))
+        updateRows(diag)
         logView = TextView(this).apply {
             textSize = 11f
             typeface = Typeface.MONOSPACE
@@ -506,8 +507,61 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
+    // ---- aggiornamenti (Release di GitHub, spento di base) ----
+    private var updateRow: PhoneUi.Row? = null
+    private var updateUrl: String? = null
+
+    /** Riga «Cerca aggiornamenti»: l'interruttore lo accende; con una versione nuova il tocco la apre. */
+    private fun updateRows(card: LinearLayout) {
+        val sw = Switch(this).apply { isChecked = UpdateCheck.enabled(this@MainActivity) }
+        val row = PhoneUi.row(card, R.drawable.ic_cloud, PhoneUi.BLUE, getString(R.string.update_title),
+            getString(if (sw.isChecked) R.string.update_sub_on else R.string.update_sub_off), sw) {
+            val url = updateUrl
+            if (url != null && sw.isChecked) openUrl(url) else sw.toggle()
+        }
+        updateRow = row
+        sw.setOnCheckedChangeListener { _, on ->
+            UpdateCheck.setEnabled(this, on)
+            updateUrl = null
+            row.subtitle.text = getString(if (on) R.string.update_sub_on else R.string.update_sub_off)
+            if (on) checkUpdates(manual = true)
+        }
+    }
+
+    private fun checkUpdates(manual: Boolean) {
+        updateRow?.subtitle?.text = getString(R.string.update_checking)
+        Thread {
+            val r = UpdateCheck.check(this)
+            runOnUiThread {
+                if (isFinishing || !UpdateCheck.enabled(this)) return@runOnUiThread
+                val sub = updateRow?.subtitle ?: return@runOnUiThread
+                when (r) {
+                    is UpdateCheck.Result.Newer -> {
+                        updateUrl = r.url
+                        sub.text = getString(R.string.update_new_sub, r.version)
+                        AlertDialog.Builder(this)
+                            .setTitle(getString(R.string.update_new_title, r.version))
+                            .setMessage(getString(R.string.update_new_message, BuildConfig.VERSION_NAME))
+                            .setPositiveButton(getString(R.string.update_download)) { _, _ -> openUrl(r.url) }
+                            .setNegativeButton(getString(R.string.update_later), null)
+                            .show()
+                    }
+                    is UpdateCheck.Result.UpToDate -> sub.text = getString(R.string.update_uptodate, BuildConfig.VERSION_NAME)
+                    is UpdateCheck.Result.Unavailable -> sub.text =
+                        if (manual) getString(R.string.update_unavailable) else getString(R.string.update_sub_on)
+                }
+            }
+        }.start()
+    }
+
+    private fun openUrl(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+            .onFailure { Diag.error("apertura $url", it) }
+    }
+
     override fun onResume() {
         super.onResume()
+        if (UpdateCheck.due(this)) checkUpdates(manual = false)
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)
         handler.post(refresh)
     }

@@ -401,6 +401,19 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         subito, senza ricollegare l'auto (`Compositor.setScale`). Costo misurato col
         cruscotto aperto: SurfaceFlinger ~62% contro ~52%. Provato sul telefono e sul DHU,
         tocchi compresi.
+    - **Dopo la 0.18.0**:
+      - **Pubblicazione su GitHub** (vedi «Pubblicare» piu' sotto): GitHub Actions compila
+        l'APK di debug a ogni push su main (`.github/workflows/build.yml`, artefatto
+        scaricabile dall'esecuzione) e, a ogni tag `v*`, una release firmata con la chiave dei
+        secret del repository (`release.yml`). Senza secret la release si ferma con un errore
+        chiaro e non firma mai con la chiave di debug; anche in locale `assembleRelease` senza
+        variabili d'ambiente da' solo `app-release-unsigned.apk`.
+      - **Cerca aggiornamenti** (`UpdateCheck.kt`, telefono → Diagnosi), **spento di base**:
+        acceso, una volta al giorno all'apertura dell'app chiede a GitHub l'ultima release
+        (`releases/latest`) e, se e' piu' nuova, propone di aprirne la pagina nel browser (non
+        scarica e non installa nulla da solo). Finche' il repository e' privato GitHub risponde
+        404 e la riga dice «Nessuna release disponibile per ora»: funzionera' quando il
+        repository sara' pubblico e avra' una release.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
@@ -419,6 +432,58 @@ Strumenti su `E:\Android` (SDK, cache di Gradle, chiave di debug), JDK 21 di sis
 ```
 
 L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
+
+## Pubblicare (GitHub Actions)
+
+- **Debug**: ogni push su main avvia «Build debug» (`.github/workflows/build.yml`, JDK 21,
+  Android SDK e Gradle 8.11.1 preparati dal runner, niente `E:\Android`). L'APK sta negli
+  artefatti dell'esecuzione (Actions → l'esecuzione → Artifacts), o:
+  `gh run download --repo jeko1975/OpenBoxAuto -n OpenBoxAuto-<versione>-debug-<sha7>`.
+  La chiave di debug del runner cambia ogni volta: non si installa sopra un APK compilato in
+  locale (prima `adb uninstall dev.openboxauto`, che cancella le impostazioni dell'app).
+- **Release**: un tag `v<versionName>` (es. `v0.18.0`, deve coincidere con `versionName`)
+  avvia «Release» (`release.yml`): firma con la chiave dei secret, verifica con `apksigner` che
+  non sia quella di debug e pubblica `OpenBoxAuto-<versione>.apk` e il suo `.sha256` nelle
+  Release, con le note generate dai commit. Un tag con `-` (es. `v0.19.0-beta1`) esce come
+  pre-release. Da Actions → Release → Run workflow su main fa la stessa prova senza
+  pubblicare (APK firmato fra gli artefatti).
+- **Firma**: `app/build.gradle.kts` legge `OPENBOX_KEYSTORE_FILE`, `OPENBOX_KEYSTORE_PASSWORD`,
+  `OPENBOX_KEY_ALIAS`, `OPENBOX_KEY_PASSWORD` dall'ambiente; nel repository non c'e' nessuna
+  chiave (`*.jks` e `*.keystore` sono in `.gitignore`).
+
+### Creare la chiave e caricarla nei secret (una volta sola)
+
+La chiave firma tutte le versioni future: **se si perde, gli utenti dovranno disinstallare
+l'app per aggiornarla**. Va tenuta fuori dal repository, con una copia di riserva (es. nel
+gestore delle password insieme alle due password).
+
+1. Crea il keystore (chiede le password e il nome; valido 30 anni):
+   ```powershell
+   & 'C:\Program Files\Eclipse Adoptium\jdk-21.0.8.9-hotspot\bin\keytool.exe' -genkeypair -v -keystore E:\Android\openboxauto-release.jks -alias openboxauto -keyalg RSA -keysize 4096 -validity 10950
+   ```
+2. Codificalo in base64 in un file di testo temporaneo:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes('E:\Android\openboxauto-release.jks')) | Out-File -Encoding ascii E:\Android\openboxauto-release.b64
+   ```
+3. Carica i quattro secret (le password le chiede `gh`, senza lasciarle nella cronologia):
+   ```powershell
+   Get-Content E:\Android\openboxauto-release.b64 -Raw | gh secret set OPENBOX_KEYSTORE_BASE64 --repo jeko1975/OpenBoxAuto
+   ```
+   ```powershell
+   gh secret set OPENBOX_KEYSTORE_PASSWORD --repo jeko1975/OpenBoxAuto
+   ```
+   ```powershell
+   gh secret set OPENBOX_KEY_ALIAS --repo jeko1975/OpenBoxAuto --body openboxauto
+   ```
+   ```powershell
+   gh secret set OPENBOX_KEY_PASSWORD --repo jeko1975/OpenBoxAuto
+   ```
+   (Oppure dal sito: repository → Settings → Secrets and variables → Actions → New
+   repository secret.) Con `keytool` recenti (PKCS12) la password della chiave e' la stessa
+   del keystore.
+4. Cancella il file `.b64` temporaneo (il `.jks` resta, con la sua copia di riserva).
+5. Prova senza pubblicare: Actions → Release → Run workflow; poi la prima release vera con
+   `git tag v0.18.0` e `git push origin v0.18.0`.
 
 ## Provare senza auto: Desktop Head Unit
 

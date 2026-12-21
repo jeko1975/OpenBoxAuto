@@ -20,9 +20,24 @@ android {
         buildConfig = true
     }
 
+    // Firma della release: solo da variabili d'ambiente (i secret di GitHub Actions, vedi
+    // .github/workflows/release.yml), mai chiavi o password nel repository. Senza
+    // OPENBOX_KEYSTORE_FILE la release esce non firmata (app-release-unsigned.apk), mai con
+    // la chiave di debug.
+    val releaseKeystore = System.getenv("OPENBOX_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("OPENBOX_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("OPENBOX_KEY_ALIAS")
+            keyPassword = System.getenv("OPENBOX_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
