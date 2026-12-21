@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema scuro delle schermate sul telefono, negli stessi colori dello schermo dell'auto. -->
+    <style name="Theme.OpenBox" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#FF161B22</item>
+        <item name="android:colorPrimaryDark">#FF0B0E12</item>
+        <item name="android:colorAccent">#FF4FA3FF</item>
+        <item name="android:windowBackground">@color/obx_bg</item>
+        <item name="android:statusBarColor">@color/obx_bg</item>
+        <item name="android:navigationBarColor">@color/obx_bg</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="android:textColorSecondary">#FF8C96A3</item>
+    </style>
+</resources>

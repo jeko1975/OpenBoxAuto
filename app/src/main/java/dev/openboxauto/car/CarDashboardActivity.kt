@@ -57,6 +57,7 @@ open class CarDashboardActivity : Activity() {
     private var mediaPlay: TextView? = null
     private var speedValue: TextView? = null
     private var phoneBattery: TextView? = null
+    private var phoneBatterySub: TextView? = null
     private var status: StatusCard? = null
 
     private var lastLocation: Location? = null
@@ -73,8 +74,11 @@ open class CarDashboardActivity : Activity() {
         })
     }
 
+    /** true nella dashboard del telefono ([PhoneDashboardActivity]): elenco proprio, app normali. */
+    protected open val phone: Boolean get() = false
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        swipe.onTouch(ev)
+        if (!phone) swipe.onTouch(ev)
         return super.dispatchTouchEvent(ev)
     }
 
@@ -98,8 +102,9 @@ open class CarDashboardActivity : Activity() {
     // Scelte cambiate dal centro widget sul telefono: si ridisegna subito, anche se il
     // cruscotto e' gia' aperto sull'auto. Riferimento forte: SharedPreferences lo tiene debole.
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.KEY_ORDER ||
-            key?.startsWith(WidgetPrefs.KEY_SIZE) == true) handler.post { build() }
+        val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
+        if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
+            k?.startsWith(WidgetPrefs.KEY_SIZE) == true) handler.post { build() }
     }
 
     private val locationListener = LocationListener { loc ->
@@ -117,6 +122,7 @@ open class CarDashboardActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             setBackgroundColor(BG)
+            fitsSystemWindows = phone
             addView(content)
         }
         setContentView(scroll)
@@ -163,17 +169,19 @@ open class CarDashboardActivity : Activity() {
         if (!::content.isInitialized) return
         clockTime = null; clockDate = null; weatherMain = null; weatherSub = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
-        speedValue = null; phoneBattery = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null
         content.removeAllViews()
 
-        // Barra in alto: passaggio alla griglia delle app (a sinistra: a destra c'e' la barra
-        // dei pulsanti di Android Auto).
-        content.addView(LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), 0, 0, dp(6))
-            addView(chip("▦  App") { openLauncher() }, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
-        })
+        if (phone) phoneHeader() else {
+            // Barra in alto: passaggio alla griglia delle app (a sinistra: a destra c'e' la barra
+            // dei pulsanti di Android Auto).
+            content.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), 0, 0, dp(6))
+                addView(chip("▦  App") { openLauncher() }, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+            })
+        }
 
         val widthDp = resources.configuration.screenWidthDp
         val cols = when {
@@ -181,7 +189,7 @@ open class CarDashboardActivity : Activity() {
             widthDp >= 340 -> 2
             else -> 1
         }
-        val cards = WidgetPrefs.enabled(this).map { w ->
+        val cards = WidgetPrefs.enabled(this, phone).map { w ->
             if (WidgetPrefs.androidId(w.id) != null) return@map androidCard(w.id, cols, widthDp)
             when (w.id) {
                 "clock" -> clockCard()
@@ -191,11 +199,15 @@ open class CarDashboardActivity : Activity() {
                 "favorites" -> favoritesCard()
                 "status" -> StatusCard(card("Stato", StatusCard.ACCENT)) { small() }.also { status = it }.view
                 else -> phoneCard()
+            }.also { v ->
+                // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
+                if (phone && cols == 2 && w.id in WIDE_ON_PHONE) v.layoutParams = CardGrid.Span(2, 1)
             }
         }
         if (cards.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = "Nessun widget: sceglili nell'app OpenBoxAuto sul telefono."
+                text = if (phone) "Nessun widget: tocca «Widget» qui sopra per sceglierli."
+                else "Nessun widget: sceglili nell'app OpenBoxAuto sul telefono."
                 setTextColor(MUTED)
                 textSize = 15f
                 setPadding(dp(8), dp(16), dp(8), 0)
@@ -208,6 +220,46 @@ open class CarDashboardActivity : Activity() {
         content.addView(grid, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         updateClock(); updateMedia(); updatePhone(); showWeather()
+    }
+
+    /** Intestazione della dashboard del telefono: saluto, data e scorciatoie. */
+    private fun phoneHeader() {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val greeting = when (hour) {
+            in 5..12 -> "Buongiorno"
+            in 13..17 -> "Buon pomeriggio"
+            else -> "Buonasera"
+        }
+        content.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(12), dp(4), dp(10))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(context).apply {
+                    text = greeting
+                    setTextColor(Color.WHITE)
+                    textSize = 24f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
+                })
+                addView(TextView(context).apply {
+                    text = "La tua dashboard"
+                    setTextColor(0xFFDDE3EA.toInt())
+                    textSize = 14f
+                    setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
+                })
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(chip("✎ Widget") {
+                startActivity(Intent(context, dev.openboxauto.WidgetCenterActivity::class.java)
+                    .putExtra(dev.openboxauto.WidgetCenterActivity.EXTRA_PHONE, true))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)).apply { marginEnd = dp(8) })
+            addView(chip("⚙") {
+                startActivity(Intent(context, dev.openboxauto.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }, LinearLayout.LayoutParams(dp(44), dp(38)))
+        })
     }
 
     /** Widget vero di Android ("aw:<id>"), ospitato da CarWidgetHost. */
@@ -332,7 +384,7 @@ open class CarDashboardActivity : Activity() {
     private fun phoneCard() = card("Telefono", 0xFFB59CFF.toInt()).apply {
         gravity = Gravity.CENTER_VERTICAL
         phoneBattery = big(40f).also { addView(it) }
-        addView(small().apply { text = "batteria" })
+        phoneBatterySub = small().apply { text = "batteria" }.also { addView(it) }
     }
 
     private fun favoritesCard() = card("Preferiti", 0xFFFF9BD2.toInt()).apply {
@@ -379,7 +431,8 @@ open class CarDashboardActivity : Activity() {
         val scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         val plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val pct = if (level >= 0) level * 100 / scale else -1
-        tv.text = if (pct < 0) "--" else "$pct%" + if (plugged) " ⚡" else ""
+        tv.text = if (pct < 0) "--" else "$pct%"
+        phoneBatterySub?.text = if (plugged) "batteria · in carica ⚡" else "batteria"
     }
 
     private fun updateMedia() {
@@ -464,6 +517,15 @@ open class CarDashboardActivity : Activity() {
     // ---- navigazione ----
 
     private fun openApp(component: String) {
+        if (phone) {
+            // Sul telefono: un'app normale, sullo schermo del telefono.
+            val cn = android.content.ComponentName.unflattenFromString(component) ?: return
+            runCatching {
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure { Diag.error("avvio di $component dal telefono", it) }
+            return
+        }
         val service = ShizukuBridge.service ?: return
         val displayId = display?.displayId ?: return
         LauncherPrefs.addRecent(this, component)
@@ -478,7 +540,9 @@ open class CarDashboardActivity : Activity() {
      */
     @Deprecated("Activity.onBackPressed")
     override fun onBackPressed() {
-        Diag.log("Indietro sui widget: resta sulla schermata iniziale")
+        @Suppress("DEPRECATION")
+        if (phone) super.onBackPressed()
+        else Diag.log("Indietro sui widget: resta sulla schermata iniziale")
     }
 
     private fun openLauncher() {
@@ -491,6 +555,7 @@ open class CarDashboardActivity : Activity() {
 
     companion object {
         private const val CARD_H = 150
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()
@@ -507,3 +572,11 @@ open class CarDashboardActivity : Activity() {
 
 /** Widget del secondo riquadro: task e affinita' del secondo launcher. */
 class CarDashboardActivity2 : CarDashboardActivity()
+
+/**
+ * Dashboard del telefono: le stesse schede dell'auto (e i widget Android), con un elenco
+ * proprio scelto dal centro widget ("Widget del telefono"). Ha la sua icona sulla home.
+ */
+class PhoneDashboardActivity : CarDashboardActivity() {
+    override val phone: Boolean get() = true
+}

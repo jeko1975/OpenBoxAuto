@@ -93,7 +93,9 @@ class CarThemeActivity : ComponentActivity() {
         root.removeAllViews()
         root.addView(TextView(this).apply {
             text = "Sfondo e tema dell'auto"
-            textSize = 22f
+            textSize = 24f
+            setTextColor(PhoneUi.TEXT)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
         root.addView(hint("Le scelte si vedono subito sullo schermo dell'auto, nei widget e nella griglia delle app."))
 
@@ -132,11 +134,12 @@ class CarThemeActivity : ComponentActivity() {
             root.addView(hint("Tieni premuta un'immagine per toglierla."))
         }
         val buttons = LinearLayout(this)
-        fun button(label: String, action: () -> Unit) = buttons.addView(Button(this).apply {
-            text = label
-            isAllCaps = false
-            setOnClickListener { action() }
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        fun button(label: String, action: () -> Unit) = buttons.addView(
+            PhoneUi.button(this, label, primary = buttons.childCount == 0, onClick = action).apply {
+                textSize = 13f
+                setPadding(dp(6), dp(12), dp(6), dp(12))
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(4), dp(8), dp(4), 0) })
         button("Galleria") { chooseFromGallery() }
         button("Cartelle") { pickFiles.launch(arrayOf("image/*")) }
         button("Sfondo telefono") { choosePhoneWallpaper() }

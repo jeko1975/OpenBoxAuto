@@ -174,6 +174,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       false`: l'interruttore sparisce e i video in movimento restano nascosti. Prova da adb:
       `DebugDriveActivity --ei kmh 50 --ez video false` (`--ei kmh -1` torna al GPS). Provato
       sull'emulatore con YouTube: coperto a 50 km/h, visibile da fermi o con l'interruttore acceso.
+    - **App sul telefono rifatta** (`PhoneUi.kt`, tema `Theme.OpenBox`): scuro come l'auto,
+      intestazione con lo stato dell'auto e di Shizuku, due riquadri grandi (dashboard del
+      telefono, sfondo e tema) e la configurazione in schede per argomento (Schermo dell'auto,
+      Dashboard del telefono, Voce, Telefono in auto, Diagnosi) con righe a icona, interruttori
+      e scelte in finestra. Il registro eventi si apre a richiesta in Diagnosi.
+    - **Dashboard del telefono** (`car/PhoneDashboardActivity`, icona "OpenBox Dashboard"): le
+      stesse schede dell'auto e i widget Android, con un elenco proprio (`WidgetPrefs` con
+      `phone = true`, chiavi `phone_widgets*`) scelto da "Widget del telefono". Sul telefono
+      musica, preferiti e stato prendono tutta la larghezza; le app si aprono sul telefono.
+      Provato sul Realme: dashboard, centro widget del telefono, configurazione.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

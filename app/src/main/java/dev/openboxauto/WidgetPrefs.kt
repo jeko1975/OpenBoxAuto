@@ -30,6 +30,14 @@ object WidgetPrefs {
 
     const val KEY_ENABLED = "widgets"
     const val KEY_ORDER = "widgets_order"
+    /** Prefisso delle chiavi della dashboard del telefono (elenco e ordine propri). */
+    const val PHONE_PREFIX = "phone_"
+
+    /** Schede di partenza della dashboard del telefono: a coppie, le larghe da sole. */
+    private val phoneDefaults = listOf("clock", "weather", "media", "phone", "speed", "favorites", "status")
+
+    private fun keyEnabled(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ENABLED else KEY_ENABLED
+    private fun keyOrder(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ORDER else KEY_ORDER
     const val KEY_SIZE = "widget_size_"
     private const val KEY_START = "start_with_widgets"
     private const val ANDROID_PREFIX = "aw:"
@@ -59,46 +67,52 @@ object WidgetPrefs {
         value.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() && known(it) }.distinct()
 
     /** Schede attive nell'ordine scelto. */
-    fun enabledIds(context: Context): List<String> {
-        val saved = prefs(context).getString(KEY_ENABLED, null) ?: return all.map { it.id }
+    fun enabledIds(context: Context, phone: Boolean = false): List<String> {
+        val saved = prefs(context).getString(keyEnabled(phone), null)
+            ?: return if (phone) phoneDefaults else all.map { it.id }
         return split(saved)
     }
 
-    fun enabled(context: Context): List<Widget> = enabledIds(context).map { id ->
+    fun enabled(context: Context, phone: Boolean = false): List<Widget> = enabledIds(context, phone).map { id ->
         all.firstOrNull { it.id == id } ?: Widget(id, "Widget Android")
     }
 
-    fun setEnabled(context: Context, ids: List<String>) {
-        prefs(context).edit().putString(KEY_ENABLED, ids.joinToString(",")).apply()
+    fun setEnabled(context: Context, ids: List<String>, phone: Boolean = false) {
+        prefs(context).edit().putString(keyEnabled(phone), ids.joinToString(",")).apply()
     }
 
     /** Tutte le schede note, nell'ordine, con lo stato acceso/spento (per il centro widget). */
-    fun layout(context: Context): List<Pair<String, Boolean>> {
-        val enabled = enabledIds(context)
-        val order = split(prefs(context).getString(KEY_ORDER, null))
+    fun layout(context: Context, phone: Boolean = false): List<Pair<String, Boolean>> {
+        val enabled = enabledIds(context, phone)
+        val order = split(prefs(context).getString(keyOrder(phone), null))
         val ids = (order + enabled + all.map { it.id }).distinct()
         return ids.map { it to (it in enabled) }
     }
 
-    fun setLayout(context: Context, items: List<Pair<String, Boolean>>) {
+    fun setLayout(context: Context, items: List<Pair<String, Boolean>>, phone: Boolean = false) {
         prefs(context).edit()
-            .putString(KEY_ORDER, items.joinToString(",") { it.first })
-            .putString(KEY_ENABLED, items.filter { it.second }.joinToString(",") { it.first })
+            .putString(keyOrder(phone), items.joinToString(",") { it.first })
+            .putString(keyEnabled(phone), items.filter { it.second }.joinToString(",") { it.first })
             .apply()
     }
 
-    /** Id dei widget Android registrati (accesi o spenti). */
-    fun androidIds(context: Context): List<Int> = layout(context).mapNotNull { androidId(it.first) }
+    /** Id dei widget Android registrati (accesi o spenti) di una dashboard. */
+    fun androidIds(context: Context, phone: Boolean = false): List<Int> =
+        layout(context, phone).mapNotNull { androidId(it.first) }
+
+    /** Id dei widget Android di tutte e due le dashboard: l'host e' uno solo. */
+    fun allAndroidIds(context: Context): Set<Int> =
+        (androidIds(context, false) + androidIds(context, true)).toSet()
 
     /** Nuovo widget Android in fondo, gia' acceso. */
-    fun addAndroid(context: Context, appWidgetId: Int) {
+    fun addAndroid(context: Context, appWidgetId: Int, phone: Boolean = false) {
         val key = androidKey(appWidgetId)
-        setLayout(context, layout(context).filter { it.first != key } + (key to true))
+        setLayout(context, layout(context, phone).filter { it.first != key } + (key to true), phone)
     }
 
-    fun removeAndroid(context: Context, appWidgetId: Int) {
+    fun removeAndroid(context: Context, appWidgetId: Int, phone: Boolean = false) {
         val key = androidKey(appWidgetId)
-        setLayout(context, layout(context).filter { it.first != key })
+        setLayout(context, layout(context, phone).filter { it.first != key }, phone)
         prefs(context).edit().remove("$KEY_SIZE$appWidgetId").apply()
     }
 

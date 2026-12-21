@@ -35,10 +35,13 @@ import dev.openboxauto.car.CarWidgetHost
 class WidgetCenterActivity : Activity() {
 
     private lateinit var list: LinearLayout
-    private lateinit var music: Button
+    private lateinit var music: TextView
 
     /** Widget in corso di aggiunta (fra permesso e configurazione). */
     private var pendingId = -1
+
+    /** true: dashboard del telefono; false: schermo dell'auto. */
+    private val phone by lazy { intent.getBooleanExtra(EXTRA_PHONE, false) }
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
@@ -49,36 +52,44 @@ class WidgetCenterActivity : Activity() {
         val pad = dp(16)
 
         val title = TextView(this).apply {
-            text = "Widget dell'auto"
-            textSize = 22f
+            text = if (phone) "Widget del telefono" else "Widget dell'auto"
+            textSize = 24f
+            setTextColor(PhoneUi.TEXT)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val hint = TextView(this).apply {
-            text = "Casella = scheda visibile sull'auto. Le frecce cambiano l'ordine. " +
+            text = if (phone) "Casella = scheda visibile nella dashboard del telefono. Le frecce cambiano l'ordine. " +
+                "Elenco separato da quello dell'auto." else "Casella = scheda visibile sull'auto. Le frecce cambiano l'ordine. " +
                 "I widget Android si toccano sull'auto come sul telefono."
             textSize = 13f
-            setPadding(0, pad / 4, 0, pad / 2)
+            setTextColor(PhoneUi.MUTED)
+            setPadding(0, pad / 4, 0, pad)
         }
-        val add = Button(this).apply {
-            text = "Aggiungi widget Android"
-            setOnClickListener { chooseProvider() }
-        }
+        val add = PhoneUi.button(this, "＋ Widget Android") { chooseProvider() }
         // Leggere la musica in riproduzione richiede l'accesso alle notifiche, che si concede
         // solo dalle impostazioni di sistema.
-        music = Button(this).apply {
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            }
+        music = PhoneUi.button(this, "", primary = false) {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val actions = LinearLayout(this).apply {
+            addView(add, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
+            addView(music, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
+        }
+        list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = PhoneUi.rounded(PhoneUi.SURFACE, dp(20).toFloat())
+            setPadding(0, dp(4), 0, dp(4))
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
             addView(title)
             addView(hint)
-            addView(add)
-            addView(music)
-            addView(list)
+            addView(actions)
+            addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(16)
+            })
         }
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
@@ -89,7 +100,7 @@ class WidgetCenterActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        music.text = if (MediaListener.isEnabled(this)) "Musica: attivo" else "Attiva musica"
+        music.text = if (MediaListener.isEnabled(this)) "♪ Musica attiva" else "♪ Attiva musica"
         refresh()
     }
 
@@ -102,7 +113,7 @@ class WidgetCenterActivity : Activity() {
 
     private fun refresh() {
         list.removeAllViews()
-        val items = WidgetPrefs.layout(this)
+        val items = WidgetPrefs.layout(this, phone)
         items.forEachIndexed { i, (key, on) -> list.addView(row(items, i, key, on)) }
     }
 
@@ -115,25 +126,34 @@ class WidgetCenterActivity : Activity() {
             else -> CarWidgetHost.describe(this, info)
         }
 
-        val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        if (info != null) {
-            line.addView(ImageView(this).apply {
-                setImageDrawable(runCatching { info.loadIcon(this@WidgetCenterActivity, resources.displayMetrics.densityDpi) }.getOrNull())
-            }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(6) })
+        val line = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(8), dp(12), dp(8))
+            minimumHeight = dp(60)
         }
-        line.addView(CheckBox(this).apply {
+        val iconView: View = if (info != null) ImageView(this).apply {
+            setImageDrawable(runCatching { info.loadIcon(this@WidgetCenterActivity, resources.displayMetrics.densityDpi) }.getOrNull())
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
+        } else PhoneUi.icon(this, ICONS[key] ?: R.drawable.ic_widgets, COLORS[key] ?: PhoneUi.GREY)
+        line.addView(iconView)
+        val check = CheckBox(this).apply {
             text = label
             isChecked = on
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
+            setTextColor(if (on) PhoneUi.TEXT else PhoneUi.MUTED)
+            textSize = 15f
             setOnCheckedChangeListener { _, checked ->
                 WidgetPrefs.setLayout(this@WidgetCenterActivity,
-                    items.mapIndexed { i, it -> if (i == index) it.first to checked else it })
+                    items.mapIndexed { i, it -> if (i == index) it.first to checked else it }, phone)
                 refresh()
             }
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        line.addView(small("↑", index > 0) { move(items, index, -1) })
-        line.addView(small("↓", index < items.size - 1) { move(items, index, 1) })
+        }
+        line.addView(check, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
+        line.addView(PhoneUi.roundButton(this, "↑", index > 0) { move(items, index, -1) })
+        line.addView(PhoneUi.roundButton(this, "↓", index < items.size - 1) { move(items, index, 1) })
+        if (index > 0) list.addView(View(this).apply { setBackgroundColor(PhoneUi.DIVIDER) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply { marginStart = dp(66) })
 
         if (appWidgetId == null) return line
         val box = LinearLayout(this).apply {
@@ -143,6 +163,7 @@ class WidgetCenterActivity : Activity() {
         }
         val tools = LinearLayout(this).apply {
             gravity = Gravity.END
+            setPadding(0, 0, dp(12), dp(6))
             if (info != null) {
                 val size = WidgetPrefs.androidSize(this@WidgetCenterActivity, appWidgetId)
                 addView(small("Misura: ${WidgetPrefs.sizeLabel(size)}", true) {
@@ -157,14 +178,14 @@ class WidgetCenterActivity : Activity() {
         return box
     }
 
-    private fun small(text: String, enabled: Boolean, onClick: () -> Unit) = Button(this).apply {
-        this.text = text
-        isEnabled = enabled
-        isAllCaps = false
-        minWidth = dp(44)
-        minimumWidth = dp(44)
-        setOnClickListener { onClick() }
-    }
+    private fun small(text: String, enabled: Boolean, onClick: () -> Unit) =
+        PhoneUi.button(this, text, primary = false) { if (enabled) onClick() }.apply {
+            textSize = 13f
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = dp(8)
+            }
+        }
 
     private fun move(items: List<Pair<String, Boolean>>, index: Int, delta: Int) {
         val to = index + delta
@@ -172,7 +193,7 @@ class WidgetCenterActivity : Activity() {
         val copy = items.toMutableList()
         copy[index] = items[to]
         copy[to] = items[index]
-        WidgetPrefs.setLayout(this, copy)
+        WidgetPrefs.setLayout(this, copy, phone)
         refresh()
     }
 
@@ -182,7 +203,7 @@ class WidgetCenterActivity : Activity() {
             .setMessage(label)
             .setPositiveButton("Rimuovi") { _, _ ->
                 runCatching { CarWidgetHost.host(this).deleteAppWidgetId(appWidgetId) }
-                WidgetPrefs.removeAndroid(this, appWidgetId)
+                WidgetPrefs.removeAndroid(this, appWidgetId, phone)
                 Diag.log("Widget Android rimosso: $label")
                 refresh()
             }
@@ -193,7 +214,7 @@ class WidgetCenterActivity : Activity() {
     /** Id dell'host rimasti senza voce (aggiunta interrotta a meta'): si liberano. */
     private fun removeOrphans() {
         val host = CarWidgetHost.host(this)
-        val known = WidgetPrefs.androidIds(this).toSet()
+        val known = WidgetPrefs.allAndroidIds(this) // anche quelli dell'altra dashboard
         val ids = runCatching { host.appWidgetIds }.getOrNull() ?: return
         ids.filter { it !in known && it != pendingId }.forEach {
             runCatching { host.deleteAppWidgetId(it) }
@@ -311,7 +332,7 @@ class WidgetCenterActivity : Activity() {
 
     private fun added(id: Int) {
         pendingId = -1
-        WidgetPrefs.addAndroid(this, id)
+        WidgetPrefs.addAndroid(this, id, phone)
         val info = CarWidgetHost.info(this, id)
         Diag.log("Widget Android aggiunto: ${info?.let { CarWidgetHost.describe(this, it) } ?: id}")
         refresh()
@@ -327,5 +348,18 @@ class WidgetCenterActivity : Activity() {
         private const val REQ_BIND = 1
         private const val REQ_CONFIGURE = 2
         private const val STATE_PENDING = "pending_widget"
+        const val EXTRA_PHONE = "phone"
+
+        /** Icone e colori delle nostre schede, come i titoli sull'auto. */
+        private val ICONS = mapOf(
+            "clock" to R.drawable.ic_clock, "weather" to R.drawable.ic_cloud, "media" to R.drawable.ic_music,
+            "speed" to R.drawable.ic_speed, "favorites" to R.drawable.ic_star, "phone" to R.drawable.ic_battery,
+            "status" to R.drawable.ic_list,
+        )
+        private val COLORS = mapOf(
+            "clock" to 0xFF7FB2FF.toInt(), "weather" to 0xFFFFC857.toInt(), "media" to 0xFF5EE0A0.toInt(),
+            "speed" to 0xFFFF7A6B.toInt(), "favorites" to 0xFFFF9BD2.toInt(), "phone" to 0xFFB59CFF.toInt(),
+            "status" to 0xFF4FA3FF.toInt(),
+        )
     }
 }
