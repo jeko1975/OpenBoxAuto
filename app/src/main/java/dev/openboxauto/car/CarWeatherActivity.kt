@@ -325,7 +325,9 @@ open class CarWeatherActivity : Activity() {
                 gravity = Gravity.CENTER
                 if (i == 0) background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = px(12f).toFloat() }
                 addView(text(d.label, 16f, if (i == 0) Color.WHITE else SOFT, MEDIUM))
-                addView(text(Weather.emoji(d.code), 26f, Color.WHITE).apply { setPadding(0, px(2f), 0, px(2f)) })
+                // Icona animata come nella scheda del cruscotto (sempre in movimento mentre si vede).
+                addView(WeatherIconView(context).apply { setWeather(d.code, true) },
+                    LinearLayout.LayoutParams(px(36f), px(36f)).apply { topMargin = px(2f); bottomMargin = px(2f) })
                 addView(text("${d.max.roundToInt()}°", 21f, Color.WHITE, MEDIUM))
                 addView(text("${d.min.roundToInt()}°", 17f, MUTED))
                 addView(text(if (d.rain >= 0) "${d.rain}%" else " ", 14f, if (d.rain >= 40) RAIN_TEXT else MUTED))
