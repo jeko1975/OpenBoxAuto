@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-21 — Calcolatrice tagliata e "in crash" spostando la barra (commit 5dc40a6)
+- **Sintomo**: con la Calcolatrice in un riquadro, spostando la barra dello schermo diviso
+  l'app restava spostata e tagliata; toccandola in basso a destra si chiudeva e riapriva.
+- **Causa**: l'app e' `RESIZE_MODE_UNRESIZEABLE`. Al ridimensionamento del display Android la
+  lascia alla misura iniziale in modalita' compatibilita' e mostra il pulsante ⟳, che riavvia
+  il processo ("Request to restart process"): non era un crash.
+- **Correzione**: opzione sviluppatore `force_resizable_activities` = 1 (con il si'
+  dell'utente), documentata nel README. Provato: la Calcolatrice si adatta al riquadro, senza ⟳.
+
 ## 2026-12-21 — "Accetta e continua" delle app ColorOS non rispondeva in auto (commit 06556ea)
 - **Sintomo**: aprendo la Calcolatrice (o la Bussola) in un riquadro, la schermata delle
   condizioni ignorava il pulsante "Accetta e continua"; "Esci" invece funzionava.
