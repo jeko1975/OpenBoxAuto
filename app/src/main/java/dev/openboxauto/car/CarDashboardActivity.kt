@@ -57,6 +57,7 @@ open class CarDashboardActivity : Activity() {
     private var mediaPlay: TextView? = null
     private var speedValue: TextView? = null
     private var phoneBattery: TextView? = null
+    private var status: StatusCard? = null
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
@@ -69,6 +70,7 @@ open class CarDashboardActivity : Activity() {
             updateClock()
             updateMedia()
             updatePhone()
+            status?.update()
             handler.postDelayed(this, 1000)
         }
     }
@@ -98,6 +100,7 @@ open class CarDashboardActivity : Activity() {
             addView(content)
         }
         setContentView(scroll)
+        CarTheme.applyBackground(scroll)
         build()
         Diag.log("Widget auto sul display ${display?.displayId}")
     }
@@ -153,6 +156,7 @@ open class CarDashboardActivity : Activity() {
                 "media" -> mediaCard()
                 "speed" -> speedCard()
                 "favorites" -> favoritesCard()
+                "status" -> StatusCard(card("Stato", StatusCard.ACCENT)) { small() }.also { status = it }.view
                 else -> phoneCard()
             }
         }
@@ -189,7 +193,7 @@ open class CarDashboardActivity : Activity() {
         ).apply { cornerRadius = dp(18).toFloat() }
         addView(TextView(context).apply {
             text = title.uppercase()
-            setTextColor(accent)
+            setTextColor(CarTheme.titleColor(context, accent))
             textSize = 11f
             letterSpacing = 0.12f
             typeface = Typeface.DEFAULT_BOLD

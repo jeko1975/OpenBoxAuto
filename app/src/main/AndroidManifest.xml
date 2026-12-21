@@ -14,6 +14,12 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Scheda "Stato" dei widget (car/StatusCard.kt): permessi normali, nessuna richiesta.
+         BLUETOOTH serve fino ad Android 11; da 12 il nome del dispositivo non si legge. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
          riconoscimento vocale di sistema. -->
     <queries>
@@ -41,6 +47,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Sfondo e tema dello schermo dell'auto, scelti sul telefono. -->
+        <activity
+            android:name=".CarThemeActivity"
+            android:exported="false" />
 
         <activity
             android:name=".StandbyActivity"
