@@ -181,6 +181,12 @@ class SurfaceRenderer(
     /** Chiamato quando lo schermo diviso cambia, per aggiornare i pulsanti. */
     var onSplitChanged: (() -> Unit)? = null
 
+    /** Widget/griglia/modifica cambiati in un riquadro: pulsanti App/Widget e Modifica. */
+    private val paneListener: () -> Unit = {
+        rail.refresh()
+        onSplitChanged?.invoke()
+    }
+
     private val serviceListener: () -> Unit = {
         mainHandler.post { onServiceChanged() }
     }
@@ -221,6 +227,7 @@ class SurfaceRenderer(
     override fun onCreate(owner: LifecycleOwner) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         ShizukuBridge.addListener(serviceListener)
+        CarPaneState.addListener(paneListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(videoListener)
@@ -231,6 +238,7 @@ class SurfaceRenderer(
 
     override fun onDestroy(owner: LifecycleOwner) {
         ShizukuBridge.removeListener(serviceListener)
+        CarPaneState.removeListener(paneListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(videoListener)
@@ -380,6 +388,45 @@ class SurfaceRenderer(
         if (id >= 0) launchOn(id, component(pane))
     }
 
+    /** Cosa mostra il riquadro attivo (widget, griglia delle app o un'altra app). */
+    private fun focusedShown(): CarPaneState.Shown {
+        val c = compositor ?: return CarPaneState.Shown.OTHER
+        return CarPaneState.get(c.displayId(c.focusedPane))
+    }
+
+    /**
+     * True se il pulsante "altro" (barra di Android Auto e linguetta) porta alla griglia delle
+     * app: sopra i widget «App», sopra la griglia «Widget»; sopra un'altra app la schermata che
+     * non e' la Home scelta.
+     */
+    val otherShowsApps: Boolean
+        get() = when (focusedShown()) {
+            CarPaneState.Shown.WIDGETS -> true
+            CarPaneState.Shown.APPS -> false
+            CarPaneState.Shown.OTHER -> WidgetPrefs.startWithWidgets(carContext)
+        }
+
+    /** Pulsante della barra di Android Auto e voce "altro" della linguetta. */
+    fun openOther() {
+        val apps = otherShowsApps
+        Diag.log("Pulsante ${if (apps) "App" else "Widget"}")
+        showOnFocused { if (apps) CarLauncherActivity.component(it) else CarDashboardActivity.component(it) }
+    }
+
+    /** Stato della modifica del cruscotto nel riquadro attivo: null = non ci sono widget. */
+    val editState: Boolean?
+        get() {
+            val c = compositor ?: return null
+            if (focusedShown() != CarPaneState.Shown.WIDGETS) return null
+            return CarPaneState.dashboard(c.displayId(c.focusedPane))?.isEditing ?: false
+        }
+
+    /** «Modifica» della linguetta: accende o spegne la modifica del cruscotto nel riquadro attivo. */
+    fun toggleEdit() {
+        val c = compositor ?: return
+        CarPaneState.dashboard(c.displayId(c.focusedPane))?.toggleEdit()
+    }
+
     /** Apre l'assistente AI scelto nel riquadro attivo. */
     fun openAssistant() {
         val c = compositor ?: return
@@ -501,15 +548,15 @@ class SurfaceRenderer(
 
     private val rail = NavRail(carContext, object : NavRail.Actions {
         override fun home() = goHome()
-        override fun other() = showOnFocused {
-            if (otherIsApps) CarLauncherActivity.component(it) else CarDashboardActivity.component(it)
-        }
+        override fun other() = openOther()
+        override fun edit() = toggleEdit()
+        override val editState: Boolean? get() = this@SurfaceRenderer.editState
         override fun back() = this@SurfaceRenderer.back()
         override fun toggleSplit() = this@SurfaceRenderer.toggleSplit()
         override fun voice() = listen()
         override fun nextRatio() = this@SurfaceRenderer.nextRatio()
         override val isSplit: Boolean get() = this@SurfaceRenderer.isSplit
-        override val otherIsApps: Boolean get() = WidgetPrefs.startWithWidgets(carContext)
+        override val otherIsApps: Boolean get() = otherShowsApps
         override val ratio: Float get() = compositor?.ratio ?: 0.5f
     }) { bitmap, x ->
         val c = compositor
@@ -534,7 +581,11 @@ class SurfaceRenderer(
                 rail.refresh()
                 return
             }
-            c.focusedPane = c.paneAt(x)
+            val pane = c.paneAt(x)
+            if (pane != c.focusedPane) {
+                c.focusedPane = pane
+                paneListener() // il riquadro attivo puo' mostrare altro: App o Widget
+            }
         }
         if (c != null && c.isCovered(c.paneAt(x))) {
             Diag.log("Tocco su un video coperto: ignorato")

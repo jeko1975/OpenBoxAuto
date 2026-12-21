@@ -38,10 +38,14 @@ class NavRail(
         fun back()
         fun toggleSplit()
         fun voice()
+        /** Modifica del cruscotto (accende/spegne). */
+        fun edit()
+        /** null: niente voce Modifica (il riquadro non mostra i widget); true: in modifica. */
+        val editState: Boolean?
         /** Rapporto fisso successivo dello schermo diviso (5:5 → 7:3 → 3:7). */
         fun nextRatio()
         val isSplit: Boolean
-        /** Etichetta del pulsante [other]: "App" se la Home sono i widget, altrimenti "Widget". */
+        /** Etichetta del pulsante [other]: "App" sopra i widget, "Widget" sopra la griglia. */
         val otherIsApps: Boolean
         /** Quota del riquadro di sinistra (0.5 = 5:5), per l'etichetta del pulsante. */
         val ratio: Float
@@ -142,6 +146,7 @@ class NavRail(
             "split" -> { actions.toggleSplit(); if (close) setOpen(false) }
             "ratio" -> { actions.nextRatio(); if (close) restartTimer() } // anche questo, per fare il giro
             "voice" -> { actions.voice(); if (close) setOpen(false) }
+            "edit" -> { actions.edit(); if (close) setOpen(false) }
             // Linguetta <-> dock: la preferenza la applica SurfaceRenderer (dockListener),
             // che stringe o riallarga i riquadri e chiama setDock.
             "pin" -> dev.openboxauto.DockPrefs.set(context, !dock)
@@ -213,6 +218,12 @@ class NavRail(
         // Il rapporto ha senso solo con due riquadri; l'icona si disegna (mostra le proporzioni).
         if (actions.isSplit) add(Item("ratio", 0, Compositor.ratioLabel(actions.ratio)))
         add(Item("voice", R.drawable.ic_mic, "Voce"))
+        // Modifica solo sopra i widget, dopo i comandi di sempre (che restano al loro posto): le schede si configurano, spostano o tolgono.
+        when (actions.editState) {
+            false -> add(Item("edit", R.drawable.ic_edit, "Modifica"))
+            true -> add(Item("edit", R.drawable.ic_edit, "Fine"))
+            null -> {}
+        }
         // Scelta a scomparsa / sempre visibile anche dall'auto (sul telefono c'e' la casella).
         add(
             if (dock) Item("pin", R.drawable.ic_unpin, "Nascondi")

@@ -6,8 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 
 /**
- * Griglia delle schede della schermata a widget: colonne di uguale larghezza e righe di altezza
- * fissa. Una scheda occupa 1 cella, ma i widget Android grandi possono prenderne 2 in larghezza
+ * Griglia delle schede della schermata a widget: colonne di uguale larghezza e righe alte
+ * [cellH], o di piu' se [availableHeight] lascia spazio (sull'auto le righe riempiono lo schermo). Una scheda occupa 1 cella, ma i widget Android grandi possono prenderne 2 in larghezza
  * e/o 2 in altezza ([Span]). Le schede seguono l'ordine scelto sul telefono, riga per riga:
  * ognuna va nel primo posto libero dopo la precedente, quindi accanto a una scheda alta le
  * successive riempiono anche la seconda riga.
@@ -29,6 +29,18 @@ class CardGrid(
     }
 
     private var rows = 0
+
+    /** Altezza da riempire (0 = righe alte [cellH]). La chiede onMeasure a ogni misura. */
+    var availableHeight: () -> Int = { 0 }
+
+    /** Altezza delle righe: [cellH], allungata se tutte le righe stanno nello spazio dato. */
+    private var rowH = cellH
+
+    private fun rowHeight(): Int {
+        val avail = availableHeight() - paddingTop - paddingBottom
+        if (rows <= 0 || avail <= 0) return cellH
+        return maxOf(cellH, (avail - gap * (rows - 1)) / rows)
+    }
 
     private fun place() {
         val busy = mutableListOf<BooleanArray>()
@@ -61,18 +73,19 @@ class CardGrid(
         val width = MeasureSpec.getSize(widthMeasureSpec)
         place()
         val colW = colWidth(width)
+        rowH = rowHeight()
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             if (child.visibility == View.GONE) continue
             val lp = child.layoutParams as Span
             val w = (lp.w * colW + (lp.w - 1) * gap).toInt()
-            val h = lp.h * cellH + (lp.h - 1) * gap
+            val h = lp.h * rowH + (lp.h - 1) * gap
             child.measure(
                 MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY),
             )
         }
-        val height = paddingTop + paddingBottom + if (rows > 0) rows * cellH + (rows - 1) * gap else 0
+        val height = paddingTop + paddingBottom + if (rows > 0) rows * rowH + (rows - 1) * gap else 0
         setMeasuredDimension(width, height)
     }
 
@@ -83,7 +96,7 @@ class CardGrid(
             if (child.visibility == View.GONE) continue
             val lp = child.layoutParams as Span
             val x = paddingLeft + (lp.col * (colW + gap)).toInt()
-            val y = paddingTop + lp.row * (cellH + gap)
+            val y = paddingTop + lp.row * (rowH + gap)
             child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
         }
     }

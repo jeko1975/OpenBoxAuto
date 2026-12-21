@@ -148,11 +148,13 @@ open class CarLauncherActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        CarPaneState.set(CarPaneState.displayIdOf(this), CarPaneState.Shown.APPS)
         LauncherPrefs.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener)
         rebuild()
     }
 
     override fun onPause() {
+        CarPaneState.set(CarPaneState.displayIdOf(this), CarPaneState.Shown.OTHER)
         LauncherPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
         super.onPause()
     }

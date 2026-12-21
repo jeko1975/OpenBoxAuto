@@ -266,6 +266,29 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         scuro arrotondato). Le schermate dell'auto usano `Theme.OpenBox.Car`.
       Provato sull'emulatore: Modifica subito dopo un tocco, Meteo spostato e rimesso a posto.
       Sul telefono: menu nel nuovo stile.
+    - **0.14.1**: nella barra di Android Auto c'e' «App» (griglia delle app nel riquadro
+      attivo) al posto del microfono. Android Auto esige almeno un pulsante in quella barra e
+      non lo si puo' nascondere. Il microfono resta nella linguetta ("Voce").
+      Provato sull'emulatore: tocco su una scheda, compare «App», si apre la griglia.
+    - **0.15.0**:
+      - Il pulsante della barra di Android Auto e la voce "altra" della linguetta seguono
+        cosa mostra il riquadro attivo: «App» sopra i widget, «Widget» sopra la griglia; sopra
+        un'altra app, la schermata che non e' la Home scelta.
+      - Cruscotto e griglia scrivono cosa mostrano in `car/CarPaneState.kt` (onResume/onPause).
+      - «Modifica» sta nella linguetta, dopo «Voce», solo quando il riquadro mostra i widget;
+        diventa «Fine» quando e' accesa.
+      - Il cruscotto dell'auto non ha piu' la barra in basso: compare solo in modifica, con
+        «Fine» e la spiegazione.
+      - Le righe di schede si allungano fino in fondo allo schermo (`CardGrid.availableHeight`,
+        mai sotto i 150 dp). Sul telefono si scorre come prima.
+      Provato sull'emulatore: App/Widget sopra griglia e widget, Modifica dalla linguetta,
+      «Fine», righe a tutta altezza con e senza barra.
+    - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
+      ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
+      la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
+      comunque in una finestra verticale (limiti 300–500 su 800). Su Android 11 senza root non
+      si forza: `ignore-orientation-request` c'e' da Android 12L. Provato il 21/12, display
+      riportato com'era.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

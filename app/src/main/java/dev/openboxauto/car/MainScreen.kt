@@ -16,9 +16,10 @@ import dev.openboxauto.R
  *
  * Home, Indietro, App/Widget e Dividi stanno nella linguetta disegnata da noi sul bordo destro
  * ([NavRail]): i pulsanti di Android Auto, grandi e con il testo, coprivano la parte alta delle
- * app. Android Auto pero' esige almeno un'azione nella sua barra, quindi resta solo il microfono,
- * piccolo nell'angolo in alto a destra. Senza Shizuku (pagina di prova) restano i pulsanti
- * testuali, perche' li' la linguetta non c'e'.
+ * app. Android Auto pero' esige almeno un'azione nella sua barra e la mostra qualche secondo dopo
+ * ogni tocco: resta solo «App»/«Widget» (il microfono e' nella linguetta),
+ * piccolo nell'angolo in alto a destra. Senza Shizuku (pagina d'attesa) c'e' anche Home,
+ * perche' li' la linguetta non c'e'.
  */
 class MainScreen(
     carContext: CarContext,
@@ -26,14 +27,17 @@ class MainScreen(
 ) : Screen(carContext) {
 
     init {
+        // Schermo diviso, riquadro attivo o contenuto cambiati: si rifanno i pulsanti.
         renderer.onSplitChanged = { invalidate() }
     }
 
     override fun onGetTemplate(): Template {
-        val mic = Action.Builder()
-            // Comandi vocali ("apri YouTube", "dividi"...); il resto va all'assistente AI.
-            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_mic)).build())
-            .setOnClickListener { renderer.listen() }
+        // App o Widget secondo cosa mostra il riquadro attivo (griglia sopra i widget, widget
+        // sopra la griglia). Era il microfono, che c'e' gia' nella linguetta ("Voce").
+        val icon = if (renderer.otherShowsApps) R.drawable.ic_apps else R.drawable.ic_widgets
+        val apps = Action.Builder()
+            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, icon)).build())
+            .setOnClickListener { renderer.openOther() }
             .build()
         val strip = ActionStrip.Builder()
         if (!renderer.canSplit) {
@@ -42,7 +46,7 @@ class MainScreen(
                     .setOnClickListener { renderer.goHome(); renderer.reset() }.build()
             )
         }
-        strip.addAction(mic)
+        strip.addAction(apps)
         val mapActions = ActionStrip.Builder()
             .addAction(Action.PAN)
             .build()

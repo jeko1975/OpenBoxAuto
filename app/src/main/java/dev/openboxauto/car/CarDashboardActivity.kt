@@ -47,6 +47,7 @@ open class CarDashboardActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var content: LinearLayout
     private var carBar: LinearLayout? = null
+    private var scrollView: ScrollView? = null
 
     // Viste aggiornate periodicamente
     private var clockTime: TextView? = null
@@ -98,6 +99,17 @@ open class CarDashboardActivity : Activity() {
     /** Scheda -> chiave in WidgetPrefs ("clock", "aw:12"...), riempita da build(). */
     private val cardKeys = mutableMapOf<View, String>()
     private var editMode = false
+
+    /** Per la linguetta (CarPaneState): il cruscotto e' in modifica. */
+    val isEditing: Boolean get() = editMode
+
+    /** Modifica accesa/spenta, dalla linguetta o da «Fine». */
+    fun toggleEdit() {
+        editMode = !editMode
+        Diag.log("Cruscotto: modifica ${if (editMode) "accesa" else "spenta"}")
+        build()
+        CarPaneState.changed()
+    }
     private var pressKey: String? = null
     private var pressX = 0f
     private var pressY = 0f
@@ -218,10 +230,17 @@ open class CarDashboardActivity : Activity() {
             isVerticalScrollBarEnabled = false
             fitsSystemWindows = phone
             addView(content)
+            // Sull'auto le righe di schede riempiono l'altezza: cambiata (barra di modifica,
+            // schermo diviso, zoom), la griglia si rimisura.
+            addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
+                if (b - t != ob - ot) post { content.requestLayout() }
+            }
         }
-        // Sull'auto le pastiglie (App, Modifica) stanno in una barra in basso, fuori dallo
-        // scorrimento: la fascia alta (88 px su 400 nel DHU) non riceve tocchi per qualche
-        // secondo dopo ogni tocco, mentre Android Auto mostra il suo pulsante del microfono.
+        scrollView = scroll
+        // Sull'auto le schede prendono tutto lo schermo: App/Widget stanno nella barra di
+        // Android Auto e nella linguetta, Modifica nella linguetta. Solo in modifica compare una
+        // barra in basso (spiegazione e «Fine»): in basso perche' la fascia alta non riceve
+        // tocchi per qualche secondo dopo ogni tocco, mentre Android Auto mostra la sua barra.
         val root: View = if (phone) scroll else LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -251,6 +270,11 @@ open class CarDashboardActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (!phone) {
+            val id = CarPaneState.displayIdOf(this)
+            CarPaneState.setDashboard(id, this)
+            CarPaneState.set(id, CarPaneState.Shown.WIDGETS)
+        }
         build()
         handler.post(tick)
         handler.post(weatherTick)
@@ -258,6 +282,13 @@ open class CarDashboardActivity : Activity() {
     }
 
     override fun onPause() {
+        if (!phone) {
+            val id = CarPaneState.displayIdOf(this)
+            CarPaneState.setDashboard(id, null)
+            CarPaneState.set(id, CarPaneState.Shown.OTHER)
+            // Uscendo (app aperta, griglia...) la modifica si chiude.
+            if (editMode) { editMode = false; CarPaneState.changed() }
+        }
         handler.removeCallbacks(tick)
         handler.removeCallbacks(weatherTick)
         locationManager?.removeUpdates(locationListener)
@@ -318,35 +349,33 @@ open class CarDashboardActivity : Activity() {
         // Griglia: le schede normali occupano una cella, i widget Android grandi anche due
         // colonne e/o due righe.
         val grid = CardGrid(this, cols, dp(CARD_H), dp(10)).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
+        // Auto: righe allungate fino al fondo dello schermo (sul telefono si scorre).
+        if (!phone) grid.availableHeight = {
+            val sv = scrollView
+            if (sv == null) 0 else sv.height - content.paddingTop - content.paddingBottom
+        }
         cards.forEach { grid.addView(it) }
         content.addView(grid, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         updateClock(); updateMedia(); updatePhone(); showWeather()
     }
 
-    /** Barra in basso del cruscotto dell'auto: griglia delle app e modalita' Modifica. */
+    /** Barra in basso del cruscotto dell'auto, solo in modifica: spiegazione e «Fine». */
     private fun fillCarBar() {
         val bar = carBar ?: return
         bar.removeAllViews()
-        bar.apply {
-            addView(chip("▦  App") { openLauncher() }, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
-            // Modifica: un tocco su una scheda apre il menu (Configura, Togli...).
-            addView(chip(if (editMode) "Fine" else "✎  Modifica") {
-                editMode = !editMode
-                Diag.log("Cruscotto: modifica ${if (editMode) "accesa" else "spenta"}")
-                build()
-            }.apply {
-                if (editMode) (background as? GradientDrawable)?.setColor(0xFF3D8BFF.toInt())
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(8) })
-            if (editMode) addView(TextView(context).apply {
-                text = "Tocca una scheda per configurarla o toglierla"
-                setTextColor(0xFFDDE3EA.toInt())
-                textSize = 13f
-                setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
-                setPadding(dp(12), 0, 0, 0)
-            })
-        }
+        bar.visibility = if (editMode) View.VISIBLE else View.GONE
+        if (!editMode) return
+        bar.addView(chip("Fine") { toggleEdit() }.apply {
+            (background as? GradientDrawable)?.setColor(0xFF3D8BFF.toInt())
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+        bar.addView(TextView(this).apply {
+            text = "Tocca una scheda per configurarla, spostarla o toglierla"
+            setTextColor(0xFFDDE3EA.toInt())
+            textSize = 13f
+            setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
+            setPadding(dp(12), 0, 0, 0)
+        })
     }
 
     /** Registra la scheda per il menu; in modifica la contorna con l'accento (con ⚙ se configurabile). */
