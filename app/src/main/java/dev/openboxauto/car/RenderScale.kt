@@ -19,12 +19,9 @@ object RenderScale {
 
     const val KEY = "car_render_scale"
 
-    /**
-     * 1 = come prima (display alla risoluzione dell'auto), 2 o 3 = piu' pixel. Di base 1
-     * finche' i tocchi a risoluzione tripla non sono provati dallo schermo dell'auto.
-     */
+    /** 1 = display alla risoluzione dell'auto (come prima), 2 o 3 = piu' pixel. Di base 3. */
     fun factor(context: Context): Int =
         LauncherPrefs.prefs(context).getInt(KEY, DEFAULT).coerceIn(1, 3)
 
-    private const val DEFAULT = 1
+    private const val DEFAULT = 3
 }
