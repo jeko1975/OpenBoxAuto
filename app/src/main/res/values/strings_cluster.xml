@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manovra di Maps sul quadro strumenti dell'auto (car/ClusterNav.kt). -->
+<resources>
+    <string name="cluster_title">Next turn on the instrument cluster</string>
+    <string name="cluster_on">The next turn of Google Maps also goes to the car\'s instrument cluster and head-up display</string>
+    <string name="cluster_off">Off: the instrument cluster shows no turns</string>
+    <string name="cluster_destination">Destination</string>
+</resources>

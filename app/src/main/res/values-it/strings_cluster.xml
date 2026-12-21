@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cluster_title">Manovra sul quadro strumenti</string>
+    <string name="cluster_on">La prossima svolta di Google Maps va anche al quadro strumenti e all\'head-up display dell\'auto</string>
+    <string name="cluster_off">Spenta: il quadro strumenti non mostra le svolte</string>
+    <string name="cluster_destination">Destinazione</string>
+</resources>

@@ -28,6 +28,8 @@ class OpenBoxSession : Session() {
         // con la guida per riavviarlo; l'auto mostra la pagina d'attesa.
         dev.openboxauto.ShizukuWatch.checkLater(carContext, "sessione Android Auto")
         val renderer = SurfaceRenderer(carContext, lifecycle)
+        // Manovra di Maps al quadro strumenti / head-up display dell'auto.
+        runCatching { ClusterNav(carContext, lifecycle) }.onFailure { dev.openboxauto.Diag.error("quadro strumenti", it) }
         return MainScreen(carContext, renderer)
     }
 

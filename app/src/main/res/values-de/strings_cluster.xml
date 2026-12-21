@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cluster_title">Abbiegehinweis im Kombiinstrument</string>
+    <string name="cluster_on">Der nächste Abbiegehinweis von Google Maps erscheint auch im Kombiinstrument und im Head-up-Display des Autos</string>
+    <string name="cluster_off">Aus: Das Kombiinstrument zeigt keine Abbiegehinweise</string>
+    <string name="cluster_destination">Ziel</string>
+</resources>

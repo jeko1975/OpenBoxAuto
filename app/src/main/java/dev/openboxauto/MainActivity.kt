@@ -225,6 +225,10 @@ class MainActivity : ComponentActivity() {
         lateinit var navRow: PhoneUi.Row
         navRow = PhoneUi.row(dest, R.drawable.ic_navigation, PhoneUi.GREEN, getString(R.string.nav_app_title),
             getString(Navigators.preferred(this).labelRes)) { chooseNavigator(navRow) }
+        // Manovra di Maps sul quadro strumenti dell'auto (car/ClusterNav.kt).
+        PhoneUi.switchRow(dest, R.drawable.ic_speed, PhoneUi.GREEN, getString(R.string.cluster_title),
+            getString(R.string.cluster_off), dev.openboxauto.car.ClusterNav.enabled(this),
+            subtitleOn = getString(R.string.cluster_on)) { dev.openboxauto.car.ClusterNav.setEnabled(this, it) }
         PhoneUi.addSection(page, dest)
 
         // ---- assistente ----

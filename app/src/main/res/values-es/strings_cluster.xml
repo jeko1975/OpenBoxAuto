@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cluster_title">Maniobra en el cuadro de instrumentos</string>
+    <string name="cluster_on">El próximo giro de Google Maps también aparece en el cuadro de instrumentos y en el head-up display del coche</string>
+    <string name="cluster_off">Desactivado: el cuadro de instrumentos no muestra los giros</string>
+    <string name="cluster_destination">Destino</string>
+</resources>

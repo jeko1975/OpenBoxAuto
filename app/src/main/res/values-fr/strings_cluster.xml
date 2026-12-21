@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cluster_title">Manœuvre au tableau de bord</string>
+    <string name="cluster_on">Le prochain virage de Google Maps s\'affiche aussi au tableau de bord et à l\'affichage tête haute de la voiture</string>
+    <string name="cluster_off">Désactivé : le tableau de bord n\'affiche pas les virages</string>
+    <string name="cluster_destination">Destination</string>
+</resources>

@@ -9,6 +9,7 @@ import android.os.Bundle
  *
  * adb shell am start -n dev.openboxauto/.DebugNavActivity --es distance "'150 m'" --es street "'Via Roma'"
  * --es arrival "'10 min · 17:20'"   sottotesto (facoltativo)
+ * --ez arrow true                   con una freccia (svolta a destra, come la large icon di Maps)
  * --ez stop true                    toglie la manovra finta
  */
 class DebugNavActivity : Activity() {
@@ -22,7 +23,8 @@ class DebugNavActivity : Activity() {
                 distance = intent.getStringExtra("distance") ?: "300 m",
                 street = intent.getStringExtra("street") ?: "Via di prova",
                 arrival = intent.getStringExtra("arrival") ?: "",
-                arrow = null,
+                arrow = if (intent.getBooleanExtra("arrow", false))
+                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_turn) else null,
                 key = "prova",
             )
             Diag.log("Navigazione di prova: ${state.distance} · ${state.street}")
