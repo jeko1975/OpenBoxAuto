@@ -55,6 +55,7 @@ open class CarDashboardActivity : Activity() {
     private var clockFace: View? = null
     private var clockSeconds = false
     private var weatherMain: TextView? = null
+    private var weatherIcon: WeatherIconView? = null
     private var weatherSub: TextView? = null
     private var mediaTitle: TextView? = null
     private var mediaArtist: TextView? = null
@@ -441,7 +442,7 @@ open class CarDashboardActivity : Activity() {
 
     private fun build() {
         if (!::content.isInitialized) return
-        clockTime = null; clockDate = null; clockFace = null; weatherMain = null; weatherSub = null; weatherHours = null
+        clockTime = null; clockDate = null; clockFace = null; weatherMain = null; weatherIcon = null; weatherSub = null; weatherHours = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
@@ -692,7 +693,14 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun weatherCard() = card("Meteo", 0xFFFFC857.toInt()).apply {
-        weatherMain = big(34f).also { addView(it) }
+        // Icona animata (si muove per 15 secondi all'ingresso) accanto alla temperatura.
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            weatherIcon = WeatherIconView(context).also {
+                addView(it, LinearLayout.LayoutParams(dp(50), dp(50)).apply { rightMargin = dp(8) })
+            }
+            weatherMain = big(34f).also { addView(it) }
+        })
         weatherSub = small().also { it.maxLines = 1; addView(it) }
         // Prossime ore: colonnine "16" sopra "☁ 8°".
         weatherHours = LinearLayout(context).also {
@@ -1186,11 +1194,13 @@ open class CarDashboardActivity : Activity() {
         val w = Weather.cached()
         val main = weatherMain ?: return
         if (w == null) {
+            weatherIcon?.visibility = View.GONE
             main.text = "--°"
             weatherSub?.text = if (hasLocation()) "In attesa della posizione…" else "Concedi la posizione nell'app sul telefono"
             return
         }
-        main.text = "${Weather.symbol(w.code)} ${w.temperature.toInt()}°"
+        weatherIcon?.let { it.visibility = View.VISIBLE; it.setWeather(w.code, w.isDay) }
+        main.text = "${w.temperature.toInt()}°"
         weatherSub?.text = listOfNotNull(
             w.description, "${w.min.toInt()}°/${w.max.toInt()}°", w.place
         ).joinToString(" · ")

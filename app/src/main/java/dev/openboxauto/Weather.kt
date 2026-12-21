@@ -27,6 +27,8 @@ object Weather {
         val time: Long,
         /** Le prossime ore (dalla prossima ora piena), al massimo [HOURS]. */
         val hours: List<Hour> = emptyList(),
+        /** Giorno o notte nel posto (per l'icona: sole o luna). */
+        val isDay: Boolean = true,
     ) {
         val description: String get() = describe(code)
     }
@@ -124,11 +126,12 @@ object Weather {
 
     /**
      * Solo per le prove (DebugWeatherActivity): cambia tempo e giorno/notte delle previsioni in
-     * memoria, per vedere sfondi e icone senza aspettare la pioggia. Il prossimo aggiornamento
-     * vero lo sostituisce.
+     * memoria (schermata e scheda del cruscotto), per vedere sfondi e icone senza aspettare la
+     * pioggia. Il prossimo aggiornamento vero lo sostituisce.
      */
     fun overrideForTest(code: Int, isDay: Boolean) {
         forecastCache = forecastCache?.let { it.copy(current = it.current.copy(code = code, isDay = isDay)) }
+        cache = cache?.copy(code = code, isDay = isDay) // anche la scheda del cruscotto
     }
 
     /**
@@ -167,6 +170,7 @@ object Weather {
             f.hours.drop(1).take(HOURS).map {
                 Hour(it.time.substring(11, 13).trimStart('0').ifEmpty { "0" }, it.temperature, it.code, it.rain)
             },
+            f.current.isDay,
         )
     }
 
@@ -201,7 +205,7 @@ object Weather {
         val lon = String.format(Locale.US, "%.2f", location.longitude)
         val url = URL(
             "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                "&current=temperature_2m,weather_code" +
+                "&current=temperature_2m,weather_code,is_day" +
                 "&daily=temperature_2m_max,temperature_2m_min" +
                 "&hourly=temperature_2m,weather_code,precipitation_probability" +
                 "&forecast_days=2&timezone=auto"
@@ -229,6 +233,7 @@ object Weather {
                 daily.getJSONArray("temperature_2m_max").getDouble(0),
                 System.currentTimeMillis(),
                 runCatching { hours(json, current.getString("time")) }.getOrDefault(emptyList()),
+                current.optInt("is_day", 1) == 1,
             ).also { cache = it }
         } catch (t: Throwable) {
             Diag.error("meteo", t)
@@ -281,7 +286,7 @@ object Weather {
         0 -> "☀"
         1, 2 -> "⛅"
         3 -> "☁"
-        45, 48 -> "🌫"
+        45, 48 -> "≡" // l'emoji della nebbia in ColorOS e' un riquadro grigio
         in 51..67, in 80..82 -> "🌧"
         in 71..77, 85, 86 -> "❄"
         in 95..99 -> "⛈"
