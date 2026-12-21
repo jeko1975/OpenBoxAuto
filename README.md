@@ -39,6 +39,10 @@ independent.
 - **Where did I park.** When the car disconnects, the phone's location is saved with the time
   and address (it never leaves the phone). The Parking card shows the address, how long ago
   and how far away; a tap starts Google Maps walking directions back to the car.
+- **OBD card.** Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
+  stored trouble codes from an ELM327 Bluetooth adapter, read only: OpenBoxAuto never clears
+  codes or writes to the car. Choose the paired adapter and 2-4 values on the phone; it
+  connects only while the card is on screen.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data
   from Open-Meteo.
@@ -134,6 +138,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   still to be checked.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
+- The OBD card supports classic Bluetooth (SPP) ELM327 adapters only, not Bluetooth LE or
+  Wi-Fi ones yet; it has been tested with the built-in simulator, not yet with a real adapter.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
 - The update check reads the GitHub Releases API, which only works once the repository is
   public and has a release; until then it reports that no release is available.

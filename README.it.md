@@ -612,6 +612,42 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         «Configurazione guidata». Chi aveva gia' impostazioni salvate non la vede da sola.
         «Da sistemare» resta e usa le stesse verifiche. Prova in debug, senza cancellare i dati:
         `am start -n dev.openboxauto/.MainActivity --ez debug_guide true`.
+      - **Scheda OBD** (`obd/`, `car/ObdCard.kt`, `ObdSettingsActivity.kt`, id `obd`, spenta di
+        base): dati veri dell'auto da un adattatore ELM327 nella presa OBD.
+        - Configurazione sul telefono (riga «Adattatore OBD» in Schermo dell'auto, o ⚙ della
+          scheda nel centro widget): adattatore fra i dispositivi Bluetooth accoppiati (quelli
+          con OBD/ELM/Vgate nel nome in cima; l'accoppiamento, PIN 1234 o 0000, si fa dalle
+          impostazioni Bluetooth), valori della scheda (da 2 a 4), scheda accesa/spenta
+          sull'auto, stato del collegamento. Sull'auto «Configura» della scheda sceglie solo i valori.
+        - Collegamento: Bluetooth classico SPP (`BluetoothSppTransport`: normale, poi
+          «insecure», poi canale 1, per i cloni). BLE e Wi-Fi non ci sono ancora: il protocollo
+          (`Elm327`) parla con un `ObdTransport`, basta aggiungerne uno e un `ObdSource.Kind`.
+        - Inizializzazione `ATZ ATE0 ATL0 ATS0 ATH0 ATSP0`, PID supportati da 0100/0120/0140,
+          protocollo con `ATDPN`. Valori (mode 01): velocita' 0D, giri 0C, liquido 05, carico 04,
+          carburante 2F, tensione centralina 42, aria aspirata 0F; si mostrano solo quelli che
+          l'auto ha. Nei dettagli (tocco sulla scheda) tutti i valori, la spia motore (PID 01) e
+          i codici memorizzati (mode 03, anche CAN multi-frame).
+        - **Sola lettura**: `Elm327.ReadOnly` lascia partire solo quei comandi AT, `01xx` e `03`;
+          qualsiasi altro (mode 04 che cancella i codici, mode che scrivono) solleva un'eccezione
+          prima di arrivare all'adattatore. Nessun pulsante cancella i codici.
+        - Consumo: `Obd` si collega solo mentre qualcuno guarda i dati (scheda visibile sullo
+          schermo, dettagli o configurazione aperti), legge una volta al secondo e si scollega
+          30 s dopo; finche' serve si ricollega da solo (2, 4... fino a 30 s fra un tentativo e
+          l'altro, 10 s se l'auto non risponde). Con l'auto collegata il cruscotto e' aperto, quindi
+          l'adattatore si collega da solo.
+        - Permessi: fino ad Android 11 BLUETOOTH e BLUETOOTH_ADMIN (normali); da 12
+          BLUETOOTH_CONNECT, chiesto alla scelta dell'adattatore e in «Da sistemare».
+        - Prova senza adattatore (debug): un ELM327 finto (`SimulatorTransport`) che risponde a
+          byte come uno vero (eco, «SEARCHING...», CAN) con un giro di guida di 90 s e due codici
+          (P0133, P0420). `am start -n dev.openboxauto/.DebugObdActivity --es source sim --ez card
+          true`; `--es pids "0C,0D,05"` per un'auto che da' meno valori, `--ez dtc false` senza
+          codici, `--es values "0D,0C,05,42"`, `--es source none --ez card false` per tornare
+          com'era. Nella build di debug il simulatore e' anche nella scelta dell'adattatore.
+        - **Da provare con l'adattatore vero sulla Geely Starray**: collegamento Bluetooth (quale
+          dei tre tentativi riesce), tempo della ricerca del protocollo, quali PID da' l'auto
+          (nel registro: «OBD: collegato a ... PID: ...»), formato dei codici di errore, la
+          ricollegata dopo aver spento e riacceso il quadro, il consumo della batteria dell'auto
+          con l'adattatore sempre inserito (molti ELM327 non si spengono da soli).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

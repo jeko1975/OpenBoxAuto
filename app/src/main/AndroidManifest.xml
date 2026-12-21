@@ -19,6 +19,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- Scheda "OBD" (obd/): collegamento a un adattatore ELM327 Bluetooth gia' accoppiato.
+         Fino ad Android 11 bastano BLUETOOTH e BLUETOOTH_ADMIN (normali, il secondo per fermare
+         la ricerca prima del collegamento); da 12 BLUETOOTH_CONNECT, chiesto dalla configurazione. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Scheda "Agenda": sola lettura dei prossimi impegni, chiesta solo se la scheda e' attiva. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Solo per copiare lo sfondo del telefono come sfondo dell'auto (WallpaperManager lo chiede). -->
@@ -112,6 +117,11 @@
             android:name=".ShizukuCheckJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Adattatore OBD e valori della scheda OBD. -->
+        <activity
+            android:name=".ObdSettingsActivity"
+            android:exported="false" />
 
         <activity
             android:name=".StandbyActivity"

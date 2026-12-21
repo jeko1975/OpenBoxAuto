@@ -35,7 +35,11 @@ object WidgetPrefs {
         Widget("nav", R.string.dash_widget_nav),
         Widget("navinfo", R.string.dash_widget_navinfo),
         Widget("parking", R.string.park_widget),
+        Widget("obd", R.string.obd_widget),
     )
+
+    /** Schede spente finche' non le si accende: OBD serve solo a chi ha un adattatore. */
+    private val defaultOff = setOf("obd")
 
     const val KEY_ENABLED = "widgets"
     const val KEY_ORDER = "widgets_order"
@@ -49,7 +53,7 @@ object WidgetPrefs {
      * Schede di partenza dell'auto: tutte, tranne «Parcheggio» (in auto la distanza e' zero;
      * serve soprattutto sul telefono). Si aggiunge comunque dal centro widget o da «＋ Aggiungi».
      */
-    private val carDefaults get() = all.map { it.id } - "parking"
+    private val carDefaults get() = all.map { it.id } - "parking" - defaultOff
 
     private fun keyEnabled(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ENABLED else KEY_ENABLED
     private fun keyOrder(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ORDER else KEY_ORDER

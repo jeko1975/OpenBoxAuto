@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scheda OBD e adattatore ELM327 (obd/, ObdSettingsActivity, car/ObdCard). -->
+<resources>
+    <string name="obd_widget">OBD (car data from an ELM327 adapter)</string>
+    <string name="obd_card" translatable="false">OBD</string>
+    <string name="obd_simulator">Simulator</string>
+    <string name="obd_simulator_choice">Simulator (test without an adapter)</string>
+    <string name="obd_pid_speed">Speed</string>
+    <string name="obd_pid_rpm">Engine speed</string>
+    <string name="obd_pid_coolant">Coolant</string>
+    <string name="obd_pid_load">Engine load</string>
+    <string name="obd_pid_fuel">Fuel level</string>
+    <string name="obd_pid_voltage">Module voltage</string>
+    <string name="obd_pid_intake">Intake air</string>
+    <string name="obd_unit_kmh" translatable="false">km/h</string>
+    <string name="obd_unit_rpm">rpm</string>
+    <string name="obd_unit_celsius" translatable="false">°C</string>
+    <string name="obd_unit_percent" translatable="false">%</string>
+    <string name="obd_unit_volt" translatable="false">V</string>
+    <string name="obd_status_idle">Not connected</string>
+    <string name="obd_status_not_set">No adapter chosen</string>
+    <string name="obd_status_no_permission">Bluetooth permission needed</string>
+    <string name="obd_status_bt_off">Bluetooth is off</string>
+    <string name="obd_status_connecting">Connecting to %1$s…</string>
+    <string name="obd_status_searching">Adapter ready, looking for the car…</string>
+    <string name="obd_status_connected">Connected · %1$s</string>
+    <string name="obd_status_no_car">The car doesn\'t answer (ignition on?)</string>
+    <string name="obd_status_error">Adapter not reachable, retrying…</string>
+    <string name="obd_hint_choose_phone">Choose the OBD adapter in OpenBoxAuto on the phone</string>
+    <string name="obd_hint_choose_here">Hold the card to choose the OBD adapter</string>
+    <string name="obd_hint_permission">Allow Bluetooth in OpenBoxAuto on the phone</string>
+    <string name="obd_details_title">Car data (OBD)</string>
+    <string name="obd_details_values">Values</string>
+    <string name="obd_details_dtcs">Trouble codes</string>
+    <string name="obd_values_wait">Shown once the car answers</string>
+    <string name="obd_unsupported">Not available on this car: %1$s</string>
+    <string name="obd_not_supported_short">not on this car</string>
+    <string name="obd_mil">Check engine light</string>
+    <string name="obd_mil_on">On</string>
+    <string name="obd_mil_off">Off</string>
+    <string name="obd_dtc_none">No stored codes</string>
+    <string name="obd_dtc_reading">Reading…</string>
+    <string name="obd_dtc_wait">Read once the adapter is connected</string>
+    <string name="obd_dtc_failed">Couldn\'t read the codes</string>
+    <string name="obd_dtc_reread">Read again</string>
+    <string name="obd_read_only">Read only: OpenBoxAuto never clears codes and never writes to the car.</string>
+    <string name="obd_adapter">Adapter: %1$s</string>
+    <string name="obd_protocol">Protocol %1$s</string>
+    <string name="obd_close">Close</string>
+    <string name="obd_save">Save</string>
+    <string name="obd_cancel">Cancel</string>
+    <string name="obd_values_dialog">Values on the card (2 to 4)</string>
+    <string name="obd_values_count">Choose from 2 to 4 values</string>
+    <string name="obd_values_title">Values on the card</string>
+    <string name="obd_set_card">Values and adapter</string>
+    <string name="obd_settings_title">OBD adapter</string>
+    <string name="obd_settings_row">Car data on the OBD card, from an ELM327 adapter</string>
+    <string name="obd_settings_hint">Speed, engine speed, temperatures, fuel and trouble codes from an ELM327 adapter plugged into the car\'s OBD port. Read only. It connects only while the OBD card or this screen is shown.</string>
+    <string name="obd_section_adapter">Adapter</string>
+    <string name="obd_section_card">Card</string>
+    <string name="obd_section_status">Status</string>
+    <string name="obd_device_title">Adapter</string>
+    <string name="obd_device_none">None</string>
+    <string name="obd_device_choose">Choose the OBD adapter</string>
+    <string name="obd_no_bonded">No paired devices: pair the adapter in the Bluetooth settings first</string>
+    <string name="obd_type_title">Connection type</string>
+    <string name="obd_type_value">Classic Bluetooth (SPP). Bluetooth LE and Wi-Fi adapters are not supported yet.</string>
+    <string name="obd_pair_title">Pair an adapter</string>
+    <string name="obd_pair_sub">In the Bluetooth settings; the PIN is usually 1234 or 0000</string>
+    <string name="obd_show_card">OBD card on the car</string>
+    <string name="obd_show_card_off">Hidden from the car dashboard</string>
+    <string name="obd_show_card_on">Shown on the car dashboard (last)</string>
+    <string name="obd_details_open">Values and trouble codes</string>
+    <string name="obd_todo_title">Allow Bluetooth for the OBD card</string>
+    <string name="obd_todo_why">Needed to connect to the OBD adapter</string>
+</resources>

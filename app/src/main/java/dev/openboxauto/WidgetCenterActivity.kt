@@ -454,6 +454,7 @@ class WidgetCenterActivity : Activity() {
             "speed" to R.drawable.ic_speed, "trip" to R.drawable.ic_trip, "favorites" to R.drawable.ic_star, "phone" to R.drawable.ic_battery,
             "calendar" to R.drawable.ic_event, "nav" to R.drawable.ic_navigation,
             "navinfo" to R.drawable.ic_turn, "parking" to R.drawable.ic_parking,
+            "obd" to R.drawable.ic_obd,
             "status" to R.drawable.ic_list,
         )
         private val COLORS = mapOf(
@@ -461,6 +462,7 @@ class WidgetCenterActivity : Activity() {
             "speed" to 0xFFFF7A6B.toInt(), "trip" to TRIP_COLOR, "favorites" to 0xFFFF9BD2.toInt(), "phone" to 0xFFB59CFF.toInt(),
             "calendar" to CAL_COLOR, "nav" to NAV_COLOR,
             "navinfo" to NAVINFO_COLOR, "parking" to PARK_COLOR,
+            "obd" to dev.openboxauto.obd.ObdUi.ACCENT,
             "status" to 0xFF4FA3FF.toInt(),
         )
     }

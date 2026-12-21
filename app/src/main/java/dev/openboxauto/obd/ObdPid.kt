@@ -1,0 +1,55 @@
+package dev.openboxauto.obd
+
+import androidx.annotation.StringRes
+import dev.openboxauto.R
+import dev.openboxauto.tr
+import java.util.Locale
+
+/**
+ * Valori che la scheda OBD sa leggere: PID standard del mode 01 (SAE J1979), sola lettura.
+ * [decode] riceve i byte di dati della risposta (dopo "41 <pid>").
+ */
+enum class ObdPid(
+    val pid: Int,
+    @StringRes val labelRes: Int,
+    @StringRes val unitRes: Int,
+    /** Byte di dati attesi nella risposta. */
+    val bytes: Int,
+    /** Cifre decimali da mostrare. */
+    val decimals: Int,
+    val decode: (IntArray) -> Double,
+) {
+    SPEED(0x0D, R.string.obd_pid_speed, R.string.obd_unit_kmh, 1, 0, { it[0].toDouble() }),
+    RPM(0x0C, R.string.obd_pid_rpm, R.string.obd_unit_rpm, 2, 0, { (it[0] * 256 + it[1]) / 4.0 }),
+    COOLANT(0x05, R.string.obd_pid_coolant, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 }),
+    LOAD(0x04, R.string.obd_pid_load, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    FUEL(0x2F, R.string.obd_pid_fuel, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    VOLTAGE(0x42, R.string.obd_pid_voltage, R.string.obd_unit_volt, 2, 1, { (it[0] * 256 + it[1]) / 1000.0 }),
+    INTAKE(0x0F, R.string.obd_pid_intake, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 });
+
+    val label: String get() = tr(labelRes)
+    val unit: String get() = tr(unitRes)
+
+    /** "1800", "13.9" nel formato della lingua di sistema. */
+    fun format(value: Double): String = String.format(Locale.getDefault(), "%.${decimals}f", value)
+
+    /** Codice esadecimale a due cifre, come si salva nelle preferenze ("0D"). */
+    val hex: String get() = "%02X".format(pid)
+
+    companion object {
+        fun of(pid: Int): ObdPid? = entries.firstOrNull { it.pid == pid }
+        fun ofHex(hex: String): ObdPid? = hex.trim().toIntOrNull(16)?.let { of(it) }
+
+        /** PID 01: spia del motore (MIL) e numero di codici memorizzati; non e' un valore della scheda. */
+        const val MONITOR_STATUS = 0x01
+    }
+}
+
+/** Codici di errore (DTC) dai byte del mode 03: due byte per codice, 0000 = posto vuoto. */
+object Dtc {
+    fun decode(b1: Int, b2: Int): String? {
+        if (b1 == 0 && b2 == 0) return null
+        val system = "PCBU"[b1 shr 6]
+        return "%c%d%X%02X".format(system, (b1 shr 4) and 0x3, b1 and 0xF, b2)
+    }
+}

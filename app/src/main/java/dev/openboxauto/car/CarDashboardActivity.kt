@@ -310,7 +310,12 @@ open class CarDashboardActivity : Activity() {
     private fun openCardMenu(key: String) {
         // Sull'auto i preferiti si scelgono nella griglia gia' in modifica, non sul telefono.
         CardSettings.menu(this, key, phone, onChanged = { handler.post { build() } }) { k ->
-            if (!phone && k == "favorites") { editFavorites(); true } else false
+            when {
+                !phone && k == "favorites" -> { editFavorites(); true }
+                // Sull'auto si scelgono solo i valori; l'adattatore si sceglie sul telefono.
+                !phone && k == "obd" -> { dev.openboxauto.obd.ObdUi.chooseValues(this) { handler.post { build() } }; true }
+                else -> false
+            }
         }
     }
 
@@ -406,7 +411,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -549,6 +554,7 @@ open class CarDashboardActivity : Activity() {
                 "nav" -> navCard()
                 "navinfo" -> navInfoCard()
                 "parking" -> parkingCard()
+                "obd" -> ObdCard(this, card(getString(R.string.obd_card), dev.openboxauto.obd.ObdUi.ACCENT), phone).view
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -1641,7 +1647,7 @@ open class CarDashboardActivity : Activity() {
         private const val ZOOM_MIN_W_DP = 220
         /** Striscia dei puntini sotto le pagine. */
         private const val PAGE_STRIP_DP = 14
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val SPEED_LOW = 0xFF5EE0A0.toInt()

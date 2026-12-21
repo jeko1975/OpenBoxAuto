@@ -54,6 +54,7 @@ object CardSettings {
                 Parking.get(a) != null -> a.getString(R.string.park_clear)
                 else -> null
             }
+            "obd" -> a.getString(R.string.obd_set_card)
             else -> null
         }
     }
@@ -90,6 +91,7 @@ object CardSettings {
                 .setPositiveButton(R.string.park_clear) { _, _ -> Parking.clear(a); onChanged() }
                 .setNegativeButton(R.string.dash_cancel, null)
                 .show()
+            "obd" -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
         }
         return true
     }

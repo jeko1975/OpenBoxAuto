@@ -1,0 +1,141 @@
+package dev.openboxauto.obd
+
+import android.os.SystemClock
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * Adattatore ELM327 finto, per provare scheda e configurazione senza auto: risponde a byte
+ * come uno vero (eco finche' non arriva ATE0, "SEARCHING..." alla prima richiesta, prompt '>',
+ * risposte CAN senza spazi dopo ATS0), cosi' passa dallo stesso [Elm327] dell'adattatore vero.
+ *
+ * Valori: un giro di guida di 90 secondi (velocita' e giri che salgono e scendono), motore che
+ * si scalda in due minuti, carburante che cala piano. Due codici memorizzati, spia accesa.
+ * Con [supported] e [withDtcs] (DebugObdActivity) si prova un'auto che da' meno dati.
+ */
+class SimulatorTransport : ObdTransport {
+
+    private val pending = ArrayDeque<Byte>()
+    private val line = StringBuilder()
+    private var echo = true
+    private var spaces = true
+    private var searched = false
+    private var open = false
+    private val start = SystemClock.elapsedRealtime()
+
+    override fun open() {
+        Thread.sleep(400) // come il collegamento Bluetooth, un po' di attesa
+        open = true
+    }
+
+    override fun close() {
+        open = false
+    }
+
+    override val input: InputStream = object : InputStream() {
+        override fun available(): Int = synchronized(pending) { pending.size }
+        override fun read(): Int = synchronized(pending) { pending.removeFirstOrNull()?.toInt()?.and(0xFF) ?: -1 }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = synchronized(pending) {
+            if (!open) throw IOException("simulatore chiuso")
+            var n = 0
+            while (n < len && pending.isNotEmpty()) b[off + n++] = pending.removeFirst()
+            n
+        }
+    }
+
+    override val output: OutputStream = object : OutputStream() {
+        override fun write(b: Int) {
+            if (!open) throw IOException("simulatore chiuso")
+            val c = b.toChar()
+            if (c == '\r') {
+                val cmd = line.toString().trim()
+                line.clear()
+                answer(cmd)
+            } else line.append(c)
+        }
+    }
+
+    private fun reply(text: String, delayMs: Long = 30) {
+        Thread.sleep(delayMs)
+        val bytes = "$text\r\r>".toByteArray(Charsets.US_ASCII)
+        synchronized(pending) { bytes.forEach { pending.addLast(it) } }
+    }
+
+    private fun answer(raw: String) {
+        val cmd = raw.replace(" ", "").uppercase()
+        val prefix = if (echo) "$raw\r" else ""
+        when {
+            cmd == "ATZ" -> { echo = true; spaces = true; searched = false; reply("$prefix\rELM327 v1.5", 300) }
+            cmd == "ATE0" -> { echo = false; reply("${prefix}OK") }
+            cmd == "ATS0" -> { spaces = false; reply("${prefix}OK") }
+            cmd == "ATDPN" -> reply("${prefix}A6")
+            cmd.startsWith("AT") -> reply("${prefix}OK")
+            cmd == "03" -> reply(prefix + dtcAnswer())
+            cmd.length == 4 && cmd.startsWith("01") -> {
+                val pid = cmd.substring(2).toIntOrNull(16)
+                val first = !searched
+                searched = true
+                val data = pid?.let { mode01(it) }
+                val body = if (data == null) "NO DATA" else fmt("41%02X".format(pid) + data)
+                // Prima richiesta: ricerca del protocollo, come l'ELM327 con ATSP0.
+                reply(prefix + (if (first) "SEARCHING...\r" else "") + body, if (first) 1500 else 40)
+            }
+            else -> reply("$prefix?")
+        }
+    }
+
+    /** Con gli spazi accesi (prima di ATS0) i byte escono separati, come sull'adattatore vero. */
+    private fun fmt(hex: String): String = if (spaces) hex.chunked(2).joinToString(" ") else hex
+
+    private fun mode01(pid: Int): String? {
+        if (pid == 0x00 || pid == 0x20 || pid == 0x40) return bitmap(pid)
+        if (pid !in supported) return null
+        val t = (SystemClock.elapsedRealtime() - start) / 1000.0
+        // Giro di 90 s: 0 -> 110 km/h -> 0, con una sosta.
+        val phase = (t % 90) / 90
+        val speed = max(0.0, 110 * sin(phase * PI) * 1.15 - 8)
+        val gear = when { speed < 20 -> 1; speed < 40 -> 2; speed < 60 -> 3; speed < 85 -> 4; else -> 5 }
+        val rpm = if (speed < 1) 780.0 else min(5200.0, 900 + speed * 3000 / (gear * 22.0))
+        val coolant = min(90.0, 22 + t * 0.6)
+        val load = if (speed < 1) 18.0 else 25 + 35 * sin(phase * PI * 4).coerceAtLeast(0.0)
+        val fuel = max(5.0, 62 - t / 120)
+        val volts = if (rpm > 0) 14.1 + 0.15 * sin(t / 7) else 12.4
+        return when (pid) {
+            ObdPid.MONITOR_STATUS -> "%02X070000".format(if (withDtcs) 0x80 or 2 else 0)
+            0x0D -> "%02X".format(speed.toInt())
+            0x0C -> (rpm * 4).toInt().let { "%02X%02X".format(it / 256, it % 256) }
+            0x05 -> "%02X".format((coolant + 40).toInt())
+            0x04 -> "%02X".format((load * 255 / 100).toInt())
+            0x2F -> "%02X".format((fuel * 255 / 100).toInt())
+            0x42 -> (volts * 1000).toInt().let { "%02X%02X".format(it / 256, it % 256) }
+            0x0F -> "%02X".format(24 + 40)
+            else -> null
+        }
+    }
+
+    /** Bitmap dei PID supportati da [base]+1 a [base]+32; l'ultimo bit = esiste la pagina dopo. */
+    private fun bitmap(base: Int): String? {
+        if (base != 0 && supported.none { it > base }) return null
+        var bits = 0L
+        for (pid in supported) if (pid in base + 1..base + 32) bits = bits or (1L shl (32 - (pid - base)))
+        if (supported.any { it > base + 32 }) bits = bits or 1L
+        return "%08X".format(bits)
+    }
+
+    /** Due codici in un frame CAN: P0133 (sonda lambda lenta) e P0420 (catalizzatore). */
+    private fun dtcAnswer(): String = if (!withDtcs) fmt("4300") else fmt("4302013304 20".replace(" ", ""))
+
+    companion object {
+        /** PID che l'auto finta dice di avere (DebugObdActivity --es pids). */
+        @Volatile
+        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x2F, 0x42)
+
+        @Volatile
+        var withDtcs = true
+    }
+}
