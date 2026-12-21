@@ -99,6 +99,7 @@ open class CarLauncherActivity : Activity() {
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         setContentView(root)
+        CarTheme.applyBackground(root)
         rebuild()
         Diag.log("Launcher auto sul display ${display?.displayId}: ${apps.size} app")
     }

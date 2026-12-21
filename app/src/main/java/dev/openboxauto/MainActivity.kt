@@ -160,6 +160,10 @@ class MainActivity : ComponentActivity() {
             addView(widgets)
             addView(widgetsStart)
             addView(autoStart)
+            addView(Button(this@MainActivity).apply {
+                text = "Sfondo e tema dell'auto"
+                setOnClickListener { startActivity(Intent(this@MainActivity, CarThemeActivity::class.java)) }
+            })
             addView(zoomTitle)
             addView(zoomSpinner)
             addView(dock)
