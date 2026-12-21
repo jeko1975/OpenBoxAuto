@@ -28,7 +28,10 @@ class OpenBoxSession : Session() {
         // la sessione media vive finche' l'auto e' collegata.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) = MediaRelay.acquire(carContext, "auto")
-            override fun onDestroy(owner: LifecycleOwner) = MediaRelay.release("auto")
+            override fun onDestroy(owner: LifecycleOwner) {
+                MediaRelay.release("auto")
+                MediaRelay.release("impostazione") // acceso con l'auto gia' collegata
+            }
         })
     }
 

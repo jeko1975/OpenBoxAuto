@@ -2,8 +2,8 @@
 <!-- Tasti del volante per le app non media di Android Auto (MediaRelay.kt). -->
 <resources>
     <string name="media_relay_title">Lenkradtasten für andere Apps</string>
-    <string name="media_relay_off">Aus: Lenkrad- und Medientasten von Android Auto steuern nur Android-Auto-Musik-Apps</string>
-    <string name="media_relay_on">An: in Android Auto «OpenBoxAuto» als Audioquelle wählen; das Lenkrad steuert die spielende App (YouTube, Browser…)</string>
+    <string name="media_relay_off">Aus: das Lenkrad steuert nur Android-Auto-Musik-Apps</string>
+    <string name="media_relay_on">An: die App, die in einem Bereich spielt (YouTube, Browser…), wird zur Quelle «OpenBoxAuto»</string>
     <string name="media_relay_idle">Auf dem Telefon spielt keine App</string>
     <string name="media_relay_no_access">Benachrichtigungszugriff erlauben, um zu sehen, was spielt</string>
 </resources>

@@ -2,8 +2,8 @@
 <!-- Tasti del volante per le app non media di Android Auto (MediaRelay.kt). -->
 <resources>
     <string name="media_relay_title">Touches du volant pour les autres applis</string>
-    <string name="media_relay_off">Désactivé : volant et commandes média d\'Android Auto ne pilotent que les applis musicales d\'Android Auto</string>
-    <string name="media_relay_on">Activé : dans Android Auto choisissez «OpenBoxAuto» comme source audio ; le volant pilote l\'appli qui joue (YouTube, navigateur…)</string>
+    <string name="media_relay_off">Désactivé : le volant ne pilote que les applis musicales d\'Android Auto</string>
+    <string name="media_relay_on">Activé : l\'appli qui joue dans un panneau (YouTube, navigateur…) devient la source «OpenBoxAuto»</string>
     <string name="media_relay_idle">Aucune appli en lecture sur le téléphone</string>
     <string name="media_relay_no_access">Autorisez l\'accès aux notifications pour voir ce qui est joué</string>
 </resources>
