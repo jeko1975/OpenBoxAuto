@@ -1,0 +1,79 @@
+package dev.openboxauto
+
+import android.Manifest
+import android.content.ContentUris
+import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.CalendarContract
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/**
+ * Prossimi impegni del calendario del telefono per la scheda "Agenda" (sola lettura,
+ * permesso READ_CALENDAR). Si guardano i prossimi [DAYS] giorni.
+ */
+object Agenda {
+
+    class Event(val title: String, val begin: Long, val end: Long, val allDay: Boolean, val place: String?)
+
+    private const val DAYS = 7
+
+    fun granted(context: Context) =
+        context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    /** Impegni non ancora finiti, dal piu' vicino; [max] al massimo. */
+    fun upcoming(context: Context, max: Int = 3): List<Event> {
+        if (!granted(context)) return emptyList()
+        val now = System.currentTimeMillis()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, now - 24 * 3600_000L) // gli eventi "tutto il giorno" partono a mezzanotte UTC
+            ContentUris.appendId(it, now + DAYS * 24 * 3600_000L)
+        }.build()
+        val projection = arrayOf(
+            CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
+            CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
+        )
+        val out = mutableListOf<Event>()
+        runCatching {
+            context.contentResolver.query(uri, projection, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+                while (c.moveToNext() && out.size < max) {
+                    val allDay = c.getInt(3) == 1
+                    var begin = c.getLong(1)
+                    var end = c.getLong(2)
+                    if (allDay) { begin = utcDayToLocal(begin); end = utcDayToLocal(end) }
+                    if (end <= now) continue
+                    out += Event(c.getString(0)?.takeIf { it.isNotBlank() } ?: "(senza titolo)", begin, end, allDay,
+                        c.getString(4)?.takeIf { it.isNotBlank() })
+                }
+            }
+        }.onFailure { Diag.error("lettura del calendario", it) }
+        return out
+    }
+
+    /** Gli eventi di tutto il giorno sono a mezzanotte UTC: stessa data a mezzanotte locale. */
+    private fun utcDayToLocal(utc: Long): Long {
+        val u = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
+        return Calendar.getInstance().apply {
+            clear()
+            set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH))
+        }.timeInMillis
+    }
+
+    /** "Ora", "15:30", "Domani 9:00", "Gio 10:00", "Oggi · tutto il giorno". */
+    fun whenLabel(e: Event): String {
+        val now = Calendar.getInstance()
+        val at = Calendar.getInstance().apply { timeInMillis = e.begin }
+        val days = dayIndex(at) - dayIndex(now)
+        val day = when (days) {
+            0 -> ""
+            1 -> "Domani "
+            else -> SimpleDateFormat("EEE ", Locale.ITALY).format(at.time).replaceFirstChar { it.uppercase() }
+        }
+        if (e.allDay) return (day.ifEmpty { "Oggi " }).trim() + " · tutto il giorno"
+        if (e.begin <= System.currentTimeMillis()) return "In corso"
+        return day + SimpleDateFormat("H:mm", Locale.ITALY).format(at.time)
+    }
+
+    private fun dayIndex(c: Calendar) = c.get(Calendar.YEAR) * 400 + c.get(Calendar.DAY_OF_YEAR)
+}

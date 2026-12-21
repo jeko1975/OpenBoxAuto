@@ -58,6 +58,12 @@ class MainActivity : ComponentActivity() {
             "Consenti il microfono", "Comandi vocali dall'auto") {
             requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 3)
         }
+        val calendarOn = WidgetPrefs.enabledIds(this, false).contains("calendar") ||
+            WidgetPrefs.enabledIds(this, true).contains("calendar")
+        if (calendarOn && !granted(android.Manifest.permission.READ_CALENDAR)) out += Todo("cal", R.drawable.ic_event,
+            "Consenti il calendario", "Prossimi impegni nella scheda Agenda") {
+            requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 4)
+        }
         if (!MediaListener.isEnabled(this)) out += Todo("music", R.drawable.ic_music,
             "Attiva la musica", "Titolo e comandi nella scheda Musica (accesso alle notifiche)") {
             startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -103,6 +109,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        debugExtras(intent)
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(this@MainActivity, 16), dp(this@MainActivity, 12), dp(this@MainActivity, 16), dp(this@MainActivity, 32))
@@ -180,6 +187,17 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(this, WidgetCenterActivity::class.java).putExtra(WidgetCenterActivity.EXTRA_PHONE, true))
         }
         PhoneUi.addSection(page, phone)
+
+        // ---- destinazioni rapide ----
+        val dest = PhoneUi.section(this, "Destinazioni rapide")
+        Destinations.all(this).forEach { p ->
+            val icon = when (p.id) { "home" -> R.drawable.ic_home; "work" -> R.drawable.ic_car; else -> R.drawable.ic_star }
+            lateinit var r: PhoneUi.Row
+            r = PhoneUi.row(dest, icon, PhoneUi.GREEN, p.label, p.address.ifBlank { "Tocca per scrivere l'indirizzo" }) {
+                editDestination(p.id, r)
+            }
+        }
+        PhoneUi.addSection(page, dest)
 
         // ---- assistente ----
         val ai = PhoneUi.section(this, "Voce")
@@ -323,6 +341,64 @@ class MainActivity : ComponentActivity() {
                 DockPrefs.set(this, which == 1)
                 dockRow?.subtitle?.text = dockLabel()
                 d.dismiss()
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        debugExtras(intent)
+    }
+
+    /**
+     * Solo build di debug, per le prove da adb:
+     *   --es debug_dest "home=Piazza del Duomo, Milano"   (vuoto dopo "=" la toglie)
+     *   --es debug_widgets "calendar,nav"                 (le aggiunge ad auto e telefono)
+     */
+    private fun debugExtras(i: Intent?) {
+        if (!BuildConfig.DEBUG || i == null) return
+        i.getStringExtra("debug_dest")?.split("=", limit = 2)?.takeIf { it.size == 2 }
+            ?.let { (id, addr) -> Destinations.save(this, id, null, addr) }
+        i.getStringExtra("debug_widgets")?.split(",")?.let { add ->
+            for (ph in listOf(false, true)) {
+                WidgetPrefs.setEnabled(this, (WidgetPrefs.enabledIds(this, ph) + add).distinct(), ph)
+            }
+        }
+    }
+
+    /** Nome (solo per "Preferito") e indirizzo di una destinazione rapida; vuoto = tolta. */
+    private fun editDestination(id: String, row: PhoneUi.Row) {
+        val current = Destinations.all(this).first { it.id == id }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(this@MainActivity, 20), dp(this@MainActivity, 8), dp(this@MainActivity, 20), 0)
+        }
+        val name = android.widget.EditText(this).apply {
+            hint = "Nome (es. Palestra)"
+            setText(current.label)
+            setSingleLine()
+        }
+        if (id == "fav") box.addView(name)
+        val address = android.widget.EditText(this).apply {
+            hint = "Indirizzo, come lo cercheresti su Maps"
+            setText(current.address)
+            setSingleLine()
+        }
+        box.addView(address)
+        android.app.AlertDialog.Builder(this)
+            .setTitle(current.label)
+            .setView(box)
+            .setPositiveButton("Salva") { _, _ ->
+                Destinations.save(this, id, if (id == "fav") name.text.toString() else null, address.text.toString())
+                val saved = Destinations.all(this).first { it.id == id }
+                row.title.text = saved.label
+                row.subtitle.text = saved.address.ifBlank { "Tocca per scrivere l'indirizzo" }
+                Diag.log("Destinazione ${saved.label}: ${if (saved.address.isBlank()) "tolta" else "salvata"}")
+            }
+            .setNeutralButton("Togli") { _, _ ->
+                Destinations.save(this, id, null, "")
+                row.subtitle.text = "Tocca per scrivere l'indirizzo"
             }
             .setNegativeButton("Annulla", null)
             .show()

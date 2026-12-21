@@ -191,6 +191,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - **"Da sistemare"** in cima alla configurazione: compare solo se manca qualcosa (Shizuku,
       posizione, microfono, accesso alla musica), con il pulsante che porta a sistemarlo.
       Prova in debug: `am start -n dev.openboxauto/.MainActivity --ez debug_todo true`.
+    - **Scheda Agenda** (`Agenda.kt`): i prossimi 3 impegni del calendario del telefono nei
+      7 giorni seguenti ("In corso", "15:30", "Domani 9:00", "tutto il giorno"), aggiornati
+      ogni minuto. Sola lettura, permesso READ_CALENDAR chiesto da "Da sistemare" solo se la
+      scheda e' attiva.
+    - **Scheda Destinazioni** (`Destinations.kt`): Casa, Lavoro e un Preferito col nome a
+      scelta; gli indirizzi si scrivono nella configurazione ("Destinazioni rapide"). Il
+      tocco avvia la navigazione di Google Maps (`google.navigation:q=`) nel riquadro
+      dell'auto, o sul telefono dalla dashboard del telefono.
+      Prove da adb (debug): `--es debug_dest "home=<indirizzo>"`, `--es debug_widgets "calendar,nav"`.
+      Provato sull'emulatore: Maps parte in "Ricerca del percorso migliore" sul riquadro.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

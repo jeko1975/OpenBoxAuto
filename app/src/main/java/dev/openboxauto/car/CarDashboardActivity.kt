@@ -58,6 +58,8 @@ open class CarDashboardActivity : Activity() {
     private var speedValue: TextView? = null
     private var phoneBattery: TextView? = null
     private var phoneBatterySub: TextView? = null
+    private var agendaList: LinearLayout? = null
+    private var agendaShown = 0L
     private var status: StatusCard? = null
 
     private var lastLocation: Location? = null
@@ -87,6 +89,7 @@ open class CarDashboardActivity : Activity() {
             updateClock()
             updateMedia()
             updatePhone()
+            updateAgenda()
             status?.update()
             handler.postDelayed(this, 1000)
         }
@@ -104,7 +107,7 @@ open class CarDashboardActivity : Activity() {
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
-            k?.startsWith(WidgetPrefs.KEY_SIZE) == true) handler.post { build() }
+            k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true) handler.post { build() }
     }
 
     private val locationListener = LocationListener { loc ->
@@ -169,7 +172,7 @@ open class CarDashboardActivity : Activity() {
         if (!::content.isInitialized) return
         clockTime = null; clockDate = null; weatherMain = null; weatherSub = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
         content.removeAllViews()
 
         if (phone) phoneHeader() else {
@@ -198,6 +201,8 @@ open class CarDashboardActivity : Activity() {
                 "speed" -> speedCard()
                 "favorites" -> favoritesCard()
                 "status" -> StatusCard(card("Stato", StatusCard.ACCENT)) { small() }.also { status = it }.view
+                "calendar" -> calendarCard()
+                "nav" -> navCard()
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -381,6 +386,113 @@ open class CarDashboardActivity : Activity() {
         if (!hasLocation()) addView(small().apply { text = "Concedi la posizione nell'app sul telefono" })
     }
 
+    /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto. */
+    private fun calendarCard() = card("Agenda", dev.openboxauto.WidgetCenterActivity.CAL_COLOR).apply {
+        agendaList = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(6), 0, 0)
+        }.also { addView(it) }
+        agendaShown = 0L
+        updateAgenda()
+    }
+
+    private fun updateAgenda() {
+        val list = agendaList ?: return
+        val now = System.currentTimeMillis()
+        if (now - agendaShown < 60_000L && list.childCount > 0) return
+        agendaShown = now
+        list.removeAllViews()
+        if (!dev.openboxauto.Agenda.granted(this)) {
+            list.addView(small().apply { text = "Concedi il calendario nell'app sul telefono (Da sistemare)." })
+            return
+        }
+        val events = dev.openboxauto.Agenda.upcoming(this, 3)
+        if (events.isEmpty()) {
+            list.addView(big(22f).apply { text = "Nessun impegno" })
+            list.addView(small().apply { text = "nei prossimi 7 giorni" })
+            return
+        }
+        events.forEach { e ->
+            list.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(3), 0, dp(3))
+                addView(TextView(context).apply {
+                    text = dev.openboxauto.Agenda.whenLabel(e)
+                    setTextColor(dev.openboxauto.WidgetCenterActivity.CAL_COLOR)
+                    textSize = 13f
+                    typeface = Typeface.DEFAULT_BOLD
+                    maxLines = 1
+                }, LinearLayout.LayoutParams(dp(92), LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(TextView(context).apply {
+                    text = e.title
+                    setTextColor(Color.WHITE)
+                    textSize = 15f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            })
+        }
+    }
+
+    /** Destinazioni rapide: un pulsante per indirizzo, la navigazione parte nel riquadro. */
+    private fun navCard() = card("Destinazioni", dev.openboxauto.WidgetCenterActivity.NAV_COLOR).apply {
+        val places = dev.openboxauto.Destinations.set(context)
+        if (places.isEmpty()) {
+            addView(small().apply {
+                text = "Imposta Casa e Lavoro nell'app OpenBoxAuto sul telefono."
+                setPadding(0, dp(8), 0, 0)
+            })
+            return@apply
+        }
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        places.forEach { p ->
+            row.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply { setColor(0x2E7DF07D); cornerRadius = dp(14).toFloat() }
+                setPadding(dp(6), dp(8), dp(6), dp(8))
+                addView(ImageView(context).apply {
+                    setImageResource(when (p.id) {
+                        "home" -> dev.openboxauto.R.drawable.ic_home
+                        "work" -> dev.openboxauto.R.drawable.ic_car
+                        else -> dev.openboxauto.R.drawable.ic_star
+                    })
+                    imageTintList = android.content.res.ColorStateList.valueOf(dev.openboxauto.WidgetCenterActivity.NAV_COLOR)
+                }, LinearLayout.LayoutParams(dp(28), dp(28)))
+                addView(TextView(context).apply {
+                    text = p.label
+                    setTextColor(Color.WHITE)
+                    textSize = 14f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER
+                })
+                setOnClickListener { navigate(p) }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                marginStart = dp(4); marginEnd = dp(4)
+            })
+        }
+        addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
+    }
+
+    private fun navigate(p: dev.openboxauto.Destinations.Place) {
+        Diag.log("Navigazione verso ${p.label}")
+        if (phone) {
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, dev.openboxauto.Destinations.navigationUri(p.address))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure { Diag.error("navigazione", it) }
+            return
+        }
+        val service = ShizukuBridge.service ?: return
+        val displayId = display?.displayId ?: return
+        Thread {
+            val out = runCatching { service.start(displayId, dev.openboxauto.Destinations.amArgs(p.address)) }
+                .getOrElse { "errore: ${it.message}" }
+            Diag.log("Navigazione su $displayId: $out")
+        }.start()
+    }
+
     private fun phoneCard() = card("Telefono", 0xFFB59CFF.toInt()).apply {
         gravity = Gravity.CENTER_VERTICAL
         phoneBattery = big(40f).also { addView(it) }
@@ -555,7 +667,7 @@ open class CarDashboardActivity : Activity() {
 
     companion object {
         private const val CARD_H = 150
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()

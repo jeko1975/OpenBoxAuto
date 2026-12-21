@@ -349,16 +349,20 @@ class WidgetCenterActivity : Activity() {
         private const val REQ_CONFIGURE = 2
         private const val STATE_PENDING = "pending_widget"
         const val EXTRA_PHONE = "phone"
+        const val CAL_COLOR = 0xFF6FD3FF.toInt()
+        const val NAV_COLOR = 0xFF7DF07D.toInt()
 
         /** Icone e colori delle nostre schede, come i titoli sull'auto. */
         private val ICONS = mapOf(
             "clock" to R.drawable.ic_clock, "weather" to R.drawable.ic_cloud, "media" to R.drawable.ic_music,
             "speed" to R.drawable.ic_speed, "favorites" to R.drawable.ic_star, "phone" to R.drawable.ic_battery,
+            "calendar" to R.drawable.ic_event, "nav" to R.drawable.ic_navigation,
             "status" to R.drawable.ic_list,
         )
         private val COLORS = mapOf(
             "clock" to 0xFF7FB2FF.toInt(), "weather" to 0xFFFFC857.toInt(), "media" to 0xFF5EE0A0.toInt(),
             "speed" to 0xFFFF7A6B.toInt(), "favorites" to 0xFFFF9BD2.toInt(), "phone" to 0xFFB59CFF.toInt(),
+            "calendar" to CAL_COLOR, "nav" to NAV_COLOR,
             "status" to 0xFF4FA3FF.toInt(),
         )
     }
