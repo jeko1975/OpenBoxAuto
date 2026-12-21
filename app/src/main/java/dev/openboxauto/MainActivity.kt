@@ -38,14 +38,65 @@ class MainActivity : ComponentActivity() {
     private var autoStartRow: PhoneUi.Row? = null
     private var carConnected = false
 
+    /** Scheda "Da sistemare": solo cio' che manca; sparisce quando e' tutto pronto. */
+    private val todo by lazy { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
+    private var todoKey = ""
+
+    private class Todo(val key: String, val icon: Int, val title: String, val why: String, val fix: () -> Unit)
+
+    private fun missing(): List<Todo> {
+        val out = mutableListOf<Todo>()
+        fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (ShizukuBridge.service == null) out += Todo("shizuku", R.drawable.ic_link, "Collega Shizuku",
+            "Serve per mostrare le app vere sull'auto") { ShizukuBridge.requestPermission() }
+        if (!granted(android.Manifest.permission.ACCESS_FINE_LOCATION)) out += Todo("pos", R.drawable.ic_car,
+            "Consenti la posizione", "Meteo, velocita' e video in movimento") {
+            requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+        }
+        if (!granted(android.Manifest.permission.RECORD_AUDIO)) out += Todo("mic", R.drawable.ic_mic,
+            "Consenti il microfono", "Comandi vocali dall'auto") {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 3)
+        }
+        if (!MediaListener.isEnabled(this)) out += Todo("music", R.drawable.ic_music,
+            "Attiva la musica", "Titolo e comandi nella scheda Musica (accesso alle notifiche)") {
+            startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        // Solo build di debug: `am start ... --ez debug_todo true` mostra la scheda anche se e' tutto a posto.
+        if (BuildConfig.DEBUG && out.isEmpty() && intent.getBooleanExtra("debug_todo", false)) {
+            out += Todo("d1", R.drawable.ic_link, "Collega Shizuku", "Serve per mostrare le app vere sull'auto") {}
+            out += Todo("d2", R.drawable.ic_music, "Attiva la musica", "Titolo e comandi nella scheda Musica (accesso alle notifiche)") {}
+        }
+        return out
+    }
+
+    private fun refreshTodo() {
+        val items = missing()
+        val key = items.joinToString(",") { it.key }
+        if (key == todoKey && todo.childCount > 0 == items.isNotEmpty()) return
+        todoKey = key
+        todo.removeAllViews()
+        if (items.isEmpty()) return
+        val card = PhoneUi.section(this, "Da sistemare · ${items.size}")
+        items.forEach { t ->
+            PhoneUi.row(card, t.icon, PhoneUi.AMBER, t.title, t.why,
+                PhoneUi.button(this, "Sistema", primary = true) { t.fix() }.apply {
+                    textSize = 13f
+                    setPadding(dp(this@MainActivity, 14), dp(this@MainActivity, 8), dp(this@MainActivity, 14), dp(this@MainActivity, 8))
+                }) { t.fix() }
+        }
+        PhoneUi.addSection(todo, card)
+    }
+
     private val refresh = object : Runnable {
         override fun run() {
             val ready = ShizukuBridge.service != null
             PhoneUi.setPill(shizukuPill, if (ready) "Shizuku pronto" else "Shizuku spento", ready)
-            shizukuButton.visibility = if (ready) View.GONE else View.VISIBLE
+            shizukuButton.visibility = View.GONE // ci pensa la scheda "Da sistemare"
             shizukuRow?.subtitle?.text = ShizukuBridge.status()
             dockRow?.subtitle?.text = dockLabel()
             if (logView.visibility == View.VISIBLE) logView.text = Diag.text()
+            refreshTodo()
             handler.postDelayed(this, 1000)
         }
     }
@@ -87,6 +138,7 @@ class MainActivity : ComponentActivity() {
     private fun build() {
         page.removeAllViews()
         page.addView(hero())
+        page.addView(todo)
         page.addView(tiles(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 116)).apply {
             topMargin = dp(this@MainActivity, 14)
         })

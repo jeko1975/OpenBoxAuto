@@ -33,7 +33,11 @@ import dev.openboxauto.ShizukuBridge
  */
 open class CarLauncherActivity : Activity() {
 
-    private class App(val component: String, val label: String, val icon: Drawable)
+    private class App(val component: String, val label: String, val icon: Drawable, val cat: AppCategories.Cat)
+
+    /** Filtro scelto con le pastiglie in alto (Tutte = preferiti, recenti e tutte le app). */
+    private var filter = AppCategories.Cat.ALL
+    private lateinit var chips: LinearLayout
 
     private lateinit var apps: List<App>
     private lateinit var byComponent: Map<String, App>
@@ -99,6 +103,15 @@ open class CarLauncherActivity : Activity() {
             addView(editButton, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
         }
+        // Filtri per categoria, in una fila che scorre di lato.
+        chips = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        }
+        val chipsScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chips)
+        }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), 0, dp(8), dp(12))
@@ -111,6 +124,7 @@ open class CarLauncherActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF101418.toInt())
             addView(header)
+            addView(chipsScroll)
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         setContentView(root)
@@ -147,6 +161,7 @@ open class CarLauncherActivity : Activity() {
                     "${it.activityInfo.packageName}/${it.activityInfo.name}",
                     it.loadLabel(pm).toString(),
                     it.loadIcon(pm),
+                    AppCategories.of(pm, it.activityInfo.packageName),
                 )
             }
             .sortedBy { it.label.lowercase() }
@@ -169,6 +184,14 @@ open class CarLauncherActivity : Activity() {
         val keepY = scroll.scrollY
         scroll.post { scroll.scrollTo(0, keepY) }
         content.removeAllViews()
+        buildChips()
+
+        if (filter != AppCategories.Cat.ALL && !editing) {
+            val list = apps.filter { it.cat == filter }
+            section(filter.label)
+            if (list.isEmpty()) hint("Nessuna app in questa categoria.") else grid(list, cols)
+            return
+        }
 
         val favorites = LauncherPrefs.favorites(this).mapNotNull { byComponent[it] }
         val recents = LauncherPrefs.recents(this).mapNotNull { byComponent[it] }
@@ -192,6 +215,32 @@ open class CarLauncherActivity : Activity() {
 
         section("Tutte le app")
         grid(apps, cols)
+    }
+
+    /** Pastiglie delle categorie che hanno almeno un'app; quella scelta e' azzurra. */
+    private fun buildChips() {
+        chips.removeAllViews()
+        val present = apps.map { it.cat }.toSet()
+        AppCategories.Cat.values().filter { it == AppCategories.Cat.ALL || it in present }.forEach { cat ->
+            val selected = cat == filter && !editing
+            chips.addView(TextView(this).apply {
+                text = if (cat == AppCategories.Cat.ALL) cat.label else "${cat.label} · ${apps.count { it.cat == cat }}"
+                setTextColor(if (selected) 0xFF0B0E12.toInt() else Color.WHITE)
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setPadding(dp(14), 0, dp(14), 0)
+                background = GradientDrawable().apply {
+                    setColor(if (selected) 0xFF4FA3FF.toInt() else 0xCC2A2F36.toInt())
+                    cornerRadius = dp(16).toFloat()
+                }
+                setOnClickListener {
+                    filter = cat
+                    editing = false
+                    scroll.scrollTo(0, 0)
+                    rebuild()
+                }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32)).apply { marginEnd = dp(8) })
+        }
     }
 
     /** Ombra scura sotto il testo: si legge anche sugli sfondi chiari e colorati. */
@@ -248,6 +297,10 @@ open class CarLauncherActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(6), 0, dp(6))
             alpha = if (editing && !favorite) 0.75f else 1f
+            // Riscontro del tocco: alone tondo chiaro.
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33FFFFFF), null,
+                GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(16).toFloat() })
             addView(iconBox, LinearLayout.LayoutParams(dp(64), dp(56)))
             addView(TextView(context).apply {
                 text = app.label

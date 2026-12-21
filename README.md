@@ -184,6 +184,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       `phone = true`, chiavi `phone_widgets*`) scelto da "Widget del telefono". Sul telefono
       musica, preferiti e stato prendono tutta la larghezza; le app si aprono sul telefono.
       Provato sul Realme: dashboard, centro widget del telefono, configurazione.
+    - **Categorie nella griglia delle app dell'auto** (`car/AppCategories.kt`): pastiglie in
+      alto Tutte, Navigazione, Musica, Video, Comunicazione, Altro (solo quelle con app, col
+      numero). Pacchetti noti, poi la categoria del manifest. "Tutte" resta la vista con
+      Preferiti e Recenti. Tocco con alone sulle icone.
+    - **"Da sistemare"** in cima alla configurazione: compare solo se manca qualcosa (Shizuku,
+      posizione, microfono, accesso alla musica), con il pulsante che porta a sistemarlo.
+      Prova in debug: `am start -n dev.openboxauto/.MainActivity --ez debug_todo true`.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
