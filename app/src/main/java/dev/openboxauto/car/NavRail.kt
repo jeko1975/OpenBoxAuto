@@ -15,8 +15,12 @@ import dev.openboxauto.R
 /**
  * Linguetta dei comandi sul bordo destro dello schermo dell'auto, disegnata dal compositore
  * sopra i riquadri. Chiusa e' una piccola maniglia; toccandola si apre una barra verticale con
- * Home, App/Widget, Indietro, Dividi/Intero e Voce. Si richiude toccando fuori, dopo un comando
- * o da sola dopo qualche secondo.
+ * Home, App/Widget, Indietro, Dividi/Intero e Voce (e il rapporto con lo schermo diviso).
+ * Si richiude toccando fuori, dopo un comando o da sola dopo qualche secondo.
+ *
+ * In modalita' dock ([setDock], scelta sul telefono) e' invece una colonna stretta sempre
+ * visibile con gli stessi pulsanti, in stile Ottocast: non copre le app, perche' il compositore
+ * le stringe per lasciarle il posto ([dockWidth]).
  *
  * Sostituisce i pulsanti grandi di Android Auto, che coprivano la parte alta delle app.
  * Lavora in pixel della superficie dell'auto; le misure seguono i dpi dello schermo.
@@ -34,9 +38,13 @@ class NavRail(
         fun back()
         fun toggleSplit()
         fun voice()
+        /** Rapporto fisso successivo dello schermo diviso (5:5 → 7:3 → 3:7). */
+        fun nextRatio()
         val isSplit: Boolean
         /** Etichetta del pulsante [other]: "App" se la Home sono i widget, altrimenti "Widget". */
         val otherIsApps: Boolean
+        /** Quota del riquadro di sinistra (0.5 = 5:5), per l'etichetta del pulsante. */
+        val ratio: Float
     }
 
     private class Item(val id: String, val icon: Int, val label: String)
@@ -46,9 +54,11 @@ class NavRail(
 
     private var width = 0
     private var height = 0
+    private var dpi = 160
     private var scale = 1f
     private var top = 0
     private var open = false
+    private var dock = false
     private var items: List<Item> = emptyList()
     private var itemRects: List<RectF> = emptyList()
 
@@ -57,11 +67,13 @@ class NavRail(
     private val railW get() = px(72f).toInt()
     private val tabW get() = px(24f).toInt()
     private val tabH get() = px(72f).toInt()
+    private val dockW get() = dockWidth(dpi) // la stessa che il compositore lascia libera
 
     /** Nuova superficie o nuova area libera (sotto i pulsanti di Android Auto). */
     fun setSurface(width: Int, height: Int, dpi: Int, top: Int = this.top) {
         this.width = width
         this.height = height
+        this.dpi = dpi
         this.scale = dpi / 160f
         this.top = top.coerceIn(0, height / 3)
         render()
@@ -69,17 +81,37 @@ class NavRail(
 
     fun setTop(top: Int) {
         if (width == 0) { this.top = top; return }
-        setSurface(width, height, (scale * 160).toInt(), top)
+        setSurface(width, height, dpi, top)
     }
 
-    /** Ridisegna (per esempio cambiate le etichette Dividi/Intero). */
+    /** Dock sempre visibile (true) o linguetta (false). */
+    fun setDock(on: Boolean) {
+        if (dock == on) return
+        dock = on
+        handler.removeCallbacks(autoClose)
+        open = false
+        Diag.log(if (on) "Comandi: dock sempre visibile" else "Comandi: linguetta")
+        render()
+    }
+
+    /** Ridisegna (per esempio cambiate le etichette Dividi/Intero o il rapporto). */
     fun refresh() = render()
 
     /**
-     * Tocco sullo schermo dell'auto. Restituisce true se e' della linguetta (non va alle app).
+     * Tocco sullo schermo dell'auto. Restituisce true se e' della linguetta o del dock
+     * (non va alle app).
      */
     fun onClick(x: Float, y: Float): Boolean {
         if (width == 0) return false
+        if (dock) {
+            if (x < width - dockW) return false
+            val i = itemRects.indexOfFirst { y >= it.top && y < it.bottom }
+            if (i >= 0) {
+                Diag.log("Dock: ${items[i].id}")
+                perform(items[i].id)
+            }
+            return true // anche fra un pulsante e l'altro: il dock non passa tocchi alle app
+        }
         if (!open) {
             val cy = tabCenterY()
             // Area di presa piu' larga della maniglia disegnata: in auto si tocca al volo.
@@ -95,19 +127,27 @@ class NavRail(
             return true
         }
         Diag.log("Linguetta: ${items[i].id}")
-        when (items[i].id) {
-            "close" -> setOpen(false)
-            "home" -> { actions.home(); setOpen(false) }
-            "other" -> { actions.other(); setOpen(false) }
-            "back" -> { actions.back(); restartTimer() } // si puo' premere piu' volte di fila
-            "split" -> { actions.toggleSplit(); setOpen(false) }
-            "voice" -> { actions.voice(); setOpen(false) }
-        }
+        perform(items[i].id)
         return true
+    }
+
+    /** Esegue il comando; nella linguetta decide anche se richiuderla. */
+    private fun perform(id: String) {
+        val close = !dock
+        when (id) {
+            "close" -> setOpen(false)
+            "home" -> { actions.home(); if (close) setOpen(false) }
+            "other" -> { actions.other(); if (close) setOpen(false) }
+            "back" -> { actions.back(); if (close) restartTimer() } // si puo' premere piu' volte di fila
+            "split" -> { actions.toggleSplit(); if (close) setOpen(false) }
+            "ratio" -> { actions.nextRatio(); if (close) restartTimer() } // anche questo, per fare il giro
+            "voice" -> { actions.voice(); if (close) setOpen(false) }
+        }
     }
 
     fun setOpen(on: Boolean) {
         handler.removeCallbacks(autoClose)
+        if (dock) return // il dock e' sempre aperto
         if (open == on) { if (on) restartTimer(); return }
         open = on
         Diag.log(if (on) "Linguetta aperta" else "Linguetta chiusa")
@@ -125,6 +165,7 @@ class NavRail(
     // ---- disegno ----
 
     private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6161A21.toInt() }
+    private val dockBg = Paint().apply { color = 0xFF161A21.toInt() }
     private val tabBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC2A2F36.toInt() }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt()
@@ -138,14 +179,37 @@ class NavRail(
         typeface = Typeface.DEFAULT
     }
     private val sep = Paint().apply { color = 0x22FFFFFF }
+    private val ratioFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val ratioDim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88FFFFFF.toInt() }
 
     private fun render() {
         if (width == 0 || height == 0) return
-        val w = railW
+        val w = if (dock) dockW else railW
         val bmp = Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        if (open) drawRail(c, w) else drawTab(c, w)
+        when {
+            dock -> drawDock(c, w)
+            open -> drawRail(c, w)
+            else -> drawTab(c, w)
+        }
         onRender(bmp, width - w)
+    }
+
+    /** Pulsanti dei comandi, uguali nella linguetta e nel dock. */
+    private fun commandItems(): List<Item> = buildList {
+        add(Item("home", R.drawable.ic_home, "Home"))
+        add(
+            if (actions.otherIsApps) Item("other", R.drawable.ic_apps, "App")
+            else Item("other", R.drawable.ic_widgets, "Widget")
+        )
+        add(Item("back", R.drawable.ic_back, "Indietro"))
+        add(
+            if (actions.isSplit) Item("split", R.drawable.ic_fullscreen, "Intero")
+            else Item("split", R.drawable.ic_split, "Dividi")
+        )
+        // Il rapporto ha senso solo con due riquadri; l'icona si disegna (mostra le proporzioni).
+        if (actions.isSplit) add(Item("ratio", 0, Compositor.ratioLabel(actions.ratio)))
+        add(Item("voice", R.drawable.ic_mic, "Voce"))
     }
 
     private fun drawTab(c: Canvas, w: Int) {
@@ -167,23 +231,15 @@ class NavRail(
     }
 
     private fun drawRail(c: Canvas, w: Int) {
-        items = listOf(
-            Item("close", 0, ""),
-            Item("home", R.drawable.ic_home, "Home"),
-            if (actions.otherIsApps) Item("other", R.drawable.ic_apps, "App")
-            else Item("other", R.drawable.ic_widgets, "Widget"),
-            Item("back", R.drawable.ic_back, "Indietro"),
-            if (actions.isSplit) Item("split", R.drawable.ic_fullscreen, "Intero")
-            else Item("split", R.drawable.ic_split, "Dividi"),
-            Item("voice", R.drawable.ic_mic, "Voce"),
-        )
+        val commands = commandItems()
+        items = listOf(Item("close", 0, "")) + commands
         val y0 = top + px(4f)
         val y1 = height - px(4f)
         val r = px(16f)
         c.drawRoundRect(RectF(0f, y0, w + r, y1), r, r, bg)
 
         val closeH = px(26f)
-        val each = ((y1 - y0 - closeH) / (items.size - 1)).coerceAtMost(px(68f))
+        val each = ((y1 - y0 - closeH) / commands.size).coerceAtMost(px(68f))
         val rects = mutableListOf<RectF>()
         var y = y0
         rects.add(RectF(0f, y, w.toFloat(), y + closeH))
@@ -198,22 +254,62 @@ class NavRail(
         y += closeH
 
         text.textSize = px(11f)
-        val icon = px(26f).toInt()
-        for (item in items.drop(1)) {
+        rects += drawItems(c, commands, w, y, each, px(26f))
+        itemRects = rects
+    }
+
+    /** Dock: colonna piena alta quanto lo schermo, pulsanti sotto l'angolo di Android Auto. */
+    private fun drawDock(c: Canvas, w: Int) {
+        val commands = commandItems()
+        items = commands
+        c.drawRect(0f, 0f, w.toFloat(), height.toFloat(), dockBg)
+        c.drawRect(0f, 0f, 1f, height.toFloat(), sep) // filo che separa il dock dalle app
+        val y0 = top + px(4f)
+        val y1 = height - px(4f)
+        val each = ((y1 - y0) / commands.size).coerceAtMost(px(64f))
+        // Pulsanti centrati nello spazio libero, se avanza.
+        val start = y0 + ((y1 - y0) - each * commands.size) / 2
+        text.textSize = px(10f)
+        itemRects = drawItems(c, commands, w, start, each, px(24f))
+    }
+
+    /** Disegna i pulsanti in colonna da [y0], ognuno alto [each]; restituisce le aree. */
+    private fun drawItems(c: Canvas, list: List<Item>, w: Int, y0: Float, each: Float, maxIcon: Float): List<RectF> {
+        val rects = mutableListOf<RectF>()
+        val labelH = text.textSize + px(4f)
+        // Con poco spazio in altezza (molti pulsanti) l'icona si rimpicciolisce, il testo no.
+        val icon = maxIcon.coerceAtMost(each - labelH - px(6f)).coerceAtLeast(px(12f)).toInt()
+        var y = y0
+        for (item in list) {
             val rect = RectF(0f, y, w.toFloat(), y + each)
             rects.add(rect)
-            c.drawRect(px(12f), y, w - px(12f), y + 1, sep)
-            val labelH = text.textSize + px(4f)
+            c.drawRect(px(10f), y, w - px(10f), y + 1, sep)
             val iy = (y + (each - icon - labelH) / 2).toInt()
-            context.getDrawable(item.icon)?.mutate()?.let { d ->
-                d.setBounds(((w - icon) / 2), iy, ((w + icon) / 2), iy + icon)
-                d.setTint(0xFFFFFFFF.toInt())
-                d.draw(c)
+            if (item.id == "ratio") {
+                drawRatioIcon(c, w / 2f, iy + icon / 2f, icon.toFloat())
+            } else {
+                context.getDrawable(item.icon)?.mutate()?.let { d ->
+                    d.setBounds(((w - icon) / 2), iy, ((w + icon) / 2), iy + icon)
+                    d.setTint(0xFFFFFFFF.toInt())
+                    d.draw(c)
+                }
             }
             c.drawText(item.label, w / 2f, iy + icon + px(3f) + text.textSize, text)
             y += each
         }
-        itemRects = rects
+        return rects
+    }
+
+    /** Due rettangoli affiancati nelle proporzioni attuali dei riquadri. */
+    private fun drawRatioIcon(c: Canvas, cx: Float, cy: Float, size: Float) {
+        val h = size * 0.62f
+        val gap = px(2f)
+        val left = cx - size / 2
+        val top = cy - h / 2
+        val split = (size - gap) * actions.ratio.coerceIn(0.2f, 0.8f)
+        val r = px(2f)
+        c.drawRoundRect(RectF(left, top, left + split, top + h), r, r, ratioFill)
+        c.drawRoundRect(RectF(left + split + gap, top, left + size, top + h), r, r, ratioDim)
     }
 
     fun release() {
@@ -222,5 +318,9 @@ class NavRail(
 
     companion object {
         private const val AUTO_CLOSE_MS = 6000L
+        private const val DOCK_DP = 56f
+
+        /** Larghezza del dock in pixel per uno schermo dell'auto a [dpi] (densita' vera). */
+        fun dockWidth(dpi: Int): Int = (DOCK_DP * dpi / 160f).toInt()
     }
 }

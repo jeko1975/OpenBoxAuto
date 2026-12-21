@@ -119,6 +119,11 @@ class MainActivity : ComponentActivity() {
                 override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
             }
         }
+        val dock = android.widget.CheckBox(this).apply {
+            text = "Dock sempre visibile al posto della linguetta"
+            isChecked = DockPrefs.enabled(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> DockPrefs.set(this@MainActivity, on) }
+        }
         // Pannello del telefono (serve il servizio Shizuku)
         val panelOff = Button(this).apply {
             text = "Spegni il pannello del telefono"
@@ -157,6 +162,7 @@ class MainActivity : ComponentActivity() {
             addView(autoStart)
             addView(zoomTitle)
             addView(zoomSpinner)
+            addView(dock)
             addView(panelOff)
             addView(panelAuto)
             addView(panelHint)
