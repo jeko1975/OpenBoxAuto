@@ -38,3 +38,12 @@
 - **Correzione**: la pagina di prova stacca la superficie (`surface = null`) prima di
   rilasciare il display; `Compositor.attach` riprova l'aggancio fino a 20 volte ogni 50 ms e,
   se non ci riesce, segnala l'errore invece di restare fermo.
+
+## 2026-12-21 — Quadrati colorati per un attimo all'avvio sull'auto (commit 110907e)
+- **Sintomo**: in alcune transizioni (avvio della sessione, dopo un'installazione) l'auto
+  mostrava per un attimo la vecchia schermata con sei quadrati colorati ("Tasto 1…6"), le
+  righe e la pallina degli fps.
+- **Causa**: finche' il servizio Shizuku non era pronto, il renderer mostrava `CarTestView`,
+  la pagina di prova dei primi prototipi, rimasta come ripiego.
+- **Correzione**: `CarTestView` diventa `CarStartView`, una pagina d'attesa con lo sfondo
+  scelto, il nome, lo stato di Shizuku e cosa fare. Il renderer la usa allo stesso posto.
