@@ -649,8 +649,10 @@ class SurfaceRenderer(
             val id = c.displayId(gesturePane)
             val service = ShizukuBridge.service
             if (id < 0 || service == null) return
-            val lx = c.toPaneX(gesturePane, x)
-            val ly = y.coerceIn(0f, (height - 1).toFloat())
+            // Il display del riquadro puo' avere piu' pixel dello schermo ([RenderScale]).
+            val s = c.displayScale()
+            val lx = c.toPaneX(gesturePane, x) * s
+            val ly = y.coerceIn(0f, (height - 1).toFloat()) * s
             runCatching { service.injectMotion(id, action, lx, ly, down, time) }
                 .onFailure { Diag.error("iniezione tocco", it) }
             return

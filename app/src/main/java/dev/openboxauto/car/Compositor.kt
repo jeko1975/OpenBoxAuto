@@ -95,6 +95,12 @@ class Compositor(context: Context, private val listener: Listener) {
     private val contentWidth get() = (surfaceWidth - reservedRight).coerceAtLeast(0)
     private var dpi = 160
     private var drawPending = false
+    /**
+     * Fattore di risoluzione dei display dei riquadri ([RenderScale]): buffer, display e
+     * densita' sono moltiplicati per [k]; il disegno sullo schermo dell'auto non cambia,
+     * perche' la texture si stende sul rettangolo del riquadro qualunque sia la sua misura.
+     */
+    private val k = RenderScale.factor(context)
 
     // Livello della linguetta dei comandi
     private var overlayProgram = 0
@@ -189,7 +195,7 @@ class Compositor(context: Context, private val listener: Listener) {
         if (dpiChanged) {
             // Zoom cambiato mentre la superficie non c'era: i display gia' vivi lo prendono ora.
             for (p in panes) {
-                if (p.displayId >= 0) listener.resizeDisplay(p.displayId, p.bufferWidth, surfaceHeight, dpi)
+                if (p.displayId >= 0) resizeDisplay(p)
             }
         }
         drawNow()
@@ -200,7 +206,7 @@ class Compositor(context: Context, private val listener: Listener) {
         if (dpi == this.dpi) return@runSync
         this.dpi = dpi
         for (p in panes) {
-            if (p.displayId >= 0) listener.resizeDisplay(p.displayId, p.bufferWidth, surfaceHeight, dpi)
+            if (p.displayId >= 0) resizeDisplay(p)
         }
     }
 
@@ -395,8 +401,8 @@ class Compositor(context: Context, private val listener: Listener) {
         runSync {
             panes.forEachIndexed { i, p ->
                 if (p.displayId < 0 && p.width > 0) {
-                    p.displayId = listener.createDisplay(i, p.surface, p.width, surfaceHeight, dpi)
                     p.bufferWidth = p.width
+                    p.displayId = createDisplay(i, p)
                     updateRotation(i, p)
                     if (p.displayId >= 0) redone.add(i)
                 }
@@ -405,7 +411,17 @@ class Compositor(context: Context, private val listener: Listener) {
         return redone
     }
 
+    /** Fattore di risoluzione dei display: le coordinate dei tocchi vanno moltiplicate per questo. */
+    fun displayScale(): Int = k
+
     // ---- thread del compositore ----
+
+    /** Display del riquadro alla risoluzione [k] volte quella del riquadro sullo schermo. */
+    private fun createDisplay(index: Int, p: Pane): Int =
+        listener.createDisplay(index, p.surface, p.bufferWidth * k, surfaceHeight * k, dpi * k)
+
+    private fun resizeDisplay(p: Pane) =
+        listener.resizeDisplay(p.displayId, p.bufferWidth * k, surfaceHeight * k, dpi * k)
 
     private val resizeLater = Runnable { layout(resizeDisplays = true); drawNow() }
     private val drawRunnable = Runnable { drawPending = false; drawNow() }
@@ -435,8 +451,8 @@ class Compositor(context: Context, private val listener: Listener) {
         val w = if (panes.size == 1) contentWidth else contentWidth / 2
         pane.width = w
         pane.bufferWidth = w
-        st.setDefaultBufferSize(w, surfaceHeight)
-        pane.displayId = listener.createDisplay(panes.size - 1, pane.surface, w, surfaceHeight, dpi)
+        st.setDefaultBufferSize(w * k, surfaceHeight * k)
+        pane.displayId = createDisplay(panes.size - 1, pane)
         updateRotation(panes.size - 1, pane)
     }
 
@@ -532,8 +548,8 @@ class Compositor(context: Context, private val listener: Listener) {
         for (p in panes) {
             if (p.bufferWidth == p.width && p.displayId >= 0) continue
             p.bufferWidth = p.width
-            p.surfaceTexture.setDefaultBufferSize(p.width, surfaceHeight)
-            if (p.displayId >= 0) listener.resizeDisplay(p.displayId, p.width, surfaceHeight, dpi)
+            p.surfaceTexture.setDefaultBufferSize(p.width * k, surfaceHeight * k)
+            if (p.displayId >= 0) resizeDisplay(p)
         }
     }
 
