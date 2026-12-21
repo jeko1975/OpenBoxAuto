@@ -1,7 +1,6 @@
 package dev.openboxauto.car
 
 import android.app.Presentation
-import android.graphics.Bitmap
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -217,14 +216,6 @@ class SurfaceRenderer(
             runCatching { ShizukuBridge.service?.releaseDisplay(displayId) }
                 .onFailure { Diag.error("rilascio del display $displayId", it) }
         }
-
-        // Bande ai lati delle app bloccate in verticale: lo sfondo scelto, sfocato e scurito.
-        override fun backdrop(width: Int, height: Int): Bitmap? = CarTheme.backdrop(carContext, width, height)
-    }
-
-    /** Sfondo o velo notturno cambiati: le bande dei riquadri ruotati si aggiornano. */
-    private val backdropListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (CarTheme.isBackgroundKey(key)) compositor?.refreshBackdrop()
     }
 
     init {
@@ -240,7 +231,6 @@ class SurfaceRenderer(
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(videoListener)
-        LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(backdropListener)
         motion.start()
         current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
@@ -252,7 +242,6 @@ class SurfaceRenderer(
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(videoListener)
-        LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(backdropListener)
         motion.stop()
         guardActive = false
         mainHandler.removeCallbacks(guardTick)

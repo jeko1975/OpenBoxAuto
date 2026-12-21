@@ -1,6 +1,7 @@
 package dev.openboxauto.car
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.opengl.GLUtils
@@ -16,6 +17,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
 import dev.openboxauto.Diag
+import dev.openboxauto.LauncherPrefs
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
@@ -38,7 +40,7 @@ import java.util.concurrent.CountDownLatch
  * mette dentro l'immagine ridotta al centro, con il nero ai lati gia' nei pixel. Il buffer non
  * dice nulla: la rotazione si legge dal display (e' pubblico, l'app lo vede) con un
  * [DisplayManager.DisplayListener]. Per i riquadri ruotati si disegna prima lo sfondo
- * dell'auto ([Listener.backdrop]) e poi l'immagine solo nel rettangolo che occupa davvero.
+ * dell'auto ([CarTheme.backdrop]) e poi l'immagine solo nel rettangolo che occupa davvero.
  *
  * Tutti i metodi pubblici sono sicuri da qualsiasi thread; il lavoro GL avviene su [thread].
  */
@@ -49,13 +51,6 @@ class Compositor(context: Context, private val listener: Listener) {
         fun createDisplay(pane: Int, surface: Surface, width: Int, height: Int, dpi: Int): Int
         fun resizeDisplay(displayId: Int, width: Int, height: Int, dpi: Int)
         fun releaseDisplay(displayId: Int)
-
-        /**
-         * Sul thread del compositore: sfondo per le bande ai lati di un'app ruotata, da
-         * stendere su tutto lo schermo [width]x[height] (puo' essere piu' piccolo: viene
-         * allargato). Null = bande nere. Il compositore ne diventa proprietario.
-         */
-        fun backdrop(width: Int, height: Int): Bitmap? = null
     }
 
     class Pane(
@@ -121,10 +116,18 @@ class Compositor(context: Context, private val listener: Listener) {
     private var backdropW = 0
     private var backdropH = 0
     private var backdropStale = true
+    private val appContext: Context = context.applicationContext
+    /**
+     * Sfondo o velo notturno cambiati: le bande si rifanno. Le preferenze tengono gli
+     * ascoltatori con riferimenti deboli: lo tiene il compositore.
+     */
+    private val backdropPrefs = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (CarTheme.isBackgroundKey(key)) refreshBackdrop()
+    }
 
     // Rotazione dei display dei riquadri. Gli eventi arrivano su [handler], cioe' sul thread
     // del compositore, dove vivono i riquadri.
-    private val displayManager = context.applicationContext.getSystemService(DisplayManager::class.java)
+    private val displayManager = appContext.getSystemService(DisplayManager::class.java)
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
@@ -149,6 +152,7 @@ class Compositor(context: Context, private val listener: Listener) {
     init {
         runSync { initEgl() }
         displayManager?.registerDisplayListener(displayListener, handler)
+        LauncherPrefs.prefs(appContext).registerOnSharedPreferenceChangeListener(backdropPrefs)
     }
 
     // ---- API ----
@@ -338,7 +342,7 @@ class Compositor(context: Context, private val listener: Listener) {
      * Lo sfondo dell'auto o il velo notturno sono cambiati: lo sfondo delle bande si rifa'
      * alla prossima occasione (subito se c'e' un riquadro ruotato).
      */
-    fun refreshBackdrop() {
+    private fun refreshBackdrop() {
         handler.post {
             backdropStale = true
             if (panes.any { it.turned }) requestDraw()
@@ -365,6 +369,7 @@ class Compositor(context: Context, private val listener: Listener) {
     /** Rilascia tutto: display e thread. */
     fun release() {
         displayManager?.unregisterDisplayListener(displayListener)
+        LauncherPrefs.prefs(appContext).unregisterOnSharedPreferenceChangeListener(backdropPrefs)
         runSync {
             panes.forEach { releasePane(it) }
             panes.clear()
@@ -489,7 +494,8 @@ class Compositor(context: Context, private val listener: Listener) {
         backdropStale = false
         backdropW = surfaceWidth
         backdropH = surfaceHeight
-        val bmp = runCatching { listener.backdrop(surfaceWidth, surfaceHeight) }
+        // Lo sfondo scelto, piccolo, sfocato e scurito (anche col velo notturno se serve).
+        val bmp = runCatching { CarTheme.backdrop(appContext, surfaceWidth, surfaceHeight) }
             .onFailure { Diag.error("sfondo delle bande", it) }
             .getOrNull()
         if (bmp == null) {
