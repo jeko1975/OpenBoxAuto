@@ -290,6 +290,27 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - Dialoghi dell'auto piu' grandi (`Theme.OpenBox.Dialog.Car`): voci alte 60 dp, testo
         19sp, pulsanti 56 dp.
       Provato sull'emulatore: filtro Musica subito dopo un altro tocco.
+    - **0.16.0**:
+      - **Meteo a tutto schermo** (`car/CarWeatherActivity.kt`). Sull'auto il tocco sulla
+        scheda Meteo apre una schermata meteo nostra, in orizzontale: il Meteo di ColorOS e'
+        solo verticale.
+        - Mostra temperatura e condizione grandi, i prossimi giorni, pioggia, vento, umidita',
+          alba e tramonto, qualita' dell'aria e le prossime ore, con il grafico della
+          temperatura e le barre della pioggia.
+        - Lo sfondo segue il tempo e il giorno/notte. Un tocco aggiorna; Indietro o uno
+          scorrimento tornano ai widget.
+        - Dati di Open-Meteo, dietro l'interfaccia `WeatherSource` (gratuito, senza chiave;
+          si invia solo la posizione arrotondata a ~1 km). La Weather API di Google vuole
+          una chiave con fatturazione: per usarla basta un'altra `WeatherSource`.
+        - Prova in debug: `am start -n dev.openboxauto/.DebugWeatherActivity`.
+        - Sul telefono la scheda apre l'app meteo di sistema.
+        - Provato sull'emulatore: tocco sulla scheda, schermata completa senza scorrere.
+      - **Cruscotto a schede**:
+        - Sul telefono tieni premuta una scheda. Se la trascini la sposti: lasciata sopra
+          un'altra ne prende il posto. Se la rilasci senza muoverla si apre il menu.
+        - Sull'auto, in Modifica, «＋ Aggiungi» nella barra in basso rimette una scheda tolta,
+          che torna in fondo.
+        - Non ancora provato sul telefono ne' sull'auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

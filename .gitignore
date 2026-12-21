@@ -6,3 +6,6 @@ local.properties
 captures/
 *.keystore
 *.jks
+
+# Worktree e file locali delle sessioni di Claude Code
+.claude/

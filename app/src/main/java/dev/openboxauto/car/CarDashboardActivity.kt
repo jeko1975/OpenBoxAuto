@@ -698,7 +698,18 @@ open class CarDashboardActivity : Activity() {
             addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         }
-        setOnClickListener { openWeatherApp() }
+        // Sull'auto la nostra schermata a tutto schermo (il Meteo di ColorOS e' solo
+        // verticale); sul telefono l'app meteo di sistema.
+        setOnClickListener { if (phone) openWeatherApp() else openCarWeather() }
+    }
+
+    /** Meteo a tutto schermo nel riquadro di questo cruscotto (non va tra le recenti). */
+    private fun openCarWeather() {
+        val service = ShizukuBridge.service ?: return openWeatherApp()
+        val displayId = display?.displayId ?: return
+        val component = CarWeatherActivity.component(if (this is CarDashboardActivity2) 1 else 0)
+        Diag.log("Scheda Meteo: schermata a tutto schermo")
+        Thread { runCatching { service.launch(displayId, component) }.onFailure { Diag.error("meteo a tutto schermo", it) } }.start()
     }
 
     /** Apre un'app meteo, se ce n'e' una (quella di sistema o Google). */
