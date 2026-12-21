@@ -94,6 +94,26 @@ class MainActivity : ComponentActivity() {
             isChecked = WidgetPrefs.startWithWidgets(this@MainActivity)
             setOnCheckedChangeListener { _, on -> WidgetPrefs.setStartWithWidgets(this@MainActivity, on) }
         }
+        val zoomTitle = TextView(this).apply {
+            text = "Zoom delle app sull'auto (meno = piu' spazio, testo piu' piccolo)"
+        }
+        val zoomSpinner = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(
+                this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                ZoomPrefs.choices.map { ZoomPrefs.label(it) },
+            )
+            setSelection(ZoomPrefs.choices.indexOf(ZoomPrefs.percent(this@MainActivity)).coerceAtLeast(0))
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                    val value = ZoomPrefs.choices[pos]
+                    if (value != ZoomPrefs.percent(this@MainActivity)) {
+                        ZoomPrefs.set(this@MainActivity, value)
+                        Diag.log("Zoom delle app sull'auto: $value%")
+                    }
+                }
+                override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+            }
+        }
         // Pannello del telefono (serve il servizio Shizuku)
         val panelOff = Button(this).apply {
             text = "Spegni il pannello del telefono"
@@ -129,6 +149,8 @@ class MainActivity : ComponentActivity() {
             addView(favorites)
             addView(widgets)
             addView(widgetsStart)
+            addView(zoomTitle)
+            addView(zoomSpinner)
             addView(panelOff)
             addView(panelAuto)
             addView(panelHint)

@@ -120,6 +120,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    Correzione: i tocchi iniettati erano `TOOL_TYPE_UNKNOWN` e le schermate delle condizioni
    di ColorOS ("Accetta e continua" di Calcolatrice e Bussola) non rispondevano, mentre "Esci"
    si'. Ora sono come un dito vero (`TOOL_TYPE_FINGER`, pressione), come in scrcpy.
+9. **Zoom delle app (0.9.0)**: sul telefono "Zoom delle app sull'auto" (100, 85, 75, 65%,
+   `ZoomPrefs.kt`). I display dei riquadri restano alla risoluzione dello schermo ma con
+   densita' minore, quindi le app vedono piu' spazio e disegnano piu' piccolo. Si applica
+   subito, senza riaprire le app (`Compositor.setDpi`); la linguetta resta alla densita' vera.
+   Provato: 75% = 120 dpi sull'emulatore, i widget si ridisegnano subito.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

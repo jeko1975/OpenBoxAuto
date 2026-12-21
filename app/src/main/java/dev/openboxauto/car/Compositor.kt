@@ -122,11 +122,27 @@ class Compositor(private val listener: Listener) {
         window = w
         surfaceWidth = width
         surfaceHeight = height
+        val dpiChanged = dpi != this.dpi
         this.dpi = dpi
         makeCurrent()
         if (panes.isEmpty()) addPane()
         layout(resizeDisplays = true)
+        if (dpiChanged) {
+            // Zoom cambiato mentre la superficie non c'era: i display gia' vivi lo prendono ora.
+            for (p in panes) {
+                if (p.displayId >= 0) listener.resizeDisplay(p.displayId, p.bufferWidth, surfaceHeight, dpi)
+            }
+        }
         drawNow()
+    }
+
+    /** Nuova densita' dei display (zoom): le app si ridisegnano alla stessa risoluzione. */
+    fun setDpi(dpi: Int) = runSync {
+        if (dpi == this.dpi) return@runSync
+        this.dpi = dpi
+        for (p in panes) {
+            if (p.displayId >= 0) listener.resizeDisplay(p.displayId, p.bufferWidth, surfaceHeight, dpi)
+        }
     }
 
     /** Android Auto ha tolto la superficie: i display restano vivi, si smette di disegnare. */

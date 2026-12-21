@@ -23,6 +23,7 @@ import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.PhonePanel
 import dev.openboxauto.WidgetPrefs
+import dev.openboxauto.ZoomPrefs
 import dev.openboxauto.ShizukuBridge
 
 /**
@@ -57,6 +58,18 @@ class SurfaceRenderer(
     private var anchorY = 0f
     private var container: SurfaceContainer? = null
     private var panelAutoDone = false
+    private var surfaceDpi = 160
+
+    /** Zoom cambiato dal telefono: si applica subito ai display dei riquadri. */
+    private val zoomListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != ZoomPrefs.KEY) return@OnSharedPreferenceChangeListener
+        val c = compositor ?: return@OnSharedPreferenceChangeListener
+        val dpi = ZoomPrefs.dpi(carContext, surfaceDpi)
+        Thread {
+            runCatching { c.setDpi(dpi) }.onFailure { Diag.error("zoom", it) }
+            Diag.log("Zoom dei riquadri: ${ZoomPrefs.percent(carContext)}% ($dpi dpi)")
+        }.start()
+    }
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -103,12 +116,14 @@ class SurfaceRenderer(
     override fun onCreate(owner: LifecycleOwner) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         ShizukuBridge.addListener(serviceListener)
+        LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
         current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
         ShizukuBridge.removeListener(serviceListener)
+        LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
         voice.release()
         rail.release()
         launcher.shutdown()
@@ -142,7 +157,9 @@ class SurfaceRenderer(
         if (ShizukuBridge.service != null) {
             try {
                 val c = compositor ?: Compositor(displayFactory).also { compositor = it }
-                c.attach(surface, width, height, dpi)
+                surfaceDpi = dpi
+                // I riquadri usano la densita' dello zoom scelto; la linguetta quella vera.
+                c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi))
                 rail.setSurface(width, height, dpi)
                 onSplitChanged?.invoke() // la barra di Android Auto passa al solo microfono
                 if (!panelAutoDone) {
