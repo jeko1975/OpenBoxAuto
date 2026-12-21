@@ -1,7 +1,8 @@
 # OpenBoxAuto
 
-Trasforma un telefono Android con root (Realme GT2) in una "AI box" in stile Ottocast, senza
-hardware aggiuntivo. Il telefono, collegato **col cavo** ad Android Auto (Geely Starray), porta sullo
+Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.
+Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root, con Shizuku**.
+Il Realme GT2 europeo non si sblocca dall'app ufficiale (Deep Testing), quindi niente root per ora. Il telefono, collegato **col cavo** ad Android Auto (Geely Starray), porta sullo
 schermo dell'auto **qualsiasi app**, comprese quelle di streaming. Lo schermo del telefono resta
 indipendente.
 
@@ -40,9 +41,10 @@ indipendente.
 | App installate fuori dal Play Store | [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) | Android Auto controlla l'installer: noi installiamo con `pm install -i com.android.vending`. |
 | Server con app_process | [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android) (MIT) | jar avviato con `app_process` con privilegi elevati. |
 
-AnyAuto usa Shizuku (uid shell), e le app con DRM risultano nere. Noi abbiamo il root e possiamo
-avviare il servizio come **uid system**, che puo' creare display **secure**: e' la condizione
-perche' le app che impostano FLAG_SECURE non vengano oscurate.
+Senza root il servizio gira con Shizuku come **uid shell**, come AnyAuto: le app normali vanno
+sull'auto, ma quelle con DRM (Netflix, Prime, Disney+) risultano nere. Solo con il root il
+servizio puo' girare come **uid system** e creare display **secure**, la condizione perche' le app
+che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due modalita'.
 
 ### Streaming e DRM (da verificare sul telefono)
 
@@ -79,10 +81,15 @@ L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
 
 1. Sul telefono: Android Auto → Impostazioni → tocca piu' volte "Versione" per attivare le opzioni
    sviluppatore → menu ⋮ → Impostazioni sviluppatore → attiva **Origini sconosciute**.
-2. Installa l'APK indicando il Play Store come installer, altrimenti Android Auto lo nasconde:
+2. Android Auto mostra le app per l'auto solo se risultano installate dal Play Store, e su Realme
+   `adb install -i com.android.vending` non basta: il sistema registra comunque "pc" come
+   installer. Si installa con [UnknownAuto](https://github.com/GitMag/UnknownAuto) (MIT, via
+   Shizuku): copia l'APK sul telefono e installalo da UnknownAuto.
    ```powershell
-   adb install -r -i com.android.vending app\build\outputs\apk\debug\app-debug.apk
+   adb push app\build\outputs\apk\debug\app-debug.apk /sdcard/Download/OpenBoxAuto.apk
    ```
+   Verifica: `adb shell dumpsys package dev.openboxauto | findstr installer` deve indicare
+   `com.android.vending`.
 3. Collega il cavo allo Starray, apri OpenBoxAuto dal launcher di Android Auto e prova tasti e
    scorrimenti (premi PAN per scorrere). Il registro degli eventi si legge aprendo l'app sul
    telefono.
