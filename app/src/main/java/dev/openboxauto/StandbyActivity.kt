@@ -26,7 +26,7 @@ class StandbyActivity : Activity() {
         window.attributes = window.attributes.apply { screenBrightness = 0.01f }
 
         val hint = TextView(this).apply {
-            text = "Tieni premuto per uscire"
+            text = getString(R.string.setup_standby_hint)
             setTextColor(Color.DKGRAY)
             gravity = Gravity.CENTER
         }

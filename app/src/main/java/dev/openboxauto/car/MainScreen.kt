@@ -10,6 +10,7 @@ import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.core.graphics.drawable.IconCompat
 import dev.openboxauto.Diag
 import dev.openboxauto.R
+import dev.openboxauto.tr
 
 /**
  * Il template di navigazione lascia all'app tutta la superficie dello schermo dell'auto.
@@ -42,7 +43,7 @@ class MainScreen(
         val strip = ActionStrip.Builder()
         if (!renderer.canSplit) {
             strip.addAction(
-                Action.Builder().setTitle("Home")
+                Action.Builder().setTitle(tr(R.string.car_action_home))
                     .setOnClickListener { renderer.goHome(); renderer.reset() }.build()
             )
         }

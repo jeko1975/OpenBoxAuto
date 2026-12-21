@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meteo, agenda, scheda Stato e stili dell'orologio. Generato insieme alle altre lingue: stesse chiavi. -->
+<resources>
+    <string name="info_air_good">Buena</string>
+    <string name="info_air_fair">Razonable</string>
+    <string name="info_air_moderate">Regular</string>
+    <string name="info_air_poor">Mala</string>
+    <string name="info_air_very_poor">Muy mala</string>
+    <string name="info_air_extremely_poor">Pésima</string>
+    <string name="info_wmo_clear">Despejado</string>
+    <string name="info_wmo_mainly_clear">Poco nuboso</string>
+    <string name="info_wmo_partly_cloudy">Intervalos nubosos</string>
+    <string name="info_wmo_overcast">Cubierto</string>
+    <string name="info_wmo_fog">Niebla</string>
+    <string name="info_wmo_drizzle">Llovizna</string>
+    <string name="info_wmo_freezing_drizzle">Llovizna helada</string>
+    <string name="info_wmo_rain">Lluvia</string>
+    <string name="info_wmo_heavy_rain">Lluvia fuerte</string>
+    <string name="info_wmo_freezing_rain">Lluvia helada</string>
+    <string name="info_wmo_snow">Nieve</string>
+    <string name="info_wmo_showers">Chubascos</string>
+    <string name="info_wmo_snow_showers">Chubascos de nieve</string>
+    <string name="info_wmo_thunderstorm">Tormenta</string>
+    <string name="info_wmo_thunderstorm_hail">Tormenta con granizo</string>
+    <string name="info_weather_now">Ahora</string>
+    <string name="info_today">Hoy</string>
+    <string name="info_tomorrow">Mañana</string>
+    <string name="info_agenda_untitled">(sin título)</string>
+    <string name="info_agenda_in_progress">En curso</string>
+    <string name="info_agenda_day_time">%1$s %2$s</string>
+    <string name="info_weather_no_location_permission">Ubicación no permitida\nAbre OpenBoxAuto en el teléfono y permite la ubicación</string>
+    <string name="info_weather_searching">Buscando el tiempo…</string>
+    <string name="info_weather_waiting_location">Esperando la ubicación…</string>
+    <string name="info_weather_unavailable">Tiempo no disponible\nToca para reintentar</string>
+    <string name="info_weather_updated">act. %1$s</string>
+    <string name="info_weather_min_max">Mín %1$d° · Máx %2$d°</string>
+    <string name="info_weather_feels_like">Sensación %1$d°</string>
+    <string name="info_chip_rain_today">Lluvia hoy</string>
+    <string name="info_chip_wind">Viento</string>
+    <string name="info_chip_gusts">Rachas</string>
+    <string name="info_chip_humidity">Humedad</string>
+    <string name="info_chip_sunrise">Amanecer</string>
+    <string name="info_chip_sunset">Atardecer</string>
+    <string name="info_chip_air">Aire (%1$d)</string>
+    <string name="info_chip_uv_max">UV máx</string>
+    <string name="info_status_network">Red</string>
+    <string name="info_status_memory">Memoria</string>
+    <string name="info_status_off">desactivado</string>
+    <string name="info_status_on">activado</string>
+    <string name="info_status_on_not_connected">activado, sin conexión</string>
+    <string name="info_status_connected">conectado</string>
+    <string name="info_status_missing">no disponible</string>
+    <string name="info_status_mobile_data">datos móviles</string>
+    <string name="info_status_signal">señal %1$d/4</string>
+    <string name="info_status_cable">cable</string>
+    <string name="info_status_bt_tethering">Bluetooth (tethering)</string>
+    <string name="info_status_airplane">modo avión</string>
+    <string name="info_status_none_data_off">ninguna · datos móviles desactivados</string>
+    <string name="info_status_no_connection">sin conexión</string>
+    <string name="info_status_location_on">ubicación activada</string>
+    <string name="info_status_network_only">solo red</string>
+    <string name="info_status_location_off">ubicación desactivada</string>
+    <string name="info_status_memory_free">RAM %1$s · espacio %2$s libres</string>
+    <string name="info_status_gb">%1$s GB</string>
+    <string name="info_clock_digital">Digital</string>
+    <string name="info_clock_digital_hint">Cifras grandes y fecha</string>
+    <string name="info_clock_seconds">Digital con segundos</string>
+    <string name="info_clock_seconds_hint">Como el digital, con segundos</string>
+    <string name="info_clock_analog">Analógico clásico</string>
+    <string name="info_clock_analog_hint">Esfera con números y segundero</string>
+    <string name="info_clock_minimal">Analógico minimalista</string>
+    <string name="info_clock_minimal_hint">Solo marcas y agujas</string>
+    <string name="info_clock_flip">De paletas</string>
+    <string name="info_clock_flip_hint">Horas y minutos en dos fichas, estilo retro</string>
+    <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
+    <string-array name="info_wind_directions">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SO</item>
+        <item>O</item>
+        <item>NO</item>
+    </string-array>
+</resources>

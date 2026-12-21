@@ -73,13 +73,13 @@ class CarStartView(context: Context) : FrameLayout(context) {
 
     private fun refresh() {
         status.text = when {
-            !ShizukuBridge.isRunning() -> "In attesa di Shizuku"
-            !ShizukuBridge.hasPermission() -> "In attesa del permesso di Shizuku"
-            else -> "Avvio in corso…"
+            !ShizukuBridge.isRunning() -> context.getString(R.string.car_start_waiting_shizuku)
+            !ShizukuBridge.hasPermission() -> context.getString(R.string.car_start_waiting_permission)
+            else -> context.getString(R.string.car_start_starting)
         }
         hint.text = when {
-            !ShizukuBridge.isRunning() -> "Apri Shizuku sul telefono e avvialo: le app compariranno qui da sole."
-            !ShizukuBridge.hasPermission() -> "Apri OpenBoxAuto sul telefono e consenti Shizuku."
+            !ShizukuBridge.isRunning() -> context.getString(R.string.car_start_hint_shizuku)
+            !ShizukuBridge.hasPermission() -> context.getString(R.string.car_start_hint_permission)
             else -> ""
         }
     }

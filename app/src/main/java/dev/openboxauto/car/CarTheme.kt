@@ -14,8 +14,11 @@ import android.graphics.drawable.GradientDrawable
 import android.media.ExifInterface
 import android.net.Uri
 import android.view.View
+import androidx.annotation.StringRes
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.R
+import dev.openboxauto.tr
 import java.io.File
 import kotlin.math.max
 
@@ -54,29 +57,35 @@ object CarTheme {
     /** Lato lungo massimo dell'immagine salvata: basta per gli schermi delle auto. */
     private const val MAX_SIDE = 1920
 
-    class Gradient(val id: String, val label: String, val colors: IntArray)
+    /** [id] e' quello salvato ("g:<id>"); il nome mostrato viene dalle risorse. */
+    class Gradient(val id: String, @StringRes private val labelRes: Int, val colors: IntArray) {
+        val label: String get() = tr(labelRes)
+    }
 
     /** Sfumature scure, adatte alla guida di notte. */
     val gradients = listOf(
-        Gradient("night", "Notte blu", intArrayOf(0xFF070B14.toInt(), 0xFF0F1A30.toInt(), 0xFF1C2D50.toInt())),
-        Gradient("slate", "Ardesia", intArrayOf(0xFF0A0C10.toInt(), 0xFF171B21.toInt(), 0xFF2A3039.toInt())),
-        Gradient("forest", "Bosco", intArrayOf(0xFF050D0A.toInt(), 0xFF0C2019.toInt(), 0xFF17382B.toInt())),
-        Gradient("plum", "Prugna", intArrayOf(0xFF0C0712.toInt(), 0xFF1D1028.toInt(), 0xFF35194A.toInt())),
-        Gradient("ember", "Brace", intArrayOf(0xFF0E0706.toInt(), 0xFF22100C.toInt(), 0xFF401D15.toInt())),
-        Gradient("teal", "Petrolio", intArrayOf(0xFF040D10.toInt(), 0xFF0A2128.toInt(), 0xFF0F3A42.toInt())),
+        Gradient("night", R.string.car_gradient_night, intArrayOf(0xFF070B14.toInt(), 0xFF0F1A30.toInt(), 0xFF1C2D50.toInt())),
+        Gradient("slate", R.string.car_gradient_slate, intArrayOf(0xFF0A0C10.toInt(), 0xFF171B21.toInt(), 0xFF2A3039.toInt())),
+        Gradient("forest", R.string.car_gradient_forest, intArrayOf(0xFF050D0A.toInt(), 0xFF0C2019.toInt(), 0xFF17382B.toInt())),
+        Gradient("plum", R.string.car_gradient_plum, intArrayOf(0xFF0C0712.toInt(), 0xFF1D1028.toInt(), 0xFF35194A.toInt())),
+        Gradient("ember", R.string.car_gradient_ember, intArrayOf(0xFF0E0706.toInt(), 0xFF22100C.toInt(), 0xFF401D15.toInt())),
+        Gradient("teal", R.string.car_gradient_teal, intArrayOf(0xFF040D10.toInt(), 0xFF0A2128.toInt(), 0xFF0F3A42.toInt())),
     )
 
-    class Accent(val label: String, val color: Int)
+    /** Si salva il colore ([color]), non il nome: il nome mostrato viene dalle risorse. */
+    class Accent(@StringRes private val labelRes: Int, val color: Int) {
+        val label: String get() = tr(labelRes)
+    }
 
     /** Il primo (0) lascia i colori per tipo di scheda. */
     val accents = listOf(
-        Accent("Per scheda", 0),
-        Accent("Azzurro", 0xFF4FA3FF.toInt()),
-        Accent("Verde acqua", 0xFF3DDCB0.toInt()),
-        Accent("Ambra", 0xFFFFB547.toInt()),
-        Accent("Corallo", 0xFFFF6F61.toInt()),
-        Accent("Lavanda", 0xFFB59CFF.toInt()),
-        Accent("Bianco", 0xFFE8ECF1.toInt()),
+        Accent(R.string.car_accent_per_card, 0),
+        Accent(R.string.car_accent_blue, 0xFF4FA3FF.toInt()),
+        Accent(R.string.car_accent_aqua, 0xFF3DDCB0.toInt()),
+        Accent(R.string.car_accent_amber, 0xFFFFB547.toInt()),
+        Accent(R.string.car_accent_coral, 0xFFFF6F61.toInt()),
+        Accent(R.string.car_accent_lavender, 0xFFB59CFF.toInt()),
+        Accent(R.string.car_accent_white, 0xFFE8ECF1.toInt()),
     )
 
     private fun prefs(context: Context) = LauncherPrefs.prefs(context)

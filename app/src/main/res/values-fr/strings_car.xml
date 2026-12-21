@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Testi dello schermo dell'auto e di "Sfondo e tema dell'auto". Francese. -->
+<resources>
+    <string name="car_action_home">Accueil</string>
+
+    <string name="car_rail_home">Accueil</string>
+    <string name="car_rail_apps">Applis</string>
+    <string name="car_rail_widgets">Widgets</string>
+    <string name="car_rail_back">Retour</string>
+    <string name="car_rail_full">Plein</string>
+    <string name="car_rail_split">Diviser</string>
+    <string name="car_rail_voice">Voix</string>
+    <string name="car_rail_edit">Modifier</string>
+    <string name="car_rail_done">OK</string>
+    <string name="car_rail_hide">Masquer</string>
+    <string name="car_rail_pin">Épingler</string>
+
+    <string name="car_cat_all">Toutes</string>
+    <string name="car_cat_nav">Navigation</string>
+    <string name="car_cat_music">Musique</string>
+    <string name="car_cat_video">Vidéo</string>
+    <string name="car_cat_chat">Messagerie</string>
+    <string name="car_cat_other">Autres</string>
+
+    <string name="car_launcher_done">OK</string>
+    <string name="car_launcher_favorites_button">★ Favoris</string>
+    <string name="car_launcher_empty_category">Aucune appli dans cette catégorie.</string>
+    <string name="car_launcher_section_favorites">Favoris</string>
+    <string name="car_launcher_section_recents">Récentes</string>
+    <string name="car_launcher_section_all">Toutes les applis</string>
+    <string name="car_launcher_hint_add">Touchez les applis ci-dessous pour les ajouter aux favoris.</string>
+    <string name="car_launcher_hint_none">Aucun favori : touchez « ★ Favoris » en bas, puis les applis.</string>
+    <string name="car_launcher_hint_toggle">Touchez une appli pour l\'ajouter ou la retirer, puis « OK ».</string>
+
+    <string name="car_start_waiting_shizuku">En attente de Shizuku</string>
+    <string name="car_start_waiting_permission">En attente de l\'autorisation Shizuku</string>
+    <string name="car_start_starting">Démarrage…</string>
+    <string name="car_start_hint_shizuku">Ouvrez Shizuku sur le téléphone et démarrez-le : les applis apparaîtront ici d\'elles-mêmes.</string>
+    <string name="car_start_hint_permission">Ouvrez OpenBoxAuto sur le téléphone et autorisez Shizuku.</string>
+
+    <string name="car_video_paused_title">Vidéo en pause pendant la conduite</string>
+    <string name="car_video_paused_hint">Le son continue. Visible à nouveau à l\'arrêt.</string>
+    <string name="car_autostart_toast">Lancement : %1$s</string>
+    <string name="car_voice_opening_app">Ouverture : %1$s</string>
+    <string name="car_voice_split_ratio">Écran partagé %1$s</string>
+
+    <string name="car_voice_need_mic">Commandes vocales : autorisez le micro dans l\'appli du téléphone</string>
+    <string name="car_voice_listening">Je vous écoute…</string>
+    <string name="car_voice_not_understood">Je n\'ai pas compris</string>
+    <string name="car_voice_no_permission">Autorisation du micro manquante</string>
+    <string name="car_voice_error">Échec de la reconnaissance vocale (%1$d)</string>
+    <string name="car_voice_opening_assistant">Ouverture de l\'assistant</string>
+
+    <string name="car_gradient_night">Bleu nuit</string>
+    <string name="car_gradient_slate">Ardoise</string>
+    <string name="car_gradient_forest">Forêt</string>
+    <string name="car_gradient_plum">Prune</string>
+    <string name="car_gradient_ember">Braise</string>
+    <string name="car_gradient_teal">Pétrole</string>
+
+    <string name="car_accent_per_card">Par carte</string>
+    <string name="car_accent_blue">Bleu ciel</string>
+    <string name="car_accent_aqua">Vert d\'eau</string>
+    <string name="car_accent_amber">Ambre</string>
+    <string name="car_accent_coral">Corail</string>
+    <string name="car_accent_lavender">Lavande</string>
+    <string name="car_accent_white">Blanc</string>
+
+    <string name="car_scene_sunset_sea">Coucher sur la mer</string>
+    <string name="car_scene_mountains">Montagnes au couchant</string>
+    <string name="car_scene_tropical">Île tropicale</string>
+    <string name="car_scene_hills">Collines</string>
+    <string name="car_scene_desert">Dunes dorées</string>
+    <string name="car_scene_flow">Vagues fluides</string>
+    <string name="car_scene_mesh">Taches de couleur</string>
+    <string name="car_scene_poly">Polygones</string>
+    <string name="car_scene_candy">Bulles pastel</string>
+    <string name="car_scene_prism">Prisme</string>
+
+    <string name="car_theme_title">Fond et thème de la voiture</string>
+    <string name="car_theme_intro">Vos choix s\'affichent aussitôt sur l\'écran de la voiture, dans les widgets et la grille des applis.</string>
+    <string name="car_theme_background">Fond</string>
+    <string name="car_theme_default">Par défaut</string>
+    <string name="car_theme_your_images">Vos images</string>
+    <string name="car_theme_no_images">Aucune image : ajoutez-en depuis la galerie, n\'importe quel dossier ou le fond d\'écran du téléphone.</string>
+    <string name="car_theme_photo_n">Photo %1$d</string>
+    <string name="car_theme_long_press_remove">Appuyez longuement sur une image pour la retirer.</string>
+    <string name="car_theme_gallery">Galerie</string>
+    <string name="car_theme_folders">Dossiers</string>
+    <string name="car_theme_phone_wallpaper">Fond du tél.</string>
+    <string name="car_theme_images_note">Les images sont copiées dans l\'appli, réduites et assombries par un voile pour que les cartes restent lisibles. Avec « Dossiers », vous pouvez en choisir plusieurs à la fois.</string>
+    <string name="car_theme_landscapes">Paysages</string>
+    <string name="car_theme_abstracts">Abstraits</string>
+    <string name="car_theme_accent_title">Couleur des titres des cartes</string>
+    <string name="car_theme_accent_note">« Par carte » garde la couleur de chaque carte ; les autres donnent à tous les titres le même accent.</string>
+    <string name="car_theme_night_heading">La nuit</string>
+    <string name="car_theme_night_dim">Fond sombre la nuit</string>
+    <string name="car_theme_night_dim_off">Le fond reste comme en journée, même la nuit</string>
+    <string name="car_theme_night_dim_on">Quand la voiture passe au thème nuit, le fond s\'assombrit pour ne pas éblouir</string>
+    <string name="car_theme_car_says_night">La voiture indique : nuit.</string>
+    <string name="car_theme_car_says_day">La voiture indique : jour.</string>
+    <string name="car_theme_remove_title">Retirer l\'image ?</string>
+    <string name="car_theme_remove_message">La copie enregistrée dans l\'appli est supprimée ; la photo reste sur le téléphone.</string>
+    <string name="car_theme_remove">Retirer</string>
+    <string name="car_theme_cancel">Annuler</string>
+    <string name="car_theme_preview_time">Heure</string>
+    <string name="car_theme_preview_weather">Météo</string>
+    <string name="car_theme_no_storage_permission">Sans l\'autorisation, impossible de lire le fond d\'écran du téléphone</string>
+    <string name="car_theme_wallpaper_unreadable">Impossible de lire le fond d\'écran du téléphone</string>
+    <plurals name="car_theme_preparing">
+        <item quantity="one">Préparation de l\'image…</item>
+        <item quantity="many">Préparation de %1$d images…</item>
+        <item quantity="other">Préparation de %1$d images…</item>
+    </plurals>
+    <plurals name="car_theme_unreadable">
+        <item quantity="one">Une image est illisible</item>
+        <item quantity="many">%1$d images illisibles</item>
+        <item quantity="other">%1$d images illisibles</item>
+    </plurals>
+</resources>

@@ -25,6 +25,7 @@ import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.openboxauto.R
 import java.util.Locale
 
 /**
@@ -79,9 +80,9 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         last = now
         runCatching { showWifi() }.onFailure { set(wifi, OFF, "Wi-Fi", "--") }
         runCatching { showBluetooth() }.onFailure { set(bluetooth, OFF, "Bluetooth", "--") }
-        runCatching { showNetwork() }.onFailure { set(network, OFF, "Rete", "--") }
+        runCatching { showNetwork() }.onFailure { set(network, OFF, context.getString(R.string.info_status_network), "--") }
         runCatching { showGps() }.onFailure { set(gps, OFF, "GPS", "--") }
-        runCatching { showMemory() }.onFailure { set(memory, OFF, "Memoria", "--") }
+        runCatching { showMemory() }.onFailure { set(memory, OFF, context.getString(R.string.info_status_memory), "--") }
     }
 
     // ---- letture ----
@@ -91,26 +92,26 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
     private fun showWifi() {
         val wm = context.applicationContext.getSystemService(WifiManager::class.java)
         if (wm == null || !wm.isWifiEnabled) {
-            set(wifi, OFF, "Wi-Fi", "spento"); return
+            set(wifi, OFF, "Wi-Fi", context.getString(R.string.info_status_off)); return
         }
         if (!transports().contains(NetworkCapabilities.TRANSPORT_WIFI)) {
-            set(wifi, PARTIAL, "Wi-Fi", "acceso, non collegato"); return
+            set(wifi, PARTIAL, "Wi-Fi", context.getString(R.string.info_status_on_not_connected)); return
         }
         // Su Android 11 il nome si legge con la posizione concessa e la localizzazione accesa;
         // altrimenti il sistema restituisce "<unknown ssid>".
         val ssid = wm.connectionInfo?.ssid?.trim('"')
             ?.takeIf { it.isNotBlank() && it != WifiManager.UNKNOWN_SSID }
-        set(wifi, ON, "Wi-Fi", ssid ?: "collegato")
+        set(wifi, ON, "Wi-Fi", ssid ?: context.getString(R.string.info_status_connected))
     }
 
     @SuppressLint("MissingPermission")
     private fun showBluetooth() {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter == null) {
-            set(bluetooth, OFF, "Bluetooth", "assente"); return
+            set(bluetooth, OFF, "Bluetooth", context.getString(R.string.info_status_missing)); return
         }
         if (!adapter.isEnabled) {
-            set(bluetooth, OFF, "Bluetooth", "spento"); return
+            set(bluetooth, OFF, "Bluetooth", context.getString(R.string.info_status_off)); return
         }
         val name = Bt.connectedName(context, adapter)
         val connected = name != null || listOf(BluetoothProfile.A2DP, BluetoothProfile.HEADSET).any {
@@ -119,8 +120,8 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         }
         when {
             name != null -> set(bluetooth, ON, "Bluetooth", name)
-            connected -> set(bluetooth, ON, "Bluetooth", "collegato")
-            else -> set(bluetooth, PARTIAL, "Bluetooth", "acceso")
+            connected -> set(bluetooth, ON, "Bluetooth", context.getString(R.string.info_status_connected))
+            else -> set(bluetooth, PARTIAL, "Bluetooth", context.getString(R.string.info_status_on))
         }
     }
 
@@ -132,18 +133,21 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         // Livello del segnale 0-4: non chiede permessi (API 28+).
         val signal = runCatching { tm?.signalStrength?.level }.getOrNull()
         val vpn = if (NetworkCapabilities.TRANSPORT_VPN in t) " · VPN" else ""
+        val label = context.getString(R.string.info_status_network)
         when {
-            NetworkCapabilities.TRANSPORT_CELLULAR in t -> set(network, ON, "Rete",
-                listOfNotNull("dati mobili", operator, signal?.let { "segnale $it/4" }).joinToString(" · ") + vpn)
-            NetworkCapabilities.TRANSPORT_WIFI in t -> set(network, ON, "Rete",
+            NetworkCapabilities.TRANSPORT_CELLULAR in t -> set(network, ON, label,
+                listOfNotNull(context.getString(R.string.info_status_mobile_data), operator,
+                    signal?.let { context.getString(R.string.info_status_signal, it) }).joinToString(" · ") + vpn)
+            NetworkCapabilities.TRANSPORT_WIFI in t -> set(network, ON, label,
                 "Wi-Fi" + (operator?.let { " · SIM $it" } ?: "") + vpn)
-            NetworkCapabilities.TRANSPORT_ETHERNET in t -> set(network, ON, "Rete", "cavo$vpn")
-            NetworkCapabilities.TRANSPORT_BLUETOOTH in t -> set(network, ON, "Rete", "Bluetooth (tethering)$vpn")
-            airplane -> set(network, OFF, "Rete", "modalità aereo")
+            NetworkCapabilities.TRANSPORT_ETHERNET in t -> set(network, ON, label, context.getString(R.string.info_status_cable) + vpn)
+            NetworkCapabilities.TRANSPORT_BLUETOOTH in t -> set(network, ON, label, context.getString(R.string.info_status_bt_tethering) + vpn)
+            airplane -> set(network, OFF, label, context.getString(R.string.info_status_airplane))
             else -> {
                 // Permesso normale ACCESS_NETWORK_STATE (API 26+).
                 val dataOn = runCatching { tm?.isDataEnabled }.getOrNull()
-                set(network, OFF, "Rete", if (dataOn == false) "nessuna · dati mobili spenti" else "nessuna connessione")
+                set(network, OFF, label, context.getString(
+                    if (dataOn == false) R.string.info_status_none_data_off else R.string.info_status_no_connection))
             }
         }
     }
@@ -153,9 +157,9 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         val on = lm?.isLocationEnabled == true
         val gpsOn = on && runCatching { lm!!.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
         when {
-            gpsOn -> set(gps, ON, "GPS", "posizione attiva")
-            on -> set(gps, PARTIAL, "GPS", "solo rete")
-            else -> set(gps, OFF, "GPS", "posizione spenta")
+            gpsOn -> set(gps, ON, "GPS", context.getString(R.string.info_status_location_on))
+            on -> set(gps, PARTIAL, "GPS", context.getString(R.string.info_status_network_only))
+            else -> set(gps, OFF, "GPS", context.getString(R.string.info_status_location_off))
         }
     }
 
@@ -163,8 +167,8 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         val mi = ActivityManager.MemoryInfo()
         context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(mi)
         val disk = StatFs(Environment.getDataDirectory().path).availableBytes
-        set(memory, if (mi.lowMemory) PARTIAL else ON, "Memoria",
-            "RAM ${gb(mi.availMem)} · spazio ${gb(disk)} liberi")
+        set(memory, if (mi.lowMemory) PARTIAL else ON, context.getString(R.string.info_status_memory),
+            context.getString(R.string.info_status_memory_free, gb(mi.availMem), gb(disk)))
     }
 
     // ---- aiuti ----
@@ -182,7 +186,8 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
 
     private fun gb(bytes: Long): String {
         val g = bytes / 1_073_741_824.0
-        return if (g >= 10) String.format(Locale.ITALY, "%.0f GB", g) else String.format(Locale.ITALY, "%.1f GB", g)
+        val n = if (g >= 10) String.format(Locale.getDefault(), "%.0f", g) else String.format(Locale.getDefault(), "%.1f", g)
+        return context.getString(R.string.info_status_gb, n)
     }
 
     /** Icona colorata per lo stato, nome in bianco, valore nel grigio della riga. */
@@ -227,7 +232,8 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
             val device = proxies.values.asSequence()
                 .flatMap { runCatching { it.connectedDevices }.getOrDefault(emptyList()).asSequence() }
                 .firstOrNull() ?: return null
-            return runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: "collegato"
+            return runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: context.getString(R.string.info_status_connected)
         }
     }
 

@@ -47,31 +47,31 @@ class MainActivity : ComponentActivity() {
     private fun missing(): List<Todo> {
         val out = mutableListOf<Todo>()
         fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (ShizukuBridge.service == null) out += Todo("shizuku", R.drawable.ic_link, "Collega Shizuku",
-            "Serve per mostrare le app vere sull'auto") { ShizukuBridge.requestPermission() }
+        if (ShizukuBridge.service == null) out += Todo("shizuku", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title),
+            getString(R.string.setup_todo_shizuku_why)) { ShizukuBridge.requestPermission() }
         if (!granted(android.Manifest.permission.ACCESS_FINE_LOCATION)) out += Todo("pos", R.drawable.ic_car,
-            "Consenti la posizione", "Meteo, velocita' e video in movimento") {
+            getString(R.string.setup_todo_location_title), getString(R.string.setup_todo_location_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
                 android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
         }
         if (!granted(android.Manifest.permission.RECORD_AUDIO)) out += Todo("mic", R.drawable.ic_mic,
-            "Consenti il microfono", "Comandi vocali dall'auto") {
+            getString(R.string.setup_todo_mic_title), getString(R.string.setup_todo_mic_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 3)
         }
         val calendarOn = WidgetPrefs.enabledIds(this, false).contains("calendar") ||
             WidgetPrefs.enabledIds(this, true).contains("calendar")
         if (calendarOn && !granted(android.Manifest.permission.READ_CALENDAR)) out += Todo("cal", R.drawable.ic_event,
-            "Consenti il calendario", "Prossimi impegni nella scheda Agenda") {
+            getString(R.string.setup_todo_calendar_title), getString(R.string.setup_todo_calendar_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 4)
         }
         if (!MediaListener.isEnabled(this)) out += Todo("music", R.drawable.ic_music,
-            "Attiva la musica", "Titolo e comandi nella scheda Musica (accesso alle notifiche)") {
+            getString(R.string.setup_todo_music_title), getString(R.string.setup_todo_music_why)) {
             startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
         // Solo build di debug: `am start ... --ez debug_todo true` mostra la scheda anche se e' tutto a posto.
         if (BuildConfig.DEBUG && out.isEmpty() && intent.getBooleanExtra("debug_todo", false)) {
-            out += Todo("d1", R.drawable.ic_link, "Collega Shizuku", "Serve per mostrare le app vere sull'auto") {}
-            out += Todo("d2", R.drawable.ic_music, "Attiva la musica", "Titolo e comandi nella scheda Musica (accesso alle notifiche)") {}
+            out += Todo("d1", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title), getString(R.string.setup_todo_shizuku_why)) {}
+            out += Todo("d2", R.drawable.ic_music, getString(R.string.setup_todo_music_title), getString(R.string.setup_todo_music_why)) {}
         }
         return out
     }
@@ -83,10 +83,10 @@ class MainActivity : ComponentActivity() {
         todoKey = key
         todo.removeAllViews()
         if (items.isEmpty()) return
-        val card = PhoneUi.section(this, "Da sistemare · ${items.size}")
+        val card = PhoneUi.section(this, getString(R.string.setup_todo_section, items.size))
         items.forEach { t ->
             PhoneUi.row(card, t.icon, PhoneUi.AMBER, t.title, t.why,
-                PhoneUi.button(this, "Sistema", primary = true) { t.fix() }.apply {
+                PhoneUi.button(this, getString(R.string.setup_todo_fix), primary = true) { t.fix() }.apply {
                     textSize = 13f
                     setPadding(dp(this@MainActivity, 14), dp(this@MainActivity, 8), dp(this@MainActivity, 14), dp(this@MainActivity, 8))
                 }) { t.fix() }
@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
     private val refresh = object : Runnable {
         override fun run() {
             val ready = ShizukuBridge.service != null
-            PhoneUi.setPill(shizukuPill, if (ready) "Shizuku pronto" else "Shizuku spento", ready)
+            PhoneUi.setPill(shizukuPill, getString(if (ready) R.string.setup_pill_shizuku_ready else R.string.setup_pill_shizuku_off), ready)
             shizukuButton.visibility = View.GONE // ci pensa la scheda "Da sistemare"
             shizukuRow?.subtitle?.text = ShizukuBridge.status()
             dockRow?.subtitle?.text = dockLabel()
@@ -133,9 +133,9 @@ class MainActivity : ComponentActivity() {
 
         CarConnection(this).type.observe(this) { type ->
             val label = when (type) {
-                CarConnection.CONNECTION_TYPE_PROJECTION -> "Auto collegata"
-                CarConnection.CONNECTION_TYPE_NATIVE -> "Automotive"
-                else -> "Auto non collegata"
+                CarConnection.CONNECTION_TYPE_PROJECTION -> getString(R.string.setup_car_projection)
+                CarConnection.CONNECTION_TYPE_NATIVE -> getString(R.string.setup_car_native)
+                else -> getString(R.string.setup_car_none)
             }
             carConnected = type == CarConnection.CONNECTION_TYPE_PROJECTION || type == CarConnection.CONNECTION_TYPE_NATIVE
             PhoneUi.setPill(carPill, label, carConnected)
@@ -152,54 +152,54 @@ class MainActivity : ComponentActivity() {
         })
 
         // ---- auto ----
-        val car = PhoneUi.section(this, "Schermo dell'auto")
-        PhoneUi.row(car, R.drawable.ic_widgets, PhoneUi.BLUE, "Widget dell'auto",
-            "Schede e widget Android, ordine e misure") {
+        val car = PhoneUi.section(this, getString(R.string.setup_section_car))
+        PhoneUi.row(car, R.drawable.ic_widgets, PhoneUi.BLUE, getString(R.string.setup_car_widgets_title),
+            getString(R.string.setup_car_widgets_sub)) {
             startActivity(Intent(this, WidgetCenterActivity::class.java))
         }
         lateinit var clockRow: PhoneUi.Row
-        clockRow = PhoneUi.row(car, R.drawable.ic_clock, PhoneUi.BLUE, "Orologio",
+        clockRow = PhoneUi.row(car, R.drawable.ic_clock, PhoneUi.BLUE, getString(R.string.setup_clock_title),
             dev.openboxauto.car.ClockStyle.label(this)) { chooseClock(clockRow) }
-        PhoneUi.switchRow(car, R.drawable.ic_dashboard, PhoneUi.GREEN, "Parti dai widget",
-            "In auto si parte dalla griglia delle app", WidgetPrefs.startWithWidgets(this),
-            subtitleOn = "In auto si parte dalle schede; la griglia e' a un tocco (App)") {
+        PhoneUi.switchRow(car, R.drawable.ic_dashboard, PhoneUi.GREEN, getString(R.string.setup_start_widgets_title),
+            getString(R.string.setup_start_widgets_off), WidgetPrefs.startWithWidgets(this),
+            subtitleOn = getString(R.string.setup_start_widgets_on)) {
             WidgetPrefs.setStartWithWidgets(this, it)
         }
-        PhoneUi.row(car, R.drawable.ic_star, PhoneUi.AMBER, "App preferite",
-            "In cima alla griglia delle app e nella scheda Preferiti") { chooseFavorites() }
-        autoStartRow = PhoneUi.row(car, R.drawable.ic_play, PhoneUi.CORAL, "Avvio automatico",
+        PhoneUi.row(car, R.drawable.ic_star, PhoneUi.AMBER, getString(R.string.setup_favorites_title),
+            getString(R.string.setup_favorites_sub)) { chooseFavorites() }
+        autoStartRow = PhoneUi.row(car, R.drawable.ic_play, PhoneUi.CORAL, getString(R.string.setup_autostart_title),
             AutoStartPrefs.describe(this)) {
             AutoStartDialog.show(this) { autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this) }
         }
-        val zoomRow = PhoneUi.row(car, R.drawable.ic_zoom, PhoneUi.LAVENDER, "Zoom delle app",
+        val zoomRow = PhoneUi.row(car, R.drawable.ic_zoom, PhoneUi.LAVENDER, getString(R.string.setup_zoom_title),
             ZoomPrefs.label(ZoomPrefs.percent(this)))
         zoomRow.view.isClickable = true
         zoomRow.view.setOnClickListener { chooseZoom(zoomRow) }
-        dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, "Menu di destra", dockLabel()) { chooseDock() }
+        dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, getString(R.string.setup_dock_title), dockLabel()) { chooseDock() }
         if (DrivingPrefs.SWITCH_AVAILABLE) {
-            PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, "Mostra video in movimento",
-                "In movimento (GPS sopra 10 km/h) le app video vengono coperte; l'audio continua",
+            PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, getString(R.string.setup_video_motion_title),
+                getString(R.string.setup_video_motion_off),
                 DrivingPrefs.videoInMotion(this),
-                subtitleOn = "Le app video restano visibili anche in movimento") { DrivingPrefs.setVideoInMotion(this, it) }
+                subtitleOn = getString(R.string.setup_video_motion_on)) { DrivingPrefs.setVideoInMotion(this, it) }
         }
         PhoneUi.addSection(page, car)
 
         // ---- telefono ----
-        val phone = PhoneUi.section(this, "Dashboard del telefono")
-        PhoneUi.row(phone, R.drawable.ic_dashboard, PhoneUi.GREEN, "Apri la dashboard",
-            "Le schede dell'auto anche sul telefono; ha la sua icona \"OpenBox Dashboard\"") { openDashboard() }
-        PhoneUi.row(phone, R.drawable.ic_widgets, PhoneUi.BLUE, "Widget del telefono",
-            "Elenco separato da quello dell'auto") {
+        val phone = PhoneUi.section(this, getString(R.string.setup_section_phone))
+        PhoneUi.row(phone, R.drawable.ic_dashboard, PhoneUi.GREEN, getString(R.string.setup_open_dashboard_title),
+            getString(R.string.setup_open_dashboard_sub)) { openDashboard() }
+        PhoneUi.row(phone, R.drawable.ic_widgets, PhoneUi.BLUE, getString(R.string.setup_phone_widgets_title),
+            getString(R.string.setup_phone_widgets_sub)) {
             startActivity(Intent(this, WidgetCenterActivity::class.java).putExtra(WidgetCenterActivity.EXTRA_PHONE, true))
         }
         PhoneUi.addSection(page, phone)
 
         // ---- destinazioni rapide ----
-        val dest = PhoneUi.section(this, "Destinazioni rapide")
+        val dest = PhoneUi.section(this, getString(R.string.setup_section_destinations))
         Destinations.all(this).forEach { p ->
             val icon = when (p.id) { "home" -> R.drawable.ic_home; "work" -> R.drawable.ic_car; else -> R.drawable.ic_star }
             lateinit var r: PhoneUi.Row
-            r = PhoneUi.row(dest, icon, PhoneUi.GREEN, p.label, p.address.ifBlank { "Tocca per scrivere l'indirizzo" }) {
+            r = PhoneUi.row(dest, icon, PhoneUi.GREEN, p.label, p.address.ifBlank { getString(R.string.setup_destination_empty) }) {
                 editDestination(p.id, r)
             }
         }
@@ -210,30 +210,30 @@ class MainActivity : ComponentActivity() {
         PhoneUi.addSection(page, dest)
 
         // ---- assistente ----
-        val ai = PhoneUi.section(this, "Voce")
-        val aiRow = PhoneUi.row(ai, R.drawable.ic_mic, PhoneUi.BLUE, "Assistente AI sull'auto",
+        val ai = PhoneUi.section(this, getString(R.string.setup_section_voice))
+        val aiRow = PhoneUi.row(ai, R.drawable.ic_mic, PhoneUi.BLUE, getString(R.string.setup_assistant_title),
             AiAssistants.describe(this, AiAssistants.selected(this)))
         aiRow.view.isClickable = true
         aiRow.view.setOnClickListener { chooseAssistant(aiRow) }
         PhoneUi.addSection(page, ai)
 
         // ---- telefono in auto ----
-        val panel = PhoneUi.section(this, "Telefono in auto")
-        PhoneUi.row(panel, R.drawable.ic_power, PhoneUi.GREY, "Spegni lo schermo del telefono",
-            "Si riaccende col tasto di accensione due volte o scollegando l'auto") { PhonePanel.set(false) }
-        PhoneUi.switchRow(panel, R.drawable.ic_phone, PhoneUi.GREY, "Spegnilo quando l'auto e' collegata",
+        val panel = PhoneUi.section(this, getString(R.string.setup_section_phone_in_car))
+        PhoneUi.row(panel, R.drawable.ic_power, PhoneUi.GREY, getString(R.string.setup_panel_off_title),
+            getString(R.string.setup_panel_off_sub)) { PhonePanel.set(false) }
+        PhoneUi.switchRow(panel, R.drawable.ic_phone, PhoneUi.GREY, getString(R.string.setup_panel_auto_title),
             null, PhonePanel.autoOff(this)) { PhonePanel.setAutoOff(this, it) }
-        PhoneUi.row(panel, R.drawable.ic_moon, PhoneUi.GREY, "Standby", "Schermo nero, app sempre attive") {
+        PhoneUi.row(panel, R.drawable.ic_moon, PhoneUi.GREY, getString(R.string.setup_standby_title), getString(R.string.setup_standby_sub)) {
             startActivity(Intent(this, StandbyActivity::class.java))
         }
         PhoneUi.addSection(page, panel)
 
         // ---- diagnosi ----
-        val diag = PhoneUi.section(this, "Diagnosi")
+        val diag = PhoneUi.section(this, getString(R.string.setup_section_diagnostics))
         shizukuRow = PhoneUi.row(diag, R.drawable.ic_link, PhoneUi.GREEN, "Shizuku", ShizukuBridge.status()) {
             ShizukuBridge.requestPermission()
         }
-        PhoneUi.row(diag, R.drawable.ic_settings, PhoneUi.GREY, "Installazione", InstallSource.describe(this))
+        PhoneUi.row(diag, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.setup_install_title), InstallSource.describe(this))
         logView = TextView(this).apply {
             textSize = 11f
             typeface = Typeface.MONOSPACE
@@ -242,12 +242,12 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(this@MainActivity, 14), 0, dp(this@MainActivity, 14), dp(this@MainActivity, 14))
             visibility = View.GONE
         }
-        val logRow = PhoneUi.row(diag, R.drawable.ic_list, PhoneUi.GREY, "Registro eventi", "Tocca per aprirlo")
+        val logRow = PhoneUi.row(diag, R.drawable.ic_list, PhoneUi.GREY, getString(R.string.setup_log_title), getString(R.string.setup_log_open))
         logRow.view.isClickable = true
         logRow.view.setOnClickListener {
             val open = logView.visibility != View.VISIBLE
             logView.visibility = if (open) View.VISIBLE else View.GONE
-            logRow.subtitle.text = if (open) "Tocca per chiuderlo" else "Tocca per aprirlo"
+            logRow.subtitle.text = getString(if (open) R.string.setup_log_close else R.string.setup_log_open)
             if (open) logView.text = Diag.text()
         }
         diag.addView(logView)
@@ -283,14 +283,14 @@ class MainActivity : ComponentActivity() {
                     typeface = Typeface.DEFAULT_BOLD
                 })
                 addView(TextView(context).apply {
-                    text = "Versione ${BuildConfig.VERSION_NAME}"
+                    text = context.getString(R.string.setup_version, BuildConfig.VERSION_NAME)
                     setTextColor(0xCCFFFFFF.toInt())
                     textSize = 13f
                 })
             })
         })
-        carPill = PhoneUi.pill(context, "Auto non collegata", false)
-        shizukuPill = PhoneUi.pill(context, "Shizuku…", false)
+        carPill = PhoneUi.pill(context, context.getString(R.string.setup_car_none), false)
+        shizukuPill = PhoneUi.pill(context, context.getString(R.string.setup_pill_shizuku_wait), false)
         addView(LinearLayout(context).apply {
             setPadding(0, dp(context, 16), 0, 0)
             addView(carPill)
@@ -300,7 +300,7 @@ class MainActivity : ComponentActivity() {
             })
         })
         shizukuButton = TextView(context).apply {
-            text = "Collega Shizuku"
+            text = context.getString(R.string.setup_todo_shizuku_title)
             setTextColor(0xFF1A1F27.toInt())
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
@@ -335,10 +335,10 @@ class MainActivity : ComponentActivity() {
                 Gravity.BOTTOM or Gravity.START))
             setOnClickListener { onClick() }
         }
-        addView(tile("Dashboard", "sul telefono", R.drawable.ic_dashboard,
+        addView(tile(context.getString(R.string.setup_tile_dashboard), context.getString(R.string.setup_tile_dashboard_sub), R.drawable.ic_dashboard,
             intArrayOf(0xFF0F9B8E.toInt(), 0xFF2CB1FF.toInt())) { openDashboard() },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(context, 7) })
-        addView(tile("Sfondo e tema", "dell'auto", R.drawable.ic_palette,
+        addView(tile(context.getString(R.string.setup_tile_theme), context.getString(R.string.setup_tile_theme_sub), R.drawable.ic_palette,
             intArrayOf(0xFFE84393.toInt(), 0xFFFF8A3D.toInt())) {
             startActivity(Intent(context, CarThemeActivity::class.java))
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(context, 7) })
@@ -346,21 +346,20 @@ class MainActivity : ComponentActivity() {
 
     private fun openDashboard() = startActivity(Intent(this, PhoneDashboardActivity::class.java))
 
-    private fun dockLabel() = if (DockPrefs.enabled(this)) "Sempre in vista: le app si stringono per fargli posto"
-    else "A scomparsa: una linguetta che si apre col tocco"
+    private fun dockLabel() = getString(if (DockPrefs.enabled(this)) R.string.setup_dock_on else R.string.setup_dock_off)
 
     // ---- scelte ----
 
     private fun chooseDock() {
-        val labels = arrayOf("A scomparsa (linguetta)", "Sempre in vista (dock)")
+        val labels = arrayOf(getString(R.string.setup_dock_choice_hidden), getString(R.string.setup_dock_choice_dock))
         AlertDialog.Builder(this)
-            .setTitle("Menu di destra sull'auto")
+            .setTitle(getString(R.string.setup_dock_dialog_title))
             .setSingleChoiceItems(labels, if (DockPrefs.enabled(this)) 1 else 0) { d, which ->
                 DockPrefs.set(this, which == 1)
                 dockRow?.subtitle?.text = dockLabel()
                 d.dismiss()
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(getString(R.string.setup_cancel), null)
             .show()
     }
 
@@ -403,7 +402,7 @@ class MainActivity : ComponentActivity() {
     private fun editDestination(id: String, row: PhoneUi.Row) {
         CardSettings.editDestination(this, id) { saved ->
             row.title.text = saved.label
-            row.subtitle.text = saved.address.ifBlank { "Tocca per scrivere l'indirizzo" }
+            row.subtitle.text = saved.address.ifBlank { getString(R.string.setup_destination_empty) }
         }
     }
 
@@ -415,7 +414,7 @@ class MainActivity : ComponentActivity() {
     private fun chooseZoom(row: PhoneUi.Row) {
         val choices = ZoomPrefs.choices
         AlertDialog.Builder(this)
-            .setTitle("Zoom delle app sull'auto")
+            .setTitle(getString(R.string.setup_zoom_dialog_title))
             .setSingleChoiceItems(choices.map { ZoomPrefs.label(it) }.toTypedArray(),
                 choices.indexOf(ZoomPrefs.percent(this)).coerceAtLeast(0)) { d, which ->
                 ZoomPrefs.set(this, choices[which])
@@ -423,7 +422,7 @@ class MainActivity : ComponentActivity() {
                 row.subtitle.text = ZoomPrefs.label(choices[which])
                 d.dismiss()
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(getString(R.string.setup_cancel), null)
             .show()
     }
 
@@ -445,14 +444,14 @@ class MainActivity : ComponentActivity() {
     private fun chooseAssistant(row: PhoneUi.Row) {
         val choices = AiAssistants.all
         AlertDialog.Builder(this)
-            .setTitle("Assistente AI sull'auto")
+            .setTitle(getString(R.string.setup_assistant_title))
             .setSingleChoiceItems(choices.map { AiAssistants.describe(this, it) }.toTypedArray(),
                 choices.indexOf(AiAssistants.selected(this))) { d, which ->
                 AiAssistants.select(this, choices[which].id)
                 row.subtitle.text = AiAssistants.describe(this, choices[which])
                 d.dismiss()
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(getString(R.string.setup_cancel), null)
             .show()
     }
 
@@ -468,20 +467,20 @@ class MainActivity : ComponentActivity() {
         val current = LauncherPrefs.favorites(this)
         val checked = BooleanArray(apps.size) { apps[it].first in current }
         AlertDialog.Builder(this)
-            .setTitle("App preferite")
+            .setTitle(getString(R.string.setup_favorites_title))
             .setMultiChoiceItems(apps.map { it.second }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
-            .setPositiveButton("Salva") { _, _ ->
+            .setPositiveButton(getString(R.string.setup_save)) { _, _ ->
                 // Si tiene l'ordine dei preferiti gia' scelti, i nuovi vanno in fondo.
                 val chosen = apps.indices.filter { checked[it] }.map { apps[it].first }
                 val ordered = current.filter { it in chosen } + chosen.filter { it !in current }
                 LauncherPrefs.setFavorites(this, ordered)
                 Diag.log("Preferiti dell'auto: ${ordered.size}")
             }
-            .setNeutralButton("Svuota recenti") { _, _ ->
+            .setNeutralButton(getString(R.string.setup_clear_recents)) { _, _ ->
                 LauncherPrefs.clearRecents(this)
                 Diag.log("Recenti dell'auto svuotati")
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(getString(R.string.setup_cancel), null)
             .show()
     }
 

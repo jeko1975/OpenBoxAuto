@@ -32,22 +32,22 @@ object CardSettings {
 
     fun label(a: Activity, key: String): String {
         val awId = WidgetPrefs.androidId(key)
-        if (awId != null) return CarWidgetHost.info(a, awId)?.let { CarWidgetHost.describe(a, it) } ?: "Widget Android"
+        if (awId != null) return CarWidgetHost.info(a, awId)?.let { CarWidgetHost.describe(a, it) } ?: a.getString(R.string.dash_widget_android)
         return WidgetPrefs.all.firstOrNull { it.id == key }?.label ?: key
     }
 
     /** Testo della voce "Configura" (null = nessuna impostazione). */
     fun settingsLabel(a: Activity, key: String): String? {
         val awId = WidgetPrefs.androidId(key)
-        if (awId != null) return if (CarWidgetHost.info(a, awId)?.configure != null) "Configura il widget" else null
+        if (awId != null) return if (CarWidgetHost.info(a, awId)?.configure != null) a.getString(R.string.dash_set_configure_widget) else null
         return when (key) {
-            "clock" -> "Stile dell'orologio"
-            "nav" -> "Indirizzi delle destinazioni"
-            "favorites" -> "Scegli le app preferite"
-            "media" -> if (MediaListener.isEnabled(a)) null else "Attiva l'accesso alla musica"
-            "navinfo" -> if (MediaListener.isEnabled(a)) null else "Attiva l'accesso alle notifiche"
-            "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else "Consenti il calendario"
-            "weather", "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else "Consenti la posizione"
+            "clock" -> a.getString(R.string.dash_set_clock_style)
+            "nav" -> a.getString(R.string.dash_set_destinations)
+            "favorites" -> a.getString(R.string.dash_set_favorites)
+            "media" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_music_access)
+            "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
+            "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
+            "weather", "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
             else -> null
         }
     }
@@ -61,7 +61,7 @@ object CardSettings {
                 CarWidgetHost.host(a).startAppWidgetConfigureActivityForResult(a, awId, 0, REQ_RECONFIGURE, null)
             }.onFailure {
                 Diag.error("configurazione del widget", it)
-                Toast.makeText(a, "Questo widget non si lascia configurare da fuori", Toast.LENGTH_SHORT).show()
+                Toast.makeText(a, a.getString(R.string.dash_set_widget_no_config), Toast.LENGTH_SHORT).show()
             }
             return true
         }
@@ -87,10 +87,11 @@ object CardSettings {
     fun menu(a: Activity, key: String, phone: Boolean, onChanged: () -> Unit, custom: (String) -> Boolean = { false }) {
         val settings = settingsLabel(a, key)
         // Sull'auto non si trascina: le schede si spostano di un posto alla volta.
-        val before = "◀  Sposta prima".takeIf { canMove(a, key, phone, -1) }
-        val after = "Sposta dopo  ▶".takeIf { canMove(a, key, phone, 1) }
-        val items = listOfNotNull(settings, before, after, "Togli da questa dashboard",
-            "Scegli e ordina le schede".takeIf { phone })
+        val before = a.getString(R.string.dash_menu_move_before).takeIf { canMove(a, key, phone, -1) }
+        val after = a.getString(R.string.dash_menu_move_after).takeIf { canMove(a, key, phone, 1) }
+        val remove = a.getString(R.string.dash_menu_remove)
+        val items = listOfNotNull(settings, before, after, remove,
+            a.getString(R.string.dash_menu_choose_order).takeIf { phone })
         AlertDialog.Builder(a)
             .setTitle(label(a, key))
             .setItems(items.toTypedArray()) { _, which ->
@@ -98,7 +99,7 @@ object CardSettings {
                     settings -> if (!custom(key)) open(a, key, onChanged)
                     before -> { move(a, key, phone, -1); onChanged() }
                     after -> { move(a, key, phone, 1); onChanged() }
-                    "Togli da questa dashboard" -> {
+                    remove -> {
                         WidgetPrefs.setLayout(a, WidgetPrefs.layout(a, phone)
                             .map { if (it.first == key) it.first to false else it }, phone)
                         Diag.log("Scheda tolta: ${label(a, key)}")
@@ -108,7 +109,7 @@ object CardSettings {
                         .putExtra(WidgetCenterActivity.EXTRA_PHONE, phone))
                 }
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }
 
@@ -120,14 +121,14 @@ object CardSettings {
         val hidden = WidgetPrefs.layout(a, phone).filter { !it.second }.map { it.first }
         if (hidden.isEmpty()) {
             AlertDialog.Builder(a)
-                .setTitle("Aggiungi una scheda")
-                .setMessage("Tutte le schede sono già sul cruscotto. I widget Android nuovi si aggiungono dall'app sul telefono.")
-                .setPositiveButton("OK", null)
+                .setTitle(R.string.dash_add_card)
+                .setMessage(R.string.dash_add_all_shown)
+                .setPositiveButton(R.string.dash_ok, null)
                 .show()
             return
         }
         AlertDialog.Builder(a)
-            .setTitle("Aggiungi una scheda")
+            .setTitle(R.string.dash_add_card)
             .setItems(hidden.map { label(a, it) }.toTypedArray()) { _, which ->
                 val key = hidden[which]
                 // In fondo: e' dove la si va a cercare subito dopo averla scelta.
@@ -135,7 +136,7 @@ object CardSettings {
                 Diag.log("Scheda aggiunta: ${label(a, key)}")
                 onChanged()
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }
 
@@ -187,7 +188,7 @@ object CardSettings {
         val styles = ClockStyle.all
         val current = ClockStyle.get(a)
         AlertDialog.Builder(a)
-            .setTitle("Stile dell'orologio")
+            .setTitle(R.string.dash_set_clock_style)
             .setSingleChoiceItems(styles.map { s ->
                 // Nome in chiaro, spiegazione sotto piu' piccola e grigia.
                 SpannableString("${s.label}\n${s.hint}").apply {
@@ -201,7 +202,7 @@ object CardSettings {
                 onChosen(styles[which])
                 d.dismiss()
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }
 
@@ -210,11 +211,11 @@ object CardSettings {
     private fun chooseDestination(a: Activity, onChanged: () -> Unit) {
         val places = Destinations.all(a)
         AlertDialog.Builder(a)
-            .setTitle("Destinazioni rapide")
-            .setItems(places.map { "${it.label} · ${it.address.ifBlank { "da scrivere" }}" }.toTypedArray()) { _, which ->
+            .setTitle(R.string.dash_widget_nav)
+            .setItems(places.map { "${it.label} · ${it.address.ifBlank { a.getString(R.string.dash_dest_unset) }}" }.toTypedArray()) { _, which ->
                 editDestination(a, places[which].id) { onChanged() }
             }
-            .setNegativeButton("Chiudi", null)
+            .setNegativeButton(R.string.dash_close, null)
             .show()
     }
 
@@ -226,13 +227,13 @@ object CardSettings {
             setPadding(PhoneUi.dp(a, 20), PhoneUi.dp(a, 8), PhoneUi.dp(a, 20), 0)
         }
         val name = EditText(a).apply {
-            hint = "Nome (es. Palestra)"
+            hint = a.getString(R.string.dash_dest_name_hint)
             setText(current.label)
             setSingleLine()
         }
         if (id == "fav") box.addView(name)
         val address = EditText(a).apply {
-            hint = "Indirizzo, come lo cercheresti su Maps"
+            hint = a.getString(R.string.dash_dest_address_hint)
             setText(current.address)
             setSingleLine()
         }
@@ -241,16 +242,16 @@ object CardSettings {
         AlertDialog.Builder(a)
             .setTitle(current.label)
             .setView(box)
-            .setPositiveButton("Salva") { _, _ ->
+            .setPositiveButton(R.string.dash_save) { _, _ ->
                 Destinations.save(a, id, if (id == "fav") name.text.toString() else null, address.text.toString())
                 Diag.log("Destinazione ${current.label}: ${if (address.text.isBlank()) "tolta" else "salvata"}")
                 done()
             }
-            .setNeutralButton("Togli") { _, _ ->
+            .setNeutralButton(R.string.dash_dest_remove) { _, _ ->
                 Destinations.save(a, id, null, "")
                 done()
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }
 }

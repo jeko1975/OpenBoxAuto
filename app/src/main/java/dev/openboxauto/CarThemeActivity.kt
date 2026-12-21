@@ -50,17 +50,17 @@ class CarThemeActivity : ComponentActivity() {
     /** Lo sfondo del telefono si legge solo col permesso sulla memoria (fino ad Android 12). */
     private val askStorage = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) copyPhoneWallpaper()
-        else Toast.makeText(this, "Senza il permesso non posso leggere lo sfondo del telefono", Toast.LENGTH_LONG).show()
+        else Toast.makeText(this, getString(R.string.car_theme_no_storage_permission), Toast.LENGTH_LONG).show()
     }
 
     /** Copia le immagini nella raccolta; la prima diventa lo sfondo. */
     private fun addImages(uris: List<Uri>) {
-        Toast.makeText(this, if (uris.size == 1) "Preparo l'immagine…" else "Preparo ${uris.size} immagini…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, resources.getQuantityString(R.plurals.car_theme_preparing, uris.size, uris.size), Toast.LENGTH_SHORT).show()
         Thread {
             var bad = 0
             uris.forEachIndexed { i, uri -> if (!CarTheme.saveImage(applicationContext, uri, select = i == 0)) bad++ }
             runOnUiThread {
-                if (bad > 0) Toast.makeText(this, if (bad == 1) "Un'immagine non e' leggibile" else "$bad immagini non leggibili", Toast.LENGTH_LONG).show()
+                if (bad > 0) Toast.makeText(this, resources.getQuantityString(R.plurals.car_theme_unreadable, bad, bad), Toast.LENGTH_LONG).show()
                 build()
             }
         }.start()
@@ -70,7 +70,7 @@ class CarThemeActivity : ComponentActivity() {
         Thread {
             val ok = CarTheme.savePhoneWallpaper(applicationContext)
             runOnUiThread {
-                if (!ok) Toast.makeText(this, "Lo sfondo del telefono non si puo' leggere", Toast.LENGTH_LONG).show()
+                if (!ok) Toast.makeText(this, getString(R.string.car_theme_wallpaper_unreadable), Toast.LENGTH_LONG).show()
                 build()
             }
         }.start()
@@ -92,22 +92,22 @@ class CarThemeActivity : ComponentActivity() {
     private fun build() {
         root.removeAllViews()
         root.addView(TextView(this).apply {
-            text = "Sfondo e tema dell'auto"
+            text = getString(R.string.car_theme_title)
             textSize = 24f
             setTextColor(PhoneUi.TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
-        root.addView(hint("Le scelte si vedono subito sullo schermo dell'auto, nei widget e nella griglia delle app."))
+        root.addView(hint(getString(R.string.car_theme_intro)))
 
         root.addView(preview(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(150)).apply {
             topMargin = dp(12)
         })
 
         // ---- sfondo ----
-        root.addView(heading("Sfondo"))
+        root.addView(heading(getString(R.string.car_theme_background)))
         val current = CarTheme.background(this)
         val tiles = mutableListOf<View>()
-        tiles += tile("Predefinito", solid(CarTheme.DEFAULT_COLOR), current == CarTheme.BG_DEFAULT) {
+        tiles += tile(getString(R.string.car_theme_default), solid(CarTheme.DEFAULT_COLOR), current == CarTheme.BG_DEFAULT) {
             CarTheme.setBackground(this, CarTheme.BG_DEFAULT); build()
         }
         CarTheme.gradients.forEach { g ->
@@ -119,19 +119,19 @@ class CarThemeActivity : ComponentActivity() {
         grid(tiles, 3, dp(64))
 
         // ---- immagini del telefono ----
-        root.addView(heading("Le tue immagini"))
+        root.addView(heading(getString(R.string.car_theme_your_images)))
         val images = CarTheme.images(this)
         if (images.isEmpty()) {
-            root.addView(hint("Nessuna immagine: aggiungine dalla galleria, da qualsiasi cartella o lo sfondo del telefono."))
+            root.addView(hint(getString(R.string.car_theme_no_images)))
         } else {
             grid(images.mapIndexed { i, name ->
                 val value = "img:$name"
-                tile("Foto ${i + 1}", CarTheme.thumbnailDrawable(this, name, dp(160)) ?: solid(0xFF2A2F36.toInt()),
+                tile(getString(R.string.car_theme_photo_n, i + 1), CarTheme.thumbnailDrawable(this, name, dp(160)) ?: solid(0xFF2A2F36.toInt()),
                     current == value, onLong = { confirmRemove(name) }) {
                     CarTheme.setBackground(this, value); build()
                 }
             }, 3, dp(64))
-            root.addView(hint("Tieni premuta un'immagine per toglierla."))
+            root.addView(hint(getString(R.string.car_theme_long_press_remove)))
         }
         val buttons = LinearLayout(this)
         fun button(label: String, action: () -> Unit) = buttons.addView(
@@ -140,11 +140,11 @@ class CarThemeActivity : ComponentActivity() {
                 setPadding(dp(6), dp(12), dp(6), dp(12))
             },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(4), dp(8), dp(4), 0) })
-        button("Galleria") { chooseFromGallery() }
-        button("Cartelle") { pickFiles.launch(arrayOf("image/*")) }
-        button("Sfondo telefono") { choosePhoneWallpaper() }
+        button(getString(R.string.car_theme_gallery)) { chooseFromGallery() }
+        button(getString(R.string.car_theme_folders)) { pickFiles.launch(arrayOf("image/*")) }
+        button(getString(R.string.car_theme_phone_wallpaper)) { choosePhoneWallpaper() }
         root.addView(buttons)
-        root.addView(hint("Le immagini vengono copiate nell'app, ridotte e scurite da un velo perche' le schede restino leggibili. Da \"Cartelle\" se ne possono scegliere piu' insieme."))
+        root.addView(hint(getString(R.string.car_theme_images_note)))
         // Sfondi disegnati: cinque paesaggi e cinque astratti.
         fun scenes(title: String, list: List<dev.openboxauto.car.CarScenes.Scene>) {
             root.addView(heading(title))
@@ -155,30 +155,30 @@ class CarThemeActivity : ComponentActivity() {
                 }
             }, 3, dp(64))
         }
-        scenes("Paesaggi", dev.openboxauto.car.CarScenes.landscapes)
-        scenes("Astratti", dev.openboxauto.car.CarScenes.abstracts)
+        scenes(getString(R.string.car_theme_landscapes), dev.openboxauto.car.CarScenes.landscapes)
+        scenes(getString(R.string.car_theme_abstracts), dev.openboxauto.car.CarScenes.abstracts)
 
         // ---- accento ----
-        root.addView(heading("Colore dei titoli delle schede"))
+        root.addView(heading(getString(R.string.car_theme_accent_title)))
         val accent = CarTheme.accent(this)
         val swatches = CarTheme.accents.map { a ->
             swatch(a, accent == a.color) { CarTheme.setAccent(this, a.color); build() }
         }
         grid(swatches, 4, LinearLayout.LayoutParams.WRAP_CONTENT)
-        root.addView(hint("\"Per scheda\" lascia a ogni scheda il suo colore; gli altri danno a tutti i titoli lo stesso accento."))
+        root.addView(hint(getString(R.string.car_theme_accent_note)))
 
         // ---- notte ----
-        root.addView(heading("Di notte"))
+        root.addView(heading(getString(R.string.car_theme_night_heading)))
         val night = PhoneUi.section(this, "")
-        PhoneUi.switchRow(night, R.drawable.ic_moon, PhoneUi.LAVENDER, "Sfondo scuro di notte",
-            "Lo sfondo resta come di giorno anche di notte",
+        PhoneUi.switchRow(night, R.drawable.ic_moon, PhoneUi.LAVENDER, getString(R.string.car_theme_night_dim),
+            getString(R.string.car_theme_night_dim_off),
             CarTheme.nightDim(this),
-            subtitleOn = "Quando l'auto passa al tema notte, lo sfondo si scurisce per non abbagliare",
+            subtitleOn = getString(R.string.car_theme_night_dim_on),
         ) { CarTheme.setNightDim(this, it) }
         root.addView(night, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = PhoneUi.dp(this@CarThemeActivity, 4)
         })
-        root.addView(hint("Ora l'auto dice: ${if (CarTheme.carNight(this)) "notte" else "giorno"}."))
+        root.addView(hint(getString(if (CarTheme.carNight(this)) R.string.car_theme_car_says_night else R.string.car_theme_car_says_day)))
     }
 
     /** L'app Foto del telefono; se non c'e', il selettore dei file. */
@@ -196,10 +196,10 @@ class CarThemeActivity : ComponentActivity() {
 
     private fun confirmRemove(name: String) {
         AlertDialog.Builder(this)
-            .setTitle("Togliere l'immagine?")
-            .setMessage("Si toglie la copia salvata nell'app; la foto sul telefono resta dov'e'.")
-            .setPositiveButton("Togli") { _, _ -> CarTheme.removeImage(this, name); build() }
-            .setNegativeButton("Annulla", null)
+            .setTitle(getString(R.string.car_theme_remove_title))
+            .setMessage(getString(R.string.car_theme_remove_message))
+            .setPositiveButton(getString(R.string.car_theme_remove)) { _, _ -> CarTheme.removeImage(this, name); build() }
+            .setNegativeButton(getString(R.string.car_theme_cancel), null)
             .show()
     }
 
@@ -234,9 +234,9 @@ class CarThemeActivity : ComponentActivity() {
             })
         }
         // Stessi colori per tipo di CarDashboardActivity (Ora, Meteo).
-        box.addView(mini("Ora", 0xFF7FB2FF.toInt(), "12:34"),
+        box.addView(mini(getString(R.string.car_theme_preview_time), 0xFF7FB2FF.toInt(), "12:34"),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(8) })
-        box.addView(mini("Meteo", 0xFFFFC857.toInt(), "☀ 18°"),
+        box.addView(mini(getString(R.string.car_theme_preview_weather), 0xFFFFC857.toInt(), "☀ 18°"),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         return box
     }

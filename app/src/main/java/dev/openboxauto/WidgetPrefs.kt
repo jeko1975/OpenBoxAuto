@@ -1,6 +1,7 @@
 package dev.openboxauto
 
 import android.content.Context
+import androidx.annotation.StringRes
 
 /**
  * Widget della schermata dell'auto: quali mostrare, in che ordine, e se e' la schermata iniziale.
@@ -15,20 +16,23 @@ import android.content.Context
  */
 object WidgetPrefs {
 
-    data class Widget(val id: String, val label: String)
+    /** [id] stabile (salvato nelle preferenze), [label] tradotto a ogni lettura. */
+    data class Widget(val id: String, @StringRes val labelRes: Int) {
+        val label: String get() = tr(labelRes)
+    }
 
     /** Ordine di presentazione. */
     val all = listOf(
-        Widget("clock", "Ora e data"),
-        Widget("weather", "Meteo"),
-        Widget("media", "Musica in riproduzione"),
-        Widget("speed", "Velocita' (GPS)"),
-        Widget("favorites", "App preferite"),
-        Widget("phone", "Telefono (batteria)"),
-        Widget("status", "Stato del telefono"),
-        Widget("calendar", "Agenda (prossimi impegni)"),
-        Widget("nav", "Destinazioni rapide"),
-        Widget("navinfo", "Navigazione (prossima manovra di Maps)"),
+        Widget("clock", R.string.dash_widget_clock),
+        Widget("weather", R.string.dash_widget_weather),
+        Widget("media", R.string.dash_widget_media),
+        Widget("speed", R.string.dash_widget_speed),
+        Widget("favorites", R.string.dash_widget_favorites),
+        Widget("phone", R.string.dash_widget_phone),
+        Widget("status", R.string.dash_widget_status),
+        Widget("calendar", R.string.dash_widget_calendar),
+        Widget("nav", R.string.dash_widget_nav),
+        Widget("navinfo", R.string.dash_widget_navinfo),
     )
 
     const val KEY_ENABLED = "widgets"
@@ -49,11 +53,11 @@ object WidgetPrefs {
     val sizes = listOf("auto", "1x1", "2x1", "1x2", "2x2")
 
     fun sizeLabel(size: String) = when (size) {
-        "1x1" -> "Piccola"
-        "2x1" -> "Larga"
-        "1x2" -> "Alta"
-        "2x2" -> "Grande"
-        else -> "Automatica"
+        "1x1" -> tr(R.string.dash_size_small)
+        "2x1" -> tr(R.string.dash_size_wide)
+        "1x2" -> tr(R.string.dash_size_tall)
+        "2x2" -> tr(R.string.dash_size_large)
+        else -> tr(R.string.dash_size_auto)
     }
 
     private fun prefs(context: Context) = LauncherPrefs.prefs(context)
@@ -77,7 +81,7 @@ object WidgetPrefs {
     }
 
     fun enabled(context: Context, phone: Boolean = false): List<Widget> = enabledIds(context, phone).map { id ->
-        all.firstOrNull { it.id == id } ?: Widget(id, "Widget Android")
+        all.firstOrNull { it.id == id } ?: Widget(id, R.string.dash_widget_android)
     }
 
     fun setEnabled(context: Context, ids: List<String>, phone: Boolean = false) {

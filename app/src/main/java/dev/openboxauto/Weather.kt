@@ -6,7 +6,10 @@ import android.location.Location
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Meteo da Open-Meteo (gratuito, senza chiave). Si invia solo la posizione arrotondata a
@@ -87,18 +90,23 @@ object Weather {
     /** Un'ora: "15" (o "Ora"), temperatura, codice WMO, pioggia (% e mm). */
     data class HourItem(
         val time: String,
-        val label: String,
+        /** La prima ora della lista, che si mostra come "Ora". */
+        val first: Boolean,
         val temperature: Double,
         val code: Int,
         /** Probabilita' di pioggia in %, -1 = n.d. */
         val rain: Int,
         val precipitation: Double,
         val isDay: Boolean,
-    )
+    ) {
+        /** Calcolata a ogni uso, cosi' segue subito la lingua del sistema. */
+        val label: String get() = if (first) tr(R.string.info_weather_now) else hourLabel(time)
+    }
 
     data class Day(
         val date: String,
-        val label: String,
+        /** 0 = oggi. */
+        val index: Int,
         val code: Int,
         val min: Double,
         val max: Double,
@@ -108,17 +116,26 @@ object Weather {
         val sunrise: String?,
         val sunset: String?,
         val uv: Double?,
-    )
+    ) {
+        /** "Oggi", poi il giorno della settimana nella lingua del sistema: "Lun", "Mar"... */
+        val label: String get() =
+            if (index == 0) tr(R.string.info_today)
+            else runCatching {
+                java.time.LocalDate.parse(date).dayOfWeek
+                    .getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault())
+                    .trimEnd('.').replaceFirstChar { it.uppercase() }
+            }.getOrDefault(date.takeLast(5))
+    }
 
     /** Indice europeo della qualita' dell'aria (EAQI) e PM2.5 in µg/m³. */
     data class Air(val europeanAqi: Int, val pm25: Double?) {
         val label: String get() = when {
-            europeanAqi <= 20 -> "Buona"
-            europeanAqi <= 40 -> "Discreta"
-            europeanAqi <= 60 -> "Moderata"
-            europeanAqi <= 80 -> "Scadente"
-            europeanAqi <= 100 -> "Molto scadente"
-            else -> "Pessima"
+            europeanAqi <= 20 -> tr(R.string.info_air_good)
+            europeanAqi <= 40 -> tr(R.string.info_air_fair)
+            europeanAqi <= 60 -> tr(R.string.info_air_moderate)
+            europeanAqi <= 80 -> tr(R.string.info_air_poor)
+            europeanAqi <= 100 -> tr(R.string.info_air_very_poor)
+            else -> tr(R.string.info_air_extremely_poor)
         }
     }
 
@@ -165,7 +182,7 @@ object Weather {
 
     private fun placeName(context: Context, location: Location): String? = runCatching {
         @Suppress("DEPRECATION")
-        Geocoder(context, Locale.ITALY).getFromLocation(location.latitude, location.longitude, 1)
+        Geocoder(context, Locale.getDefault()).getFromLocation(location.latitude, location.longitude, 1)
             ?.firstOrNull()?.let { it.locality ?: it.subAdminArea }
     }.getOrNull()
 
@@ -175,7 +192,7 @@ object Weather {
         return Now(
             f.place, f.current.temperature, f.current.code, today.min, today.max, f.time,
             f.hours.drop(1).take(HOURS).map {
-                Hour(it.time.substring(11, 13).trimStart('0').ifEmpty { "0" }, it.temperature, it.code, it.rain, it.isDay)
+                Hour(hourLabel(it.time), it.temperature, it.code, it.rain, it.isDay)
             },
             f.current.isDay,
         )
@@ -198,11 +215,44 @@ object Weather {
         else -> "·"
     }
 
-    /** Direzione da cui soffia il vento, in italiano: "N", "NE"... "NO". */
+    /** Direzione da cui soffia il vento, nella lingua dell'app: "N", "NE"... "NO". */
     fun windName(degrees: Int): String {
         if (degrees < 0) return ""
-        val names = arrayOf("N", "NE", "E", "SE", "S", "SO", "O", "NO")
+        val names = OpenBoxApp.instance.resources.getStringArray(R.array.info_wind_directions)
         return names[((degrees % 360) + 22) / 45 % 8]
+    }
+
+    // ---- orari mostrati: lingua del sistema e 12/24 ore come nelle impostazioni ----
+
+    private fun is24h() = android.text.format.DateFormat.is24HourFormat(OpenBoxApp.instance)
+
+    /** Ora piena per le colonne delle ore: "15" (24 h) o "3 PM" (12 h); da "2026-12-21T15:00". */
+    fun hourLabel(iso: String): String {
+        val h = iso.substring(11, 13).toInt()
+        return if (is24h()) h.toString() else clockText("h", h, 0)
+    }
+
+    /** Orario "7:42" (ora locale del posto, come arriva dalla sorgente) nel formato del sistema. */
+    fun clockLabel(hhmm: String): String = runCatching {
+        val p = hhmm.trim().split(":")
+        clockText(if (is24h()) "Hm" else "hm", p[0].toInt(), p[1].take(2).toInt())
+    }.getOrDefault(hhmm)
+
+    /** Orario di un istante del telefono (fuso del telefono) nel formato del sistema. */
+    fun timeLabel(millis: Long): String {
+        val c = Calendar.getInstance().apply { timeInMillis = millis }
+        return clockText(if (is24h()) "Hm" else "hm", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+    }
+
+    /** Ore e minuti senza fuso (in UTC: niente salti dell'ora legale) con lo schema della lingua. */
+    private fun clockText(skeleton: String, hour: Int, minute: Int): String {
+        val locale = Locale.getDefault()
+        val utc = TimeZone.getTimeZone("UTC")
+        val c = Calendar.getInstance(utc).apply { clear(); set(2000, 0, 1, hour, minute) }
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
+        return android.icu.text.SimpleDateFormat(pattern, locale).apply {
+            timeZone = android.icu.util.TimeZone.getTimeZone("UTC")
+        }.format(Date(c.timeInMillis))
     }
 
     /** Bloccante: da chiamare fuori dal thread principale. */
@@ -229,7 +279,7 @@ object Weather {
             val daily = json.getJSONObject("daily")
             val place = runCatching {
                 @Suppress("DEPRECATION")
-                Geocoder(context, Locale.ITALY).getFromLocation(location.latitude, location.longitude, 1)
+                Geocoder(context, Locale.getDefault()).getFromLocation(location.latitude, location.longitude, 1)
                     ?.firstOrNull()?.let { it.locality ?: it.subAdminArea }
             }.getOrNull()
             Now(
@@ -263,7 +313,7 @@ object Weather {
         for (i in 0 until times.length()) {
             val t = times.getString(i)
             if (t <= now) continue
-            out += Hour(t.substring(11, 13).trimStart('0').ifEmpty { "0" }, temps.getDouble(i), codes.getInt(i),
+            out += Hour(hourLabel(t), temps.getDouble(i), codes.getInt(i),
                 rain?.optInt(i, -1) ?: -1, day?.optInt(i, 1) != 0)
             if (out.size == HOURS) break
         }
@@ -272,21 +322,21 @@ object Weather {
 
     /** Codici WMO del tempo presente. */
     fun describe(code: Int): String = when (code) {
-        0 -> "Sereno"
-        1 -> "Poco nuvoloso"
-        2 -> "Parzialmente nuvoloso"
-        3 -> "Coperto"
-        45, 48 -> "Nebbia"
-        51, 53, 55 -> "Pioviggine"
-        56, 57 -> "Pioviggine gelata"
-        61, 63 -> "Pioggia"
-        65 -> "Pioggia forte"
-        66, 67 -> "Pioggia gelata"
-        71, 73, 75, 77 -> "Neve"
-        80, 81, 82 -> "Rovesci"
-        85, 86 -> "Rovesci di neve"
-        95 -> "Temporale"
-        96, 99 -> "Temporale con grandine"
+        0 -> tr(R.string.info_wmo_clear)
+        1 -> tr(R.string.info_wmo_mainly_clear)
+        2 -> tr(R.string.info_wmo_partly_cloudy)
+        3 -> tr(R.string.info_wmo_overcast)
+        45, 48 -> tr(R.string.info_wmo_fog)
+        51, 53, 55 -> tr(R.string.info_wmo_drizzle)
+        56, 57 -> tr(R.string.info_wmo_freezing_drizzle)
+        61, 63 -> tr(R.string.info_wmo_rain)
+        65 -> tr(R.string.info_wmo_heavy_rain)
+        66, 67 -> tr(R.string.info_wmo_freezing_rain)
+        71, 73, 75, 77 -> tr(R.string.info_wmo_snow)
+        80, 81, 82 -> tr(R.string.info_wmo_showers)
+        85, 86 -> tr(R.string.info_wmo_snow_showers)
+        95 -> tr(R.string.info_wmo_thunderstorm)
+        96, 99 -> tr(R.string.info_wmo_thunderstorm_hail)
         else -> "—"
     }
 

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Schermata principale del telefono (MainActivity) -->
+    <string name="setup_todo_section">Pendiente · %1$d</string>
+    <string name="setup_todo_fix">Arreglar</string>
+    <string name="setup_todo_shizuku_title">Conectar Shizuku</string>
+    <string name="setup_todo_shizuku_why">Necesario para mostrar las apps reales en el coche</string>
+    <string name="setup_todo_location_title">Permitir la ubicación</string>
+    <string name="setup_todo_location_why">Tiempo, velocidad y vídeo en marcha</string>
+    <string name="setup_todo_mic_title">Permitir el micrófono</string>
+    <string name="setup_todo_mic_why">Comandos de voz desde el coche</string>
+    <string name="setup_todo_calendar_title">Permitir el calendario</string>
+    <string name="setup_todo_calendar_why">Próximos eventos en la tarjeta Agenda</string>
+    <string name="setup_todo_music_title">Activar la música</string>
+    <string name="setup_todo_music_why">Título y controles en la tarjeta Música (acceso a notificaciones)</string>
+
+    <string name="setup_pill_shizuku_ready">Shizuku listo</string>
+    <string name="setup_pill_shizuku_off">Shizuku apagado</string>
+    <string name="setup_pill_shizuku_wait">Shizuku…</string>
+    <string name="setup_car_projection">Coche conectado</string>
+    <string name="setup_car_native">Automotive</string>
+    <string name="setup_car_none">Coche no conectado</string>
+    <string name="setup_version">Versión %1$s</string>
+
+    <string name="setup_tile_dashboard">Panel</string>
+    <string name="setup_tile_dashboard_sub">en el teléfono</string>
+    <string name="setup_tile_theme">Fondo y tema</string>
+    <string name="setup_tile_theme_sub">del coche</string>
+
+    <string name="setup_section_car">Pantalla del coche</string>
+    <string name="setup_car_widgets_title">Widgets del coche</string>
+    <string name="setup_car_widgets_sub">Tarjetas y widgets de Android, orden y tamaños</string>
+    <string name="setup_clock_title">Reloj</string>
+    <string name="setup_start_widgets_title">Empezar por los widgets</string>
+    <string name="setup_start_widgets_off">En el coche se empieza por la cuadrícula de apps</string>
+    <string name="setup_start_widgets_on">En el coche se empieza por las tarjetas; la cuadrícula está a un toque (Apps)</string>
+    <string name="setup_favorites_title">Apps favoritas</string>
+    <string name="setup_favorites_sub">Arriba en la cuadrícula de apps y en la tarjeta Favoritos</string>
+    <string name="setup_autostart_title">Inicio automático</string>
+    <string name="setup_zoom_title">Zoom de las apps</string>
+    <string name="setup_zoom_dialog_title">Zoom de las apps en el coche</string>
+    <string name="setup_dock_title">Menú derecho</string>
+    <string name="setup_dock_dialog_title">Menú derecho en el coche</string>
+    <string name="setup_dock_on">Siempre visible: las apps se estrechan para dejarle sitio</string>
+    <string name="setup_dock_off">Oculto: una pestaña que se abre con un toque</string>
+    <string name="setup_dock_choice_hidden">Oculto (pestaña)</string>
+    <string name="setup_dock_choice_dock">Siempre visible (dock)</string>
+    <string name="setup_video_motion_title">Mostrar vídeo en marcha</string>
+    <string name="setup_video_motion_off">En marcha (GPS por encima de 10 km/h) las apps de vídeo se tapan; el audio sigue</string>
+    <string name="setup_video_motion_on">Las apps de vídeo siguen visibles también en marcha</string>
+
+    <string name="setup_section_phone">Panel del teléfono</string>
+    <string name="setup_open_dashboard_title">Abrir el panel</string>
+    <string name="setup_open_dashboard_sub">Las tarjetas del coche también en el teléfono; tiene su propio icono \"OpenBox Dashboard\"</string>
+    <string name="setup_phone_widgets_title">Widgets del teléfono</string>
+    <string name="setup_phone_widgets_sub">Lista separada de la del coche</string>
+
+    <string name="setup_section_destinations">Destinos rápidos</string>
+    <string name="setup_destination_empty">Toca para escribir la dirección</string>
+    <string name="setup_dest_home">Casa</string>
+    <string name="setup_dest_work">Trabajo</string>
+    <string name="setup_dest_fav">Favorito</string>
+
+    <string name="setup_section_voice">Voz</string>
+    <string name="setup_assistant_title">Asistente de IA en el coche</string>
+    <string name="setup_ai_google">Google (búsqueda por voz)</string>
+    <string name="setup_ai_not_installed">%1$s (no instalada)</string>
+    <string name="setup_ai_gemini_via_google">Gemini (app no instalada: app de Google, toca la onda para hablar)</string>
+
+    <string name="setup_section_phone_in_car">Teléfono en el coche</string>
+    <string name="setup_panel_off_title">Apagar la pantalla del teléfono</string>
+    <string name="setup_panel_off_sub">Se vuelve a encender pulsando dos veces el botón de encendido o desconectando el coche</string>
+    <string name="setup_panel_auto_title">Apagarla cuando el coche esté conectado</string>
+    <string name="setup_standby_title">Reposo</string>
+    <string name="setup_standby_sub">Pantalla negra, apps siempre activas</string>
+    <string name="setup_standby_hint">Mantén pulsado para salir</string>
+
+    <string name="setup_section_diagnostics">Diagnóstico</string>
+    <string name="setup_install_title">Instalación</string>
+    <string name="setup_install_source_full">Origen: instalada por %1$s, iniciada por %2$s</string>
+    <string name="setup_install_source">Origen: instalada por %1$s</string>
+    <string name="setup_log_title">Registro de eventos</string>
+    <string name="setup_log_open">Toca para abrirlo</string>
+    <string name="setup_log_close">Toca para cerrarlo</string>
+    <string name="setup_shizuku_not_running">Shizuku no activo</string>
+    <string name="setup_shizuku_need_permission">Shizuku activo, falta conceder el permiso</string>
+    <string name="setup_shizuku_starting">Shizuku autorizado, servicio iniciándose</string>
+    <string name="setup_shizuku_ready">Servicio listo</string>
+
+    <string name="setup_cancel">Cancelar</string>
+    <string name="setup_save">Guardar</string>
+    <string name="setup_clear_recents">Borrar recientes</string>
+
+    <!-- Avvio automatico (AutoStartDialog, AutoStartPrefs) -->
+    <string name="setup_autostart_dialog_title">Inicio automático en el coche</string>
+    <string name="setup_autostart_mode_off">Desactivado: cada panel empieza en la pantalla de inicio</string>
+    <string name="setup_autostart_mode_chosen">Apps elegidas</string>
+    <string name="setup_autostart_mode_last">Últimas apps usadas (como al final de la sesión anterior)</string>
+    <string name="setup_autostart_chosen_hint">Si hay app a la derecha, la pantalla se divide.</string>
+    <string name="setup_autostart_left_button">Panel izquierdo (o completo): %1$s</string>
+    <string name="setup_autostart_right_button">Panel derecho (opcional): %1$s</string>
+    <string name="setup_autostart_pick_left">App del panel izquierdo</string>
+    <string name="setup_autostart_pick_right">App del panel derecho</string>
+    <string name="setup_autostart_none_item">Ninguna (pantalla de inicio)</string>
+    <string name="setup_autostart_none">ninguna</string>
+    <string name="setup_autostart_desc_one">app elegida: %1$s</string>
+    <string name="setup_autostart_desc_two">apps elegidas: %1$s | %2$s</string>
+    <string name="setup_autostart_desc_last">últimas apps usadas</string>
+    <string name="setup_autostart_desc_off">desactivado</string>
+    <string name="setup_autostart_home">pantalla de inicio</string>
+    <string name="setup_autostart_next_full">En la próxima sesión: %1$s a pantalla completa.</string>
+    <string name="setup_autostart_next_split">En la próxima sesión: pantalla dividida, %1$s a la izquierda y %2$s a la derecha.</string>
+</resources>

@@ -2,6 +2,9 @@ package dev.openboxauto.car
 
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
+import dev.openboxauto.R
+import dev.openboxauto.tr
 
 /**
  * Categorie della griglia delle app sull'auto (filtri in alto, come il cassetto di Ottocast).
@@ -9,8 +12,12 @@ import android.content.pm.PackageManager
  */
 object AppCategories {
 
-    enum class Cat(val label: String) {
-        ALL("Tutte"), NAV("Navigazione"), MUSIC("Musica"), VIDEO("Video"), CHAT("Comunicazione"), OTHER("Altro")
+    /** Il nome dell'enum e' l'id stabile; il testo mostrato viene dalle risorse. */
+    enum class Cat(@StringRes private val labelRes: Int) {
+        ALL(R.string.car_cat_all), NAV(R.string.car_cat_nav), MUSIC(R.string.car_cat_music),
+        VIDEO(R.string.car_cat_video), CHAT(R.string.car_cat_chat), OTHER(R.string.car_cat_other);
+
+        val label: String get() = tr(labelRes)
     }
 
     private val known = mapOf(

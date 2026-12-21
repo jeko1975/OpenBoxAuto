@@ -6,8 +6,12 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.text.format.DateFormat
 import android.view.View
+import androidx.annotation.StringRes
 import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.R
+import dev.openboxauto.tr
 import java.util.Calendar
 import kotlin.math.cos
 import kotlin.math.min
@@ -20,14 +24,18 @@ import kotlin.math.sin
 object ClockStyle {
     const val KEY = "clock_style"
 
-    class Style(val id: String, val label: String, val hint: String)
+    /** [id] e' il valore salvato nelle preferenze; nome e descrizione sono tradotti. */
+    class Style(val id: String, @StringRes private val labelRes: Int, @StringRes private val hintRes: Int) {
+        val label: String get() = tr(labelRes)
+        val hint: String get() = tr(hintRes)
+    }
 
     val all = listOf(
-        Style("digital", "Digitale", "Cifre grandi e data"),
-        Style("seconds", "Digitale con secondi", "Come il digitale, con i secondi"),
-        Style("analog", "Analogico classico", "Quadrante con i numeri e la lancetta dei secondi"),
-        Style("minimal", "Analogico essenziale", "Solo tacche e lancette"),
-        Style("flip", "A palette", "Ore e minuti su due tessere, stile retro'"),
+        Style("digital", R.string.info_clock_digital, R.string.info_clock_digital_hint),
+        Style("seconds", R.string.info_clock_seconds, R.string.info_clock_seconds_hint),
+        Style("analog", R.string.info_clock_analog, R.string.info_clock_analog_hint),
+        Style("minimal", R.string.info_clock_minimal, R.string.info_clock_minimal_hint),
+        Style("flip", R.string.info_clock_flip, R.string.info_clock_flip_hint),
     )
 
     fun get(context: Context): String = LauncherPrefs.prefs(context).getString(KEY, "digital") ?: "digital"
@@ -119,7 +127,9 @@ class FlipClockView(context: Context) : View(context) {
         val tw = min((width - gap) / 2f, h * 1.15f)
         val left = (width - (tw * 2 + gap)) / 2f
         val c = Calendar.getInstance()
-        val texts = listOf("%02d".format(c.get(Calendar.HOUR_OF_DAY)), "%02d".format(c.get(Calendar.MINUTE)))
+        // 12 o 24 ore come nelle impostazioni del telefono.
+        val hour = if (DateFormat.is24HourFormat(context)) c.get(Calendar.HOUR_OF_DAY) else c.get(Calendar.HOUR).let { if (it == 0) 12 else it }
+        val texts = listOf("%02d".format(hour), "%02d".format(c.get(Calendar.MINUTE)))
         digits.textSize = h * 0.62f
         // Tessere strette (4 colonne, schermo diviso): le cifre si rimpiccioliscono per starci,
         // altrimenti debordano e si sovrappongono a quelle dell'altra tessera.

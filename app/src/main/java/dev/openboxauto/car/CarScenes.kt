@@ -13,6 +13,9 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import androidx.annotation.StringRes
+import dev.openboxauto.R
+import dev.openboxauto.tr
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -30,24 +33,27 @@ import kotlin.random.Random
  */
 object CarScenes {
 
-    class Scene(val id: String, val label: String, val draw: (Canvas, Float, Float) -> Unit)
+    /** [id] e' quello salvato ("s:<id>"); il nome mostrato viene dalle risorse. */
+    class Scene(val id: String, @StringRes private val labelRes: Int, val draw: (Canvas, Float, Float) -> Unit) {
+        val label: String get() = tr(labelRes)
+    }
 
     /** Cinque paesaggi. */
     val landscapes = listOf(
-        Scene("sunset_sea", "Tramonto sul mare", ::sunsetSea),
-        Scene("mountains", "Montagne al tramonto", ::mountains),
-        Scene("tropical", "Isola tropicale", ::tropical),
-        Scene("hills", "Colline", ::hills),
-        Scene("desert", "Dune dorate", ::desert),
+        Scene("sunset_sea", R.string.car_scene_sunset_sea, ::sunsetSea),
+        Scene("mountains", R.string.car_scene_mountains, ::mountains),
+        Scene("tropical", R.string.car_scene_tropical, ::tropical),
+        Scene("hills", R.string.car_scene_hills, ::hills),
+        Scene("desert", R.string.car_scene_desert, ::desert),
     )
 
     /** Cinque astratti colorati. */
     val abstracts = listOf(
-        Scene("flow", "Onde fluide", ::flow),
-        Scene("mesh", "Macchie di colore", ::mesh),
-        Scene("poly", "Poligoni", ::poly),
-        Scene("candy", "Bolle pastello", ::candy),
-        Scene("prism", "Prisma", ::prism),
+        Scene("flow", R.string.car_scene_flow, ::flow),
+        Scene("mesh", R.string.car_scene_mesh, ::mesh),
+        Scene("poly", R.string.car_scene_poly, ::poly),
+        Scene("candy", R.string.car_scene_candy, ::candy),
+        Scene("prism", R.string.car_scene_prism, ::prism),
     )
 
     val all = landscapes + abstracts

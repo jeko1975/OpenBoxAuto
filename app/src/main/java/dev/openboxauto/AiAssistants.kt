@@ -9,7 +9,10 @@ import android.content.Context
  */
 object AiAssistants {
 
-    data class Choice(val id: String, val label: String, val packages: List<String>)
+    /** [labelRes] = nome da tradurre; altrimenti [name] (marchio, uguale in ogni lingua). */
+    data class Choice(val id: String, private val name: String, val packages: List<String>, private val labelRes: Int = 0) {
+        val label: String get() = if (labelRes != 0) tr(labelRes) else name
+    }
 
     private const val GEMINI_APP = "com.google.android.apps.bard"
     private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
@@ -24,7 +27,7 @@ object AiAssistants {
         Choice("claude", "Claude", listOf("com.anthropic.claude")),
         Choice("copilot", "Copilot", listOf("com.microsoft.copilot")),
         Choice("perplexity", "Perplexity", listOf("ai.perplexity.app.android")),
-        Choice("google", "Google (ricerca vocale)", listOf(GOOGLE_APP)),
+        Choice("google", "Google", listOf(GOOGLE_APP), R.string.setup_ai_google),
     )
 
     private const val PREFS = "openbox"
@@ -38,7 +41,7 @@ object AiAssistants {
 
     fun select(context: Context, id: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, id).apply()
-        Diag.log("Assistente AI: ${all.firstOrNull { it.id == id }?.label ?: id}")
+        Diag.log("Assistente AI: $id")
     }
 
     /** Activity principale dell'app, o null se non e' installata. */
@@ -51,9 +54,9 @@ object AiAssistants {
     fun describe(context: Context, choice: Choice): String {
         val comp = component(context, choice)
         return when {
-            comp == null -> "${choice.label} (non installata)"
+            comp == null -> context.getString(R.string.setup_ai_not_installed, choice.label)
             choice.id == "gemini" && !comp.startsWith(GEMINI_APP) ->
-                "Gemini (app non installata: app Google, tocca l'onda per parlare)"
+                context.getString(R.string.setup_ai_gemini_via_google)
             else -> choice.label
         }
     }

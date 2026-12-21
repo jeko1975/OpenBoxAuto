@@ -36,10 +36,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.openboxauto.Diag
+import dev.openboxauto.R
 import dev.openboxauto.ShizukuBridge
 import dev.openboxauto.Weather
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -248,11 +247,11 @@ open class CarWeatherActivity : Activity() {
         updateBackdrop()
         if (f == null) {
             root.addView(message(when {
-                !hasLocation() -> "Posizione non concessa\nApri OpenBoxAuto sul telefono e consenti la posizione"
-                loading -> "Cerco il meteo…"
-                lastLocation == null && bestLastKnown() == null -> "In attesa della posizione…"
-                failed -> "Meteo non disponibile\nTocca per riprovare"
-                else -> "Cerco il meteo…"
+                !hasLocation() -> getString(R.string.info_weather_no_location_permission)
+                loading -> getString(R.string.info_weather_searching)
+                lastLocation == null && bestLastKnown() == null -> getString(R.string.info_weather_waiting_location)
+                failed -> getString(R.string.info_weather_unavailable)
+                else -> getString(R.string.info_weather_searching)
             }), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             return
         }
@@ -296,8 +295,8 @@ open class CarWeatherActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         val c = f.current
         val today = f.days.firstOrNull()
-        val updated = SimpleDateFormat("HH:mm", Locale.ITALY).format(Date(f.time))
-        addView(text(listOfNotNull(f.place, "agg. $updated", f.source).joinToString(" · "), 15f, MUTED).apply {
+        val updated = getString(R.string.info_weather_updated, Weather.timeLabel(f.time))
+        addView(text(listOfNotNull(f.place, updated, f.source).joinToString(" · "), 15f, MUTED).apply {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             maxWidth = (root.width * 0.55f).toInt()
         })
@@ -311,8 +310,8 @@ open class CarWeatherActivity : Activity() {
             })
         })
         addView(text(Weather.describe(c.code), 23f, Color.WHITE, MEDIUM).apply { maxLines = 1 })
-        val range = today?.let { "Min ${it.min.roundToInt()}° · Max ${it.max.roundToInt()}°" }
-        addView(text(listOfNotNull("Percepita ${c.feelsLike.roundToInt()}°", range).joinToString(" · "), 16f, SOFT)
+        val range = today?.let { getString(R.string.info_weather_min_max, it.min.roundToInt(), it.max.roundToInt()) }
+        addView(text(listOfNotNull(getString(R.string.info_weather_feels_like, c.feelsLike.roundToInt()), range).joinToString(" · "), 16f, SOFT)
             .apply { maxLines = 1 })
     }
 
@@ -345,16 +344,17 @@ open class CarWeatherActivity : Activity() {
         val today = f.days.firstOrNull()
         val out = mutableListOf<Pair<String, String>>()
         today?.let { d ->
-            if (d.rain >= 0) out += "Pioggia oggi" to (if (d.precipitation >= 0.1)
-                "${d.rain}% · ${String.format(Locale.ITALY, "%.1f", d.precipitation)} mm" else "${d.rain}%")
+            if (d.rain >= 0) out += getString(R.string.info_chip_rain_today) to (if (d.precipitation >= 0.1)
+                "${d.rain}% · ${String.format(Locale.getDefault(), "%.1f", d.precipitation)} mm" else "${d.rain}%")
         }
-        out += "Vento" to "${c.windKmh.roundToInt()} km/h ${Weather.windName(c.windDirection)}".trim()
-        if (c.gustKmh > c.windKmh + 5) out += "Raffiche" to "${c.gustKmh.roundToInt()} km/h"
-        if (c.humidity >= 0) out += "Umidità" to "${c.humidity}%"
-        today?.sunrise?.let { out += "Alba" to it }
-        today?.sunset?.let { out += "Tramonto" to it }
-        f.air?.let { out += "Aria (${it.europeanAqi})" to it.label }
-        today?.uv?.takeIf { it >= 1 }?.let { out += "UV max" to it.roundToInt().toString() }
+        out += getString(R.string.info_chip_wind) to "${c.windKmh.roundToInt()} km/h ${Weather.windName(c.windDirection)}".trim()
+        if (c.gustKmh > c.windKmh + 5) out += getString(R.string.info_chip_gusts) to "${c.gustKmh.roundToInt()} km/h"
+        if (c.humidity >= 0) out += getString(R.string.info_chip_humidity) to "${c.humidity}%"
+        // Alba e tramonto restano "7:42" nei dati (servono a twilightScene): si formattano qui.
+        today?.sunrise?.let { out += getString(R.string.info_chip_sunrise) to Weather.clockLabel(it) }
+        today?.sunset?.let { out += getString(R.string.info_chip_sunset) to Weather.clockLabel(it) }
+        f.air?.let { out += getString(R.string.info_chip_air, it.europeanAqi) to it.label }
+        today?.uv?.takeIf { it >= 1 }?.let { out += getString(R.string.info_chip_uv_max) to it.roundToInt().toString() }
         return out
     }
 

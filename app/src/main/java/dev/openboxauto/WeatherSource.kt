@@ -4,8 +4,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.LocalDate
-import java.time.format.TextStyle
 import java.util.Locale
 
 /**
@@ -94,7 +92,7 @@ object OpenMeteoSource : WeatherSource {
             if (t.take(13) < hourNow) continue
             out += Weather.HourItem(
                 time = t,
-                label = if (out.isEmpty()) "Ora" else t.substring(11, 13).trimStart('0').ifEmpty { "0" },
+                first = out.isEmpty(),
                 temperature = temps.getDouble(i),
                 code = codes.getInt(i),
                 rain = rain.intOr(i, -1),
@@ -113,7 +111,7 @@ object OpenMeteoSource : WeatherSource {
             val date = dates.getString(i)
             out += Weather.Day(
                 date = date,
-                label = dayLabel(date, i),
+                index = i,
                 code = d.getJSONArray("weather_code").getInt(i),
                 min = d.getJSONArray("temperature_2m_min").getDouble(i),
                 max = d.getJSONArray("temperature_2m_max").getDouble(i),
@@ -135,13 +133,6 @@ object OpenMeteoSource : WeatherSource {
         return Weather.Air(c.getInt("european_aqi"), c.optDouble("pm2_5").takeIf { !it.isNaN() })
     }
 
-    /** "Oggi", poi il giorno della settimana: "Lun", "Mar"... */
-    private fun dayLabel(date: String, index: Int): String =
-        if (index == 0) "Oggi"
-        else runCatching {
-            LocalDate.parse(date).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ITALIAN)
-                .trimEnd('.').replaceFirstChar { it.uppercase() }
-        }.getOrDefault(date.takeLast(5))
 
     /** "2026-12-21T07:42" -> "7:42". */
     private fun clock(iso: String): String? =

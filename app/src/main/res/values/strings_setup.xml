@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Schermata principale del telefono (MainActivity) -->
+    <string name="setup_todo_section">To fix · %1$d</string>
+    <string name="setup_todo_fix">Fix</string>
+    <string name="setup_todo_shizuku_title">Connect Shizuku</string>
+    <string name="setup_todo_shizuku_why">Needed to show real apps in the car</string>
+    <string name="setup_todo_location_title">Allow location</string>
+    <string name="setup_todo_location_why">Weather, speed and video while driving</string>
+    <string name="setup_todo_mic_title">Allow microphone</string>
+    <string name="setup_todo_mic_why">Voice commands from the car</string>
+    <string name="setup_todo_calendar_title">Allow calendar</string>
+    <string name="setup_todo_calendar_why">Upcoming events in the Calendar card</string>
+    <string name="setup_todo_music_title">Turn on music</string>
+    <string name="setup_todo_music_why">Title and controls in the Music card (notification access)</string>
+
+    <string name="setup_pill_shizuku_ready">Shizuku ready</string>
+    <string name="setup_pill_shizuku_off">Shizuku off</string>
+    <string name="setup_pill_shizuku_wait">Shizuku…</string>
+    <string name="setup_car_projection">Car connected</string>
+    <string name="setup_car_native">Automotive</string>
+    <string name="setup_car_none">Car not connected</string>
+    <string name="setup_version">Version %1$s</string>
+
+    <string name="setup_tile_dashboard">Dashboard</string>
+    <string name="setup_tile_dashboard_sub">on the phone</string>
+    <string name="setup_tile_theme">Wallpaper and theme</string>
+    <string name="setup_tile_theme_sub">for the car</string>
+
+    <string name="setup_section_car">Car screen</string>
+    <string name="setup_car_widgets_title">Car widgets</string>
+    <string name="setup_car_widgets_sub">Cards and Android widgets, order and sizes</string>
+    <string name="setup_clock_title">Clock</string>
+    <string name="setup_start_widgets_title">Start with widgets</string>
+    <string name="setup_start_widgets_off">In the car you start from the app grid</string>
+    <string name="setup_start_widgets_on">In the car you start from the cards; the grid is one tap away (Apps)</string>
+    <string name="setup_favorites_title">Favorite apps</string>
+    <string name="setup_favorites_sub">At the top of the app grid and in the Favorites card</string>
+    <string name="setup_autostart_title">Auto start</string>
+    <string name="setup_zoom_title">App zoom</string>
+    <string name="setup_zoom_dialog_title">App zoom in the car</string>
+    <string name="setup_dock_title">Right menu</string>
+    <string name="setup_dock_dialog_title">Right menu in the car</string>
+    <string name="setup_dock_on">Always visible: apps shrink to make room for it</string>
+    <string name="setup_dock_off">Hidden: a tab that opens with a tap</string>
+    <string name="setup_dock_choice_hidden">Hidden (tab)</string>
+    <string name="setup_dock_choice_dock">Always visible (dock)</string>
+    <string name="setup_video_motion_title">Show video while driving</string>
+    <string name="setup_video_motion_off">While driving (GPS above 10 km/h) video apps are covered; audio keeps playing</string>
+    <string name="setup_video_motion_on">Video apps stay visible while driving too</string>
+
+    <string name="setup_section_phone">Phone dashboard</string>
+    <string name="setup_open_dashboard_title">Open the dashboard</string>
+    <string name="setup_open_dashboard_sub">The car cards on your phone too; it has its own \"OpenBox Dashboard\" icon</string>
+    <string name="setup_phone_widgets_title">Phone widgets</string>
+    <string name="setup_phone_widgets_sub">A separate list from the car one</string>
+
+    <string name="setup_section_destinations">Quick destinations</string>
+    <string name="setup_destination_empty">Tap to enter the address</string>
+    <string name="setup_dest_home">Home</string>
+    <string name="setup_dest_work">Work</string>
+    <string name="setup_dest_fav">Favorite</string>
+
+    <string name="setup_section_voice">Voice</string>
+    <string name="setup_assistant_title">AI assistant in the car</string>
+    <string name="setup_ai_google">Google (voice search)</string>
+    <string name="setup_ai_not_installed">%1$s (not installed)</string>
+    <string name="setup_ai_gemini_via_google">Gemini (app not installed: Google app, tap the wave to talk)</string>
+
+    <string name="setup_section_phone_in_car">Phone in the car</string>
+    <string name="setup_panel_off_title">Turn off the phone screen</string>
+    <string name="setup_panel_off_sub">Press the power button twice or disconnect the car to turn it back on</string>
+    <string name="setup_panel_auto_title">Turn it off when the car is connected</string>
+    <string name="setup_standby_title">Standby</string>
+    <string name="setup_standby_sub">Black screen, apps always running</string>
+    <string name="setup_standby_hint">Touch and hold to exit</string>
+
+    <string name="setup_section_diagnostics">Diagnostics</string>
+    <string name="setup_install_title">Installation</string>
+    <string name="setup_install_source_full">Source: installed by %1$s, initiated by %2$s</string>
+    <string name="setup_install_source">Source: installed by %1$s</string>
+    <string name="setup_log_title">Event log</string>
+    <string name="setup_log_open">Tap to open</string>
+    <string name="setup_log_close">Tap to close</string>
+    <string name="setup_shizuku_not_running">Shizuku not running</string>
+    <string name="setup_shizuku_need_permission">Shizuku running, permission needed</string>
+    <string name="setup_shizuku_starting">Shizuku authorized, service starting</string>
+    <string name="setup_shizuku_ready">Service ready</string>
+
+    <string name="setup_cancel">Cancel</string>
+    <string name="setup_save">Save</string>
+    <string name="setup_clear_recents">Clear recents</string>
+
+    <!-- Avvio automatico (AutoStartDialog, AutoStartPrefs) -->
+    <string name="setup_autostart_dialog_title">Auto start in the car</string>
+    <string name="setup_autostart_mode_off">Off: each pane starts from the home screen</string>
+    <string name="setup_autostart_mode_chosen">Chosen apps</string>
+    <string name="setup_autostart_mode_last">Last used apps (as at the end of the previous session)</string>
+    <string name="setup_autostart_chosen_hint">If there is a right app, the screen splits.</string>
+    <string name="setup_autostart_left_button">Left pane (or full): %1$s</string>
+    <string name="setup_autostart_right_button">Right pane (optional): %1$s</string>
+    <string name="setup_autostart_pick_left">Left pane app</string>
+    <string name="setup_autostart_pick_right">Right pane app</string>
+    <string name="setup_autostart_none_item">None (home screen)</string>
+    <string name="setup_autostart_none">none</string>
+    <string name="setup_autostart_desc_one">chosen app: %1$s</string>
+    <string name="setup_autostart_desc_two">chosen apps: %1$s | %2$s</string>
+    <string name="setup_autostart_desc_last">last used apps</string>
+    <string name="setup_autostart_desc_off">off</string>
+    <string name="setup_autostart_home">home screen</string>
+    <string name="setup_autostart_next_full">Next session: %1$s full screen.</string>
+    <string name="setup_autostart_next_split">Next session: split screen, %1$s on the left and %2$s on the right.</string>
+</resources>

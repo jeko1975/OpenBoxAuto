@@ -95,10 +95,10 @@ object ShizukuBridge {
     }
 
     fun status(): String = when {
-        !isRunning() -> "Shizuku non attivo"
-        !hasPermission() -> "Shizuku attivo, permesso da concedere"
-        service == null -> "Shizuku autorizzato, servizio in avvio"
-        else -> "Servizio pronto"
+        !isRunning() -> tr(R.string.setup_shizuku_not_running)
+        !hasPermission() -> tr(R.string.setup_shizuku_need_permission)
+        service == null -> tr(R.string.setup_shizuku_starting)
+        else -> tr(R.string.setup_shizuku_ready)
     }
 
     fun addListener(l: () -> Unit) = synchronized(listeners) { listeners.add(l) }

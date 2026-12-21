@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lingue dell'app, per la scelta della lingua per app di Android 13+ (Impostazioni > App). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="it" />
+    <locale android:name="fr" />
+    <locale android:name="de" />
+    <locale android:name="es" />
+</locale-config>

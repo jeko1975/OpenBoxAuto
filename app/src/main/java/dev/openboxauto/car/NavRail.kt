@@ -1,5 +1,6 @@
 package dev.openboxauto.car
 
+import dev.openboxauto.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -205,29 +206,29 @@ class NavRail(
 
     /** Pulsanti dei comandi, uguali nella linguetta e nel dock. */
     private fun commandItems(): List<Item> = buildList {
-        add(Item("home", R.drawable.ic_home, "Home"))
+        add(Item("home", R.drawable.ic_home, tr(R.string.car_rail_home)))
         add(
-            if (actions.otherIsApps) Item("other", R.drawable.ic_apps, "App")
-            else Item("other", R.drawable.ic_widgets, "Widget")
+            if (actions.otherIsApps) Item("other", R.drawable.ic_apps, tr(R.string.car_rail_apps))
+            else Item("other", R.drawable.ic_widgets, tr(R.string.car_rail_widgets))
         )
-        add(Item("back", R.drawable.ic_back, "Indietro"))
+        add(Item("back", R.drawable.ic_back, tr(R.string.car_rail_back)))
         add(
-            if (actions.isSplit) Item("split", R.drawable.ic_fullscreen, "Intero")
-            else Item("split", R.drawable.ic_split, "Dividi")
+            if (actions.isSplit) Item("split", R.drawable.ic_fullscreen, tr(R.string.car_rail_full))
+            else Item("split", R.drawable.ic_split, tr(R.string.car_rail_split))
         )
         // Il rapporto ha senso solo con due riquadri; l'icona si disegna (mostra le proporzioni).
         if (actions.isSplit) add(Item("ratio", 0, Compositor.ratioLabel(actions.ratio)))
-        add(Item("voice", R.drawable.ic_mic, "Voce"))
+        add(Item("voice", R.drawable.ic_mic, tr(R.string.car_rail_voice)))
         // Modifica solo sopra i widget, dopo i comandi di sempre (che restano al loro posto): le schede si configurano, spostano o tolgono.
         when (actions.editState) {
-            false -> add(Item("edit", R.drawable.ic_edit, "Modifica"))
-            true -> add(Item("edit", R.drawable.ic_edit, "Fine"))
+            false -> add(Item("edit", R.drawable.ic_edit, tr(R.string.car_rail_edit)))
+            true -> add(Item("edit", R.drawable.ic_edit, tr(R.string.car_rail_done)))
             null -> {}
         }
         // Scelta a scomparsa / sempre visibile anche dall'auto (sul telefono c'e' la casella).
         add(
-            if (dock) Item("pin", R.drawable.ic_unpin, "Nascondi")
-            else Item("pin", R.drawable.ic_pin, "Fissa")
+            if (dock) Item("pin", R.drawable.ic_unpin, tr(R.string.car_rail_hide))
+            else Item("pin", R.drawable.ic_pin, tr(R.string.car_rail_pin))
         )
     }
 
@@ -313,7 +314,13 @@ class NavRail(
                     d.draw(c)
                 }
             }
-            c.drawText(item.label, w / 2f, iy + icon + px(3f) + text.textSize, text)
+            // Nelle altre lingue l'etichetta puo' essere piu' lunga della colonna: si rimpicciolisce.
+            val size = text.textSize
+            val room = w - px(6f)
+            val textW = text.measureText(item.label)
+            if (textW > room) text.textSize = size * room / textW
+            c.drawText(item.label, w / 2f, iy + icon + px(3f) + size, text)
+            text.textSize = size
             y += each
         }
         return rects

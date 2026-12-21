@@ -54,20 +54,18 @@ class WidgetCenterActivity : Activity() {
         val pad = dp(16)
 
         val title = TextView(this).apply {
-            text = if (phone) "Widget del telefono" else "Widget dell'auto"
+            text = getString(if (phone) R.string.dash_wc_title_phone else R.string.dash_wc_title_car)
             textSize = 24f
             setTextColor(PhoneUi.TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         val hint = TextView(this).apply {
-            text = if (phone) "Casella = scheda visibile nella dashboard del telefono. Le frecce cambiano l'ordine. " +
-                "Elenco separato da quello dell'auto." else "Casella = scheda visibile sull'auto. Le frecce cambiano l'ordine. " +
-                "I widget Android si toccano sull'auto come sul telefono."
+            text = getString(if (phone) R.string.dash_wc_hint_phone else R.string.dash_wc_hint_car)
             textSize = 13f
             setTextColor(PhoneUi.MUTED)
             setPadding(0, pad / 4, 0, pad)
         }
-        val add = PhoneUi.button(this, "＋ Widget Android") { chooseProvider() }
+        val add = PhoneUi.button(this, getString(R.string.dash_wc_add_android)) { chooseProvider() }
         // Leggere la musica in riproduzione richiede l'accesso alle notifiche, che si concede
         // solo dalle impostazioni di sistema.
         music = PhoneUi.button(this, "", primary = false) {
@@ -108,7 +106,7 @@ class WidgetCenterActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        music.text = if (MediaListener.isEnabled(this)) "♪ Musica attiva" else "♪ Attiva musica"
+        music.text = getString(if (MediaListener.isEnabled(this)) R.string.dash_wc_music_on else R.string.dash_wc_music_off)
         refresh()
         fillArrangement()
     }
@@ -128,20 +126,20 @@ class WidgetCenterActivity : Activity() {
         val box = arrangement ?: return
         box.removeAllViews()
         box.addView(TextView(this).apply {
-            text = "Disposizione sull'auto"
+            text = getString(R.string.dash_wc_arrangement)
             textSize = 16f
             setTextColor(PhoneUi.TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
         val mode = WidgetPrefs.carMode(this)
-        box.addView(choices(listOf(WidgetPrefs.MODE_SCROLL to "Scorrimento verticale", WidgetPrefs.MODE_PAGES to "A pagine"),
+        box.addView(choices(listOf(WidgetPrefs.MODE_SCROLL to getString(R.string.dash_wc_mode_scroll), WidgetPrefs.MODE_PAGES to getString(R.string.dash_wc_mode_pages)),
             mode) { m ->
             WidgetPrefs.setCarMode(this, m)
             Diag.log("Cruscotto dell'auto: modalita' ${if (m == WidgetPrefs.MODE_PAGES) "a pagine" else "a scorrimento"}")
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(10)
         })
-        val counts = listOf(0 to "Auto") + (1..WidgetPrefs.MAX_CELLS).map { it to "$it" }
+        val counts = listOf(0 to getString(R.string.dash_wc_auto)) + (1..WidgetPrefs.MAX_CELLS).map { it to "$it" }
         fun line(label: String, value: Int, onPick: (Int) -> Unit) {
             box.addView(LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -156,26 +154,22 @@ class WidgetCenterActivity : Activity() {
                 topMargin = dp(10)
             })
         }
-        line("Righe", WidgetPrefs.carRows(this)) { n ->
+        line(getString(R.string.dash_wc_rows), WidgetPrefs.carRows(this)) { n ->
             WidgetPrefs.setCarRows(this, n)
             Diag.log("Cruscotto dell'auto: righe ${if (n == 0) "automatiche" else n}")
         }
-        line("Colonne", WidgetPrefs.carCols(this)) { n ->
+        line(getString(R.string.dash_wc_cols), WidgetPrefs.carCols(this)) { n ->
             WidgetPrefs.setCarCols(this, n)
             Diag.log("Cruscotto dell'auto: colonne ${if (n == 0) "automatiche" else n}")
         }
         box.addView(TextView(this).apply {
-            text = if (mode == WidgetPrefs.MODE_PAGES)
-                "Le schede si dividono in schermate: si sfogliano scorrendo a sinistra e a destra. " +
-                    "Dall'ultima, scorrendo ancora a sinistra si apre la griglia delle app."
-            else "Le schede sono in una colonna che scorre in su e in giù; le righe scelte riempiono lo schermo."
+            text = getString(if (mode == WidgetPrefs.MODE_PAGES) R.string.dash_wc_pages_hint else R.string.dash_wc_scroll_hint)
             textSize = 12f
             setTextColor(PhoneUi.MUTED)
             setPadding(0, dp(10), 0, 0)
         })
         box.addView(TextView(this).apply {
-            text = "Auto = come sempre: colonne secondo la larghezza, righe alte almeno quanto una scheda. " +
-                "Nello schermo diviso le colonne calano da sole se il riquadro è troppo stretto."
+            text = getString(R.string.dash_wc_auto_hint)
             textSize = 12f
             setTextColor(PhoneUi.MUTED)
             setPadding(0, dp(4), 0, 0)
@@ -213,7 +207,7 @@ class WidgetCenterActivity : Activity() {
         val info = appWidgetId?.let { CarWidgetHost.info(this, it) }
         val label = when {
             appWidgetId == null -> WidgetPrefs.all.firstOrNull { it.id == key }?.label ?: key
-            info == null -> "Widget Android non disponibile"
+            info == null -> getString(R.string.dash_wc_unavailable)
             else -> CarWidgetHost.describe(this, info)
         }
 
@@ -261,13 +255,13 @@ class WidgetCenterActivity : Activity() {
             setPadding(0, 0, dp(12), dp(6))
             if (info != null) {
                 val size = WidgetPrefs.androidSize(this@WidgetCenterActivity, appWidgetId)
-                addView(small("Misura: ${WidgetPrefs.sizeLabel(size)}", true) {
+                addView(small(getString(R.string.dash_wc_size, WidgetPrefs.sizeLabel(size)), true) {
                     val next = WidgetPrefs.sizes[(WidgetPrefs.sizes.indexOf(size) + 1) % WidgetPrefs.sizes.size]
                     WidgetPrefs.setAndroidSize(this@WidgetCenterActivity, appWidgetId, next)
                     refresh()
                 })
             }
-            addView(small("Rimuovi", true) { remove(appWidgetId, label) })
+            addView(small(getString(R.string.dash_wc_remove), true) { remove(appWidgetId, label) })
         }
         box.addView(tools)
         return box
@@ -294,15 +288,15 @@ class WidgetCenterActivity : Activity() {
 
     private fun remove(appWidgetId: Int, label: String) {
         AlertDialog.Builder(this)
-            .setTitle("Rimuovere il widget?")
+            .setTitle(R.string.dash_wc_remove_title)
             .setMessage(label)
-            .setPositiveButton("Rimuovi") { _, _ ->
+            .setPositiveButton(R.string.dash_wc_remove) { _, _ ->
                 runCatching { CarWidgetHost.host(this).deleteAppWidgetId(appWidgetId) }
                 WidgetPrefs.removeAndroid(this, appWidgetId, phone)
                 Diag.log("Widget Android rimosso: $label")
                 refresh()
             }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }
 
@@ -324,13 +318,13 @@ class WidgetCenterActivity : Activity() {
             .map { it to CarWidgetHost.describe(this, it) }
             .sortedBy { it.second.substringAfter(" · ").lowercase() + " " + it.second.lowercase() }
         if (providers.isEmpty()) {
-            Toast.makeText(this, "Nessun widget installato sul telefono", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.dash_wc_no_widgets), Toast.LENGTH_SHORT).show()
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("Scegli un widget")
+            .setTitle(R.string.dash_wc_choose)
             .setAdapter(ProviderAdapter(providers)) { _, which -> bind(providers[which].first) }
-            .setNegativeButton("Annulla", null)
+            .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }
 
@@ -437,7 +431,7 @@ class WidgetCenterActivity : Activity() {
     private fun discard(id: Int) {
         pendingId = -1
         runCatching { CarWidgetHost.host(this).deleteAppWidgetId(id) }
-        Toast.makeText(this, "Widget non aggiunto", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.dash_wc_not_added), Toast.LENGTH_SHORT).show()
     }
 
     companion object {

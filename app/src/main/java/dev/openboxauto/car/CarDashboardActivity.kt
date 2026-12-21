@@ -29,6 +29,7 @@ import dev.openboxauto.CardSettings
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.MediaListener
+import dev.openboxauto.R
 import dev.openboxauto.ShizukuBridge
 import dev.openboxauto.Weather
 import dev.openboxauto.WidgetPrefs
@@ -523,7 +524,7 @@ open class CarDashboardActivity : Activity() {
                 "media" -> mediaCard()
                 "speed" -> speedCard()
                 "favorites" -> favoritesCard()
-                "status" -> StatusCard(card("Stato", StatusCard.ACCENT)) { small() }.also { status = it }.view
+                "status" -> StatusCard(card(getString(R.string.dash_card_status), StatusCard.ACCENT)) { small() }.also { status = it }.view
                 "calendar" -> calendarCard()
                 "nav" -> navCard()
                 "navinfo" -> navInfoCard()
@@ -536,8 +537,7 @@ open class CarDashboardActivity : Activity() {
         }
         if (cards.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = if (phone) "Nessun widget: tocca «Widget» qui sopra per sceglierli."
-                else "Nessun widget: sceglili nell'app OpenBoxAuto sul telefono."
+                text = getString(if (phone) R.string.dash_empty_phone else R.string.dash_empty_car)
                 setTextColor(MUTED)
                 textSize = 15f
                 setPadding(dp(8), dp(16), dp(8), 0)
@@ -628,12 +628,12 @@ open class CarDashboardActivity : Activity() {
         bar.removeAllViews()
         bar.visibility = if (editMode) View.VISIBLE else View.GONE
         if (!editMode) return
-        bar.addView(chip("Fine") { toggleEdit() }.apply {
+        bar.addView(chip(getString(R.string.dash_edit_done)) { toggleEdit() }.apply {
             (background as? GradientDrawable)?.setColor(0xFF3D8BFF.toInt())
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
         // Nella barra e non come scheda in fondo alla griglia: sull'auto le righe riempiono lo
         // schermo, una scheda in piu' le schiaccerebbe (o finirebbe fuori vista); qui si trova sempre.
-        bar.addView(chip("＋ Aggiungi") {
+        bar.addView(chip(getString(R.string.dash_edit_add)) {
             CardSettings.addHidden(this, phone) {
                 handler.post {
                     // La scheda rimessa va in fondo: la si porta in vista (ultima pagina o fondo
@@ -645,7 +645,7 @@ open class CarDashboardActivity : Activity() {
             }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(8) })
         bar.addView(TextView(this).apply {
-            text = "Tocca una scheda per configurarla, spostarla o toglierla"
+            text = getString(R.string.dash_edit_hint)
             setTextColor(0xFFDDE3EA.toInt())
             textSize = 13f
             maxLines = 1
@@ -682,9 +682,9 @@ open class CarDashboardActivity : Activity() {
     private fun phoneHeader() {
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val greeting = when (hour) {
-            in 5..12 -> "Buongiorno"
-            in 13..17 -> "Buon pomeriggio"
-            else -> "Buonasera"
+            in 5..12 -> getString(R.string.dash_greeting_morning)
+            in 13..17 -> getString(R.string.dash_greeting_afternoon)
+            else -> getString(R.string.dash_greeting_evening)
         }
         content.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -701,7 +701,7 @@ open class CarDashboardActivity : Activity() {
                     setAutoSizeTextTypeUniformWithConfiguration(16, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
                 addView(TextView(context).apply {
-                    text = "Tieni premuta una scheda per configurarla o trascinarla"
+                    text = getString(R.string.dash_phone_hint)
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END // a capo accanto ai pulsanti
                     setTextColor(0xFFDDE3EA.toInt())
@@ -709,7 +709,7 @@ open class CarDashboardActivity : Activity() {
                     setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
                 })
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(chip("✎ Widget") {
+            addView(chip(getString(R.string.dash_chip_widgets)) {
                 startActivity(Intent(context, dev.openboxauto.WidgetCenterActivity::class.java)
                     .putExtra(dev.openboxauto.WidgetCenterActivity.EXTRA_PHONE, true))
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)).apply { marginEnd = dp(8) })
@@ -724,8 +724,8 @@ open class CarDashboardActivity : Activity() {
     private fun androidCard(key: String, cols: Int, widthDp: Int, cellHDp: Int = CARD_H): View {
         val id = WidgetPrefs.androidId(key) ?: -1
         val frame = CarWidgetHost.card(this, id)
-            ?: return card("Widget", MUTED).apply {
-                addView(small().apply { text = "Widget non disponibile: toglilo o riaggiungilo dall'app sul telefono." })
+            ?: return card(getString(R.string.dash_card_widget), MUTED).apply {
+                addView(small().apply { text = getString(R.string.dash_widget_unavailable) })
             }
         frame.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR, intArrayOf(CARD, CARD_2)
@@ -782,7 +782,7 @@ open class CarDashboardActivity : Activity() {
         setOnClickListener { onClick() }
     }
 
-    private fun clockCard() = card("Ora", 0xFF7FB2FF.toInt()).apply {
+    private fun clockCard() = card(getString(R.string.dash_card_clock), 0xFF7FB2FF.toInt()).apply {
         gravity = Gravity.CENTER_VERTICAL
         clockSeconds = false
         when (val style = ClockStyle.get(context)) {
@@ -820,7 +820,7 @@ open class CarDashboardActivity : Activity() {
         setOnClickListener { openClockApp() }
     }
 
-    private fun weatherCard() = card("Meteo", 0xFFFFC857.toInt()).apply {
+    private fun weatherCard() = card(getString(R.string.dash_card_weather), 0xFFFFC857.toInt()).apply {
         // Icona animata (sempre in movimento mentre il cruscotto si vede) accanto alla temperatura.
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -865,7 +865,7 @@ open class CarDashboardActivity : Activity() {
         if (cn != null) openApp(cn.flattenToString()) else Diag.log("Nessuna app orologio")
     }
 
-    private fun mediaCard() = card("Musica", 0xFF5EE0A0.toInt()).apply {
+    private fun mediaCard() = card(getString(R.string.dash_card_music), 0xFF5EE0A0.toInt()).apply {
         mediaCardView = this
         mediaTint = 0
         val row = LinearLayout(context).apply {
@@ -921,11 +921,11 @@ open class CarDashboardActivity : Activity() {
     }
 
     /** Contachilometri ad arco (0-160 km/h); il colore passa da verde ad ambra a corallo. */
-    private fun speedCard() = card("Velocità", 0xFFFF7A6B.toInt()).apply {
+    private fun speedCard() = card(getString(R.string.dash_card_speed), 0xFFFF7A6B.toInt()).apply {
         speedValue = ArcGauge(context).apply { unitText = "km/h"; color = SPEED_LOW }
             .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
         if (!hasLocation()) addView(small().apply {
-            text = "Concedi la posizione nell'app sul telefono"; gravity = Gravity.CENTER
+            text = getString(R.string.dash_allow_location_phone); gravity = Gravity.CENTER
         })
     }
 
@@ -941,7 +941,7 @@ open class CarDashboardActivity : Activity() {
     }
 
     /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto. */
-    private fun calendarCard() = card("Agenda", dev.openboxauto.WidgetCenterActivity.CAL_COLOR).apply {
+    private fun calendarCard() = card(getString(R.string.dash_card_calendar), dev.openboxauto.WidgetCenterActivity.CAL_COLOR).apply {
         // Tocco: apre l'app del calendario.
         setOnClickListener {
             val cn = packageManager.resolveActivity(
@@ -965,13 +965,13 @@ open class CarDashboardActivity : Activity() {
         agendaShown = now
         list.removeAllViews()
         if (!dev.openboxauto.Agenda.granted(this)) {
-            list.addView(small().apply { text = "Concedi il calendario nell'app sul telefono (Da sistemare)." })
+            list.addView(small().apply { text = getString(R.string.dash_allow_calendar_phone) })
             return
         }
         val events = dev.openboxauto.Agenda.upcoming(this, 3)
         if (events.isEmpty()) {
-            list.addView(big(22f).apply { text = "Nessun impegno" })
-            list.addView(small().apply { text = "nei prossimi 7 giorni" })
+            list.addView(big(22f).apply { text = getString(R.string.dash_no_events) })
+            list.addView(small().apply { text = getString(R.string.dash_next_7_days) })
             return
         }
         events.forEach { e ->
@@ -997,11 +997,11 @@ open class CarDashboardActivity : Activity() {
     }
 
     /** Destinazioni rapide: un pulsante per indirizzo, la navigazione parte nel riquadro. */
-    private fun navCard() = card("Destinazioni", dev.openboxauto.WidgetCenterActivity.NAV_COLOR).apply {
+    private fun navCard() = card(getString(R.string.dash_card_destinations), dev.openboxauto.WidgetCenterActivity.NAV_COLOR).apply {
         val places = dev.openboxauto.Destinations.set(context)
         if (places.isEmpty()) {
             addView(small().apply {
-                text = "Imposta Casa e Lavoro nell'app OpenBoxAuto sul telefono."
+                text = getString(R.string.dash_set_home_work)
                 setPadding(0, dp(8), 0, 0)
             })
             return@apply
@@ -1061,7 +1061,7 @@ open class CarDashboardActivity : Activity() {
      * Freccia, distanza, via e arrivo previsto. Si iscrive a NavInfo finche' e' sullo schermo:
      * cosi' build() la ricrea senza lasciare ascoltatori appesi e non servono altri agganci.
      */
-    private fun navInfoCard() = card("Navigazione", dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR).apply {
+    private fun navInfoCard() = card(getString(R.string.dash_card_navigation), dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR).apply {
         // Freccia animata durante la navigazione (onda e respiro, piu' rapidi a manovra vicina).
         val arrow = NavArrowView(context).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -1100,12 +1100,12 @@ open class CarDashboardActivity : Activity() {
         val s = dev.openboxauto.NavInfo.current
         if (s == null) {
             val off = !MediaListener.isEnabled(this)
-            distance.text = if (off) "Notifiche non collegate" else "Nessuna navigazione"
-            street.text = when {
-                off -> "Attiva l'accesso alle notifiche dal telefono"
-                phone -> "Avvia la navigazione in Maps"
-                else -> "Avvia Maps da Destinazioni"
-            }
+            distance.text = getString(if (off) R.string.dash_nav_notif_off else R.string.dash_nav_none)
+            street.text = getString(when {
+                off -> R.string.dash_nav_enable_notif
+                phone -> R.string.dash_nav_start_phone
+                else -> R.string.dash_nav_start_car
+            })
             arrival.visibility = View.GONE
             arrow.active = false
             arrow.setImageResource(dev.openboxauto.R.drawable.ic_turn)
@@ -1144,13 +1144,13 @@ open class CarDashboardActivity : Activity() {
     }
 
     /** Batteria del telefono ad anello: verde, ambra sotto il 50%, corallo sotto il 20%. */
-    private fun phoneCard() = card("Telefono", 0xFFB59CFF.toInt()).apply {
-        phoneBattery = ArcGauge(context, 360f).apply { unitText = "batteria" }
+    private fun phoneCard() = card(getString(R.string.dash_card_phone), 0xFFB59CFF.toInt()).apply {
+        phoneBattery = ArcGauge(context, 360f).apply { unitText = getString(R.string.dash_battery) }
             .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
         phoneBatterySub = small().apply { gravity = Gravity.CENTER; maxLines = 1 }.also { addView(it) }
     }
 
-    private fun favoritesCard() = card("Preferiti", 0xFFFF9BD2.toInt()).apply {
+    private fun favoritesCard() = card(getString(R.string.dash_card_favorites), 0xFFFF9BD2.toInt()).apply {
         val pm = packageManager
         // Posti fissi: i preferiti, poi (se avanzano) le app recenti in grigio, e un "+" per sceglierne.
         val slots = if (phone) 5 else 4
@@ -1203,7 +1203,7 @@ open class CarDashboardActivity : Activity() {
                     }
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
                 addView(TextView(context).apply {
-                    text = "Scegli"; setTextColor(MUTED); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
+                    text = getString(R.string.dash_choose); setTextColor(MUTED); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
                 })
                 setOnClickListener { editFavorites() }
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -1217,9 +1217,10 @@ open class CarDashboardActivity : Activity() {
 
     private fun updateClock() {
         val now = Date()
-        clockTime?.text = SimpleDateFormat(if (clockSeconds) "HH:mm:ss" else "HH:mm", Locale.ITALY).format(now)
+        val locale = Locale.getDefault()
+        clockTime?.text = SimpleDateFormat(if (clockSeconds) "HH:mm:ss" else "HH:mm", locale).format(now)
         clockFace?.invalidate()
-        clockDate?.text = SimpleDateFormat("EEEE d MMMM", Locale.ITALY).format(now)
+        clockDate?.text = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(now)
             .replaceFirstChar { it.uppercase() }
     }
 
@@ -1237,7 +1238,7 @@ open class CarDashboardActivity : Activity() {
             else -> 0xFFFF7A6B.toInt()
         }
         tv.setFraction(pct.coerceAtLeast(0) / 100f)
-        phoneBatterySub?.text = if (plugged) "in carica ⚡" else ""
+        phoneBatterySub?.text = if (plugged) getString(R.string.dash_charging) else ""
         phoneBatterySub?.visibility = if (plugged) View.VISIBLE else View.GONE
     }
 
@@ -1255,12 +1256,12 @@ open class CarDashboardActivity : Activity() {
             mediaPos?.text = ""; mediaDur?.text = ""
             tintMediaCard(null)
         }
-        if (!MediaListener.isEnabled(this)) { idle("Musica non collegata", "Attivala dal telefono"); return }
+        if (!MediaListener.isEnabled(this)) { idle(getString(R.string.dash_music_off), getString(R.string.dash_music_enable)); return }
         val c = MediaListener.activeController(this)
         val md = c?.metadata
         // Sessioni senza brano (es. l'app Google) non contano: niente "—" come titolo.
         if (c == null || md == null || md.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank()) {
-            idle("Niente in riproduzione", "Avvia la musica da un'app"); return
+            idle(getString(R.string.dash_nothing_playing), getString(R.string.dash_start_music)); return
         }
         title.text = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "—"
         mediaArtist?.text = md.getString(MediaMetadata.METADATA_KEY_ARTIST)
@@ -1345,7 +1346,7 @@ open class CarDashboardActivity : Activity() {
         if (w == null) {
             weatherIcon?.visibility = View.GONE
             main.text = "--°"
-            weatherSub?.text = if (hasLocation()) "In attesa della posizione…" else "Concedi la posizione nell'app sul telefono"
+            weatherSub?.text = getString(if (hasLocation()) R.string.dash_waiting_location else R.string.dash_allow_location_phone)
             return
         }
         weatherIcon?.let { it.visibility = View.VISIBLE; it.setWeather(w.code, w.isDay) }

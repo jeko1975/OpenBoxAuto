@@ -102,7 +102,7 @@ object AutoStartPrefs {
 
     /** Nome dell'app, o il componente se non c'e' piu'. */
     fun label(context: Context, component: String?): String {
-        if (component == null) return "nessuna"
+        if (component == null) return context.getString(R.string.setup_autostart_none)
         val cn = ComponentName.unflattenFromString(component) ?: return component
         val pm = context.packageManager
         return runCatching { pm.getActivityInfo(cn, 0).loadLabel(pm).toString() }
@@ -113,18 +113,19 @@ object AutoStartPrefs {
     fun describe(context: Context): String = when (mode(context)) {
         CHOSEN -> {
             val right = chosenRight(context)
-            if (right == null) "app scelta: ${label(context, chosenLeft(context))}"
-            else "app scelte: ${label(context, chosenLeft(context))} | ${label(context, right)}"
+            if (right == null) context.getString(R.string.setup_autostart_desc_one, label(context, chosenLeft(context)))
+            else context.getString(R.string.setup_autostart_desc_two, label(context, chosenLeft(context)), label(context, right))
         }
-        LAST -> "ultime app usate"
-        else -> "spento"
+        LAST -> context.getString(R.string.setup_autostart_desc_last)
+        else -> context.getString(R.string.setup_autostart_desc_off)
     }
 
     /** Cosa riaprira' "ultime app usate", per la finestra di scelta. */
     fun describeLast(context: Context): String {
-        val left = lastLeft(context)?.let { label(context, it) } ?: "schermata iniziale"
-        if (!lastSplit(context)) return "Alla prossima sessione: $left a schermo intero."
-        val right = lastRight(context)?.let { label(context, it) } ?: "schermata iniziale"
-        return "Alla prossima sessione: schermo diviso, $left a sinistra e $right a destra."
+        val home = context.getString(R.string.setup_autostart_home)
+        val left = lastLeft(context)?.let { label(context, it) } ?: home
+        if (!lastSplit(context)) return context.getString(R.string.setup_autostart_next_full, left)
+        val right = lastRight(context)?.let { label(context, it) } ?: home
+        return context.getString(R.string.setup_autostart_next_split, left, right)
     }
 }

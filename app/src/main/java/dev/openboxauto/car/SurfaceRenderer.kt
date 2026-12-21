@@ -19,10 +19,12 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.car.app.CarToast
+import dev.openboxauto.tr
 import dev.openboxauto.Diag
 import dev.openboxauto.DockPrefs
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.PhonePanel
+import dev.openboxauto.R
 import dev.openboxauto.WidgetPrefs
 import dev.openboxauto.ZoomPrefs
 import dev.openboxauto.ShizukuBridge
@@ -164,17 +166,26 @@ class SurfaceRenderer(
         p.color = 0xFF1A1F27.toInt()
         cv.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 18 * d, 18 * d, p)
         p.textAlign = android.graphics.Paint.Align.CENTER
+        // Le traduzioni possono essere piu' lunghe dell'italiano: il testo si stringe nel riquadro.
+        val room = w - 24 * d
+        fun fit(size: Float, text: String) {
+            p.textSize = size
+            val tw = p.measureText(text)
+            if (tw > room) p.textSize = size * room / tw
+        }
         p.color = 0xFFFFB547.toInt()
         p.textSize = 34 * d
         cv.drawText("▶ ⏸", w / 2f, 48 * d, p)
         p.color = android.graphics.Color.WHITE
-        p.textSize = 19 * d
         p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        cv.drawText("Video in pausa durante la guida", w / 2f, 92 * d, p)
+        val title = tr(R.string.car_video_paused_title)
+        fit(19 * d, title)
+        cv.drawText(title, w / 2f, 92 * d, p)
         p.color = 0xFF9AA4B0.toInt()
-        p.textSize = 14 * d
         p.typeface = android.graphics.Typeface.DEFAULT
-        cv.drawText("L'audio continua. Torna visibile da fermi.", w / 2f, 122 * d, p)
+        val hint = tr(R.string.car_video_paused_hint)
+        fit(14 * d, hint)
+        cv.drawText(hint, w / 2f, 122 * d, p)
         return bmp
     }
 
@@ -489,7 +500,7 @@ class SurfaceRenderer(
             c.focusedPane = 0
             val names = opened.joinToString(" | ") { prefs.label(carContext, it.second) }
             Diag.log("Avvio automatico: ${names.ifEmpty { "schermo diviso" }}")
-            if (names.isNotEmpty()) CarToast.makeText(carContext, "Avvio $names", CarToast.LENGTH_SHORT).show()
+            if (names.isNotEmpty()) CarToast.makeText(carContext, tr(R.string.car_autostart_toast, names), CarToast.LENGTH_SHORT).show()
         }.onFailure { Diag.error("avvio automatico", it) }
     }
 
@@ -506,7 +517,7 @@ class SurfaceRenderer(
             c.focusedPane = target
             LauncherPrefs.addRecent(carContext, component)
             dev.openboxauto.AutoStartPrefs.recordLaunch(carContext, target, component)
-            notify("Apro $label")
+            notify(tr(R.string.car_voice_opening_app, label))
             launchOn(id, component)
         }
         override fun setSplit(on: Boolean) {
@@ -514,7 +525,7 @@ class SurfaceRenderer(
         }
         override fun setRatio(ratio: Float) {
             this@SurfaceRenderer.setRatio(ratio)
-            notify("Schermo diviso ${Compositor.ratioLabel(ratio)}")
+            notify(tr(R.string.car_voice_split_ratio, Compositor.ratioLabel(ratio)))
         }
         override fun home() = goHome()
         override fun widgets() = showOnFocused { CarDashboardActivity.component(it) }

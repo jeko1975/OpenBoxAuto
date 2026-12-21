@@ -5,7 +5,9 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Locale
 
@@ -43,7 +45,7 @@ object Agenda {
                     var end = c.getLong(2)
                     if (allDay) { begin = utcDayToLocal(begin); end = utcDayToLocal(end) }
                     if (end <= now) continue
-                    out += Event(c.getString(0)?.takeIf { it.isNotBlank() } ?: "(senza titolo)", begin, end, allDay,
+                    out += Event(c.getString(0)?.takeIf { it.isNotBlank() } ?: tr(R.string.info_agenda_untitled), begin, end, allDay,
                         c.getString(4)?.takeIf { it.isNotBlank() })
                 }
             }
@@ -66,14 +68,17 @@ object Agenda {
         val at = Calendar.getInstance().apply { timeInMillis = e.begin }
         val days = dayIndex(at) - dayIndex(now)
         val day = when (days) {
-            0 -> ""
-            1 -> "Domani "
-            else -> SimpleDateFormat("EEE ", Locale.ITALY).format(at.time).replaceFirstChar { it.uppercase() }
+            0 -> null
+            1 -> tr(R.string.info_tomorrow)
+            else -> Instant.ofEpochMilli(e.begin).atZone(ZoneId.systemDefault()).dayOfWeek
+                .getDisplayName(TextStyle.SHORT, Locale.getDefault()).trimEnd('.')
+                .replaceFirstChar { it.uppercase() }
         }
         // Tutto il giorno: solo il giorno (la colonna e' stretta).
-        if (e.allDay) return day.ifEmpty { "Oggi" }.trim()
-        if (e.begin <= System.currentTimeMillis()) return "In corso"
-        return day + SimpleDateFormat("H:mm", Locale.ITALY).format(at.time)
+        if (e.allDay) return day ?: tr(R.string.info_today)
+        if (e.begin <= System.currentTimeMillis()) return tr(R.string.info_agenda_in_progress)
+        val time = Weather.timeLabel(e.begin)
+        return if (day == null) time else tr(R.string.info_agenda_day_time, day, time)
     }
 
     private fun dayIndex(c: Calendar) = c.get(Calendar.YEAR) * 400 + c.get(Calendar.DAY_OF_YEAR)

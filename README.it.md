@@ -1,0 +1,467 @@
+<p align="center"><img src="docs/logo.svg" alt="OpenBoxAuto" width="440"></p>
+
+<p align="center"><a href="README.md">English</a> · <b>Italiano</b></p>
+
+# OpenBoxAuto
+
+Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.
+Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root, con Shizuku**.
+Il Realme GT2 europeo non si sblocca dall'app ufficiale (Deep Testing), quindi niente root per ora. Il telefono, collegato **col cavo** ad Android Auto (Geely Starray), porta sullo
+schermo dell'auto **qualsiasi app**, comprese quelle di streaming. Lo schermo del telefono resta
+indipendente.
+
+## Cosa deve fare
+
+- **Schermo dell'auto**: un launcher con le app del telefono, che girano su un display virtuale
+  proiettato in Android Auto. Nessun blocco in marcia.
+- **Schermo del telefono**: al collegamento si sceglie (o si applica in automatico) un profilo:
+  - *Standby*: pannello spento, sistema acceso;
+  - *Dashboard*: widget personalizzabili;
+  - *App a scelta*: per esempio un'app OBD come Car Scanner.
+- **Streaming**: Netflix, Prime Video, Disney+, YouTube... devono funzionare. Le app bancarie non
+  interessano.
+
+## Architettura
+
+```
+ Android Auto (app Google)  <-- cavo USB -->  Geely Starray
+        |  superficie del NavigationTemplate (Car App Library ufficiale)
+        v
+ OpenBoxAuto (app)  -- Surface + gesti -->  servizio root (app_process, uid system)
+        |                                     - display virtuale trusted / secure / sempre sbloccato
+        |                                     - avvio delle app sul display dell'auto
+        |                                     - iniezione dei tocchi (InputManager, displayId)
+        |                                     - spegnimento del pannello del telefono (power mode)
+        v
+ schermo del telefono: profilo standby / dashboard / app
+```
+
+### Scelte e cosa prendiamo dagli altri progetti (solo come esempio, codice nostro)
+
+| Tema | Riferimento | Cosa ne ricaviamo |
+|---|---|---|
+| Superficie su Android Auto | [AnyAuto](https://github.com/GitMag/AnyAuto) (GPL-3.0), docs Google "Draw maps" | Template di navigazione + `ACCESS_SURFACE` e gesti ricostruiti in MotionEvent. Nessun SDK non ufficiale. |
+| Display virtuale, input, pannello spento | [scrcpy](https://github.com/Genymobile/scrcpy) (Apache-2.0) | `--new-display`, iniezione con displayId, `setDisplayPowerMode` per spegnere il pannello senza sospendere. |
+| App installate fuori dal Play Store | [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) | Android Auto controlla l'installer: noi installiamo con `pm install -i com.android.vending`. |
+| Server con app_process | [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android) (MIT) | jar avviato con `app_process` con privilegi elevati. |
+
+Senza root il servizio gira con Shizuku come **uid shell**, come AnyAuto: le app normali vanno
+sull'auto, ma quelle con DRM (Netflix, Prime, Disney+) risultano nere. Solo con il root il
+servizio puo' girare come **uid system** e creare display **secure**, la condizione perche' le app
+che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due modalita'.
+
+### Streaming e DRM (da verificare sul telefono)
+
+- Le app di streaming proteggono la finestra (FLAG_SECURE): serve un display virtuale *secure*
+  (permesso di sistema, quindi uid system tramite root).
+- Con Widevine **L1** i fotogrammi decodificati sono "protetti" e non si possono comporre su un
+  display virtuale: resterebbero neri comunque. Soluzione prevista: forzare Widevine **L3**
+  (modulo Magisk che disattiva liboemcrypto). Le app riproducono allora in definizione standard
+  (circa 480-540p, che il flusso di Android Auto verso l'auto ridimensiona comunque).
+- Da misurare sul GT2: livello Widevine prima e dopo lo sblocco del bootloader.
+
+## Fasi
+
+1. **Prototipo 1 (questo, senza root)**: l'app compare in Android Auto sullo Starray e disegna
+   sullo schermo dell'auto una pagina di prova (orologio, fps, tasti, lista). Verifica: superficie,
+   fluidita' in marcia, tocchi, scorrimenti. Standby "nero" sul telefono.
+2. **Prototipo 2 (Shizuku, fatto in parte)**: servizio privilegiato con l'utente shell
+   (`service/OpenBoxService.kt`, avviato da Shizuku) che crea il display dell'auto sulla
+   superficie di Android Auto, ci apre le app vere con `am start --display` e inietta i tocchi.
+   Sul display gira il launcher `car/CarLauncherActivity.kt` (griglia delle app del telefono);
+   Home e Indietro stanno nella barra di Android Auto.
+3. **Schermo diviso e assistente (0.3.0)**: `car/Compositor.kt` disegna con OpenGL uno o due
+   display virtuali affiancati sulla superficie di Android Auto, con una barra mobile in mezzo.
+   Ogni riquadro e' un display vero della sua larghezza (mai stirato). I display non dipendono
+   dalla superficie: se Android Auto la toglie (cambio di app) le app restano aperte.
+   Icona microfono nella barra di Android Auto per l'assistente AI scelto sul telefono,
+   Gemini di default (`AiAssistants.kt`). Il microfono nella fila in basso di Android Auto e'
+   invece l'assistente di Android Auto stesso.
+4. **Pannello del telefono spento (0.4.0)**: `PhonePanel.kt` + `setPhonePanel` nel servizio
+   (`SurfaceControl.setDisplayPowerMode`, come scrcpy). Si spegne solo il pannello: Android
+   resta sveglio e le app sull'auto continuano. Pulsante nell'app e opzione "spegni quando
+   l'auto e' collegata"; si riaccende col tasto di accensione premuto due volte, scollegando
+   l'auto o chiudendo il servizio.
+5. **Preferiti e recenti (0.5.0)**: il launcher dell'auto ha tre sezioni, Preferiti, Recenti
+   (ultime app aperte, una riga) e Tutte le app (`LauncherPrefs.kt`). Android Auto non passa la
+   pressione prolungata: i preferiti si modificano con "★ Modifica preferiti" (tocco = aggiungi
+   o togli, poi "Fine") oppure dall'app sul telefono, dove si svuotano anche i recenti.
+   Il pulsante sta a sinistra perche' in alto a destra compare la barra di Android Auto.
+6. **Comandi vocali (0.6.0)**: il microfono di OpenBoxAuto nella barra di Android Auto ascolta
+   un comando (`car/VoiceCommands.kt`, riconoscimento vocale di sistema in italiano):
+   "apri YouTube", "Maps a destra", "apri Chrome a sinistra" (divide lo schermo se serve),
+   "dividi", "schermo intero", "home", "indietro", "spegni/accendi lo schermo del telefono".
+   Qualsiasi altra frase, o "assistente"/"Gemini", apre l'assistente AI scelto.
+   Il microfono e' quello del telefono: Android Auto passa il microfono dell'auto solo al
+   proprio assistente, che apre solo le app per Android Auto. Serve il permesso del microfono,
+   chiesto all'apertura dell'app sul telefono.
+   Prova senza voce (solo build di debug):
+   `adb shell am start -n dev.openboxauto/.DebugVoiceActivity --es text "'apri la bussola a destra'"`.
+   Provati cosi' il 21/12/2026: apri a destra (con divisione), indietro, schermo intero, home,
+   frase libera all'assistente. Il riconoscimento della voce vera e' ancora da provare.
+7. **Schermata a widget (0.7.0)**: in stile Ottocast P3 Pro, schede con ora e data, meteo,
+   musica in riproduzione con i comandi, velocita' dal GPS, app preferite e batteria del
+   telefono (`car/CarDashboardActivity.kt`). In auto si parte dai widget (si puo' scegliere la
+   griglia delle app dall'app sul telefono); "App" e "Widget" in alto a sinistra passano
+   dall'una all'altra, e Home riporta alla schermata iniziale scelta. Anche a voce: "widget",
+   "app". Le colonne seguono la larghezza del riquadro: 3 a schermo intero, 2 a meta'.
+   - Meteo: Open-Meteo, gratuito e senza chiave; si invia solo la posizione arrotondata a
+     ~1 km, ogni 15 minuti al massimo (`Weather.kt`).
+   - Meteo e velocita' chiedono la posizione; la musica chiede l'accesso alle notifiche
+     (`MediaListener.kt`), da attivare in Impostazioni con "Widget dell'auto" → "Attiva musica".
+   - Quali schede mostrare: "Widget dell'auto" nell'app sul telefono (`WidgetPrefs.kt`).
+   - Disposizione, sempre in "Widget dell'auto": «Scorrimento verticale» (di sempre) o «A
+     pagine», sfogliate a sinistra/destra con i puntini sotto (`car/CardPager.kt`); righe e
+     colonne visibili 1-4 o «Auto» (come prima). Nei riquadri stretti le colonne calano fino a
+     restare larghe almeno 120 dp. A pagine, dall'ultima pagina uno scorrimento a sinistra apre
+     la griglia delle app (prima lo faceva da ogni pagina); in modifica si sfoglia lo stesso.
+     Esito della prova del 21/12/2026 sul Desktop Head Unit (800x400): predefinito identico a
+     prima (3 colonne, scorrimento); 2 righe in scorrimento riempiono lo schermo; a pagine 2x3
+     gli scorrimenti veri di Android Auto (rilascio 250 ms dopo, a dito fermo) cambiano pagina
+     avanti e indietro, e dall'ultima si apre la griglia delle app. Schermo diviso 5:5: pagine
+     2x2 in tutti e due i riquadri; 7:3 con 4 colonne scelte: 4 nel riquadro largo (738 dp), 2
+     in quello stretto (312 dp, 3 pagine). In modifica: lo sfoglio parte anche da una scheda
+     senza aprirne il menu, un tocco apre il menu, dall'ultima pagina la griglia non si apre.
+     La prova ha fatto correggere le schede strette: cifre dell'orologio a palette che
+     debordavano, icone dei Preferiti sovrapposte, «Auto» troncato nelle impostazioni.
+     Con righe «Auto» a pagine la modifica toglie una riga (la barra in basso prende spazio).
+     Per accendere la modifica senza toccare il DHU (build di debug):
+     `adb shell am start -n dev.openboxauto/.DebugVoiceActivity --ez edit true`.
+   Correzione: se il servizio Shizuku partiva dopo la superficie dell'auto, la pagina di prova
+   teneva occupata la superficie e lo schermo restava fermo (EGL_BAD_ALLOC). Ora la pagina di
+   prova la stacca prima di chiudersi e il compositore riprova l'aggancio per un secondo.
+8. **Linguetta dei comandi (0.8.0)**: i pulsanti testuali di Android Auto (Home, Indietro,
+   Dividi) coprivano la parte alta delle app. Ora sul bordo destro c'e' una linguetta
+   (`car/NavRail.kt`), disegnata dal compositore sopra i riquadri come bitmap con trasparenza:
+   toccandola si apre una barra verticale con Home, App/Widget, Indietro, Dividi/Intero e Voce.
+   Si chiude toccando fuori, dopo un comando (Indietro la lascia aperta per premerlo piu'
+   volte) o da sola dopo 12 secondi (erano 6: in auto pochi). In fondo "Fissa" la trasforma
+   nel dock sempre in vista e nel dock "Nascondi" la riporta a scomparsa; sul telefono la
+   stessa scelta e' "Menu di destra sull'auto" (a scomparsa, predefinito, o sempre in vista).
+   Android Auto esige almeno un'azione nella sua barra
+   ("Action strip must contain at least one action"), quindi resta solo il microfono,
+   piccolo nell'angolo. Senza Shizuku (pagina di prova) resta anche Home.
+   Correzione: i tocchi iniettati erano `TOOL_TYPE_UNKNOWN` e le schermate delle condizioni
+   di ColorOS ("Accetta e continua" di Calcolatrice e Bussola) non rispondevano, mentre "Esci"
+   si'. Ora sono come un dito vero (`TOOL_TYPE_FINGER`, pressione), come in scrcpy.
+9. **Zoom delle app (0.9.0)**: sul telefono "Zoom delle app sull'auto" (100, 85, 75, 65%,
+   `ZoomPrefs.kt`). I display dei riquadri restano alla risoluzione dello schermo ma con
+   densita' minore, quindi le app vedono piu' spazio e disegnano piu' piccolo. Si applica
+   subito, senza riaprire le app (`Compositor.setDpi`); la linguetta resta alla densita' vera.
+   Provato: 75% = 120 dpi sull'emulatore, i widget si ridisegnano subito.
+10. **Interfaccia in stile Ottocast P3 (0.10.0)**, quattro parti:
+    - **Dock e rapporti dello schermo diviso**: sul telefono "Dock sempre visibile al posto
+      della linguetta" (`DockPrefs.kt`, spento di default) mette sul bordo destro una colonna di
+      56 dp sempre visibile con Home, App/Widget, Indietro, Dividi/Intero, Voce e, con lo schermo
+      diviso, il rapporto. Il dock non copre le app: il compositore gli riserva la colonna
+      (`Compositor.setReservedRight`) e il cambio si applica subito anche con l'auto collegata.
+      Rapporti fissi 5:5, 7:3 e 3:7 (`Compositor.setRatio`) dal pulsante del dock o della
+      linguetta e a voce ("meta'", "sette a tre", "tre a sette"); il trascinamento libero resta.
+      Provato sull'emulatore: rapporti dal pulsante e a voce, dock acceso dal telefono, Intero.
+    - **Widget di Android sull'auto**: la schermata a widget ospita anche i widget veri delle app
+      installate (`car/CarWidgetHost.kt`, griglia `car/CardGrid.kt` con schede da 1-2 colonne e
+      1-2 righe), scelti dal telefono con "Widget dell'auto" (`WidgetCenterActivity.kt`):
+      caselle, frecce per l'ordine, "Aggiungi widget Android" (la prima volta Android chiede il
+      consenso a creare widget), misura, "Rimuovi". I tocchi che aprono un'app: Android 11 non
+      mette attivita' di altre app su un display virtuale della shell, quindi OpenBoxAuto invia
+      il clic tramite Shizuku sul display dell'auto e, se Android lo blocca come avvio dallo
+      sfondo, apre l'app del widget dalla sua schermata principale sullo stesso riquadro.
+    - **Stato del telefono, sfondi e temi**: scheda "Stato" (`car/StatusCard.kt`: Wi-Fi e rete,
+      Bluetooth, rete attiva, GPS, RAM e spazio, aggiornata ogni 3 s, solo permessi normali).
+      "Sfondo e tema dell'auto" (`CarThemeActivity.kt`, `car/CarTheme.kt`): colore predefinito,
+      sei sfumature scure, cinque paesaggi e cinque astratti colorati disegnati nel codice
+      (`car/CarScenes.kt`: niente immagini da scaricare ne' licenze), oppure "Le tue
+      immagini": una raccolta di foto prese dalla galleria, da qualsiasi cartella (anche piu'
+      insieme) o dallo sfondo del telefono (chiede il permesso sulla memoria), copiate
+      nell'app e scurite; si tolgono tenendole premute. E colore dei titoli per scheda o
+      accento unico. Nella griglia delle app
+      le scritte hanno un'ombra, per leggerle anche sugli sfondi chiari.
+    - **Scorrimento fra widget e app**: come il cassetto di Ottocast, sui widget uno
+      scorrimento verso sinistra apre la griglia delle app, sulla griglia verso destra torna ai
+      widget (`car/PaneSwipe.kt`). Nella build di debug `DebugThemeActivity --es bg s:<scena>`
+      cambia lo sfondo da adb. Le scelte si vedono subito sull'auto (provato: "Notte blu" e "Ambra").
+    - **Avvio automatico in auto** (`AutoStartPrefs.kt`, `AutoStartDialog.kt`): spento, app
+      scelte (sinistra o intero e, facoltativa, destra: lo schermo si divide) oppure ultime app
+      usate per riquadro. Parte una volta per sessione (`SurfaceRenderer.runAutoStart`), non
+      quando Android Auto toglie e ridà la superficie; le app disinstallate si saltano.
+      Provato sull'emulatore: con Contatti a sinistra e Calendar a destra lo schermo si divide
+      e le due app si aprono appena collegata l'auto; "ultime app usate" le ricorda.
+    - **Mostra video in movimento** (`DrivingPrefs.kt`, `car/MotionMonitor.kt`): interruttore
+      sul telefono, acceso di serie. Spento, quando il GPS del telefono supera 10 km/h (ferma
+      dopo 5 s sotto 4 km/h) i riquadri con un'app video (lista nota o categoria "video" del
+      manifest) vengono coperti da un avviso e non ricevono tocchi; l'audio continua. L'app in
+      primo piano di ogni display la dice il servizio (`topPackages`, da `am stack list`), ogni
+      2 s solo mentre serve. Nella versione per il Play Store `DrivingPrefs.SWITCH_AVAILABLE =
+      false`: l'interruttore sparisce e i video in movimento restano nascosti. Prova da adb:
+      `DebugDriveActivity --ei kmh 50 --ez video false` (`--ei kmh -1` torna al GPS). Provato
+      sull'emulatore con YouTube: coperto a 50 km/h, visibile da fermi o con l'interruttore acceso.
+    - **App sul telefono rifatta** (`PhoneUi.kt`, tema `Theme.OpenBox`): scuro come l'auto,
+      intestazione con lo stato dell'auto e di Shizuku, due riquadri grandi (dashboard del
+      telefono, sfondo e tema) e la configurazione in schede per argomento (Schermo dell'auto,
+      Dashboard del telefono, Voce, Telefono in auto, Diagnosi) con righe a icona, interruttori
+      e scelte in finestra. Il registro eventi si apre a richiesta in Diagnosi.
+    - **Dashboard del telefono** (`car/PhoneDashboardActivity`, icona "OpenBox Dashboard"): le
+      stesse schede dell'auto e i widget Android, con un elenco proprio (`WidgetPrefs` con
+      `phone = true`, chiavi `phone_widgets*`) scelto da "Widget del telefono". Sul telefono
+      musica, preferiti e stato prendono tutta la larghezza; le app si aprono sul telefono.
+      Provato sul Realme: dashboard, centro widget del telefono, configurazione.
+    - **Categorie nella griglia delle app dell'auto** (`car/AppCategories.kt`): pastiglie in
+      alto Tutte, Navigazione, Musica, Video, Comunicazione, Altro (solo quelle con app, col
+      numero). Pacchetti noti, poi la categoria del manifest. "Tutte" resta la vista con
+      Preferiti e Recenti. Tocco con alone sulle icone.
+    - **"Da sistemare"** in cima alla configurazione: compare solo se manca qualcosa (Shizuku,
+      posizione, microfono, accesso alla musica), con il pulsante che porta a sistemarlo.
+      Prova in debug: `am start -n dev.openboxauto/.MainActivity --ez debug_todo true`.
+    - **Scheda Agenda** (`Agenda.kt`): i prossimi 3 impegni del calendario del telefono nei
+      7 giorni seguenti ("In corso", "15:30", "Domani 9:00", "tutto il giorno"), aggiornati
+      ogni minuto. Sola lettura, permesso READ_CALENDAR chiesto da "Da sistemare" solo se la
+      scheda e' attiva.
+    - **Scheda Destinazioni** (`Destinations.kt`): Casa, Lavoro e un Preferito col nome a
+      scelta; gli indirizzi si scrivono nella configurazione ("Destinazioni rapide"). Il
+      tocco avvia la navigazione di Google Maps (`google.navigation:q=`) nel riquadro
+      dell'auto, o sul telefono dalla dashboard del telefono.
+      Prove da adb (debug): `--es debug_dest "home=<indirizzo>"`, `--es debug_widgets "calendar,nav"`.
+      Provato sull'emulatore: Maps parte in "Ricerca del percorso migliore" sul riquadro.
+    - **Scheda Musica piu' ricca**: nome dell'app che suona, barra di avanzamento con i tempi
+      (posizione stimata fra un aggiornamento e l'altro), sfondo tinto col colore medio della
+      copertina; copertina o titolo aprono l'app. A riposo un'icona al posto del riquadro vuoto.
+      Provato solo a riposo: sul Realme non c'e' musica (YouTube Music chiede l'accesso e il
+      lettore Musica l'accettazione dell'informativa, lasciate all'utente).
+    - Tocco sulla scheda Agenda: apre il calendario. Saluto della dashboard del telefono che
+      si rimpicciolisce invece di troncarsi; le spiegazioni degli interruttori seguono lo stato
+      (`PhoneUi.switchRow(subtitleOn = ...)`).
+    - **Sfondo scuro di notte** ("Sfondo e tema" → "Di notte", acceso di serie): la sessione
+      di Android Auto scrive giorno/notte dell'auto (`CarContext.isDarkMode`, all'avvio e a
+      ogni cambio) e cruscotto e griglia mettono un velo nero al 70% sopra sfondi colorati e
+      immagini. La dashboard del telefono non cambia. Prova in debug:
+      `am start -n dev.openboxauto/.DebugDriveActivity --ez night true` (poi `false`).
+      Provato cosi' sull'emulatore; il cambio vero giorno/notte dell'auto e' da provare in auto.
+    - La scheda Musica ignora le sessioni senza brano (l'app Google mostrava "—").
+    - **Meteo con le prossime 4 ore** (ora, simbolo, temperatura; in azzurro se la pioggia e'
+      probabile, dal 40%): stessa richiesta a Open-Meteo con `hourly`, nessun dato in piu'
+      inviato. Tocco sulla scheda Meteo: app meteo del telefono; sulla scheda Ora: orologio
+      (sveglie). Provato dalla dashboard del telefono (Meteo e Orologio di ColorOS).
+    - **Indicatori ad arco** (`car/ArcGauge.kt`): Velocita' come contachilometri a 240° (0-160
+      km/h, verde, ambra da 60, corallo da 110) e batteria del telefono ad anello (verde,
+      ambra sotto il 50%, corallo sotto il 20%; "in carica ⚡" sotto). Arco animato.
+    - **Stili dell'orologio** (`car/ClockFace.kt`, configurazione → Schermo dell'auto →
+      Orologio): Digitale, Digitale con secondi, Analogico classico (con 12/3/6/9 soli nei
+      quadranti piccoli), Analogico essenziale, A palette. Vale per auto e dashboard del
+      telefono; le cifre si rimpiccioliscono nelle schede strette. Prova in debug:
+      `am start -n dev.openboxauto/.MainActivity --es debug_clock analog`.
+      Provati tutti sulla dashboard del telefono.
+    - **Ultimi ritocchi (0.12.0)**: scheda Stato con icone (Wi-Fi, Bluetooth, rete, GPS,
+      memoria) tinte secondo lo stato; scheda Preferiti sempre piena (preferiti, poi recenti
+      in grigio, poi "＋ Scegli": sull'auto apre la griglia gia' in modifica, extra
+      `edit_favorites`; sul telefono la scelta dei preferiti, extra `choose_favorites`);
+      griglia delle app con le sezioni in riquadri scuri e titoli colorati come le schede.
+      Provato sull'emulatore: cruscotto, "＋" che apre la modifica, griglia; analogico e
+      a palette anche nelle misure dell'auto.
+    - **Configurare le schede (0.13.0)** (`CardSettings.kt`). Sul telefono si tiene premuta
+      una scheda della dashboard; sull'auto si tocca «✎ Modifica» in alto, perche' Android
+      Auto passa solo tocchi gia' finiti e niente pressione prolungata. In modifica le schede
+      hanno un bordo tratteggiato e non aprono le app; un tocco apre il menu.
+      - Il menu offre: Configura (se c'e'), Togli da questa dashboard e, sul telefono,
+        Scegli e ordina le schede.
+      - Cosa configura ogni scheda: widget Android → la loro schermata di configurazione
+        (se il widget ne ha una); Ora → stile; Destinazioni → indirizzi; Preferiti → scelta
+        delle app; Musica, Agenda, Meteo e Velocita' → accesso o permesso, solo se manca.
+      - Le stesse impostazioni sono anche sotto ⚙ nell'elenco Widget del telefono, per auto
+        e telefono.
+      Provato sull'emulatore (Modifica → Ora → stile) e sul telefono (pressione prolungata,
+      elenco con ⚙).
+    - **Pagina d'attesa** (`car/CarStartView.kt`): finche' il servizio Shizuku non e' pronto
+      l'auto mostra lo sfondo scelto, il nome, lo stato e cosa fare. Sostituisce la vecchia
+      pagina di prova con i sei quadrati colorati, che si vedeva a ogni avvio.
+    - Agenda: gli impegni di tutto il giorno mostrano solo il giorno ("Ven", "Domani"), non
+      piu' "· tutto il giorno" troncato.
+    - **0.14.0**:
+      - Pastiglie «App» e «Modifica» in una barra in basso sul cruscotto dell'auto. Dopo ogni
+        tocco Android Auto mostra per qualche secondo il suo pulsante del microfono in alto a
+        destra. Finche' e' visibile, la fascia alta (88 px su 400 nel DHU, «Area visibile» nel
+        log) non riceve tocchi, e le pastiglie in alto sembravano non rispondere.
+      - In modifica le schede configurabili hanno un bollino azzurro con l'ingranaggio.
+      - Il menu della scheda ha «◀ Sposta prima» e «Sposta dopo ▶»: sull'auto non si
+        trascina, quindi si sposta di un posto alla volta (le schede nascoste non contano).
+      - Dialoghi nello stile dell'app su auto e telefono (`Theme.OpenBox.Dialog`, pannello
+        scuro arrotondato). Le schermate dell'auto usano `Theme.OpenBox.Car`.
+      Provato sull'emulatore: Modifica subito dopo un tocco, Meteo spostato e rimesso a posto.
+      Sul telefono: menu nel nuovo stile.
+    - **0.14.1**: nella barra di Android Auto c'e' «App» (griglia delle app nel riquadro
+      attivo) al posto del microfono. Android Auto esige almeno un pulsante in quella barra e
+      non lo si puo' nascondere. Il microfono resta nella linguetta ("Voce").
+      Provato sull'emulatore: tocco su una scheda, compare «App», si apre la griglia.
+    - **0.15.0**:
+      - Il pulsante della barra di Android Auto e la voce "altra" della linguetta seguono
+        cosa mostra il riquadro attivo: «App» sopra i widget, «Widget» sopra la griglia; sopra
+        un'altra app, la schermata che non e' la Home scelta.
+      - Cruscotto e griglia scrivono cosa mostrano in `car/CarPaneState.kt` (onResume/onPause).
+      - «Modifica» sta nella linguetta, dopo «Voce», solo quando il riquadro mostra i widget;
+        diventa «Fine» quando e' accesa.
+      - Il cruscotto dell'auto non ha piu' la barra in basso: compare solo in modifica, con
+        «Fine» e la spiegazione.
+      - Le righe di schede si allungano fino in fondo allo schermo (`CardGrid.availableHeight`,
+        mai sotto i 150 dp). Sul telefono si scorre come prima.
+      Provato sull'emulatore: App/Widget sopra griglia e widget, Modifica dalla linguetta,
+      «Fine», righe a tutta altezza con e senza barra.
+    - **0.15.1**:
+      - Griglia delle app senza barre in alto: categorie e «★ Preferiti» in una barra in
+        basso, sempre toccabile. «Widget» tolto: c'e' gia' nella barra di Android Auto e nella
+        linguetta.
+      - Dialoghi dell'auto piu' grandi (`Theme.OpenBox.Dialog.Car`): voci alte 60 dp, testo
+        19sp, pulsanti 56 dp.
+      Provato sull'emulatore: filtro Musica subito dopo un altro tocco.
+    - **0.16.0**:
+      - **Meteo a tutto schermo** (`car/CarWeatherActivity.kt`). Sull'auto il tocco sulla
+        scheda Meteo apre una schermata meteo nostra, in orizzontale: il Meteo di ColorOS e'
+        solo verticale.
+        - Mostra temperatura e condizione grandi, i prossimi giorni, pioggia, vento, umidita',
+          alba e tramonto, qualita' dell'aria e le prossime ore, con il grafico della
+          temperatura e le barre della pioggia.
+        - Lo sfondo segue il tempo e il giorno/notte. Un tocco aggiorna; Indietro o uno
+          scorrimento tornano ai widget.
+        - Dati di Open-Meteo, dietro l'interfaccia `WeatherSource` (gratuito, senza chiave;
+          si invia solo la posizione arrotondata a ~1 km). La Weather API di Google vuole
+          una chiave con fatturazione: per usarla basta un'altra `WeatherSource`.
+        - Prova in debug: `am start -n dev.openboxauto/.DebugWeatherActivity`.
+        - Sul telefono la scheda apre l'app meteo di sistema.
+        - Provato sull'emulatore: tocco sulla scheda, schermata completa senza scorrere.
+      - **Cruscotto a schede**:
+        - Sul telefono tieni premuta una scheda. Se la trascini la sposti: lasciata sopra
+          un'altra ne prende il posto. Se la rilasci senza muoverla si apre il menu.
+        - Sull'auto, in Modifica, «＋ Aggiungi» nella barra in basso rimette una scheda tolta,
+          che torna in fondo.
+        - Non ancora provato sul telefono ne' sull'auto.
+      - **Scheda Navigazione** (`NavInfo.kt`, id `navinfo`; `nav` sono le Destinazioni).
+        Mostra la prossima manovra di Google Maps mentre si naviga: freccia, distanza, via e
+        arrivo previsto.
+        - I dati vengono dalla notifica di navigazione di Maps, letta da `MediaListener`:
+          serve l'accesso alle notifiche, lo stesso della scheda Musica. Maps mette la
+          distanza nel titolo («210 m»), la via nel testo e «3 min · 1,3 km · Arrivo 16:50»
+          nel sottotesto; la freccia e' la large icon, colorata di bianco.
+        - Senza navigazione: «Nessuna navigazione» e il suggerimento di partire da una delle
+          Destinazioni rapide. Un tocco apre Maps nel riquadro (sull'auto) o sul telefono.
+        - Provato il 21/12 sul telefono e sul Desktop Head Unit: navigazione verso Casa da
+          Destinazioni, Maps in orizzontale nel riquadro, scheda aggiornata a ogni manovra,
+          tocco che riapre Maps, scheda vuota dopo la chiusura.
+    - **0.17.0 - multilingue**: inglese (predefinito), italiano, francese, tedesco e spagnolo.
+      - L'app usa la lingua del sistema; se non e' fra le cinque, l'inglese. Su Android 13+ si
+        sceglie anche solo per l'app (`res/xml/locales_config.xml`).
+      - Testi in `res/values*/strings_{setup,dash,info,car,nav}.xml`, uno per parte dell'app;
+        nel codice `getString(...)` o, fuori dalle Activity, `tr(...)`/`trn(...)` (`Text.kt`).
+        I messaggi del registro restano in italiano.
+      - Date, giorni e numeri nella lingua del sistema; orologio e ore seguono 12/24 h.
+      - Comandi vocali: riconoscimento nella lingua del sistema, parole chiave delle cinque
+        lingue insieme ("apri/open/ouvre/öffne/abre YouTube", "dividi/split/diviser/teilen/
+        dividir"...).
+      - Linguetta, avvisi sull'auto ed etichette del meteo seguono subito un cambio di lingua.
+      - Provato sul telefono e sul DHU in italiano, inglese, tedesco, francese e spagnolo
+        (configurazione, cruscotto, linguetta, griglia, meteo). Comandi vocali non provati a voce.
+      - Per provare un'altra lingua senza toccare le Impostazioni: un piccolo programma
+        `app_process` con `updatePersistentConfiguration` (permessi della shell adb).
+    - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
+      ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
+      la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
+      comunque in una finestra verticale (limiti 300–500 su 800). Su Android 11 senza root non
+      si forza: `ignore-orientation-request` c'e' da Android 12L. Provato il 21/12, display
+      riportato com'era.
+4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
+5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
+
+## Compilare
+
+Strumenti su `E:\Android` (SDK, cache di Gradle, chiave di debug), JDK 21 di sistema.
+
+```powershell
+.\build.ps1
+```
+
+L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
+
+## Provare senza auto: Desktop Head Unit
+
+L'emulatore di autoradio di Google (`extras;google;auto` dell'SDK, in
+`E:\Android\Sdk\extras\google\auto`) simula lo schermo dell'auto sul PC.
+
+1. Android Auto sul telefono (su Android 11 non ha icona: Impostazioni → Android Auto) → tocca
+   10 volte "Versione" → menu ⋮ → **Avvia server unità principale**.
+2. Sul PC, con il telefono collegato:
+   ```powershell
+   adb forward tcp:5277 tcp:5277
+   ```
+   ```powershell
+   Start-Process E:\Android\Sdk\extras\google\auto\desktop-head-unit.exe -WorkingDirectory E:\Android\Sdk\extras\google\auto
+   ```
+   Va avviato con una finestra propria: se gli manca la console si chiude subito.
+
+Esito del 21/12/2026: OpenBoxAuto compare nella barra di Android Auto, superficie 800x400 a
+160 dpi, circa 60 fps, i tocchi arrivano. Gli scorrimenti no: servono la modalita' pan e il
+pulsante PAN, che non compare (da sistemare).
+
+Esito del prototipo 2 (21/12/2026): il servizio gira come uid 2000, crea il display (il
+display "trusted" e' negato alla shell su Android 11, si usa quello normale), il launcher
+mostra 33 app; Calcolatrice e YouTube si aprono sullo schermo dell'auto, YouTube a tutto
+schermo in orizzontale. Home, Indietro e scorrimento funzionano (gli scorrimenti arrivano
+senza modalita' pan: il "non scorre" del prototipo 1 era un difetto della prova).
+La barra dei pulsanti di Android Auto si nasconde da sola: il primo tocco la fa ricomparire.
+L'Orologio di ColorOS, aperto sul display dell'auto, fa perdere ad Android Auto lo schermo
+(la superficie viene ritirata e ridata); dalla 0.3.0 le altre app sopravvivono.
+
+Esito della 0.3.0 (21/12/2026): Dividi apre il secondo riquadro con il suo launcher; la barra
+si prende con un tocco, si sposta trascinando e si lascia con un altro tocco; dopo lo
+spostamento i display hanno la nuova larghezza (543 e 245 pixel, 4 e 2 colonne di icone).
+Per il ridimensionamento il servizio stacca e riaggancia la superficie in due passaggi:
+in uno solo SurfaceFlinger tiene la vecchia area e il riquadro che si allarga resta schiacciato.
+Il microfono apre l'app scelta sul riquadro attivo (nella 0.4.0 il pulsante doppione in basso
+nel launcher e' stato tolto). L'app Gemini sul telefono non c'e':
+si apre l'app Google (pulsante con l'onda per parlare). L'assistente vocale "di sistema"
+(VOICE_COMMAND) non va bene: apre l'assistente sullo schermo del telefono e si chiude.
+
+Esito della 0.4.0 (21/12/2026): con il pannello spento SurfaceFlinger riporta il display
+interno in powerMode Off, Android resta Awake e lo schermo dell'auto scorre normalmente; due
+pressioni del tasto di accensione lo riportano a On.
+
+## Gesti sullo schermo dell'auto
+
+Android Auto non passa i tocchi grezzi: manda tocchi singoli e scorrimenti, e lo scorrimento
+non dice dove e' cominciato. Quindi:
+- un tocco sceglie il riquadro attivo (linea blu in basso); scorrimenti, Home, Indietro e
+  microfono agiscono su di lui;
+- un tocco sulla barra fra i riquadri la prende (diventa blu), lo scorrimento orizzontale la
+  sposta, un altro tocco la lascia.
+
+## Shizuku su Realme/ColorOS
+
+1. Opzioni sviluppatore del telefono → **Disabilita il monitoraggio autorizzazione**: acceso.
+   Senza, Shizuku mostra "Il permesso di adb e' limitato" e nega il permesso alle app.
+2. Avvia (o riavvia) Shizuku dal PC dopo aver acceso quella voce:
+   ```powershell
+   adb shell pm path moe.shizuku.privileged.api
+   ```
+   Togli `package:` e `/base.apk` dal percorso che esce e lancia
+   `adb shell <percorso>/lib/arm64/libshizuku.so`.
+3. In OpenBoxAuto premi **Collega Shizuku** → **Consenti sempre**. In alto deve comparire
+   "Servizio pronto".
+4. Per non perdere lo schermo dell'auto: opzioni sviluppatore → **Non usare schermata di blocco**
+   e **Mantieni lo schermo acceso durante la ricarica**. Con lo schermo spento Android mette in
+   pausa anche le app sul display dell'auto.
+5. Per lo schermo diviso: opzioni sviluppatore → **Forza attivita' ridimensionabili** acceso
+   (`adb shell settings put global force_resizable_activities 1`; vale per le app aperte dopo).
+   Senza, le app dichiarate non ridimensionabili (Calcolatrice di ColorOS) restano ferme alla
+   larghezza con cui si sono aperte quando si sposta la barra: tagliate, spostate e con il
+   pulsante ⟳ di Android, che riavvia l'app e sembra un crash. Con l'opzione si adattano;
+   quelle bloccate in verticale restano con le bande nere ai lati se il riquadro e' largo.
+   Effetto anche sul telefono: tutte le app si possono mettere in schermo diviso.
+
+## Installare e provare in auto (prototipo 1)
+
+1. Sul telefono: Android Auto → Impostazioni → tocca piu' volte "Versione" per attivare le opzioni
+   sviluppatore → menu ⋮ → Impostazioni sviluppatore → attiva **Origini sconosciute**.
+2. Installa l'APK: `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
+   Su Realme/ColorOS ogni installazione da adb viene registrata con installer "pc" (anche con
+   `-i com.android.vending`) e UnknownAuto 1.7 non riesce ad aprire l'installer. Non serve: sul
+   Realme X2 Pro con Android Auto 18.2 e la modalita' sviluppatore di Android Auto attiva,
+   OpenBoxAuto compare lo stesso. La provenienza registrata si legge in alto nell'app.
+3. Collega il cavo allo Starray, apri OpenBoxAuto dal launcher di Android Auto e prova tasti e
+   scorrimenti (premi PAN per scorrere). Il registro degli eventi si legge aprendo l'app sul
+   telefono.

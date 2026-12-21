@@ -1,0 +1,17 @@
+package dev.openboxauto
+
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+
+// Testi tradotti da qualunque punto del codice dell'app.
+// La lingua e' quella del sistema Android se e' fra quelle dell'app (it, en, fr, de, es),
+// altrimenti l'inglese (values/). NON usarli nel servizio Shizuku (service/), che gira in un
+// altro processo senza OpenBoxApp.
+
+/** Testo tradotto: `tr(R.string.x)` o, con segnaposto `%1$s`, `tr(R.string.x, valore)`. */
+fun tr(@StringRes id: Int, vararg args: Any): String =
+    if (args.isEmpty()) OpenBoxApp.instance.getString(id) else OpenBoxApp.instance.getString(id, *args)
+
+/** Plurale tradotto: `trn(R.plurals.x, n)`; il numero e' anche il primo segnaposto. */
+fun trn(@PluralsRes id: Int, count: Int, vararg args: Any): String =
+    OpenBoxApp.instance.resources.getQuantityString(id, count, *(if (args.isEmpty()) arrayOf<Any>(count) else args))

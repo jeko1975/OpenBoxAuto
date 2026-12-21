@@ -20,6 +20,7 @@ import android.widget.TextView
 import dev.openboxauto.AiAssistants
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.R
 import dev.openboxauto.ShizukuBridge
 
 /**
@@ -176,7 +177,7 @@ open class CarLauncherActivity : Activity() {
 
     private fun rebuild() {
         if (!::content.isInitialized) return
-        editButton.text = if (editing) "Fine" else "★ Preferiti"
+        editButton.text = getString(if (editing) R.string.car_launcher_done else R.string.car_launcher_favorites_button)
         editButton.background = GradientDrawable().apply {
             setColor(if (editing) 0xFF3D8BFF.toInt() else 0xFF2A2F36.toInt())
             cornerRadius = dp(18).toFloat()
@@ -193,8 +194,8 @@ open class CarLauncherActivity : Activity() {
 
         if (filter != AppCategories.Cat.ALL && !editing) {
             val list = apps.filter { it.cat == filter }
-            section(filter.label)
-            if (list.isEmpty()) hint("Nessuna app in questa categoria.") else grid(list, cols)
+            section(filter.label, CAT_COLORS[filter] ?: DEFAULT_SECTION_COLOR)
+            if (list.isEmpty()) hint(getString(R.string.car_launcher_empty_category)) else grid(list, cols)
             return
         }
 
@@ -202,23 +203,20 @@ open class CarLauncherActivity : Activity() {
         val recents = LauncherPrefs.recents(this).mapNotNull { byComponent[it] }
             .filter { it !in favorites }.take(cols)
 
-        section("Preferiti")
+        section(getString(R.string.car_launcher_section_favorites), FAVORITES_COLOR)
         if (favorites.isEmpty()) {
-            hint(
-                if (editing) "Tocca le app qui sotto per aggiungerle ai preferiti."
-                else "Nessun preferito: tocca \"★ Preferiti\" in basso e poi le app."
-            )
+            hint(getString(if (editing) R.string.car_launcher_hint_add else R.string.car_launcher_hint_none))
         } else {
             grid(favorites, cols)
-            if (editing) hint("Tocca un'app per aggiungerla o toglierla, poi \"Fine\".")
+            if (editing) hint(getString(R.string.car_launcher_hint_toggle))
         }
 
         if (recents.isNotEmpty() && !editing) {
-            section("Recenti")
+            section(getString(R.string.car_launcher_section_recents), RECENTS_COLOR)
             grid(recents, cols)
         }
 
-        section("Tutte le app")
+        section(getString(R.string.car_launcher_section_all), ALL_APPS_COLOR)
         grid(apps, cols)
     }
 
@@ -255,7 +253,7 @@ open class CarLauncherActivity : Activity() {
     private var panel: LinearLayout? = null
 
     /** Nuova sezione in un riquadro scuro arrotondato, titolo come quelli delle schede. */
-    private fun section(title: String) {
+    private fun section(title: String, color: Int) {
         val p = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(6), dp(8), dp(6), dp(6))
@@ -266,7 +264,7 @@ open class CarLauncherActivity : Activity() {
         panel = p
         p.addView(TextView(this).apply {
             text = title.uppercase()
-            setTextColor(CarTheme.titleColor(context, SECTION_COLORS[title] ?: 0xFFDDE3EA.toInt()))
+            setTextColor(CarTheme.titleColor(context, color))
             textSize = 11f
             letterSpacing = 0.12f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -383,11 +381,15 @@ open class CarLauncherActivity : Activity() {
         /** Larghezza di una cella della griglia, in dp. */
         private const val CELL_DP = 96
 
-        /** Colori dei titoli delle sezioni (come le schede: Preferiti rosa, ecc.). */
-        private val SECTION_COLORS = mapOf(
-            "Preferiti" to 0xFFFF9BD2.toInt(), "Recenti" to 0xFF7FB2FF.toInt(), "Tutte le app" to 0xFF4FD6E0.toInt(),
-            "Navigazione" to 0xFF7DF07D.toInt(), "Musica" to 0xFF5EE0A0.toInt(), "Video" to 0xFFFF7A6B.toInt(),
-            "Comunicazione" to 0xFF6FD3FF.toInt(), "Altro" to 0xFFB59CFF.toInt(),
+        /** Colori dei titoli delle sezioni (come le schede: Preferiti rosa, ecc.). Per sezione, non per testo. */
+        private val FAVORITES_COLOR = 0xFFFF9BD2.toInt()
+        private val RECENTS_COLOR = 0xFF7FB2FF.toInt()
+        private val ALL_APPS_COLOR = 0xFF4FD6E0.toInt()
+        private val DEFAULT_SECTION_COLOR = 0xFFDDE3EA.toInt()
+        private val CAT_COLORS = mapOf(
+            AppCategories.Cat.NAV to 0xFF7DF07D.toInt(), AppCategories.Cat.MUSIC to 0xFF5EE0A0.toInt(),
+            AppCategories.Cat.VIDEO to 0xFFFF7A6B.toInt(), AppCategories.Cat.CHAT to 0xFF6FD3FF.toInt(),
+            AppCategories.Cat.OTHER to 0xFFB59CFF.toInt(),
         )
 
         /** Extra booleano: aprire la griglia gia' in modifica dei preferiti. */

@@ -17,11 +17,11 @@ object InstallSource {
         val pm = context.packageManager
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val info = pm.getInstallSourceInfo(context.packageName)
-            "Provenienza: installata da ${info.installingPackageName}, " +
-                "avviata da ${info.initiatingPackageName}"
+            context.getString(R.string.setup_install_source_full,
+                info.installingPackageName.toString(), info.initiatingPackageName.toString())
         } else {
             @Suppress("DEPRECATION")
-            "Provenienza: installata da ${pm.getInstallerPackageName(context.packageName)}"
+            context.getString(R.string.setup_install_source, pm.getInstallerPackageName(context.packageName).toString())
         }
     }
 }
