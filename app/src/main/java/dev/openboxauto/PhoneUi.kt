@@ -140,13 +140,19 @@ object PhoneUi {
     /** Riga con interruttore: tutta la riga lo cambia. */
     fun switchRow(
         card: LinearLayout, iconRes: Int, color: Int, title: String, subtitle: String?,
-        checked: Boolean, onChange: (Boolean) -> Unit,
+        checked: Boolean, subtitleOn: String? = null, onChange: (Boolean) -> Unit,
     ): Switch {
+        // Con [subtitleOn] la spiegazione segue l'interruttore: [subtitle] spento, [subtitleOn] acceso.
+        fun sub(on: Boolean) = if (subtitleOn != null && on) subtitleOn else subtitle
+        lateinit var r: Row
         val sw = Switch(card.context).apply {
             isChecked = checked
-            setOnCheckedChangeListener { _, on -> onChange(on) }
+            setOnCheckedChangeListener { _, on ->
+                if (subtitleOn != null) r.subtitle.text = sub(on)
+                onChange(on)
+            }
         }
-        row(card, iconRes, color, title, subtitle, sw) { sw.toggle() }
+        r = row(card, iconRes, color, title, sub(checked), sw) { sw.toggle() }
         return sw
     }
 

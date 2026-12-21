@@ -54,6 +54,12 @@ open class CarDashboardActivity : Activity() {
     private var mediaTitle: TextView? = null
     private var mediaArtist: TextView? = null
     private var mediaArt: ImageView? = null
+    private var mediaApp: TextView? = null
+    private var mediaPos: TextView? = null
+    private var mediaDur: TextView? = null
+    private var mediaBar: android.widget.ProgressBar? = null
+    private var mediaCardView: LinearLayout? = null
+    private var mediaTint = 0
     private var mediaPlay: TextView? = null
     private var speedValue: TextView? = null
     private var phoneBattery: TextView? = null
@@ -172,6 +178,7 @@ open class CarDashboardActivity : Activity() {
         if (!::content.isInitialized) return
         clockTime = null; clockDate = null; weatherMain = null; weatherSub = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
+        mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
         content.removeAllViews()
 
@@ -243,12 +250,12 @@ open class CarDashboardActivity : Activity() {
                 addView(TextView(context).apply {
                     text = greeting
                     setTextColor(Color.WHITE)
-                    textSize = 24f
                     maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
-                })
+                    // Si rimpicciolisce (fino a 16sp) invece di troncarsi accanto ai pulsanti.
+                    setAutoSizeTextTypeUniformWithConfiguration(16, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
                 addView(TextView(context).apply {
                     text = "La tua dashboard"
                     setTextColor(0xFFDDE3EA.toInt())
@@ -341,7 +348,13 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun mediaCard() = card("Musica", 0xFF5EE0A0.toInt()).apply {
-        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        mediaCardView = this
+        mediaTint = 0
+        val row = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            // Copertina o titolo: apre l'app che sta suonando.
+            setOnClickListener { openMediaApp() }
+        }
         mediaArt = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = GradientDrawable().apply { setColor(0xFF2A2F36.toInt()); cornerRadius = dp(10).toFloat() }
@@ -356,8 +369,20 @@ open class CarDashboardActivity : Activity() {
             setTextColor(Color.WHITE); textSize = 15f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
         }.also { texts.addView(it) }
         mediaArtist = small().also { it.maxLines = 1; texts.addView(it) }
+        mediaApp = small().also { it.maxLines = 1; it.textSize = 11f; texts.addView(it) }
         row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Avanzamento: barra sottile e tempi ai lati.
+        val progressRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        mediaPos = small().apply { textSize = 11f; maxLines = 1 }.also { progressRow.addView(it) }
+        mediaBar = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFF5EE0A0.toInt())
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x33FFFFFF)
+        }
+        progressRow.addView(mediaBar, LinearLayout.LayoutParams(0, dp(4), 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
+        mediaDur = small().apply { textSize = 11f; maxLines = 1 }.also { progressRow.addView(it) }
+        addView(progressRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         val controls = LinearLayout(context).apply { gravity = Gravity.CENTER }
         fun ctl(label: String, action: () -> Unit) = TextView(context).apply {
             text = label; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
@@ -388,6 +413,14 @@ open class CarDashboardActivity : Activity() {
 
     /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto. */
     private fun calendarCard() = card("Agenda", dev.openboxauto.WidgetCenterActivity.CAL_COLOR).apply {
+        // Tocco: apre l'app del calendario.
+        setOnClickListener {
+            val cn = packageManager.resolveActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), 0)?.activityInfo
+                ?.let { android.content.ComponentName(it.packageName, it.name) }
+                ?: packageManager.getLaunchIntentForPackage("com.google.android.calendar")?.component
+            if (cn != null) openApp(cn.flattenToString()) else Diag.log("Nessuna app calendario")
+        }
         agendaList = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(6), 0, 0)
@@ -549,28 +582,91 @@ open class CarDashboardActivity : Activity() {
 
     private fun updateMedia() {
         val title = mediaTitle ?: return
-        if (!MediaListener.isEnabled(this)) {
-            title.text = "Musica non collegata"
-            mediaArtist?.text = "Attivala dal telefono"
-            mediaArt?.setImageDrawable(null)
-            return
+        fun idle(t: String, sub: String) {
+            title.text = t
+            mediaArtist?.text = sub
+            mediaApp?.text = ""
+            mediaArt?.setImageResource(dev.openboxauto.R.drawable.ic_music)
+            mediaArt?.imageTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
+            mediaArt?.scaleType = ImageView.ScaleType.CENTER_INSIDE
+            mediaArt?.setPadding(dp(14), dp(14), dp(14), dp(14))
+            mediaBar?.progress = 0
+            mediaPos?.text = ""; mediaDur?.text = ""
+            tintMediaCard(null)
         }
+        if (!MediaListener.isEnabled(this)) { idle("Musica non collegata", "Attivala dal telefono"); return }
         val c = MediaListener.activeController(this)
         val md = c?.metadata
-        if (c == null || md == null) {
-            title.text = "Niente in riproduzione"
-            mediaArtist?.text = ""
-            mediaArt?.setImageDrawable(null)
-            return
-        }
+        if (c == null || md == null) { idle("Niente in riproduzione", "Avvia la musica da un'app"); return }
         title.text = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "—"
         mediaArtist?.text = md.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
+        mediaApp?.text = runCatching {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(c.packageName, 0))
+        }.getOrNull() ?: ""
         val art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        mediaArt?.imageTintList = null
+        mediaArt?.setPadding(0, 0, 0, 0)
+        mediaArt?.scaleType = ImageView.ScaleType.CENTER_CROP
         if (art != null) mediaArt?.setImageBitmap(art)
         else mediaArt?.setImageDrawable(runCatching { packageManager.getApplicationIcon(c.packageName) }.getOrNull())
-        mediaPlay?.text = if (c.playbackState?.state == PlaybackState.STATE_PLAYING) "⏸" else "▶"
+        tintMediaCard(art)
+        val state = c.playbackState
+        mediaPlay?.text = if (state?.state == PlaybackState.STATE_PLAYING) "⏸" else "▶"
+        // Posizione stimata: quella dell'ultimo aggiornamento + il tempo passato, se suona.
+        val duration = md.getLong(MediaMetadata.METADATA_KEY_DURATION)
+        if (state != null && duration > 0) {
+            var pos = state.position
+            if (state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) {
+                pos += ((android.os.SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * state.playbackSpeed).toLong()
+            }
+            pos = pos.coerceIn(0, duration)
+            mediaBar?.progress = (pos * 1000 / duration).toInt()
+            mediaPos?.text = mmss(pos)
+            mediaDur?.text = mmss(duration)
+        } else {
+            mediaBar?.progress = 0
+            mediaPos?.text = ""; mediaDur?.text = ""
+        }
+    }
+
+    private fun mmss(ms: Long): String {
+        val s = ms / 1000
+        return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+    }
+
+    /** Sfondo della scheda tinto col colore medio della copertina (scurito); senza copertina, quello di serie. */
+    private fun tintMediaCard(art: android.graphics.Bitmap?) {
+        val view = mediaCardView ?: return
+        val color = art?.let {
+            runCatching {
+                val one = android.graphics.Bitmap.createScaledBitmap(it, 1, 1, true)
+                val c = one.getPixel(0, 0)
+                if (one != it) one.recycle()
+                c
+            }.getOrNull()
+        } ?: 0
+        if (color == mediaTint) return
+        mediaTint = color
+        val top = if (color == 0) CARD else blend(color, 0xFF000000.toInt(), 0.55f)
+        val bottom = if (color == 0) CARD_2 else blend(color, 0xFF000000.toInt(), 0.78f)
+        view.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(top, bottom))
+            .apply { cornerRadius = dp(18).toFloat() }
+    }
+
+    private fun blend(a: Int, b: Int, t: Float): Int {
+        fun ch(x: Int, s: Int) = (x shr s) and 0xFF
+        fun mix(s: Int) = (ch(a, s) * (1 - t) + ch(b, s) * t).toInt()
+        return (0xFF shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
+    }
+
+    /** Apre l'app che sta suonando (sull'auto nel riquadro, sul telefono sul telefono). */
+    private fun openMediaApp() {
+        val pkg = MediaListener.activeController(this)?.packageName ?: return
+        val cn = packageManager.getLaunchIntentForPackage(pkg)?.component ?: return
+        Diag.log("Scheda Musica: apro $pkg")
+        openApp(cn.flattenToString())
     }
 
     private fun media(action: (android.media.session.MediaController) -> Unit) {

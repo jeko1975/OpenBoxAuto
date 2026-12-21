@@ -157,7 +157,8 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(this, WidgetCenterActivity::class.java))
         }
         PhoneUi.switchRow(car, R.drawable.ic_dashboard, PhoneUi.GREEN, "Parti dai widget",
-            "Spento: in auto si parte dalla griglia delle app", WidgetPrefs.startWithWidgets(this)) {
+            "In auto si parte dalla griglia delle app", WidgetPrefs.startWithWidgets(this),
+            subtitleOn = "In auto si parte dalle schede; la griglia e' a un tocco (App)") {
             WidgetPrefs.setStartWithWidgets(this, it)
         }
         PhoneUi.row(car, R.drawable.ic_star, PhoneUi.AMBER, "App preferite",
@@ -173,8 +174,9 @@ class MainActivity : ComponentActivity() {
         dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, "Menu di destra", dockLabel()) { chooseDock() }
         if (DrivingPrefs.SWITCH_AVAILABLE) {
             PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, "Mostra video in movimento",
-                "Spento: in movimento (GPS sopra 10 km/h) le app video vengono coperte; l'audio continua",
-                DrivingPrefs.videoInMotion(this)) { DrivingPrefs.setVideoInMotion(this, it) }
+                "In movimento (GPS sopra 10 km/h) le app video vengono coperte; l'audio continua",
+                DrivingPrefs.videoInMotion(this),
+                subtitleOn = "Le app video restano visibili anche in movimento") { DrivingPrefs.setVideoInMotion(this, it) }
         }
         PhoneUi.addSection(page, car)
 

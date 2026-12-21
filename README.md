@@ -201,6 +201,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       dell'auto, o sul telefono dalla dashboard del telefono.
       Prove da adb (debug): `--es debug_dest "home=<indirizzo>"`, `--es debug_widgets "calendar,nav"`.
       Provato sull'emulatore: Maps parte in "Ricerca del percorso migliore" sul riquadro.
+    - **Scheda Musica piu' ricca**: nome dell'app che suona, barra di avanzamento con i tempi
+      (posizione stimata fra un aggiornamento e l'altro), sfondo tinto col colore medio della
+      copertina; copertina o titolo aprono l'app. A riposo un'icona al posto del riquadro vuoto.
+      Provato solo a riposo: sul Realme non c'e' musica (YouTube Music chiede l'accesso e il
+      lettore Musica l'accettazione dell'informativa, lasciate all'utente).
+    - Tocco sulla scheda Agenda: apre il calendario. Saluto della dashboard del telefono che
+      si rimpicciolisce invece di troncarsi; le spiegazioni degli interruttori seguono lo stato
+      (`PhoneUi.switchRow(subtitleOn = ...)`).
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
