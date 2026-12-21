@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Salvataggio e ripristino delle impostazioni (Backup.kt, BackupUi.kt). -->
+<resources>
+    <string name="backup_section">Backup</string>
+    <string name="backup_export_title">Salva le impostazioni in un file</string>
+    <string name="backup_export_sub">Schede e disposizione, sfondo e tema, destinazioni, preferiti, avvio automatico: per cambiare telefono o reinstallare</string>
+    <string name="backup_import_title">Ripristina da un file</string>
+    <string name="backup_import_sub">Sostituisce le impostazioni attuali. Permessi e widget Android non sono nel file</string>
+    <string name="backup_err_no_picker">Nessuna app disponibile per scegliere i file</string>
+    <string name="backup_err_write">Impossibile salvare il file: %1$s</string>
+    <string name="backup_err_read">Impossibile ripristinare il file: %1$s</string>
+    <string name="backup_err_not_backup">Questo file non è un backup di OpenBoxAuto.</string>
+    <string name="backup_err_newer">Questo backup è stato fatto con una versione più recente di OpenBoxAuto (%1$s). Aggiorna prima l\'app.</string>
+    <string name="backup_err_too_big">Il file è troppo grande per essere un backup di OpenBoxAuto.</string>
+    <string name="backup_done_title">Impostazioni salvate</string>
+    <string name="backup_done_file">File: %1$s</string>
+    <string name="backup_done_images_skipped">Immagini di sfondo lasciate fuori (il file sarebbe troppo grande): %1$d</string>
+    <string name="backup_done_widgets">I widget Android non si possono salvare: dopo il ripristino su un altro telefono o dopo una reinstallazione vanno riaggiunti dall\'elenco dei widget (%1$s).</string>
+    <string name="backup_note_permissions">Permessi (posizione, microfono, notifiche, calendario) e Shizuku non fanno parte delle impostazioni: sul nuovo telefono vanno concessi di nuovo.</string>
+    <string name="backup_count_settings">Impostazioni: %1$d</string>
+    <string name="backup_count_car_cards">Schede dell\'auto: %1$d</string>
+    <string name="backup_count_phone_cards">Schede del telefono: %1$d</string>
+    <string name="backup_count_favorites">App preferite: %1$d</string>
+    <string name="backup_count_destinations">Destinazioni: %1$d</string>
+    <string name="backup_count_images">Immagini di sfondo: %1$d</string>
+    <string name="backup_summary_title">Ripristinare queste impostazioni?</string>
+    <string name="backup_summary_from">Salvate il %1$s con la versione %2$s.</string>
+    <string name="backup_summary_missing_apps">App non installate su questo telefono, saltate: %1$s</string>
+    <string name="backup_summary_widgets">Widget Android da riaggiungere dall\'elenco dei widget: %1$s</string>
+    <string name="backup_summary_background_lost">L\'immagine di sfondo non è nel file: si userà lo sfondo predefinito.</string>
+    <string name="backup_summary_replace">Le impostazioni attuali verranno sostituite.</string>
+    <string name="backup_restore">Ripristina</string>
+    <string name="backup_restored">Impostazioni ripristinate</string>
+</resources>

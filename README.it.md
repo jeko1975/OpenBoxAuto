@@ -565,6 +565,26 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           (`--ez stop true` la toglie). Se il DHU viene chiuso a forza (Stop-Process) Android
           Auto puo' restare bloccato sulla vecchia connessione: Android Auto → ⋮ → «Arresta» e
           «Avvia server unità principale»; meglio chiuderlo con `quit` nella sua console.
+      - **Backup delle impostazioni** (`Backup.kt`, `BackupUi.kt`, sezione «Backup» della
+        configurazione). «Salva le impostazioni in un file» scrive con il selettore di Android
+        (Storage Access Framework) uno zip con `openboxauto-backup.json` (formato
+        `openboxauto-backup`, versione 1, versione dell'app, data) e le immagini di sfondo
+        della raccolta in `car_bg/` (fino a 20 MB, la scelta per prima; oltre si avvisa).
+        Nel JSON vanno tutte le SharedPreferences `openbox*` con il tipo di ogni valore, cosi'
+        le impostazioni nuove entrano da sole; restano fuori solo gli stati (`car_is_night`,
+        `car_bg_ver`, simulazioni di debug, ultimo viaggio, ora del controllo aggiornamenti) e la
+        posizione del parcheggio (`park_*`, anche per riservatezza): una funzione nuova che
+        tiene uno stato nelle preferenze va aggiunta a `Backup.STATE_KEYS`. Nulla di segreto:
+        indirizzi delle destinazioni, preferiti e recenti sono dati dell'utente.
+        - «Ripristina da un file» controlla formato e versione (un file di una versione piu'
+          nuova si rifiuta), mostra un riepilogo (data, schede, preferiti, destinazioni,
+          immagini, cosa non si trasferisce) e solo dopo la conferma sostituisce i file di
+          preferenze presenti nel backup e ricostruisce la pagina; l'auto si aggiorna da sola.
+        - Non si trasferiscono: i widget Android (un id vale solo nell'host che l'ha creato;
+          si tiene se qui e' ancora legato allo stesso provider, se no si toglie e il
+          riepilogo dice quali riaggiungere), le app non installate (preferiti, recenti e
+          avvio automatico: saltate) e i permessi.
+        - Accetta anche il solo JSON estratto dallo zip.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

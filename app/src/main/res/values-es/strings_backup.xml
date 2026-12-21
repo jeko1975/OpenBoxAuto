@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia y restauración de los ajustes (Backup.kt, BackupUi.kt). -->
+<resources>
+    <string name="backup_section">Copia de seguridad</string>
+    <string name="backup_export_title">Guardar los ajustes en un archivo</string>
+    <string name="backup_export_sub">Tarjetas y disposición, fondo y tema, destinos, favoritos, inicio automático: para cambiar de teléfono o reinstalar</string>
+    <string name="backup_import_title">Restaurar desde un archivo</string>
+    <string name="backup_import_sub">Sustituye los ajustes actuales. Los permisos y los widgets de Android no están en el archivo</string>
+    <string name="backup_err_no_picker">No hay ninguna app para elegir archivos</string>
+    <string name="backup_err_write">No se pudo guardar el archivo: %1$s</string>
+    <string name="backup_err_read">No se pudo restaurar el archivo: %1$s</string>
+    <string name="backup_err_not_backup">Este archivo no es una copia de seguridad de OpenBoxAuto.</string>
+    <string name="backup_err_newer">Esta copia se hizo con una versión más reciente de OpenBoxAuto (%1$s). Actualiza antes la app.</string>
+    <string name="backup_err_too_big">El archivo es demasiado grande para ser una copia de seguridad de OpenBoxAuto.</string>
+    <string name="backup_done_title">Ajustes guardados</string>
+    <string name="backup_done_file">Archivo: %1$s</string>
+    <string name="backup_done_images_skipped">Imágenes de fondo no incluidas (el archivo sería demasiado grande): %1$d</string>
+    <string name="backup_done_widgets">Los widgets de Android no se pueden guardar: tras restaurar en otro teléfono o reinstalar, vuelve a añadirlos desde la lista de widgets (%1$s).</string>
+    <string name="backup_note_permissions">Los permisos (ubicación, micrófono, notificaciones, calendario) y Shizuku no forman parte de los ajustes: concédelos de nuevo en el teléfono nuevo.</string>
+    <string name="backup_count_settings">Ajustes: %1$d</string>
+    <string name="backup_count_car_cards">Tarjetas del coche: %1$d</string>
+    <string name="backup_count_phone_cards">Tarjetas del teléfono: %1$d</string>
+    <string name="backup_count_favorites">Apps favoritas: %1$d</string>
+    <string name="backup_count_destinations">Destinos: %1$d</string>
+    <string name="backup_count_images">Imágenes de fondo: %1$d</string>
+    <string name="backup_summary_title">¿Restaurar estos ajustes?</string>
+    <string name="backup_summary_from">Guardados el %1$s con la versión %2$s.</string>
+    <string name="backup_summary_missing_apps">Apps no instaladas en este teléfono, omitidas: %1$s</string>
+    <string name="backup_summary_widgets">Widgets de Android que hay que volver a añadir desde la lista de widgets: %1$s</string>
+    <string name="backup_summary_background_lost">La imagen de fondo no está en el archivo: se usará el fondo predeterminado.</string>
+    <string name="backup_summary_replace">Los ajustes actuales se sustituirán.</string>
+    <string name="backup_restore">Restaurar</string>
+    <string name="backup_restored">Ajustes restaurados</string>
+</resources>

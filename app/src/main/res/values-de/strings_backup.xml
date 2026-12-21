@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sicherung und Wiederherstellung der Einstellungen (Backup.kt, BackupUi.kt). -->
+<resources>
+    <string name="backup_section">Sicherung</string>
+    <string name="backup_export_title">Einstellungen in einer Datei sichern</string>
+    <string name="backup_export_sub">Karten und Anordnung, Hintergrund und Design, Ziele, Favoriten, Autostart: für ein neues Telefon oder eine Neuinstallation</string>
+    <string name="backup_import_title">Aus einer Datei wiederherstellen</string>
+    <string name="backup_import_sub">Ersetzt die aktuellen Einstellungen. Berechtigungen und Android-Widgets sind nicht in der Datei</string>
+    <string name="backup_err_no_picker">Keine App zur Dateiauswahl verfügbar</string>
+    <string name="backup_err_write">Datei konnte nicht gespeichert werden: %1$s</string>
+    <string name="backup_err_read">Datei konnte nicht wiederhergestellt werden: %1$s</string>
+    <string name="backup_err_not_backup">Diese Datei ist keine OpenBoxAuto-Sicherung.</string>
+    <string name="backup_err_newer">Diese Sicherung stammt von einer neueren OpenBoxAuto-Version (%1$s). Bitte zuerst die App aktualisieren.</string>
+    <string name="backup_err_too_big">Die Datei ist zu groß für eine OpenBoxAuto-Sicherung.</string>
+    <string name="backup_done_title">Einstellungen gesichert</string>
+    <string name="backup_done_file">Datei: %1$s</string>
+    <string name="backup_done_images_skipped">Nicht gesicherte Hintergrundbilder (die Datei wäre zu groß): %1$d</string>
+    <string name="backup_done_widgets">Android-Widgets lassen sich nicht sichern: Nach der Wiederherstellung auf einem anderen Telefon oder nach einer Neuinstallation bitte erneut aus der Widget-Liste hinzufügen (%1$s).</string>
+    <string name="backup_note_permissions">Berechtigungen (Standort, Mikrofon, Benachrichtigungen, Kalender) und Shizuku gehören nicht zu den Einstellungen: Auf dem neuen Telefon erneut erteilen.</string>
+    <string name="backup_count_settings">Einstellungen: %1$d</string>
+    <string name="backup_count_car_cards">Karten im Auto: %1$d</string>
+    <string name="backup_count_phone_cards">Karten auf dem Telefon: %1$d</string>
+    <string name="backup_count_favorites">Favoriten-Apps: %1$d</string>
+    <string name="backup_count_destinations">Ziele: %1$d</string>
+    <string name="backup_count_images">Hintergrundbilder: %1$d</string>
+    <string name="backup_summary_title">Diese Einstellungen wiederherstellen?</string>
+    <string name="backup_summary_from">Gesichert am %1$s mit Version %2$s.</string>
+    <string name="backup_summary_missing_apps">Auf diesem Telefon nicht installierte Apps, übersprungen: %1$s</string>
+    <string name="backup_summary_widgets">Android-Widgets, die erneut aus der Widget-Liste hinzuzufügen sind: %1$s</string>
+    <string name="backup_summary_background_lost">Das Hintergrundbild ist nicht in der Datei: Es wird der Standardhintergrund verwendet.</string>
+    <string name="backup_summary_replace">Die aktuellen Einstellungen werden ersetzt.</string>
+    <string name="backup_restore">Wiederherstellen</string>
+    <string name="backup_restored">Einstellungen wiederhergestellt</string>
+</resources>

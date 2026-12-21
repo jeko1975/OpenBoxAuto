@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity() {
     private var shizukuRow: PhoneUi.Row? = null
     private var autoStartRow: PhoneUi.Row? = null
     private var carConnected = false
+    /** Sezione Backup: salva e ripristina le impostazioni; dopo un ripristino la pagina si ricostruisce. */
+    private val backup = BackupUi(this) { build() }
 
     /** Scheda "Da sistemare": solo cio' che manca; sparisce quando e' tutto pronto. */
     private val todo by lazy { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
@@ -249,6 +251,9 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(this, StandbyActivity::class.java))
         }
         PhoneUi.addSection(page, panel)
+
+        // ---- backup ----
+        backup.addSection(page)
 
         // ---- diagnosi ----
         val diag = PhoneUi.section(this, getString(R.string.setup_section_diagnostics))

@@ -52,6 +52,9 @@ independent.
   dashboard or open an app of your choice.
 - **Shizuku watch.** After the phone restarts, and when the car connects, OpenBoxAuto checks
   that Shizuku is running; if not, a notification opens a step-by-step guide to restart it.
+- **Backup and restore.** Save all settings (cards and layout, backgrounds and theme,
+  destinations, favourites, auto start...) to a .zip file and restore them on a new phone or
+  after reinstalling. Android widgets and permissions are not included: add them again.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
 - **Update check (optional, off by default).** Once a day, looks for a newer version in the

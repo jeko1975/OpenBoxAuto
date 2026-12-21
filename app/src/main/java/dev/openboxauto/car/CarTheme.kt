@@ -143,6 +143,15 @@ object CarTheme {
 
     private fun imageFile(context: Context, name: String) = File(imageDir(context), "$name.jpg")
 
+    /** File di un'immagine della raccolta, per il salvataggio delle impostazioni ([dev.openboxauto.Backup]). */
+    fun imageFileOf(context: Context, name: String): File = imageFile(context, name)
+
+    /** Immagini scritte da fuori (ripristino): si scorda la copia in memoria e si avvisano le schermate. */
+    fun imagesReplaced(context: Context) {
+        releaseImage()
+        prefs(context).edit().putLong(KEY_BG_VER, System.currentTimeMillis()).apply()
+    }
+
     /** Le immagini salvate, dalla piu' recente. I nomi sono quelli di "img:<nome>". */
     fun images(context: Context): List<String> {
         migrateLegacy(context)
