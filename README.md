@@ -165,6 +165,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       quando Android Auto toglie e ridà la superficie; le app disinstallate si saltano.
       Provato sull'emulatore: con Contatti a sinistra e Calendar a destra lo schermo si divide
       e le due app si aprono appena collegata l'auto; "ultime app usate" le ricorda.
+    - **Mostra video in movimento** (`DrivingPrefs.kt`, `car/MotionMonitor.kt`): interruttore
+      sul telefono, acceso di serie. Spento, quando il GPS del telefono supera 10 km/h (ferma
+      dopo 5 s sotto 4 km/h) i riquadri con un'app video (lista nota o categoria "video" del
+      manifest) vengono coperti da un avviso e non ricevono tocchi; l'audio continua. L'app in
+      primo piano di ogni display la dice il servizio (`topPackages`, da `am stack list`), ogni
+      2 s solo mentre serve. Nella versione per il Play Store `DrivingPrefs.SWITCH_AVAILABLE =
+      false`: l'interruttore sparisce e i video in movimento restano nascosti. Prova da adb:
+      `DebugDriveActivity --ei kmh 50 --ez video false` (`--ei kmh -1` torna al GPS). Provato
+      sull'emulatore con YouTube: coperto a 50 km/h, visibile da fermi o con l'interruttore acceso.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

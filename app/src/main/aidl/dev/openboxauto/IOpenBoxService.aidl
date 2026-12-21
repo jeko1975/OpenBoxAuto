@@ -30,4 +30,7 @@ interface IOpenBoxService {
     // Accende o spegne solo il pannello del telefono (il telefono resta acceso, come scrcpy).
     // Restituisce false se l'API nascosta non c'e'.
     boolean setPhonePanel(boolean on) = 10;
+
+    // App in primo piano su ogni display: righe "displayId pacchetto" (da `am stack list`).
+    String topPackages() = 11;
 }

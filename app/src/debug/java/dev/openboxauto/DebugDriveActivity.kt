@@ -1,0 +1,23 @@
+package dev.openboxauto
+
+import android.app.Activity
+import android.os.Bundle
+
+/**
+ * Solo build di debug: velocita' finta per provare "Mostra video in movimento" da fermi.
+ *
+ * adb shell am start -n dev.openboxauto/.DebugDriveActivity --ei kmh 50   (in movimento)
+ * adb shell am start -n dev.openboxauto/.DebugDriveActivity --ei kmh 0    (fermi)
+ * adb shell am start -n dev.openboxauto/.DebugDriveActivity --ei kmh -1   (torna al GPS)
+ * --ez video true|false   imposta anche l'interruttore
+ */
+class DebugDriveActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val e = LauncherPrefs.prefs(this).edit()
+        if (intent.hasExtra("kmh")) e.putInt(DrivingPrefs.KEY_SIM_KMH, intent.getIntExtra("kmh", -1))
+        e.apply()
+        if (intent.hasExtra("video")) DrivingPrefs.setVideoInMotion(this, intent.getBooleanExtra("video", true))
+        finish()
+    }
+}

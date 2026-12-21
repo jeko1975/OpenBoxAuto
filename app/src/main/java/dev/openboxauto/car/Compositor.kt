@@ -92,6 +92,12 @@ class Compositor(private val listener: Listener) {
     private var overlayW = 0
     private var overlayH = 0
 
+    // Copertura dei riquadri con un video mentre l'auto si muove: fondo scuro + avviso al centro.
+    private val covered = BooleanArray(2)
+    private var coverTex = 0
+    private var coverW = 0
+    private var coverH = 0
+
     // Stato condiviso con il thread principale (per i tocchi).
     @Volatile var split = false
         private set
@@ -270,6 +276,45 @@ class Compositor(private val listener: Listener) {
         }
     }
 
+    /**
+     * Copre o scopre il riquadro [pane] (video con l'auto in movimento). [message] e' l'avviso
+     * disegnato al centro; il compositore ne diventa proprietario.
+     */
+    fun setCovered(pane: Int, on: Boolean, message: Bitmap?) {
+        handler.post {
+            if (message != null) {
+                makeCurrent()
+                coverTex = uploadTexture(coverTex, message)
+                coverW = message.width
+                coverH = message.height
+                message.recycle()
+            }
+            if (pane in covered.indices && covered[pane] != on) {
+                covered[pane] = on
+                requestDraw()
+            }
+        }
+    }
+
+    fun isCovered(pane: Int): Boolean = covered.getOrElse(pane) { false }
+
+    private fun uploadTexture(existing: Int, bitmap: Bitmap): Int {
+        var tex = existing
+        if (tex == 0) {
+            val t = IntArray(1)
+            GLES20.glGenTextures(1, t, 0)
+            tex = t[0]
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        }
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        return tex
+    }
+
     /** Rilascia tutto: display e thread. */
     fun release() {
         runSync {
@@ -402,6 +447,22 @@ class Compositor(private val listener: Listener) {
         }
         GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
 
+        // Riquadri coperti (video in movimento): fondo pieno e avviso al centro.
+        var cx = 0
+        panes.forEachIndexed { i, p ->
+            if (covered.getOrElse(i) { false }) {
+                GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+                fill(cx, 0, p.width, surfaceHeight, COVER)
+                GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+                if (coverTex != 0) {
+                    val w = minOf(coverW, p.width)
+                    val h = coverH * w / coverW.coerceAtLeast(1)
+                    drawTexture(coverTex, cx + (p.width - w) / 2, (surfaceHeight - h) / 2, w, h)
+                }
+            }
+            if (i == 0) cx = p.width + BAR
+        }
+
         if (panes.size == 2) {
             GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
             // Barra
@@ -421,6 +482,11 @@ class Compositor(private val listener: Listener) {
 
     private fun drawOverlay() {
         if (overlayTex == 0 || overlayW == 0) return
+        drawTexture(overlayTex, overlayX, 0, overlayW, overlayH)
+    }
+
+    /** Bitmap con trasparenza nel rettangolo dato (y dall'alto come sullo schermo). */
+    private fun drawTexture(tex: Int, x: Int, yTop: Int, w: Int, h: Int) {
         GLES20.glUseProgram(overlayProgram)
         quad.position(0)
         GLES20.glVertexAttribPointer(oPos, 2, GLES20.GL_FLOAT, false, 16, quad)
@@ -429,8 +495,8 @@ class Compositor(private val listener: Listener) {
         GLES20.glVertexAttribPointer(oTex, 2, GLES20.GL_FLOAT, false, 16, quad)
         GLES20.glEnableVertexAttribArray(oTex)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTex)
-        GLES20.glViewport(overlayX, surfaceHeight - overlayH, overlayW, overlayH)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+        GLES20.glViewport(x, surfaceHeight - yTop - h, w, h)
         GLES20.glEnable(GLES20.GL_BLEND)
         // Le bitmap Android sono premoltiplicate.
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
@@ -567,6 +633,7 @@ class Compositor(private val listener: Listener) {
         private const val BAR_COLOR = 0x2A2F36
         private const val HANDLE = 0x9AA4B0
         private const val ACTIVE = 0x3D8BFF
+        private const val COVER = 0x0B0E12
 
         /** Rapporti fissi dello schermo diviso, nell'ordine del pulsante: 5:5, 7:3, 3:7. */
         val RATIOS = floatArrayOf(0.5f, 0.7f, 0.3f)

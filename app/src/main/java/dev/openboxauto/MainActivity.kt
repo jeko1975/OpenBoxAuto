@@ -151,6 +151,19 @@ class MainActivity : ComponentActivity() {
             setOnCheckedChangeListener { _, id -> DockPrefs.set(this@MainActivity, id == DOCK_PIN) }
         }
         dockChoice = dock
+        // Video in movimento (nella versione per il Play Store l'interruttore non c'e').
+        val videoSwitch = android.widget.Switch(this).apply {
+            text = "Mostra video in movimento"
+            isChecked = DrivingPrefs.videoInMotion(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> DrivingPrefs.setVideoInMotion(this@MainActivity, on) }
+            visibility = if (DrivingPrefs.SWITCH_AVAILABLE) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        val videoHint = TextView(this).apply {
+            text = "Spento: con l'auto in movimento (GPS sopra 10 km/h) i riquadri con un'app video " +
+                "vengono coperti; l'audio continua. Da fermi si rivede tutto."
+            textSize = 13f
+            visibility = videoSwitch.visibility
+        }
         // Pannello del telefono (serve il servizio Shizuku)
         val panelOff = Button(this).apply {
             text = "Spegni il pannello del telefono"
@@ -195,6 +208,8 @@ class MainActivity : ComponentActivity() {
             addView(zoomSpinner)
             addView(dockTitle)
             addView(dock)
+            addView(videoSwitch)
+            addView(videoHint)
             addView(panelOff)
             addView(panelAuto)
             addView(panelHint)

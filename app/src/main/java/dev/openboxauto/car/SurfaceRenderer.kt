@@ -91,6 +91,93 @@ class SurfaceRenderer(
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    // ---- video in movimento ----
+
+    private val motion = MotionMonitor(carContext) { refreshVideoGuard() }
+
+    /** Interruttore "Mostra video in movimento" cambiato dal telefono. */
+    private val videoListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == dev.openboxauto.DrivingPrefs.KEY) mainHandler.post { refreshVideoGuard() }
+    }
+
+    private val guardExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var guardMessageSent = false
+    private var guardActive = false
+
+    private val guardTick = object : Runnable {
+        override fun run() {
+            if (!guardActive) return
+            guardExecutor.execute { checkVideoPanes() }
+            mainHandler.postDelayed(this, GUARD_PERIOD_MS)
+        }
+    }
+
+    /** I video vanno nascosti adesso? Auto in movimento e interruttore spento. */
+    private val videoRestricted: Boolean
+        get() = motion.moving && !dev.openboxauto.DrivingPrefs.videoInMotion(carContext)
+
+    private fun refreshVideoGuard() {
+        val on = videoRestricted && compositor != null
+        if (on == guardActive) return
+        guardActive = on
+        mainHandler.removeCallbacks(guardTick)
+        if (on) {
+            Diag.log("Video nascosti: auto in movimento")
+            mainHandler.post(guardTick)
+        } else {
+            val c = compositor
+            if (c != null) for (pane in 0..1) if (c.isCovered(pane)) c.setCovered(pane, false, null)
+        }
+    }
+
+    /** Sul thread del controllo: quale app c'e' in ogni riquadro, e copre quelli con un video. */
+    private fun checkVideoPanes() {
+        val c = compositor ?: return
+        val service = ShizukuBridge.service ?: return
+        val top = runCatching { service.topPackages() }
+            .onFailure { Diag.error("app in primo piano", it) }.getOrNull() ?: return
+        val byDisplay = top.lines().mapNotNull { line ->
+            val parts = line.trim().split(' ')
+            parts.getOrNull(0)?.toIntOrNull()?.let { it to parts.getOrElse(1) { "" } }
+        }.toMap()
+        val restricted = videoRestricted
+        for (pane in 0 until c.paneCount()) {
+            val pkg = byDisplay[c.displayId(pane)] ?: continue
+            val cover = restricted && dev.openboxauto.DrivingPrefs.isVideoApp(carContext, pkg)
+            if (cover == c.isCovered(pane)) continue
+            val message = if (cover && !guardMessageSent) coverMessage().also { guardMessageSent = true } else null
+            c.setCovered(pane, cover, message)
+            Diag.log(if (cover) "Riquadro ${pane + 1} coperto: $pkg e' un video" else "Riquadro ${pane + 1} scoperto ($pkg)")
+        }
+        // Un solo riquadro: quello che resta oltre paneCount non va coperto.
+        if (c.paneCount() == 1 && c.isCovered(1)) c.setCovered(1, false, null)
+    }
+
+    /** Avviso al centro del riquadro coperto, alla densita' vera dello schermo dell'auto. */
+    private fun coverMessage(): android.graphics.Bitmap {
+        val d = surfaceDpi / 160f
+        val w = (340 * d).toInt()
+        val h = (150 * d).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.color = 0xFF1A1F27.toInt()
+        cv.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 18 * d, 18 * d, p)
+        p.textAlign = android.graphics.Paint.Align.CENTER
+        p.color = 0xFFFFB547.toInt()
+        p.textSize = 34 * d
+        cv.drawText("▶ ⏸", w / 2f, 48 * d, p)
+        p.color = android.graphics.Color.WHITE
+        p.textSize = 19 * d
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        cv.drawText("Video in pausa durante la guida", w / 2f, 92 * d, p)
+        p.color = 0xFF9AA4B0.toInt()
+        p.textSize = 14 * d
+        p.typeface = android.graphics.Typeface.DEFAULT
+        cv.drawText("L'audio continua. Torna visibile da fermi.", w / 2f, 122 * d, p)
+        return bmp
+    }
+
     /** Chiamato quando lo schermo diviso cambia, per aggiornare i pulsanti. */
     var onSplitChanged: (() -> Unit)? = null
 
@@ -136,6 +223,8 @@ class SurfaceRenderer(
         ShizukuBridge.addListener(serviceListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(dockListener)
+        LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(videoListener)
+        motion.start()
         current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
@@ -144,6 +233,11 @@ class SurfaceRenderer(
         ShizukuBridge.removeListener(serviceListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(dockListener)
+        LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(videoListener)
+        motion.stop()
+        guardActive = false
+        mainHandler.removeCallbacks(guardTick)
+        guardExecutor.shutdown()
         voice.release()
         rail.release()
         launcher.shutdown()
@@ -185,6 +279,7 @@ class SurfaceRenderer(
                 rail.setDock(dockOn)
                 rail.setSurface(width, height, dpi)
                 runAutoStart()
+                refreshVideoGuard()
                 onSplitChanged?.invoke() // la barra di Android Auto passa al solo microfono
                 if (!panelAutoDone) {
                     panelAutoDone = true
@@ -394,6 +489,8 @@ class SurfaceRenderer(
     fun handleText(text: String) = voice.handle(listOf(text))
 
     companion object {
+        private const val GUARD_PERIOD_MS = 2_000L
+
         /** Sessione dell'auto attiva, per DebugVoiceActivity. */
         @Volatile
         var current: SurfaceRenderer? = null
@@ -439,6 +536,10 @@ class SurfaceRenderer(
             }
             c.focusedPane = c.paneAt(x)
         }
+        if (c != null && c.isCovered(c.paneAt(x))) {
+            Diag.log("Tocco su un video coperto: ignorato")
+            return
+        }
         Diag.log("Tocco ${x.toInt()},${y.toInt()}")
         touch.tap(x, y)
     }
@@ -482,6 +583,7 @@ class SurfaceRenderer(
         if (c != null) {
             // Il riquadro si decide all'inizio del gesto; i movimenti restano dentro di lui.
             if (action == MotionEvent.ACTION_DOWN) gesturePane = c.paneAt(x)
+            if (c.isCovered(gesturePane)) return // video coperto in movimento: niente tocchi
             val id = c.displayId(gesturePane)
             val service = ShizukuBridge.service
             if (id < 0 || service == null) return

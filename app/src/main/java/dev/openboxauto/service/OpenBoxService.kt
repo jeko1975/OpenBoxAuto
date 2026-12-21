@@ -125,6 +125,26 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         return out
     }
 
+    /**
+     * Per ogni display il primo task visibile di `am stack list` (le pile sono in ordine dalla
+     * piu' alta): righe "displayId pacchetto".
+     */
+    override fun topPackages(): String {
+        val p = ProcessBuilder("am", "stack", "list").redirectErrorStream(true).start()
+        val lines = p.inputStream.bufferedReader().readLines()
+        p.waitFor()
+        val top = linkedMapOf<Int, String>()
+        var display = -1
+        val stackRe = Regex("""^Stack id=\d+ .*displayId=(\d+)""")
+        val taskRe = Regex("""^\s+taskId=\d+: ([^/\s]+)/\S+ .*visible=true""")
+        for (line in lines) {
+            stackRe.find(line)?.let { display = it.groupValues[1].toInt(); return@let }
+            if (display < 0 || top.containsKey(display)) continue
+            taskRe.find(line)?.let { top[display] = it.groupValues[1] }
+        }
+        return top.entries.joinToString("\n") { "${it.key} ${it.value}" }
+    }
+
     override fun injectMotion(
         displayId: Int, action: Int, x: Float, y: Float, downTime: Long, eventTime: Long,
     ) {
