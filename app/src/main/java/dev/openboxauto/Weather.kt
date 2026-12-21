@@ -123,6 +123,15 @@ object Weather {
     fun cachedForecast(): Forecast? = forecastCache
 
     /**
+     * Solo per le prove (DebugWeatherActivity): cambia tempo e giorno/notte delle previsioni in
+     * memoria, per vedere sfondi e icone senza aspettare la pioggia. Il prossimo aggiornamento
+     * vero lo sostituisce.
+     */
+    fun overrideForTest(code: Int, isDay: Boolean) {
+        forecastCache = forecastCache?.let { it.copy(current = it.current.copy(code = code, isDay = isDay)) }
+    }
+
+    /**
      * Previsioni complete, bloccante: da chiamare fuori dal thread principale. Con [force] si
      * ignora la copia in memoria (tocco sulla schermata). In caso d'errore resta l'ultima
      * copia, anche vecchia: meglio di uno schermo vuoto in galleria.
@@ -167,7 +176,9 @@ object Weather {
         1 -> if (isDay) "🌤️" else "🌙"
         2 -> if (isDay) "⛅" else "☁️"
         3 -> "☁️"
-        45, 48 -> "🌫️"
+        // L'emoji della nebbia in ColorOS e' un riquadro grigio che sembra un carattere
+        // mancante: si usa il simbolo meteorologico della nebbia.
+        45, 48 -> "≡"
         51, 53, 55, 56, 57 -> "🌦️"
         61, 63, 65, 66, 67 -> "🌧️"
         80, 81, 82 -> if (isDay) "🌦️" else "🌧️"
