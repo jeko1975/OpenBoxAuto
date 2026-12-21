@@ -46,6 +46,8 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
     /** PID mostrati: la griglia si ricostruisce solo se cambiano. */
     private var shownKey = ""
     private val cells = mutableListOf<Pair<dev.openboxauto.obd.ObdPid, TextView>>()
+    /** Grandezza massima dei valori: 38 sp in una riga, 28 in due righe. */
+    private var maxSp = 38f
     private val tag = "scheda@${System.identityHashCode(this)}"
     private val update: () -> Unit = { show() }
 
@@ -126,8 +128,7 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
                     typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                     maxLines = 1
                     gravity = Gravity.CENTER
-                    // Piu' piccolo nelle celle strette invece di troncarsi.
-                    setAutoSizeTextTypeUniformWithConfiguration(14, if (rows.size == 1) 38 else 28, 1, TypedValue.COMPLEX_UNIT_SP)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f) // poi [fit] la porta alla misura giusta
                 }
                 val label = TextView(activity).apply {
                     text = pid.label
@@ -147,5 +148,45 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
             }
             grid.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
+        maxSp = if (rows.size == 1) 38f else 28f
+        grid.post { fit() }
+    }
+
+    init {
+        grid.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) grid.post { fit() }
+        }
+    }
+
+    /**
+     * Una sola grandezza per tutti i valori, la piu' grande che sta in ogni cella col valore
+     * piu' lungo possibile: l'adattamento automatico di ogni TextView dava numeri di grandezze
+     * diverse nella stessa riga, e cambiava a ogni lettura.
+     */
+    private fun fit() {
+        if (cells.isEmpty()) return
+        val sp = activity.resources.displayMetrics.scaledDensity
+        val paint = android.text.TextPaint(cells[0].second.paint)
+        var best = maxSp
+        for ((pid, tv) in cells) {
+            val w = tv.width - tv.paddingLeft - tv.paddingRight
+            val h = tv.height - tv.paddingTop - tv.paddingBottom
+            if (w <= 0 || h <= 0) return
+            val sample = when (pid) {
+                dev.openboxauto.obd.ObdPid.RPM -> "8888"
+                dev.openboxauto.obd.ObdPid.VOLTAGE -> "88,8"
+                else -> "888"
+            }
+            var size = best
+            while (size > 14f) {
+                paint.textSize = size * sp
+                val textW = paint.measureText("$sample ") + paint.measureText(pid.unit) * 0.45f
+                val fm = paint.fontMetrics
+                if (textW <= w && fm.descent - fm.ascent <= h) break
+                size -= 1f
+            }
+            best = size
+        }
+        for ((_, tv) in cells) if (tv.textSize != best * sp) tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, best)
     }
 }

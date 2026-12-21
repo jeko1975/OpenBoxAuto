@@ -642,7 +642,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           (P0133, P0420). `am start -n dev.openboxauto/.DebugObdActivity --es source sim --ez card
           true`; `--es pids "0C,0D,05"` per un'auto che da' meno valori, `--ez dtc false` senza
           codici, `--es values "0D,0C,05,42"`, `--es source none --ez card false` per tornare
-          com'era. Nella build di debug il simulatore e' anche nella scelta dell'adattatore.
+          com'era, `--ez settings true` apre la configurazione. Nella build di debug il
+          simulatore e' anche nella scelta dell'adattatore.
+        - Provato il 21/12 col simulatore sul Realme e sul DHU, in italiano: scheda sul cruscotto
+          dell'auto e del telefono (4 valori in 2x2, 3 in una riga con l'auto che da' meno PID),
+          dettagli (valori, «Non disponibili su questa auto», spia, P0133 e P0420, «Nessun codice
+          memorizzato»), configurazione, scelta dell'adattatore (Bluetooth spento: avviso) e dei
+          valori. I valori della scheda hanno una sola grandezza, calcolata sul valore piu' lungo
+          possibile: l'adattamento automatico di ogni numero dava grandezze diverse nella stessa
+          riga. Le altre 4 lingue non sono state guardate sul telefono; i dettagli sull'auto si
+          aprono (registro) ma l'istantanea del cruscotto non cattura le finestre di dialogo.
         - **Da provare con l'adattatore vero sulla Geely Starray**: collegamento Bluetooth (quale
           dei tre tentativi riesce), tempo della ricerca del protocollo, quali PID da' l'auto
           (nel registro: «OBD: collegato a ... PID: ...»), formato dei codici di errore, la

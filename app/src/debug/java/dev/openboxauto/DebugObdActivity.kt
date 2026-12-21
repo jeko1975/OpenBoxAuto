@@ -16,6 +16,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es values "0D,0C,05,42"      valori della scheda (PID esadecimali, da 2 a 4)
  * --es pids "0C,0D,05"           PID che l'auto finta dice di avere (i mancanti spariscono)
  * --ez dtc false                 auto finta senza codici di errore e con la spia spenta
+ * --ez settings true             apre la configurazione OBD (non e' esportata)
  */
 class DebugObdActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,6 +44,7 @@ class DebugObdActivity : Activity() {
             "none" -> ObdPrefs.setSource(this, ObdSource.NONE, "")
             else -> if (i.hasExtra("pids") || i.hasExtra("dtc")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
         }
+        if (i.getBooleanExtra("settings", false)) startActivity(android.content.Intent(this, ObdSettingsActivity::class.java))
         finish()
     }
 }
