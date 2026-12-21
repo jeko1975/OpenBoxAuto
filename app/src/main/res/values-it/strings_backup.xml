@@ -3,7 +3,7 @@
 <resources>
     <string name="backup_section">Backup</string>
     <string name="backup_export_title">Salva le impostazioni in un file</string>
-    <string name="backup_export_sub">Schede e disposizione, sfondo e tema, destinazioni, preferiti, avvio automatico: per cambiare telefono o reinstallare</string>
+    <string name="backup_export_sub">Schede, sfondo, destinazioni, preferiti e il resto: per cambiare telefono o reinstallare</string>
     <string name="backup_import_title">Ripristina da un file</string>
     <string name="backup_import_sub">Sostituisce le impostazioni attuali. Permessi e widget Android non sono nel file</string>
     <string name="backup_err_no_picker">Nessuna app disponibile per scegliere i file</string>

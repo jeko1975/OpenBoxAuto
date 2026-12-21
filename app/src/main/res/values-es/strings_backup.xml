@@ -3,7 +3,7 @@
 <resources>
     <string name="backup_section">Copia de seguridad</string>
     <string name="backup_export_title">Guardar los ajustes en un archivo</string>
-    <string name="backup_export_sub">Tarjetas y disposición, fondo y tema, destinos, favoritos, inicio automático: para cambiar de teléfono o reinstalar</string>
+    <string name="backup_export_sub">Tarjetas, fondo, destinos, favoritos y lo demás: para cambiar de teléfono o reinstalar</string>
     <string name="backup_import_title">Restaurar desde un archivo</string>
     <string name="backup_import_sub">Sustituye los ajustes actuales. Los permisos y los widgets de Android no están en el archivo</string>
     <string name="backup_err_no_picker">No hay ninguna app para elegir archivos</string>

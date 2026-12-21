@@ -585,6 +585,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           riepilogo dice quali riaggiungere), le app non installate (preferiti, recenti e
           avvio automatico: saltate) e i permessi.
         - Accetta anche il solo JSON estratto dallo zip.
+        - Provato il 21/12 sul Realme: salvataggio col selettore in Download (23 impostazioni,
+          1 immagine, 74 KB), tre impostazioni cambiate, ripristino: preferenze identiche a
+          prima tranne gli stati, pagina ricostruita. Rifiuto di un file di versione 2;
+          riepilogo con app non installata, widget Android da riaggiungere e immagine mancante.
+          Testi controllati in italiano, le altre lingue no.
+        - Il selettore di file di Android (DocumentsUI) ignora i tocchi di `adb shell input`:
+          la scelta del file l'ha fatta solo il salvataggio. Per provare il ripristino senza
+          selettore (build di debug): copia il file in `/sdcard/Android/data/dev.openboxauto/files/`
+          e `am start -n dev.openboxauto/.MainActivity --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/<file>`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

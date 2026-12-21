@@ -86,7 +86,8 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
 
     // ---- ripristino ----
 
-    private fun load(uri: Uri) {
+    /** Legge il file, poi riepilogo e conferma (anche dalle prove di debug, `debug_restore`). */
+    fun load(uri: Uri) {
         val app = activity.applicationContext
         Thread {
             val result = runCatching {

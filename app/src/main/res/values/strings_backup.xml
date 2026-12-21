@@ -3,7 +3,7 @@
 <resources>
     <string name="backup_section">Backup</string>
     <string name="backup_export_title">Save settings to a file</string>
-    <string name="backup_export_sub">Cards and layout, background and theme, destinations, favourites, auto start: to switch phone or reinstall</string>
+    <string name="backup_export_sub">Cards, background, destinations, favourites and more: to switch phone or reinstall</string>
     <string name="backup_import_title">Restore from a file</string>
     <string name="backup_import_sub">Replaces the current settings. Permissions and Android widgets are not in the file</string>
     <string name="backup_err_no_picker">No app to choose files is available</string>

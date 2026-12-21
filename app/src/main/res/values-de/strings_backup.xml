@@ -3,7 +3,7 @@
 <resources>
     <string name="backup_section">Sicherung</string>
     <string name="backup_export_title">Einstellungen in einer Datei sichern</string>
-    <string name="backup_export_sub">Karten und Anordnung, Hintergrund und Design, Ziele, Favoriten, Autostart: für ein neues Telefon oder eine Neuinstallation</string>
+    <string name="backup_export_sub">Karten, Hintergrund, Ziele, Favoriten und mehr: für ein neues Telefon oder eine Neuinstallation</string>
     <string name="backup_import_title">Aus einer Datei wiederherstellen</string>
     <string name="backup_import_sub">Ersetzt die aktuellen Einstellungen. Berechtigungen und Android-Widgets sind nicht in der Datei</string>
     <string name="backup_err_no_picker">Keine App zur Dateiauswahl verfügbar</string>

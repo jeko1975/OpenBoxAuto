@@ -425,6 +425,9 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("debug_dest")?.split("=", limit = 2)?.takeIf { it.size == 2 }
             ?.let { (id, addr) -> Destinations.save(this, id, null, addr) }
         i.getStringExtra("debug_clock")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }
+        // Ripristino da un file senza il selettore (che non accetta i tocchi di adb), es.
+        // --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/b.zip
+        i.getStringExtra("debug_restore")?.let { backup.load(android.net.Uri.parse(it)) }
         i.getStringExtra("debug_widgets")?.split(",")?.let { add ->
             for (ph in listOf(false, true)) {
                 WidgetPrefs.setEnabled(this, (WidgetPrefs.enabledIds(this, ph) + add).distinct(), ph)
