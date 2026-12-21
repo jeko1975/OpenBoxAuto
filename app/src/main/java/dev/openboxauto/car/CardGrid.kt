@@ -14,6 +14,12 @@ import android.view.ViewGroup
  * e/o 2 in altezza ([Span]). Le schede seguono l'ordine scelto sul telefono, riga per riga:
  * ognuna va nel primo posto libero dopo la precedente, quindi accanto a una scheda alta le
  * successive riempiono anche la seconda riga.
+ *
+ * Schede ingrandite: con [zoomH] > 0, una scheda in una cella piu' grande della sua misura
+ * naturale (alta [zoomH], larga almeno [zoomMinW]) non si allunga e basta, lasciando testi e
+ * icone piccoli in mezzo al vuoto: si impagina alla misura naturale e si ingrandisce tutta, in
+ * proporzione, fino a riempire la cella ([Span.zoom]). Mai rimpicciolita: nelle celle piccole
+ * resta com'era. I widget Android ([Span.scalable] false) si adattano da soli alla cella.
  */
 class CardGrid(
     context: Context,
@@ -23,15 +29,39 @@ class CardGrid(
     private val fixedRows: Int = 0,
     /** Altezza minima di una riga con [fixedRows]: sotto, le schede non si leggono piu'. */
     private val minRowH: Int = 0,
+    /** Altezza naturale di una scheda per l'ingrandimento (0 = schede mai ingrandite). */
+    private val zoomH: Int = 0,
+    /** Larghezza naturale minima di una scheda: l'ingrandimento non la stringe sotto questa. */
+    private val zoomMinW: Int = 0,
 ) : ViewGroup(context) {
 
     /** Celle occupate da una scheda. */
-    class Span(val colSpan: Int = 1, val rowSpan: Int = 1) :
+    class Span(val colSpan: Int = 1, val rowSpan: Int = 1, val scalable: Boolean = true) :
         ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT) {
         internal var col = 0
         internal var row = 0
         internal var w = 1
         internal var h = 1
+        /** Ingrandimento della scheda (1 = nessuno): scala di base per chi la anima. */
+        var zoom = 1f
+            internal set
+        /** Cella in pixel, per la posizione in onLayout. */
+        internal var cellW = 0
+        internal var cellHPx = 0
+        /** Scala gia' messa sulla vista (le viste nascono a 1). */
+        internal var applied = 1f
+    }
+
+    /**
+     * Ingrandimento di una scheda in una cella [w]x[h]: quanto serve per riempire l'altezza
+     * naturale, senza stringerla sotto la larghezza naturale minima; mai sotto 1.
+     */
+    private fun zoomFor(lp: Span, w: Int, h: Int): Float {
+        if (zoomH <= 0 || !lp.scalable) return 1f
+        val naturalH = lp.h * zoomH + (lp.h - 1) * gap
+        val byH = h.toFloat() / naturalH
+        val byW = if (zoomMinW > 0) w.toFloat() / (lp.w * zoomMinW) else byH
+        return minOf(byH, byW).coerceAtLeast(1f)
     }
 
     /** Posto di una scheda trovato da [arrange]. */
@@ -119,9 +149,14 @@ class CardGrid(
             val lp = child.layoutParams as Span
             val w = (lp.w * colW + (lp.w - 1) * gap).toInt()
             val h = lp.h * rowH + (lp.h - 1) * gap
+            // Ingrandita: si impagina piu' piccola della cella, la scala la riporta a riempirla.
+            val z = zoomFor(lp, w, h)
+            lp.zoom = z
+            lp.cellW = w
+            lp.cellHPx = h
             child.measure(
-                MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec((w / z).toInt(), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec((h / z).toInt(), MeasureSpec.EXACTLY),
             )
         }
         val height = paddingTop + paddingBottom + if (rows > 0) rows * rowH + (rows - 1) * gap else 0
@@ -136,7 +171,17 @@ class CardGrid(
             val lp = child.layoutParams as Span
             val x = paddingLeft + (lp.col * (colW + gap)).toInt()
             val y = paddingTop + lp.row * (rowH + gap)
-            child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
+            // Centrata nella cella: con il perno al centro (quello di serie) la scala la allarga
+            // fino ai bordi della cella, e le animazioni del trascinamento restano centrate.
+            val l = x + (lp.cellW - child.measuredWidth) / 2
+            val t = y + (lp.cellHPx - child.measuredHeight) / 2
+            child.layout(l, t, l + child.measuredWidth, t + child.measuredHeight)
+            // Solo quando cambia: non si toglie la scala di una scheda presa in modifica.
+            if (lp.applied != lp.zoom) {
+                lp.applied = lp.zoom
+                child.scaleX = lp.zoom
+                child.scaleY = lp.zoom
+            }
         }
     }
 

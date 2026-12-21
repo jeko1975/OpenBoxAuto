@@ -205,14 +205,15 @@ open class CarDashboardActivity : Activity() {
         dragView = v
         dragging = false
         // Un accenno di sollevamento: si capisce che la scheda e' presa e si puo' spostare.
-        v.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start()
+        val z = baseZoom(v)
+        v.animate().scaleX(z * 1.03f).scaleY(z * 1.03f).setDuration(120).start()
     }
 
     private fun startDrag(v: View) {
         dragging = true
         dragStartScroll = scrollView?.scrollY ?: 0
         v.animate().cancel()
-        v.scaleX = 1.06f; v.scaleY = 1.06f
+        v.scaleX = baseZoom(v) * 1.06f; v.scaleY = baseZoom(v) * 1.06f
         v.alpha = 0.92f
         // translationZ: ombra e disegno sopra le altre schede della griglia.
         v.translationZ = dp(14).toFloat()
@@ -261,7 +262,7 @@ open class CarDashboardActivity : Activity() {
         }
         // Rilasciata nel vuoto (o mai mossa): torna al suo posto.
         v.animate().translationX(0f).translationY(0f).translationZ(0f)
-            .scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).start()
+            .scaleX(baseZoom(v)).scaleY(baseZoom(v)).alpha(1f).setDuration(160).start()
     }
 
     /** Dimentica la presa senza animazioni (le schede stanno per essere ricostruite). */
@@ -285,7 +286,7 @@ open class CarDashboardActivity : Activity() {
         return cardKeys.keys.firstOrNull { v ->
             v !== exclude && v.isAttachedToWindow && run {
                 v.getLocationOnScreen(pos)
-                x >= pos[0] && y >= pos[1] && x < pos[0] + v.width && y < pos[1] + v.height
+                x >= pos[0] && y >= pos[1] && x < pos[0] + v.width * v.scaleX && y < pos[1] + v.height * v.scaleY
             }
         }
     }
@@ -557,7 +558,7 @@ open class CarDashboardActivity : Activity() {
         // Griglia: le schede normali occupano una cella, i widget Android grandi anche due
         // colonne e/o due righe. Righe scelte (rows > 0): dividono l'altezza visibile, le altre
         // si vedono scorrendo.
-        val grid = CardGrid(this, cols, dp(CARD_H), dp(10), rows, dp(MIN_ROW_DP)).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
+        val grid = CardGrid(this, cols, dp(CARD_H), dp(10), rows, dp(MIN_ROW_DP), zoomH(), dp(ZOOM_MIN_W_DP)).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
         // Telefono: la scheda trascinata (e la sua ombra) puo' uscire dai bordi della griglia.
         if (phone) { grid.clipChildren = false; content.clipChildren = false }
         // Auto: righe allungate fino al fondo dello schermo (sul telefono si scorre).
@@ -588,6 +589,15 @@ open class CarDashboardActivity : Activity() {
         return root - (if (editMode) 46 else 0) - 18 - 10 - PAGE_STRIP_DP
     }
 
+    /**
+     * Altezza naturale delle schede per l'ingrandimento nelle celle grandi (2x2, 1 riga...):
+     * solo sull'auto, sul telefono le schede restano come sono.
+     */
+    private fun zoomH(): Int = if (phone) 0 else dp(CARD_H)
+
+    /** Scala di base della scheda (ingrandita dalla griglia), da cui partono le animazioni. */
+    private fun baseZoom(v: View): Float = (v.layoutParams as? CardGrid.Span)?.zoom ?: 1f
+
     /** Righe automatiche a pagine: quante schede alte CARD_H stanno nell'altezza. */
     private fun autoRows(): Int = ((usableHeightDp() + 10) / (CARD_H + 10)).coerceIn(1, WidgetPrefs.MAX_CELLS)
 
@@ -604,7 +614,7 @@ open class CarDashboardActivity : Activity() {
         val count = (cells.maxOfOrNull { it.page } ?: 0) + 1
         val p = CardPager(this, dp(PAGE_STRIP_DP)).apply { availableHeight = { visibleHeight() } }
         for (page in 0 until count) {
-            val grid = CardGrid(this, cols, dp(CARD_H), dp(10), rows, dp(MIN_ROW_DP)).apply {
+            val grid = CardGrid(this, cols, dp(CARD_H), dp(10), rows, dp(MIN_ROW_DP), zoomH(), dp(ZOOM_MIN_W_DP)).apply {
                 setPadding(dp(5), dp(5), dp(5), dp(5))
                 availableHeight = { p.pageHeight }
             }
@@ -735,7 +745,7 @@ open class CarDashboardActivity : Activity() {
         // 10 fra una colonna e l'altra.
         val colWidthDp = (widthDp - 30 - 10 * (cols - 1)) / cols
         val (w, h) = CarWidgetHost.span(this, id, cols, colWidthDp, cellHDp)
-        frame.layoutParams = CardGrid.Span(w, h)
+        frame.layoutParams = CardGrid.Span(w, h, scalable = false)
         return frame
     }
 
@@ -1487,6 +1497,8 @@ open class CarDashboardActivity : Activity() {
         private const val MIN_COL_DP = 120
         /** Altezza minima di una riga scelta (4 righe in un riquadro basso). */
         private const val MIN_ROW_DP = 64
+        /** Larghezza naturale minima di una scheda ingrandita: non la si stringe di piu'. */
+        private const val ZOOM_MIN_W_DP = 220
         /** Striscia dei puntini sotto le pagine. */
         private const val PAGE_STRIP_DP = 14
         private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo")
