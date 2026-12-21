@@ -1,17 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icona semplice: un riquadro (lo schermo dell'auto) con quattro tasselli (le app). -->
+<!-- Simbolo di OpenBoxAuto: lo schermo dell'auto (un'app grande e due schede) che esce da
+     una scatola aperta. Tutto dentro il cerchio sicuro delle icone adattive (21..87). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FF4FC3F7"
-        android:strokeWidth="4"
-        android:pathData="M30,36 h48 a4,4 0 0 1 4,4 v28 a4,4 0 0 1 -4,4 h-48 a4,4 0 0 1 -4,-4 v-28 a4,4 0 0 1 4,-4 z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M36,42 h16 v10 h-16 z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M56,42 h16 v10 h-16 z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M36,56 h16 v10 h-16 z" />
-    <path android:fillColor="#FF4FC3F7" android:pathData="M56,56 h16 v10 h-16 z" />
+    <group android:pivotX="54" android:pivotY="53" android:scaleX="0.84" android:scaleY="0.84">
+    <!-- Lembi aperti della scatola -->
+    <path android:strokeColor="#FF4FA3FF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M31,57 L24,50 M77,57 L84,50" />
+    <!-- Schermo -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M37,27 h34 a4,4 0 0 1 4,4 v20 a4,4 0 0 1 -4,4 h-34 a4,4 0 0 1 -4,-4 v-20 a4,4 0 0 1 4,-4 z" />
+    <path android:fillColor="#FF4FA3FF"
+        android:pathData="M38,30 h16 a2,2 0 0 1 2,2 v18 a2,2 0 0 1 -2,2 h-16 a2,2 0 0 1 -2,-2 v-18 a2,2 0 0 1 2,-2 z" />
+    <path android:fillColor="#FF8E6BEF"
+        android:pathData="M61,30 h9 a2,2 0 0 1 2,2 v6 a2,2 0 0 1 -2,2 h-9 a2,2 0 0 1 -2,-2 v-6 a2,2 0 0 1 2,-2 z" />
+    <path android:fillColor="#FF2DD4BF"
+        android:pathData="M61,42 h9 a2,2 0 0 1 2,2 v6 a2,2 0 0 1 -2,2 h-9 a2,2 0 0 1 -2,-2 v-6 a2,2 0 0 1 2,-2 z" />
+    <!-- Scatola: bocca scura, corpo blu, "calandra" chiara -->
+    <path android:fillColor="#FF0B1F33" android:pathData="M30,56 h48 v4 h-48 z" />
+    <path android:fillColor="#FF4FA3FF"
+        android:pathData="M30,59 h48 v14 a5,5 0 0 1 -5,5 h-38 a5,5 0 0 1 -5,-5 z" />
+    <path android:fillColor="#99FFFFFF"
+        android:pathData="M46,66 h16 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-16 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" />
+    </group>
 </vector>

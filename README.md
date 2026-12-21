@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" alt="OpenBoxAuto" width="440"></p>
+
 # OpenBoxAuto
 
 Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.

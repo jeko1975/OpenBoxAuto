@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simbolo per il logo: l'icona dell'app in un quadrato arrotondato, il simbolo ingrandito. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M26,0 h56 a26,26 0 0 1 26,26 v56 a26,26 0 0 1 -26,26 h-56 a26,26 0 0 1 -26,-26 v-56 a26,26 0 0 1 26,-26 z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="0" android:startY="0" android:endX="108" android:endY="108"
+                android:startColor="#FF22488F" android:centerColor="#FF3A1F6E" android:endColor="#FF7A3380" />
+        </aapt:attr>
+    </path>
+    <group android:pivotX="54" android:pivotY="53" android:scaleX="1.4" android:scaleY="1.4">
+        <path android:strokeColor="#FF4FA3FF" android:strokeWidth="4" android:strokeLineCap="round"
+            android:pathData="M31,57 L24,50 M77,57 L84,50" />
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M37,27 h34 a4,4 0 0 1 4,4 v20 a4,4 0 0 1 -4,4 h-34 a4,4 0 0 1 -4,-4 v-20 a4,4 0 0 1 4,-4 z" />
+        <path android:fillColor="#FF4FA3FF"
+            android:pathData="M38,30 h16 a2,2 0 0 1 2,2 v18 a2,2 0 0 1 -2,2 h-16 a2,2 0 0 1 -2,-2 v-18 a2,2 0 0 1 2,-2 z" />
+        <path android:fillColor="#FF8E6BEF"
+            android:pathData="M61,30 h9 a2,2 0 0 1 2,2 v6 a2,2 0 0 1 -2,2 h-9 a2,2 0 0 1 -2,-2 v-6 a2,2 0 0 1 2,-2 z" />
+        <path android:fillColor="#FF2DD4BF"
+            android:pathData="M61,42 h9 a2,2 0 0 1 2,2 v6 a2,2 0 0 1 -2,2 h-9 a2,2 0 0 1 -2,-2 v-6 a2,2 0 0 1 2,-2 z" />
+        <path android:fillColor="#FF0B1F33" android:pathData="M30,56 h48 v4 h-48 z" />
+        <path android:fillColor="#FF4FA3FF"
+            android:pathData="M30,59 h48 v14 a5,5 0 0 1 -5,5 h-38 a5,5 0 0 1 -5,-5 z" />
+        <path android:fillColor="#99FFFFFF"
+            android:pathData="M46,66 h16 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-16 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" />
+    </group>
+</vector>

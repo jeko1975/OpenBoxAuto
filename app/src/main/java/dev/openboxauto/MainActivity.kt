@@ -260,15 +260,23 @@ class MainActivity : ComponentActivity() {
         }
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(PhoneUi.icon(context, R.drawable.ic_car, 0x33FFFFFF, 46))
+            // Logo: il simbolo dell'icona e il nome, "OpenBox" bianco e "Auto" azzurro.
+            addView(android.widget.ImageView(context).apply {
+                setImageResource(R.drawable.logo_mark)
+                elevation = dp(context, 4).toFloat()
+            }, LinearLayout.LayoutParams(dp(context, 56), dp(context, 56)))
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(context, 14), 0, 0, 0)
                 addView(TextView(context).apply {
-                    text = "OpenBoxAuto"
+                    text = android.text.SpannableString("OpenBoxAuto").apply {
+                        setSpan(android.text.style.ForegroundColorSpan(0xFF4FA3FF.toInt()), 7, 11,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                     setTextColor(PhoneUi.TEXT)
-                    textSize = 24f
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    textSize = 26f
+                    letterSpacing = -0.01f
+                    typeface = Typeface.DEFAULT_BOLD
                 })
                 addView(TextView(context).apply {
                     text = "Versione ${BuildConfig.VERSION_NAME}"
