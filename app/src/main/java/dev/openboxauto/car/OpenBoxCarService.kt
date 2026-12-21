@@ -1,0 +1,24 @@
+package dev.openboxauto.car
+
+import android.content.Intent
+import androidx.car.app.CarAppService
+import androidx.car.app.Screen
+import androidx.car.app.Session
+import androidx.car.app.validation.HostValidator
+
+/** Punto d'ingresso per Android Auto. */
+class OpenBoxCarService : CarAppService() {
+
+    // App installata fuori dal Play Store e per uso personale: accettiamo qualsiasi host.
+    override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+
+    @Deprecated("Sostituito da onCreateSession(SessionInfo) nelle librerie recenti")
+    override fun onCreateSession(): Session = OpenBoxSession()
+}
+
+class OpenBoxSession : Session() {
+    override fun onCreateScreen(intent: Intent): Screen {
+        val renderer = SurfaceRenderer(carContext, lifecycle)
+        return MainScreen(carContext, renderer)
+    }
+}
