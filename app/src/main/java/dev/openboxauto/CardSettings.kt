@@ -45,6 +45,7 @@ object CardSettings {
             "nav" -> "Indirizzi delle destinazioni"
             "favorites" -> "Scegli le app preferite"
             "media" -> if (MediaListener.isEnabled(a)) null else "Attiva l'accesso alla musica"
+            "navinfo" -> if (MediaListener.isEnabled(a)) null else "Attiva l'accesso alle notifiche"
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else "Consenti il calendario"
             "weather", "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else "Consenti la posizione"
             else -> null
@@ -70,7 +71,7 @@ object CardSettings {
             "favorites" -> a.startActivity(Intent(a, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_CHOOSE_FAVORITES, true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-            "media" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            "media", "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "calendar" -> a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
             "weather", "speed" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)

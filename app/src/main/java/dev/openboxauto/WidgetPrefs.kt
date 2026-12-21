@@ -28,6 +28,7 @@ object WidgetPrefs {
         Widget("status", "Stato del telefono"),
         Widget("calendar", "Agenda (prossimi impegni)"),
         Widget("nav", "Destinazioni rapide"),
+        Widget("navinfo", "Navigazione (prossima manovra di Maps)"),
     )
 
     const val KEY_ENABLED = "widgets"
