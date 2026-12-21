@@ -161,6 +161,7 @@ class SurfaceRenderer(
                 // I riquadri usano la densita' dello zoom scelto; la linguetta quella vera.
                 c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi))
                 rail.setSurface(width, height, dpi)
+                runAutoStart()
                 onSplitChanged?.invoke() // la barra di Android Auto passa al solo microfono
                 if (!panelAutoDone) {
                     panelAutoDone = true
@@ -217,6 +218,7 @@ class SurfaceRenderer(
             .onFailure { Diag.error("schermo diviso", it) }.getOrDefault(-1)
         if (added >= 0) c.focusedPane = added
         Diag.log(if (c.split) "Schermo diviso" else "Schermo intero")
+        dev.openboxauto.AutoStartPrefs.recordSplit(carContext, c.split)
         onSplitChanged?.invoke()
         rail.refresh()
     }
@@ -272,6 +274,41 @@ class SurfaceRenderer(
         }
     }
 
+    // ---- avvio automatico ----
+
+    /** Una volta per sessione: non riparte quando Android Auto toglie e ridà la superficie. */
+    private var autoStartDone = false
+
+    /**
+     * Avvio automatico scelto sul telefono (AutoStartPrefs), alla prima superficie con il
+     * compositore pronto e il display del primo riquadro creato: divide lo schermo se serve e
+     * apre le app, in fila dopo il launcher di ogni riquadro.
+     */
+    private fun runAutoStart() {
+        val c = compositor ?: return
+        if (autoStartDone || c.displayId(0) < 0) return
+        autoStartDone = true
+        val prefs = dev.openboxauto.AutoStartPrefs
+        val plan = prefs.plan(carContext)
+        // La sessione parte a schermo intero: da qui si registra lo stato vero per la prossima.
+        prefs.recordSplit(carContext, false)
+        if (plan == null) return
+        runCatching {
+            if (plan.split && !c.split) toggleSplit()
+            val opened = listOfNotNull(plan.left?.let { 0 to it }, plan.right?.let { 1 to it })
+            for ((pane, component) in opened) {
+                val id = c.displayId(pane)
+                if (id < 0) continue
+                prefs.recordLaunch(carContext, pane, component)
+                launchOn(id, component)
+            }
+            c.focusedPane = 0
+            val names = opened.joinToString(" | ") { prefs.label(carContext, it.second) }
+            Diag.log("Avvio automatico: ${names.ifEmpty { "schermo diviso" }}")
+            if (names.isNotEmpty()) CarToast.makeText(carContext, "Avvio $names", CarToast.LENGTH_SHORT).show()
+        }.onFailure { Diag.error("avvio automatico", it) }
+    }
+
     // ---- comandi vocali ----
 
     private val voice = VoiceCommands(carContext, object : VoiceCommands.Actions {
@@ -284,6 +321,7 @@ class SurfaceRenderer(
             if (id < 0) return
             c.focusedPane = target
             LauncherPrefs.addRecent(carContext, component)
+            dev.openboxauto.AutoStartPrefs.recordLaunch(carContext, target, component)
             notify("Apro $label")
             launchOn(id, component)
         }

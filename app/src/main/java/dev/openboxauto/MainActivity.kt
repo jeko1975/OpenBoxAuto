@@ -94,6 +94,11 @@ class MainActivity : ComponentActivity() {
             isChecked = WidgetPrefs.startWithWidgets(this@MainActivity)
             setOnCheckedChangeListener { _, on -> WidgetPrefs.setStartWithWidgets(this@MainActivity, on) }
         }
+        // Avvio automatico delle app al collegamento dell'auto; il riepilogo sta sul pulsante.
+        val autoStart = Button(this)
+        fun autoStartText() { autoStart.text = "Avvio automatico in auto: ${AutoStartPrefs.describe(this)}" }
+        autoStartText()
+        autoStart.setOnClickListener { AutoStartDialog.show(this) { autoStartText() } }
         val zoomTitle = TextView(this).apply {
             text = "Zoom delle app sull'auto (meno = piu' spazio, testo piu' piccolo)"
         }
@@ -149,6 +154,7 @@ class MainActivity : ComponentActivity() {
             addView(favorites)
             addView(widgets)
             addView(widgetsStart)
+            addView(autoStart)
             addView(zoomTitle)
             addView(zoomSpinner)
             addView(panelOff)

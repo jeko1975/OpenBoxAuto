@@ -257,6 +257,7 @@ open class CarLauncherActivity : Activity() {
             return
         }
         LauncherPrefs.addRecent(this, component)
+        dev.openboxauto.AutoStartPrefs.recordLaunch(this, if (this is CarLauncherActivity2) 1 else 0, component)
         Thread {
             val out = runCatching { service.launch(displayId, component) }
                 .getOrElse { "errore: ${it.message}" }

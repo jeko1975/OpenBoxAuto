@@ -419,6 +419,7 @@ open class CarDashboardActivity : Activity() {
         val service = ShizukuBridge.service ?: return
         val displayId = display?.displayId ?: return
         LauncherPrefs.addRecent(this, component)
+        dev.openboxauto.AutoStartPrefs.recordLaunch(this, if (this is CarDashboardActivity2) 1 else 0, component)
         Thread { runCatching { service.launch(displayId, component) } }.start()
     }
 
