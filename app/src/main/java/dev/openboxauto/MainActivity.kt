@@ -20,10 +20,12 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var logView: TextView
     private lateinit var source: TextView
+    private lateinit var shizuku: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
             logView.text = Diag.text()
+            shizuku.text = ShizukuBridge.status()
             handler.postDelayed(this, 1000)
         }
     }
@@ -33,7 +35,7 @@ class MainActivity : ComponentActivity() {
         val pad = (16 * resources.displayMetrics.density).toInt()
 
         val title = TextView(this).apply {
-            text = "OpenBoxAuto · prototipo 1"
+            text = "OpenBoxAuto · prototipo 2"
             textSize = 22f
         }
         val status = TextView(this).apply {
@@ -50,6 +52,14 @@ class MainActivity : ComponentActivity() {
             textSize = 14f
             setPadding(0, pad / 2, 0, 0)
         }
+        shizuku = TextView(this).apply {
+            textSize = 16f
+            setPadding(0, pad / 2, 0, 0)
+        }
+        val authorize = Button(this).apply {
+            text = "Collega Shizuku"
+            setOnClickListener { ShizukuBridge.requestPermission() }
+        }
         logView = TextView(this).apply {
             textSize = 12f
             typeface = Typeface.MONOSPACE
@@ -64,6 +74,8 @@ class MainActivity : ComponentActivity() {
             addView(title)
             addView(status)
             addView(source)
+            addView(shizuku)
+            addView(authorize)
             addView(standby)
             addView(
                 scroll,

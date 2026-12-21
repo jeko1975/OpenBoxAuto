@@ -1,0 +1,162 @@
+package dev.openboxauto.service
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
+import android.view.InputDevice
+import android.view.InputEvent
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Surface
+import dev.openboxauto.IOpenBoxService
+import kotlin.system.exitProcess
+
+/**
+ * Gira in un processo separato avviato da Shizuku, con l'utente shell (uid 2000): gli stessi
+ * permessi di adb. Non ha l'Application di OpenBoxAuto e usa API nascoste via riflessione
+ * (nei processi avviati con app_process non sono bloccate), come fa scrcpy.
+ *
+ * - Display: DisplayManager con un Context che si presenta come "com.android.shell", perche'
+ *   il sistema verifica che il pacchetto dichiarato appartenga all'uid chiamante.
+ * - App: `am start --display N`. Lanciate dalla shell, che ha INTERNAL_SYSTEM_WINDOW, possono
+ *   andare su qualsiasi display.
+ * - Tocchi e tasti: InputManager.injectInputEvent con il displayId impostato sull'evento.
+ */
+class OpenBoxService() : IOpenBoxService.Stub() {
+
+    private var baseContext: Context? = null
+    private val displays = mutableMapOf<Int, VirtualDisplay>()
+
+    /** Shizuku 13 passa un Context se la classe ha questo costruttore. */
+    constructor(context: Context) : this() {
+        baseContext = context
+    }
+
+    override fun destroy() {
+        Log.i(TAG, "destroy")
+        synchronized(displays) {
+            displays.values.forEach { runCatching { it.release() } }
+            displays.clear()
+        }
+        exitProcess(0)
+    }
+
+    override fun exit() = destroy()
+
+    override fun whoami(): String =
+        "uid=${Process.myUid()} sdk=${Build.VERSION.SDK_INT} context=${baseContext != null}"
+
+    override fun createDisplay(surface: Surface, width: Int, height: Int, dpi: Int): Int {
+        val dm = displayManager()
+        val base = FLAG_PUBLIC or FLAG_OWN_CONTENT_ONLY or FLAG_SUPPORTS_TOUCH or
+            FLAG_DESTROY_CONTENT_ON_REMOVAL
+        val vd = try {
+            dm.createVirtualDisplay(NAME, width, height, dpi, surface, base or FLAG_TRUSTED)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "display trusted negato, provo senza: ${e.message}")
+            dm.createVirtualDisplay(NAME, width, height, dpi, surface, base)
+        } ?: throw IllegalStateException("createVirtualDisplay ha restituito null")
+        val id = vd.display.displayId
+        synchronized(displays) { displays[id] = vd }
+        Log.i(TAG, "display $id ${width}x$height $dpi dpi, flags=${vd.display.flags}")
+        return id
+    }
+
+    override fun releaseDisplay(displayId: Int) {
+        synchronized(displays) { displays.remove(displayId) }?.release()
+        Log.i(TAG, "display $displayId rilasciato")
+    }
+
+    override fun launch(displayId: Int, component: String): String {
+        val cmd = listOf(
+            "am", "start", "--display", displayId.toString(),
+            "-a", "android.intent.action.MAIN",
+            "-c", "android.intent.category.LAUNCHER",
+            "-f", "0x10200000", // NEW_TASK | RESET_TASK_IF_NEEDED
+            "-n", component,
+        )
+        val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText().trim()
+        p.waitFor()
+        Log.i(TAG, "launch $component su $displayId: $out")
+        return out
+    }
+
+    override fun injectMotion(
+        displayId: Int, action: Int, x: Float, y: Float, downTime: Long, eventTime: Long,
+    ) {
+        val ev = MotionEvent.obtain(downTime, eventTime, action, x, y, 0)
+        ev.source = InputDevice.SOURCE_TOUCHSCREEN
+        inject(ev, displayId)
+        ev.recycle()
+    }
+
+    override fun injectKey(displayId: Int, keyCode: Int) {
+        val now = SystemClock.uptimeMillis()
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val ev = KeyEvent(now, now, action, keyCode, 0, 0,
+                KeyEvent.KEYCODE_UNKNOWN, 0, 0, InputDevice.SOURCE_KEYBOARD)
+            inject(ev, displayId)
+        }
+    }
+
+    // ---- riflessione su API nascoste ----
+
+    private fun inject(ev: InputEvent, displayId: Int) {
+        setDisplayId.invoke(ev, displayId)
+        injectInputEvent.invoke(inputManager, ev, INJECT_ASYNC)
+    }
+
+    private val inputManager: Any by lazy {
+        InputManager::class.java.getDeclaredMethod("getInstance").invoke(null)!!
+    }
+    private val injectInputEvent by lazy {
+        InputManager::class.java.getMethod(
+            "injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType
+        )
+    }
+    private val setDisplayId by lazy {
+        InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
+    }
+
+    private fun displayManager(): DisplayManager {
+        val ctx = object : ContextWrapper(baseContext ?: systemContext()) {
+            override fun getPackageName() = SHELL_PACKAGE
+            override fun getOpPackageName() = SHELL_PACKAGE
+        }
+        val ctor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
+        ctor.isAccessible = true
+        return ctor.newInstance(ctx)
+    }
+
+    private fun systemContext(): Context {
+        val at = Class.forName("android.app.ActivityThread")
+        var thread = at.getMethod("currentActivityThread").invoke(null)
+        if (thread == null) {
+            if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
+            thread = at.getMethod("systemMain").invoke(null)
+        }
+        return at.getMethod("getSystemContext").invoke(thread) as Context
+    }
+
+    companion object {
+        private const val TAG = "OpenBoxService"
+        private const val NAME = "OpenBoxAuto-car"
+        private const val SHELL_PACKAGE = "com.android.shell"
+        private const val INJECT_ASYNC = 0
+
+        // DisplayManager.VIRTUAL_DISPLAY_FLAG_* (alcuni sono nascosti)
+        private const val FLAG_PUBLIC = 1 shl 0
+        private const val FLAG_OWN_CONTENT_ONLY = 1 shl 3
+        private const val FLAG_SUPPORTS_TOUCH = 1 shl 6
+        private const val FLAG_DESTROY_CONTENT_ON_REMOVAL = 1 shl 8
+        private const val FLAG_TRUSTED = 1 shl 10
+    }
+}

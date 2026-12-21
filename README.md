@@ -61,9 +61,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
 1. **Prototipo 1 (questo, senza root)**: l'app compare in Android Auto sullo Starray e disegna
    sullo schermo dell'auto una pagina di prova (orologio, fps, tasti, lista). Verifica: superficie,
    fluidita' in marcia, tocchi, scorrimenti. Standby "nero" sul telefono.
-2. **Prototipo 2 (root)**: servizio privilegiato, display virtuale trusted/secure, avvio di
-   un'app vera (YouTube) sull'auto con i tocchi; pannello del telefono spento.
-3. **Launcher auto**: griglia app, Home/Indietro/recenti nelle barre di Android Auto.
+2. **Prototipo 2 (Shizuku, fatto in parte)**: servizio privilegiato con l'utente shell
+   (`service/OpenBoxService.kt`, avviato da Shizuku) che crea il display dell'auto sulla
+   superficie di Android Auto, ci apre le app vere con `am start --display` e inietta i tocchi.
+   Sul display gira il launcher `car/CarLauncherActivity.kt` (griglia delle app del telefono);
+   Home e Indietro stanno nella barra di Android Auto. Da fare: pannello del telefono spento.
+3. **Launcher auto**: rifinire (scorrimento, recenti, preferiti).
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
@@ -96,6 +99,29 @@ L'emulatore di autoradio di Google (`extras;google;auto` dell'SDK, in
 Esito del 21/12/2026: OpenBoxAuto compare nella barra di Android Auto, superficie 800x400 a
 160 dpi, circa 60 fps, i tocchi arrivano. Gli scorrimenti no: servono la modalita' pan e il
 pulsante PAN, che non compare (da sistemare).
+
+Esito del prototipo 2 (21/12/2026): il servizio gira come uid 2000, crea il display (il
+display "trusted" e' negato alla shell su Android 11, si usa quello normale), il launcher
+mostra 33 app; Calcolatrice e YouTube si aprono sullo schermo dell'auto, YouTube a tutto
+schermo in orizzontale. Home funziona. Da verificare: Indietro, precisione dei tocchi.
+La barra Home/Indietro si nasconde da sola: il primo tocco la fa ricomparire e arriva anche
+all'app sotto.
+
+## Shizuku su Realme/ColorOS
+
+1. Opzioni sviluppatore del telefono → **Disabilita il monitoraggio autorizzazione**: acceso.
+   Senza, Shizuku mostra "Il permesso di adb e' limitato" e nega il permesso alle app.
+2. Avvia (o riavvia) Shizuku dal PC dopo aver acceso quella voce:
+   ```powershell
+   adb shell pm path moe.shizuku.privileged.api
+   ```
+   Togli `package:` e `/base.apk` dal percorso che esce e lancia
+   `adb shell <percorso>/lib/arm64/libshizuku.so`.
+3. In OpenBoxAuto premi **Collega Shizuku** → **Consenti sempre**. In alto deve comparire
+   "Servizio pronto".
+4. Per non perdere lo schermo dell'auto: opzioni sviluppatore → **Non usare schermata di blocco**
+   e **Mantieni lo schermo acceso durante la ricarica**. Con lo schermo spento Android mette in
+   pausa anche le app sul display dell'auto.
 
 ## Installare e provare in auto (prototipo 1)
 

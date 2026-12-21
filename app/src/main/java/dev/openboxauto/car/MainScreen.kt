@@ -10,8 +10,8 @@ import dev.openboxauto.Diag
 
 /**
  * Il template di navigazione lascia all'app tutta la superficie dello schermo dell'auto.
- * Android Auto disegna sopra solo le due barre di pulsanti.
- * Il pulsante PAN serve a ricevere gli scorrimenti (Android Auto li manda in modalita' pan).
+ * Android Auto disegna sopra solo le barre di pulsanti: Home e Indietro per le app sul display,
+ * PAN per ricevere gli scorrimenti (Android Auto li manda in modalita' pan).
  */
 class MainScreen(
     carContext: CarContext,
@@ -22,8 +22,14 @@ class MainScreen(
         val actions = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle("Azzera")
-                    .setOnClickListener { renderer.reset() }
+                    .setTitle("Home")
+                    .setOnClickListener { renderer.goHome(); renderer.reset() }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setTitle("Indietro")
+                    .setOnClickListener { renderer.back() }
                     .build()
             )
             .build()

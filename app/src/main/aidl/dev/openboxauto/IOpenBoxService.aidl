@@ -1,0 +1,23 @@
+package dev.openboxauto;
+
+import android.view.Surface;
+
+// Servizio che gira con i permessi di Shizuku (utente shell): crea il display dell'auto,
+// ci avvia le app e ci inietta i tocchi. I codici 16777114 e 1 li richiede Shizuku.
+interface IOpenBoxService {
+    void destroy() = 16777114;
+    void exit() = 1;
+
+    // Utente, versione di Android e permessi rilevanti: per la diagnosi.
+    String whoami() = 2;
+
+    // Display virtuale agganciato alla superficie di Android Auto. Restituisce il displayId.
+    int createDisplay(in Surface surface, int width, int height, int dpi) = 3;
+    void releaseDisplay(int displayId) = 4;
+
+    // Avvia un'activity ("pacchetto/classe") sul display. Restituisce l'output di am.
+    String launch(int displayId, String component) = 5;
+
+    void injectMotion(int displayId, int action, float x, float y, long downTime, long eventTime) = 6;
+    void injectKey(int displayId, int keyCode) = 7;
+}
