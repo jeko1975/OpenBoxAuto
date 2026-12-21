@@ -153,7 +153,7 @@ object Trip {
     }
 
     private fun write(context: Context, s: Snapshot) {
-        val v = listOf(1, s.startWall, s.endWall, s.totalMs, s.drivingMs, s.meters.toLong(), s.maxKmh.toInt()).joinToString(";")
+        val v = listOf(1, s.startWall, s.endWall, s.totalMs, s.drivingMs, s.meters.toLong(), Math.round(s.maxKmh)).joinToString(";")
         LauncherPrefs.prefs(context).edit().putString(KEY, v).apply()
     }
 

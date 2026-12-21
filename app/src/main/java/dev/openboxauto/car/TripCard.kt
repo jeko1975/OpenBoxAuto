@@ -15,6 +15,7 @@ import android.widget.TextView
 import dev.openboxauto.R
 import dev.openboxauto.Trip
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Scheda «Viaggio»: chilometri grandi, poi guida, totale, media e massima ([Trip]).
@@ -100,7 +101,7 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
 
     private fun speed(kmh: Float?, miles: Boolean): String {
         kmh ?: return "—"
-        return if (miles) "${(kmh / 1.609344f).toInt()} mph" else "${kmh.toInt()} km/h"
+        return if (miles) "${(kmh / 1.609344f).roundToInt()} mph" else "${kmh.roundToInt()} km/h"
     }
 
     /**
