@@ -20,11 +20,19 @@ independent.
 - **Phone apps on the car screen.** Apps run on a virtual display sized to the car screen;
   touches, scrolls, Home and Back are forwarded to them.
 - **Split screen.** Two panes, each with its own app, resizable by dragging the divider.
+- **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
+  resolution, so apps that ignore the display density (such as ColorOS's own apps) keep their
+  proportions instead of coming out oversized. Normal, Double or Triple in Settings.
 - **Widget dashboard.** Cards for clock, weather, music, speed, phone status, calendar,
-  favourite apps, destinations and Google Maps turn-by-turn, plus real Android widgets.
-  Configure, reorder, remove and add cards from the phone or directly from the car.
+  favourite apps, destinations and navigation, plus real Android widgets. Vertical scrolling
+  or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
+  Configure, reorder, remove and add cards from the phone (drag and drop) or directly from
+  the car.
+- **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
+  navigation card shows the next turn, distance and arrival time, with an animated arrow.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
-  and 7-day forecast, rain, wind, air quality), with data from Open-Meteo.
+  and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data
+  from Open-Meteo.
 - **App grid.** All your apps with categories and favourites.
 - **Side rail.** A pull-out rail for split, apps/widgets, edit mode and voice commands.
 - **Voice commands.** "Open YouTube", "split", "widgets"... in all supported languages.
@@ -88,6 +96,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   protect their window (Netflix, Prime Video, Disney+) show black.
 - **Portrait-only apps** stay portrait, with side bands, on Android 11 (Android 12L+ could
   override that).
+- Waze does not share its turn-by-turn instructions with other apps: with Waze the navigation
+  card only says that Waze is open, and a tap brings it back.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.

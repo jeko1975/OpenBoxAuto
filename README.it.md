@@ -326,12 +326,22 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Prova in debug: `am start -n dev.openboxauto/.DebugWeatherActivity`.
         - Sul telefono la scheda apre l'app meteo di sistema.
         - Provato sull'emulatore: tocco sulla scheda, schermata completa senza scorrere.
+        - Animazioni: appena si entra il cielo si muove per circa 6 secondi (pioggia, neve,
+          nuvole, raggi, stelle, lampi, nebbia) e poi si ferma; riparte a ogni aggiornamento
+          o cambio di tempo (`SkyView`). Le icone del tempo sono disegnate nel codice e
+          animate (`WeatherIconView`, `WeatherIconPainter`, tempo da `IconClock` a 30
+          fotogrammi al secondo, solo a finestra visibile): nella scheda del cruscotto,
+          nell'icona grande, nei prossimi giorni e nelle ore del grafico. La nebbia e' il
+          simbolo ≡, perche' l'emoji di ColorOS e' un riquadro grigio.
+          Prova in debug: `DebugWeatherActivity --ei code <WMO> [--ez night true]`.
       - **Cruscotto a schede**:
         - Sul telefono tieni premuta una scheda. Se la trascini la sposti: lasciata sopra
           un'altra ne prende il posto. Se la rilasci senza muoverla si apre il menu.
         - Sull'auto, in Modifica, «＋ Aggiungi» nella barra in basso rimette una scheda tolta,
           che torna in fondo.
-        - Non ancora provato sul telefono ne' sull'auto.
+        - Provati «＋ Aggiungi» sul Desktop Head Unit (la scheda rimessa compare in fondo, che
+          si raggiunge scorrendo anche in modifica) e il trascinamento sul telefono, anche con
+          un widget Android vero.
       - **Scheda Navigazione** (`NavInfo.kt`, id `navinfo`; `nav` sono le Destinazioni).
         Mostra la prossima manovra di Google Maps mentre si naviga: freccia, distanza, via e
         arrivo previsto.
@@ -359,6 +369,38 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         (configurazione, cruscotto, linguetta, griglia, meteo). Comandi vocali non provati a voce.
       - Per provare un'altra lingua senza toccare le Impostazioni: un piccolo programma
         `app_process` con `updatePersistentConfiguration` (permessi della shell adb).
+    - **0.18.0**:
+      - **Waze, oltre a Google Maps** (`Navigators.kt`). Nella sezione Destinazioni del
+        telefono la riga «Navigatore» sceglie Maps o Waze (di base il primo installato); le
+        Destinazioni partono nel navigatore scelto (`google.navigation:` o `waze://`).
+        - Waze non mette la manovra nella sua notifica, nemmeno mentre naviga: con Waze
+          aperto la scheda Navigazione dice «Waze aperto» e «Tocca per aprirlo. Waze non
+          condivide le svolte»; il tocco apre Waze nel riquadro. Se una versione di Waze
+          scrivesse la distanza nella notifica, la scheda la leggerebbe.
+        - Senza navigazione il suggerimento e' «Avvia la navigazione da Destinazioni».
+        - Nella scheda stretta (schermo diviso, sotto i 230 dp) la freccia passa da 64 a 40 dp
+          e il testo resta intero.
+        - Provato con una navigazione vera in Waze, sul telefono e sul DHU.
+      - **Freccia della manovra animata** (`NavArrowView`): durante la navigazione la freccia
+        "respira" con un'onda circolare dietro; sotto i 300 m il ritmo raddoppia. Prova in
+        debug: `DebugNavActivity` finge una manovra.
+      - **Schede ingrandite nelle celle grandi** (`CardGrid`): con poche righe o colonne
+        (2x2, una riga) la scheda si impagina alla sua misura naturale e si ingrandisce tutta
+        in proporzione, testi e icone compresi; nelle celle piccole resta com'era. I widget
+        Android si adattano da soli e restano esclusi. Nelle schede piu' alte del contenuto
+        (Meteo, Stato, Agenda) il contenuto si centra sotto il titolo (`CardBox`). Solo
+        sull'auto. Provato sul DHU: 2x2, una riga, schermo diviso, tocchi in modifica.
+      - **Risoluzione dei riquadri** (`RenderScale`, impostazioni → sotto «Zoom delle app»):
+        le app di ColorOS (Calcolatrice, Meteo) non usano la densita' del display ma quella del
+        telefono (480 dpi) e sui riquadri a 120 dpi uscivano 3 volte piu' grandi. Con
+        «Tripla», di base, il display di un riquadro e' 3 volte piu' grande in pixel e in
+        densita' (800x400 a 120 dpi → 2400x1200 a 360 dpi): le app vedono gli stessi dp e
+        s'impaginano come prima, ma disegnano con il triplo dei pixel, e il compositore
+        riduce l'immagine allo schermo dell'auto; i tocchi si moltiplicano per lo stesso
+        fattore. «Doppia» e «Normale» (piu' leggera, il comportamento di prima) valgono
+        subito, senza ricollegare l'auto (`Compositor.setScale`). Costo misurato col
+        cruscotto aperto: SurfaceFlinger ~62% contro ~52%. Provato sul telefono e sul DHU,
+        tocchi compresi.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
