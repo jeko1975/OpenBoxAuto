@@ -10,6 +10,16 @@ Il Realme GT2 europeo non si sblocca dall'app ufficiale (Deep Testing), quindi n
 schermo dell'auto **qualsiasi app**, comprese quelle di streaming. Lo schermo del telefono resta
 indipendente.
 
+## Schermate
+
+Dal Desktop Head Unit di Google (800x480), telefono in italiano; dati personali sfocati.
+
+| Cruscotto a widget | Schermo diviso |
+|---|---|
+| ![Cruscotto a widget](docs/screenshots/dashboard.png) | ![Schermo diviso: cruscotto e Calcolatrice](docs/screenshots/split-screen.png) |
+| **Meteo a tutto schermo** | **Griglia delle app** |
+| ![Meteo a tutto schermo](docs/screenshots/weather.png) | ![Griglia delle app con preferiti e categorie](docs/screenshots/app-grid.png) |
+
 ## Cosa deve fare
 
 - **Schermo dell'auto**: un launcher con le app del telefono, che girano su un display virtuale
@@ -414,6 +424,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         scarica e non installa nulla da solo). Finche' il repository e' privato GitHub risponde
         404 e la riga dice «Nessuna release disponibile per ora»: funzionera' quando il
         repository sara' pubblico e avra' una release.
+        Provato sul telefono il 21/12: acceso → GitHub 404 → «Nessuna release disponibile per
+        ora su GitHub»; rispento.
       - **Cielo animato dietro la scheda Meteo** (`SkyView.kt`): la scheda del cruscotto ha
         come sfondo lo stesso cielo della schermata Meteo a tutto schermo (pioggia, neve,
         nuvole, raggi, stelle, lampi, nebbia), secondo il tempo e il giorno/notte dei dati, con
@@ -657,6 +669,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           (nel registro: «OBD: collegato a ... PID: ...»), formato dei codici di errore, la
           ricollegata dopo aver spento e riacceso il quadro, il consumo della batteria dell'auto
           con l'adattatore sempre inserito (molti ELM327 non si spengono da soli).
+      - **Schermate nel README** (`docs/screenshots/`): cruscotto, schermo diviso, meteo e
+        griglia catturati dalla finestra del DHU (area client 800x480, `CopyFromScreen` di
+        .NET); localita' del meteo, rete Wi-Fi e un nome dell'Agenda sfocati prima del commit.
+        Le viste si aprono senza toccare il DHU con `DebugVoiceActivity` («apri la
+        calcolatrice a destra», «schermo intero», «app», «widget») e `DebugWeatherActivity`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -15,6 +15,16 @@ independent.
 > ColorOS) with a Geely Starray and Google's Desktop Head Unit emulator. Other phones and
 > Android versions are not tested yet.
 
+## Screenshots
+
+Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; personal data blurred.
+
+| Widget dashboard | Split screen |
+|---|---|
+| ![Widget dashboard](docs/screenshots/dashboard.png) | ![Split screen: dashboard and Calculator](docs/screenshots/split-screen.png) |
+| **Full-screen weather** | **App grid** |
+| ![Full-screen weather](docs/screenshots/weather.png) | ![App grid with favourites and categories](docs/screenshots/app-grid.png) |
+
 ## Features
 
 - **Phone apps on the car screen.** Apps run on a virtual display sized to the car screen;
