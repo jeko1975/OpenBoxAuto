@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-21 — "Accetta e continua" delle app ColorOS non rispondeva in auto (commit 06556ea)
+- **Sintomo**: aprendo la Calcolatrice (o la Bussola) in un riquadro, la schermata delle
+  condizioni ignorava il pulsante "Accetta e continua"; "Esci" invece funzionava.
+- **Causa**: i tocchi iniettati dal servizio Shizuku erano creati con
+  `MotionEvent.obtain(downTime, eventTime, action, x, y, meta)`, quindi con
+  `TOOL_TYPE_UNKNOWN` e senza pressione; quella schermata di ColorOS li scarta.
+- **Correzione**: `OpenBoxService.injectMotion` crea l'evento con `PointerProperties`
+  (`TOOL_TYPE_FINGER`) e `PointerCoords` (pressione, dimensione), come scrcpy.
+  Verificato dall'utente sull'emulatore dell'auto: ora "Accetta e continua" funziona.
+
 ## 2026-12-21 — Schermo dell'auto fermo sulla pagina di prova (commit b1d6a81)
 - **Sintomo**: dopo l'installazione o l'avvio, lo schermo dell'auto restava sulla pagina di
   prova ("servizio in avvio", 0 fps) anche dopo che il servizio Shizuku era pronto, e i tocchi
