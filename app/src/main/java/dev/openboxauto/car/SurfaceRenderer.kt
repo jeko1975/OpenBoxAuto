@@ -18,7 +18,9 @@ import androidx.car.app.SurfaceContainer
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.car.app.CarToast
 import dev.openboxauto.Diag
+import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.PhonePanel
 import dev.openboxauto.ShizukuBridge
 
@@ -100,11 +102,15 @@ class SurfaceRenderer(
     override fun onCreate(owner: LifecycleOwner) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         ShizukuBridge.addListener(serviceListener)
+        current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
         ShizukuBridge.removeListener(serviceListener)
+        voice.release()
+        launcher.shutdown()
+        if (current === this) current = null
         container = null
         touch.cancel()
         releaseTestPage()
@@ -220,13 +226,58 @@ class SurfaceRenderer(
         view?.reset()
     }
 
+    // `am start` impiega fino a un secondo: fuori dal thread principale, ma in fila, cosi'
+    // "YouTube a destra" apre prima il launcher del nuovo riquadro e poi l'app.
+    private val launcher = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private fun launchOn(displayId: Int, component: String) {
         val service = ShizukuBridge.service ?: return
-        // `am start` impiega fino a un secondo: fuori dal thread principale.
-        Thread {
+        launcher.execute {
             runCatching { service.launch(displayId, component) }
                 .onFailure { Diag.error("avvio di $component", it) }
-        }.start()
+        }
+    }
+
+    // ---- comandi vocali ----
+
+    private val voice = VoiceCommands(carContext, object : VoiceCommands.Actions {
+        override fun openApp(pane: Int?, component: String, label: String) {
+            val c = compositor ?: return
+            val target = pane ?: c.focusedPane
+            if (target == 1 && !c.split) toggleSplit()
+            if (target == 0 && pane == 0 && !c.split) toggleSplit()
+            val id = c.displayId(target)
+            if (id < 0) return
+            c.focusedPane = target
+            LauncherPrefs.addRecent(carContext, component)
+            notify("Apro $label")
+            launchOn(id, component)
+        }
+        override fun setSplit(on: Boolean) {
+            if (isSplit != on) toggleSplit()
+        }
+        override fun home() = goHome()
+        override fun back() = this@SurfaceRenderer.back()
+        override fun phonePanel(on: Boolean) = PhonePanel.set(on)
+        override fun assistant() = openAssistant()
+        override fun notify(text: String) {
+            mainHandler.post {
+                runCatching { CarToast.makeText(carContext, text, CarToast.LENGTH_SHORT).show() }
+            }
+        }
+    })
+
+    /** Microfono di OpenBoxAuto: comando vocale, o l'assistente AI se non e' un comando. */
+    fun listen() = voice.listen()
+
+    /** Comando gia' trascritto (prove senza voce: DebugVoiceActivity). */
+    fun handleText(text: String) = voice.handle(listOf(text))
+
+    companion object {
+        /** Sessione dell'auto attiva, per DebugVoiceActivity. */
+        @Volatile
+        var current: SurfaceRenderer? = null
+            private set
     }
 
     // ---- gesti ----

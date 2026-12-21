@@ -83,6 +83,18 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    pressione prolungata: i preferiti si modificano con "★ Modifica preferiti" (tocco = aggiungi
    o togli, poi "Fine") oppure dall'app sul telefono, dove si svuotano anche i recenti.
    Il pulsante sta a sinistra perche' in alto a destra compare la barra di Android Auto.
+6. **Comandi vocali (0.6.0)**: il microfono di OpenBoxAuto nella barra di Android Auto ascolta
+   un comando (`car/VoiceCommands.kt`, riconoscimento vocale di sistema in italiano):
+   "apri YouTube", "Maps a destra", "apri Chrome a sinistra" (divide lo schermo se serve),
+   "dividi", "schermo intero", "home", "indietro", "spegni/accendi lo schermo del telefono".
+   Qualsiasi altra frase, o "assistente"/"Gemini", apre l'assistente AI scelto.
+   Il microfono e' quello del telefono: Android Auto passa il microfono dell'auto solo al
+   proprio assistente, che apre solo le app per Android Auto. Serve il permesso del microfono,
+   chiesto all'apertura dell'app sul telefono.
+   Prova senza voce (solo build di debug):
+   `adb shell am start -n dev.openboxauto/.DebugVoiceActivity --es text "'apri la bussola a destra'"`.
+   Provati cosi' il 21/12/2026: apri a destra (con divisione), indietro, schermo intero, home,
+   frase libera all'assistente. Il riconoscimento della voce vera e' ancora da provare.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

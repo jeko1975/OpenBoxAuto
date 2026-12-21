@@ -129,6 +129,13 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
 
+        // Comandi vocali dal microfono di OpenBoxAuto sull'auto.
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 1)
+        }
+
         CarConnection(this).type.observe(this) { type ->
             val label = when (type) {
                 CarConnection.CONNECTION_TYPE_PROJECTION -> "Collegato ad Android Auto"

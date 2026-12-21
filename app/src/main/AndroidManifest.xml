@@ -7,10 +7,18 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Il launcher dell'auto elenca le app del telefono. -->
+    <!-- Comandi vocali dal microfono di OpenBoxAuto. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
+         riconoscimento vocale di sistema. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

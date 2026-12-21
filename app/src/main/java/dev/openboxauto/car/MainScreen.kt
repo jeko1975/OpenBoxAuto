@@ -46,10 +46,10 @@ class MainScreen(
                     .build()
             )
             .addAction(
-                // Assistente AI vocale, raggiungibile anche da dentro un'app.
+                // Comandi vocali ("apri YouTube", "dividi"...); il resto va all'assistente AI.
                 Action.Builder()
                     .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_mic)).build())
-                    .setOnClickListener { renderer.openAssistant() }
+                    .setOnClickListener { renderer.listen() }
                     .build()
             )
             .build()
