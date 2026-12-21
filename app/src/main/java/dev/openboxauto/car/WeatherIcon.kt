@@ -15,27 +15,23 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Icona del tempo disegnata e animata, per la scheda Meteo del cruscotto: sole con i raggi che
- * girano, luna con le stelle che brillano, nuvola che ondeggia, gocce che cadono, fiocchi che
- * scendono, fulmine che lampeggia, nebbia che scorre.
+ * Icona del tempo disegnata e animata, per la scheda Meteo del cruscotto e la schermata Meteo:
+ * sole con i raggi che girano, luna con le stelle che brillano, nuvola che ondeggia, gocce che
+ * cadono, fiocchi che scendono, fulmine che lampeggia, nebbia che scorre.
  *
  * Disegnata nel codice e non con le emoji: quelle di ColorOS non si animano e alcune (nebbia)
- * sono riquadri grigi. Si muove sempre, su richiesta, ma solo mentre la finestra e' visibile:
- * con un'app aperta sopra il cruscotto l'animazione si ferma e non ridisegna per niente.
+ * sono riquadri grigi. Si muove sempre, su richiesta, ma solo mentre la finestra e' visibile
+ * ([IconClock]): con un'app aperta sopra l'animazione si ferma e non ridisegna per niente.
  */
 class WeatherIconView(context: Context) : View(context) {
 
     private var code = -1
     private var isDay = true
+    private val painter = WeatherIconPainter()
+    private val clock = IconClock(this)
 
-    /** Tempo in secondi da quando l'animazione e' partita. */
-    private var t = 0f
-    private var animator: TimeAnimator? = null
-
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val path = Path()
-    private val rect = RectF()
+    /** Sfasamento in secondi: icone vicine non si muovono tutte insieme. */
+    var phase = 0f
 
     /** Tempo da mostrare (codice WMO). */
     fun setWeather(code: Int, isDay: Boolean) {
@@ -43,55 +39,91 @@ class WeatherIconView(context: Context) : View(context) {
         this.code = code
         this.isDay = isDay
         invalidate()
-        updateAnimation()
+        clock.update(code >= 0)
     }
 
-    /** Si anima solo se c'e' un tempo da mostrare e la finestra si vede. */
-    private fun updateAnimation() {
-        val run = code >= 0 && isAttachedToWindow && windowVisibility == VISIBLE
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        clock.update(code >= 0)
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        clock.update(code >= 0)
+    }
+
+    override fun onDetachedFromWindow() {
+        clock.stop()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(cv: Canvas) {
+        val s = min(width, height).toFloat()
+        cv.save()
+        cv.translate((width - s) / 2, (height - s) / 2)
+        painter.draw(cv, code, isDay, s, clock.t + phase)
+        cv.restore()
+    }
+}
+
+/**
+ * Tempo delle icone animate di una vista: un TimeAnimator a 30 fotogrammi al secondo che la
+ * ridisegna, solo mentre la vista e' attaccata e la sua finestra si vede. La vista chiama
+ * [update] quando cambia qualcosa (attacco, visibilita', dati) e [stop] quando si stacca.
+ */
+class IconClock(private val view: View) {
+    /** Secondi di animazione, avvolti su un'ora (i float restano precisi dopo giorni). */
+    var t = 0f
+        private set
+    private var animator: TimeAnimator? = null
+
+    fun update(active: Boolean) {
+        val run = active && view.isAttachedToWindow && view.windowVisibility == View.VISIBLE
         if (run && animator == null) {
             animator = TimeAnimator().apply {
                 // Il tempo riparte da dove era: niente salti quando la schermata torna visibile.
                 val from = t
                 var drawn = -FRAME_MS
                 setTimeListener { _, total, _ ->
-                    // 30 fotogrammi al secondo bastano per un'icona piccola e dimezzano il lavoro
+                    // 30 fotogrammi al secondo bastano per icone piccole e dimezzano il lavoro
                     // di disegno e di codifica video per l'auto rispetto ai 60 dello schermo.
                     if (total - drawn < FRAME_MS) return@setTimeListener
                     drawn = total
-                    // Avvolto su un'ora: i float restano precisi anche dopo giorni di cruscotto.
                     t = (from + total / 1000f) % 3600f
-                    invalidate()
+                    view.invalidate()
                 }
                 start()
             }
-        } else if (!run) {
-            animator?.cancel()
-            animator = null
-        }
+        } else if (!run) stop()
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        updateAnimation()
-    }
-
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-        updateAnimation()
-    }
-
-    override fun onDetachedFromWindow() {
+    fun stop() {
         animator?.cancel()
         animator = null
-        super.onDetachedFromWindow()
     }
 
-    override fun onDraw(cv: Canvas) {
-        val s = min(width, height).toFloat()
+    private companion object {
+        /** Un fotogramma ogni 33 ms: circa 30 al secondo. */
+        const val FRAME_MS = 33L
+    }
+}
+
+/** Disegno delle icone del tempo, usato da [WeatherIconView] e dal grafico delle ore. */
+class WeatherIconPainter {
+
+    /** Tempo in secondi del disegno in corso. */
+    private var t = 0f
+
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val path = Path()
+    private val rect = RectF()
+
+    /** Disegna l'icona del codice WMO [code] nel quadrato (0,0)-(s,s), al tempo [time] in secondi. */
+    fun draw(cv: Canvas, code: Int, isDay: Boolean, s: Float, time: Float) {
         if (s <= 0 || code < 0) return
+        t = time
         cv.save()
-        cv.translate((width - s) / 2, (height - s) / 2)
         when (code) {
             0 -> if (isDay) sun(cv, s * 0.5f, s * 0.5f, s * 0.24f) else moon(cv, s, s * 0.5f, s * 0.5f, s * 0.28f, true)
             1, 2 -> {
@@ -237,9 +269,6 @@ class WeatherIconView(context: Context) : View(context) {
     }
 
     companion object {
-        /** Un fotogramma ogni 33 ms: circa 30 al secondo. */
-        private const val FRAME_MS = 33L
-
         private const val SUN = 0xFFFFC94A.toInt()
         private const val MOON = 0xFFE8EEF8.toInt()
         private const val RAIN = 0xFF6CB6FF.toInt()

@@ -291,7 +291,7 @@ open class CarWeatherActivity : Activity() {
         root.addView(content, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     }
 
-    /** Adesso: luogo e ora dei dati, emoji e temperatura grandi, condizione, percepita e min/max. */
+    /** Adesso: luogo e ora dei dati, icona animata e temperatura grandi, condizione, percepita e min/max. */
     private fun nowBlock(f: Weather.Forecast): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         val c = f.current
@@ -303,7 +303,9 @@ open class CarWeatherActivity : Activity() {
         })
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(text(Weather.emoji(c.code, c.isDay), 50f, Color.WHITE))
+            // Icona animata grande, come quelle dei giorni e delle ore.
+            addView(WeatherIconView(context).apply { setWeather(c.code, c.isDay) },
+                LinearLayout.LayoutParams(px(64f), px(64f)))
             addView(text("${c.temperature.roundToInt()}°", 80f, Color.WHITE, LIGHT).apply {
                 setPadding(px(8f), 0, 0, 0)
             })
@@ -314,7 +316,7 @@ open class CarWeatherActivity : Activity() {
             .apply { maxLines = 1 })
     }
 
-    /** Colonne dei giorni: nome, emoji, massima, minima e pioggia. */
+    /** Colonne dei giorni: nome, icona animata, massima, minima e pioggia. */
     private fun daysPanel(days: List<Weather.Day>): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         background = panel()
@@ -326,7 +328,7 @@ open class CarWeatherActivity : Activity() {
                 if (i == 0) background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = px(12f).toFloat() }
                 addView(text(d.label, 16f, if (i == 0) Color.WHITE else SOFT, MEDIUM))
                 // Icona animata come nella scheda del cruscotto (sempre in movimento mentre si vede).
-                addView(WeatherIconView(context).apply { setWeather(d.code, true) },
+                addView(WeatherIconView(context).apply { phase = i * 0.45f; setWeather(d.code, true) },
                     LinearLayout.LayoutParams(px(36f), px(36f)).apply { topMargin = px(2f); bottomMargin = px(2f) })
                 addView(text("${d.max.roundToInt()}°", 21f, Color.WHITE, MEDIUM))
                 addView(text("${d.min.roundToInt()}°", 17f, MUTED))
@@ -743,7 +745,7 @@ private class SkyView(context: Context) : View(context) {
 }
 
 /**
- * Prossime ore in colonne: ora, emoji, temperatura su una linea morbida e, in basso, le barre
+ * Prossime ore in colonne: ora, icona animata, temperatura su una linea morbida e, in basso, le barre
  * della probabilita' di pioggia. Disegnato a mano per stare in qualsiasi altezza: le misure
  * seguono l'altezza della vista, senza superare la scala dei testi della schermata.
  */
@@ -754,7 +756,9 @@ private class HoursChart(context: Context, private val hours: List<Weather.HourI
         color = 0xFFE3E9F0.toInt(); textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
-    private val emoji = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    /** Icone animate delle ore, disegnate qui (una vista per ora sarebbe troppo per il grafico). */
+    private val painter = WeatherIconPainter()
+    private val clock = IconClock(this)
     private val temp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -768,6 +772,21 @@ private class HoursChart(context: Context, private val hours: List<Weather.HourI
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
     private val base = Paint().apply { color = 0x33FFFFFF }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        clock.update(hours.isNotEmpty())
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        clock.update(hours.isNotEmpty())
+    }
+
+    override fun onDetachedFromWindow() {
+        clock.stop()
+        super.onDetachedFromWindow()
+    }
 
     override fun onDraw(canvas: Canvas) {
         if (hours.isEmpty()) return
@@ -791,8 +810,8 @@ private class HoursChart(context: Context, private val hours: List<Weather.HourI
         label.textSize = 16f * u
         label.setShadowLayer(4f * u, 0f, u, shadow)
         val labelY = u * 8 + label.textSize
-        emoji.textSize = 22f * u
-        val emojiY = labelY + u * 6 + emoji.textSize
+        val iconSize = 26f * u
+        val iconY = labelY + u * 4 + iconSize
         temp.textSize = 18f * u
         temp.setShadowLayer(4f * u, 0f, u, shadow)
         rainText.textSize = 13f * u
@@ -800,7 +819,7 @@ private class HoursChart(context: Context, private val hours: List<Weather.HourI
         // Fascia della pioggia in basso, sotto quella della temperatura.
         val rainBottom = h - u * 8
         val rainTop = rainBottom - u * 44
-        val tempTop = emojiY + u * 8 + temp.textSize + u * 6
+        val tempTop = iconY + u * 8 + temp.textSize + u * 6
         val tempBottom = rainTop - u * 12
         val tMin = hours.minOf { it.temperature }
         val tMax = hours.maxOf { it.temperature }
@@ -811,7 +830,11 @@ private class HoursChart(context: Context, private val hours: List<Weather.HourI
 
         hours.forEachIndexed { i, hr ->
             canvas.drawText(hr.label, xOf(i), labelY, label)
-            canvas.drawText(Weather.emoji(hr.code, hr.isDay), xOf(i), emojiY, emoji)
+            // Sfasate fra loro, cosi' le ore vicine non si muovono tutte insieme.
+            canvas.save()
+            canvas.translate(xOf(i) - iconSize / 2, iconY - iconSize)
+            painter.draw(canvas, hr.code, hr.isDay, iconSize, clock.t + i * 0.37f)
+            canvas.restore()
         }
 
         // Linea morbida della temperatura (tangenti orizzontali nei punti) e area sotto.
