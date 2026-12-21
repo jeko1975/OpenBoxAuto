@@ -69,6 +69,11 @@ open class CarDashboardActivity : Activity() {
     private var mediaArt: ImageView? = null
     private var mediaApp: TextView? = null
     private var weatherHours: LinearLayout? = null
+    /** Cielo dietro la scheda Meteo (SkyDrawable) e quando ha cominciato a muoversi. */
+    private var weatherSky: SkyDrawable? = null
+    private var skyAnimFrom = 0L
+    /** Tempo e giorno/notte disegnati: se cambiano il cielo si muove di nuovo. */
+    private var skyKey: String? = null
     private var mediaPos: TextView? = null
     private var mediaDur: TextView? = null
     private var mediaBar: android.widget.ProgressBar? = null
@@ -397,6 +402,8 @@ open class CarDashboardActivity : Activity() {
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
             k == ClockStyle.KEY || (!phone && WidgetPrefs.isCarLayoutKey(k))) handler.post { build() }
+        // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
+        else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
     }
 
     private val locationListener = LocationListener { loc ->
@@ -460,6 +467,8 @@ open class CarDashboardActivity : Activity() {
             CarPaneState.setDashboard(id, this)
             CarPaneState.set(id, CarPaneState.Shown.WIDGETS)
         }
+        // Cruscotto apparso: il cielo della scheda Meteo si muove per qualche secondo.
+        skyAnimFrom = android.os.SystemClock.elapsedRealtime()
         build()
         handler.post(tick)
         handler.post(weatherTick)
@@ -491,6 +500,7 @@ open class CarDashboardActivity : Activity() {
     private fun build() {
         if (!::content.isInitialized) return
         clockTime = null; clockDate = null; clockFace = null; weatherMain = null; weatherIcon = null; weatherSub = null; weatherHours = null
+        weatherSky?.stop(); weatherSky = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
@@ -851,15 +861,19 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun weatherCard() = card(getString(R.string.dash_card_weather), 0xFFFFC857.toInt()).apply {
+        // Sfondo: il cielo del tempo che fa (come la schermata Meteo), angoli tagliati dal contorno.
+        weatherSky = SkyDrawable(dp(18).toFloat(), intArrayOf(CARD, CARD_2)).also { background = it }
+        clipToOutline = true
+        (getChildAt(0) as? TextView)?.let { shade(it) }
         // Icona animata (sempre in movimento mentre il cruscotto si vede) accanto alla temperatura.
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             weatherIcon = WeatherIconView(context).also {
                 addView(it, LinearLayout.LayoutParams(dp(50), dp(50)).apply { rightMargin = dp(8) })
             }
-            weatherMain = big(34f).also { addView(it) }
+            weatherMain = big(34f).also { shade(it); addView(it) }
         })
-        weatherSub = small().also { it.maxLines = 1; addView(it) }
+        weatherSub = small(SKY_TEXT).also { it.maxLines = 1; shade(it); addView(it) }
         // Prossime ore: colonnine "16" sopra "☁ 8°".
         weatherHours = LinearLayout(context).also {
             addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
@@ -868,6 +882,26 @@ open class CarDashboardActivity : Activity() {
         // Sull'auto la nostra schermata a tutto schermo (il Meteo di ColorOS e' solo
         // verticale); sul telefono l'app meteo di sistema.
         setOnClickListener { if (phone) openWeatherApp() else openCarWeather() }
+    }
+
+    /** Ombra dei testi sul cielo della scheda Meteo: leggibili anche sul sereno e sulla neve. */
+    private fun shade(tv: TextView) = tv.setShadowLayer(dp(4).toFloat(), 0f, dp(1).toFloat(), 0xB3000000.toInt())
+
+    /**
+     * Cielo della scheda Meteo secondo il tempo, il giorno/notte dei dati e il velo notturno
+     * dell'auto. Si muove all'apparire del cruscotto (onResume) e quando cambia il tempo o
+     * arriva il giorno/la notte, poi resta fermo.
+     */
+    private fun updateSky() {
+        val sky = weatherSky ?: return
+        val w = Weather.cached()
+        val kind = w?.let { Sky.of(it.code) }
+        val night = w?.let { !it.isDay } ?: false
+        val key = kind?.let { "$it/$night" }
+        if (key != null && skyKey != null && key != skyKey) skyAnimFrom = android.os.SystemClock.elapsedRealtime()
+        if (key != null) skyKey = key
+        sky.configure(kind, night, !phone && CarTheme.dimmed(this))
+        sky.animateFrom(skyAnimFrom)
     }
 
     /** Meteo a tutto schermo nel riquadro di questo cruscotto (non va tra le recenti). */
@@ -1391,6 +1425,7 @@ open class CarDashboardActivity : Activity() {
             weatherIcon?.visibility = View.GONE
             main.text = "--°"
             weatherSub?.text = getString(if (hasLocation()) R.string.dash_waiting_location else R.string.dash_allow_location_phone)
+            updateSky()
             return
         }
         weatherIcon?.let { it.visibility = View.VISIBLE; it.setWeather(w.code, w.isDay) }
@@ -1398,13 +1433,14 @@ open class CarDashboardActivity : Activity() {
         weatherSub?.text = listOfNotNull(
             w.description, "${w.min.toInt()}°/${w.max.toInt()}°", w.place
         ).joinToString(" · ")
+        updateSky()
         val row = weatherHours ?: return
         row.removeAllViews()
         w.hours.forEach { h ->
             row.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(small().apply { text = h.label; textSize = 10f; maxLines = 1 })
+                addView(small(SKY_TEXT).apply { text = h.label; textSize = 10f; maxLines = 1; shade(this) })
                 // Icona animata come quella grande, poi la temperatura.
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER_VERTICAL
@@ -1416,6 +1452,7 @@ open class CarDashboardActivity : Activity() {
                         setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
                         textSize = 12f
                         maxLines = 1
+                        shade(this)
                     })
                 })
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -1529,6 +1566,8 @@ open class CarDashboardActivity : Activity() {
         private const val CARD = 0xFF1A1F27.toInt()
         private const val CARD_2 = 0xFF141820.toInt()
         private const val MUTED = 0xFF8C96A3.toInt()
+        /** Testi secondari sul cielo della scheda Meteo: piu' chiari del grigio delle altre schede. */
+        private const val SKY_TEXT = 0xFFD5DDE7.toInt()
 
         /** Un cruscotto per riquadro, nello stesso task del launcher di quel riquadro. */
         fun component(pane: Int): String =

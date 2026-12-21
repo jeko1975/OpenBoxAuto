@@ -5,14 +5,11 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -31,7 +28,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -41,13 +37,10 @@ import dev.openboxauto.ShizukuBridge
 import dev.openboxauto.Weather
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.random.Random
 
 /**
  * Meteo a tutto schermo per lo schermo dell'auto, in orizzontale. Esiste perche' l'app Meteo
@@ -453,296 +446,6 @@ open class CarWeatherActivity : Activity() {
 
 /** Meteo del secondo riquadro: task e affinita' del secondo cruscotto. */
 class CarWeatherActivity2 : CarWeatherActivity()
-
-/** Tipo di cielo per lo sfondo, dai codici WMO. */
-private enum class Sky {
-    CLEAR, PARTLY, CLOUDY, FOG, RAIN, SNOW, STORM;
-
-    companion object {
-        fun of(code: Int): Sky = when (code) {
-            0, 1 -> CLEAR
-            2 -> PARTLY
-            3 -> CLOUDY
-            45, 48 -> FOG
-            in 51..67, in 80..82 -> RAIN
-            in 71..77, 85, 86 -> SNOW
-            in 95..99 -> STORM
-            else -> CLOUDY
-        }
-    }
-}
-
-/**
- * Sfondo disegnato nel codice, come le scene di [CarScenes]: cielo a sfumatura, sole o luna e
- * stelle, nuvole, pioggia, neve, nebbia o fulmine; in basso un velo scuro per il grafico.
- *
- * All'ingresso ([animateIn]) il tempo si muove per circa 15 secondi: la pioggia cade, la neve
- * scende ondeggiando, le nuvole scorrono, i raggi del sole girano, le stelle brillano, il
- * temporale lampeggia. Poi rallenta e si ferma sull'immagine fissa (lo stesso disegno al tempo
- * [TRAVEL]): durante la guida uno sfondo sempre in movimento distrae e consuma.
- * I colori restano scuri abbastanza da tenere leggibile il testo bianco.
- */
-private class SkyView(context: Context) : View(context) {
-    private var sky = Sky.CLOUDY
-    private var night = false
-    /** Sotto c'e' una scena di CarScenes (alba/tramonto): niente cielo proprio. */
-    private var overScene = false
-    private var dim = false
-
-    /** Tempo "virtuale" in secondi: [TRAVEL] e' l'immagine ferma. */
-    private var t = TRAVEL
-    private var animator: ValueAnimator? = null
-
-    /** Cielo fisso (sfumatura, sole o luna) alla misura della vista. */
-    private var base: Bitmap? = null
-    /** Particelle: 4 numeri a caso fra 0 e 1 per ognuna, sempre gli stessi. */
-    private val seeds = Random(7).let { r -> FloatArray(4 * PARTICLES) { r.nextFloat() } }
-
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
-    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val cloudPath = Path()
-    private val rect = RectF()
-
-    /** Nuovo tempo; true se cambia cio' che si vede (allora conviene animarlo). */
-    fun configure(sky: Sky, night: Boolean, overScene: Boolean, dim: Boolean): Boolean {
-        val changed = sky != this.sky || night != this.night || overScene != this.overScene
-        if (!changed && dim == this.dim) return false
-        this.sky = sky; this.night = night; this.overScene = overScene; this.dim = dim
-        base = null
-        invalidate()
-        return changed
-    }
-
-    /** Qualche secondo di movimento che rallenta fino a fermarsi. */
-    fun animateIn() {
-        animator?.cancel()
-        t = 0f
-        animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = ANIM_MS
-            interpolator = DecelerateInterpolator(1.2f)
-            addUpdateListener { t = TRAVEL * (it.animatedValue as Float); invalidate() }
-            start()
-        }
-    }
-
-    /** Ferma subito sull'immagine fissa (schermata nascosta). */
-    fun stop() {
-        animator?.cancel()
-        animator = null
-        t = TRAVEL
-        invalidate()
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        base = null
-    }
-
-    override fun onDraw(cv: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (w <= 0 || h <= 0) return
-        if (overScene) cv.drawColor(0x4D000000) // velo sopra la scena: testi leggibili
-        else cv.drawBitmap(base ?: makeBase(w, h).also { base = it }, 0f, 0f, bitmapPaint)
-        val u = min(w, h)
-        val clearish = sky == Sky.CLEAR || sky == Sky.PARTLY
-        if (!overScene && clearish) {
-            if (night) stars(cv, w, h) else sunRays(cv, w, h, u)
-        }
-        clouds(cv, w, h, u)
-        when (sky) {
-            Sky.FOG -> fog(cv, w, h)
-            Sky.RAIN -> rain(cv, w, h, u, 90)
-            Sky.STORM -> { rain(cv, w, h, u, 110); storm(cv, w, h, u) }
-            Sky.SNOW -> snow(cv, w, h, u)
-            else -> Unit
-        }
-        // Velo in basso: il grafico delle ore resta leggibile su qualsiasi cielo.
-        fillPaint.shader = LinearGradient(0f, h * 0.45f, 0f, h, 0x00000000, 0x80000000.toInt(), Shader.TileMode.CLAMP)
-        cv.drawRect(0f, h * 0.45f, w, h, fillPaint)
-        fillPaint.shader = null
-        if (dim) cv.drawColor(0x80000000.toInt()) // velo notturno dell'auto
-    }
-
-    private fun seed(i: Int, k: Int) = seeds[(4 * i + k) % seeds.size]
-
-    /** Posizione che scorre e rientra dall'altra parte: [start] + [speed]*t, dentro [0, range). */
-    private fun wrap(start: Float, speed: Float, range: Float): Float {
-        val v = (start + speed * t) % range
-        return if (v < 0) v + range else v
-    }
-
-    private fun makeBase(w: Float, h: Float): Bitmap {
-        val bmp = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
-        val cv = Canvas(bmp)
-        val (top, bottom) = colors()
-        cv.drawRect(0f, 0f, w, h, Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, h, top, bottom, Shader.TileMode.CLAMP)
-        })
-        val u = min(w, h)
-        if (sky == Sky.CLEAR || sky == Sky.PARTLY) {
-            if (night) {
-                glow(cv, w * 0.78f, h * 0.30f, u * 0.32f, 0x33DDE6FF)
-                cv.drawCircle(w * 0.78f, h * 0.30f, u * 0.07f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE9EEF8.toInt() })
-            } else {
-                glow(cv, w * 0.80f, h * 0.22f, u * 0.75f, 0x66FFE29A)
-                glow(cv, w * 0.80f, h * 0.22f, u * 0.22f, 0xCCFFF1C4.toInt())
-            }
-        }
-        if (sky == Sky.STORM) glow(cv, w * 0.72f, h * 0.32f, u * 0.28f, 0x33FFE9A0)
-        return bmp
-    }
-
-    /** Sfumatura del cielo: alto e basso. */
-    private fun colors(): Pair<Int, Int> = if (night) when (sky) {
-        Sky.CLEAR, Sky.PARTLY -> 0xFF070B1E.toInt() to 0xFF1C2A52.toInt()
-        Sky.STORM -> 0xFF07080E.toInt() to 0xFF1B1830.toInt()
-        Sky.SNOW -> 0xFF101826.toInt() to 0xFF2E3B52.toInt()
-        else -> 0xFF0C1016.toInt() to 0xFF242C3A.toInt()
-    } else when (sky) {
-        Sky.CLEAR -> 0xFF1D5FAE.toInt() to 0xFF5D9CDB.toInt()
-        Sky.PARTLY -> 0xFF2A5E98.toInt() to 0xFF6B93BE.toInt()
-        Sky.CLOUDY -> 0xFF3D4856.toInt() to 0xFF66717F.toInt()
-        Sky.FOG -> 0xFF4F575F.toInt() to 0xFF7A828B.toInt()
-        Sky.RAIN -> 0xFF26333F.toInt() to 0xFF465665.toInt()
-        Sky.SNOW -> 0xFF4C6382.toInt() to 0xFF8197B3.toInt()
-        Sky.STORM -> 0xFF181B28.toInt() to 0xFF39354D.toInt()
-    }
-
-    private fun glow(cv: Canvas, x: Float, y: Float, r: Float, color: Int) {
-        cv.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(x, y, r, color, color and 0x00FFFFFF, Shader.TileMode.CLAMP)
-        })
-    }
-
-    /** Stelle che brillano: ognuna col suo ritmo. */
-    private fun stars(cv: Canvas, w: Float, h: Float) {
-        fillPaint.shader = null
-        for (i in 0 until 70) {
-            val a = (0x40 + seed(i, 2) * 0x90) * (0.6f + 0.4f * sin(t * (2f + 3f * seed(i, 3)) + i))
-            fillPaint.color = (a.toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF
-            cv.drawCircle(seed(i, 0) * w, seed(i, 1) * h * 0.6f, 0.8f + seed(i, 3) * 1.6f, fillPaint)
-        }
-    }
-
-    /** Raggi tenui che girano piano intorno al sole, e un alone che respira. */
-    private fun sunRays(cv: Canvas, w: Float, h: Float, u: Float) {
-        val cx = w * 0.80f
-        val cy = h * 0.22f
-        strokePaint.color = 0x2EFFF1C4
-        strokePaint.strokeWidth = u * 0.018f
-        for (i in 0 until 12) {
-            val a = Math.toRadians((i * 30 + t * 9).toDouble())
-            val c = cos(a).toFloat()
-            val s = sin(a).toFloat()
-            cv.drawLine(cx + c * u * 0.27f, cy + s * u * 0.27f, cx + c * u * 0.5f, cy + s * u * 0.5f, strokePaint)
-        }
-        fillPaint.shader = RadialGradient(cx, cy, u * 0.3f * (1 + 0.08f * sin(t * 2.2f)), 0x33FFF1C4, 0x00FFF1C4, Shader.TileMode.CLAMP)
-        cv.drawCircle(cx, cy, u * 0.34f, fillPaint)
-        fillPaint.shader = null
-    }
-
-    /** Nuvole che scorrono verso destra, le piu' grandi piu' lente (sembrano piu' vicine). */
-    private fun clouds(cv: Canvas, w: Float, h: Float, u: Float) {
-        val count = when (sky) {
-            Sky.CLEAR, Sky.FOG -> 0
-            Sky.PARTLY -> 3
-            else -> 7
-        }
-        fillPaint.shader = null
-        fillPaint.color = when {
-            sky == Sky.STORM -> 0x803A3F55.toInt()
-            night -> 0x55606A80
-            sky == Sky.RAIN -> 0x7090A0B4
-            else -> 0x60FFFFFF
-        }
-        for (i in 0 until count) {
-            val s = u * (0.10f + seed(i, 2) * 0.10f)
-            val range = w + s * 4
-            val x = wrap(seed(i, 0) * range, u * (0.10f - seed(i, 2) * 0.4f * 0.10f), range) - s * 2
-            cloud(cv, x, h * (0.08f + seed(i, 1) * 0.35f), s)
-        }
-    }
-
-    /** Nuvola morbida: un solo tracciato, cosi' con la trasparenza le sovrapposizioni non scuriscono. */
-    private fun cloud(cv: Canvas, x: Float, y: Float, s: Float) {
-        cloudPath.reset()
-        rect.set(x - s * 1.6f, y, x + s * 1.6f, y + s * 0.9f)
-        cloudPath.addRoundRect(rect, s * 0.45f, s * 0.45f, Path.Direction.CW)
-        cloudPath.addCircle(x - s * 0.7f, y + s * 0.1f, s * 0.6f, Path.Direction.CW)
-        cloudPath.addCircle(x + s * 0.15f, y - s * 0.15f, s * 0.85f, Path.Direction.CW)
-        cloudPath.addCircle(x + s * 0.95f, y + s * 0.15f, s * 0.55f, Path.Direction.CW)
-        cv.drawPath(cloudPath, fillPaint)
-    }
-
-    /** Banchi di nebbia che ondeggiano a destra e sinistra. */
-    private fun fog(cv: Canvas, w: Float, h: Float) {
-        fillPaint.shader = null
-        fillPaint.color = 0x26FFFFFF
-        for (i in 0 until 6) {
-            val y = h * (0.15f + i * 0.14f)
-            val dx = sin(t * 0.9f + i * 1.7f) * w * 0.06f
-            rect.set(-w * 0.1f + seed(i, 0) * w * 0.2f + dx, y, w * (0.8f + seed(i, 1) * 0.3f) + dx, y + h * 0.06f)
-            cv.drawRoundRect(rect, h * 0.03f, h * 0.03f, fillPaint)
-        }
-    }
-
-    /** Gocce oblique che cadono e rientrano dall'alto. */
-    private fun rain(cv: Canvas, w: Float, h: Float, u: Float, count: Int) {
-        strokePaint.color = 0x5599C4FF
-        strokePaint.strokeWidth = u * 0.006f
-        for (i in 0 until count) {
-            val len = u * (0.04f + seed(i, 2) * 0.04f)
-            val speed = h * (0.9f + seed(i, 3) * 0.6f)
-            val y = wrap(seed(i, 1) * (h + len), speed, h + len) - len
-            val x = wrap(seed(i, 0) * w * 1.2f, -speed * 0.35f, w * 1.2f)
-            cv.drawLine(x, y, x - len * 0.35f, y + len, strokePaint)
-        }
-    }
-
-    /** Fiocchi che scendono piano ondeggiando. */
-    private fun snow(cv: Canvas, w: Float, h: Float, u: Float) {
-        fillPaint.shader = null
-        fillPaint.color = 0x99FFFFFF.toInt()
-        for (i in 0 until 110) {
-            val r = u * (0.004f + seed(i, 2) * 0.008f)
-            val y = wrap(seed(i, 1) * h, h * (0.08f + seed(i, 3) * 0.12f), h + r * 2) - r
-            val x = seed(i, 0) * w + sin(t * (1f + seed(i, 3)) + i) * u * 0.03f
-            cv.drawCircle(x, y, r, fillPaint)
-        }
-    }
-
-    /** Fulmine sempre visibile e, all'ingresso, quattro lampi che illuminano il cielo. */
-    private fun storm(cv: Canvas, w: Float, h: Float, u: Float) {
-        val flash = maxOf(pulse(0.5f, 0.35f), pulse(2.0f, 0.3f), pulse(5.5f, 0.3f), pulse(8.5f, 0.35f))
-        val x = w * 0.72f
-        val y = h * 0.18f
-        val s = u * 0.28f
-        cloudPath.reset()
-        cloudPath.moveTo(x, y)
-        cloudPath.lineTo(x - s * 0.25f, y + s * 0.55f)
-        cloudPath.lineTo(x - s * 0.05f, y + s * 0.55f)
-        cloudPath.lineTo(x - s * 0.2f, y + s)
-        cloudPath.lineTo(x + s * 0.2f, y + s * 0.4f)
-        cloudPath.lineTo(x, y + s * 0.4f)
-        cloudPath.lineTo(x + s * 0.15f, y)
-        cloudPath.close()
-        fillPaint.shader = null
-        fillPaint.color = ((0xCC + (0x33 * flash)).toInt().coerceAtMost(255) shl 24) or 0xFFE9A0
-        cv.drawPath(cloudPath, fillPaint)
-        if (flash > 0) cv.drawColor(((0x59 * flash).toInt() shl 24) or 0xFFFFFF)
-    }
-
-    /** 1 al tempo [at], 0 a [width] secondi di distanza: un lampo. */
-    private fun pulse(at: Float, width: Float) = (1f - abs(t - at) / width).coerceAtLeast(0f)
-
-    companion object {
-        /** Durata reale del movimento e tempo virtuale percorso (rallenta fino a fermarsi). */
-        private const val ANIM_MS = 15_000L
-        private const val TRAVEL = 10f
-        private const val PARTICLES = 128
-    }
-}
 
 /**
  * Prossime ore in colonne: ora, icona animata, temperatura su una linea morbida e, in basso, le barre
