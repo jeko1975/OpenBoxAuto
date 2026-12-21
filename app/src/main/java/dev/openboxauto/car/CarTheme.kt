@@ -195,6 +195,79 @@ object CarTheme {
 
     fun gradient(g: Gradient) = GradientDrawable(GradientDrawable.Orientation.TL_BR, g.colors)
 
+    /** Preferenze che cambiano l'aspetto dello sfondo (scelta, nuova immagine, velo notturno). */
+    fun isBackgroundKey(key: String?) = key == KEY_BG || key == KEY_BG_VER || key == KEY_NIGHT_DIM || key == KEY_CAR_NIGHT
+
+    /** Riduzione dello sfondo delle bande rispetto allo schermo: la sfocatura la nasconde. */
+    private const val BACKDROP_SCALE = 8
+    /** Raggio della sfocatura, in pixel della bitmap ridotta (tre passate: quasi gaussiana). */
+    private const val BACKDROP_BLUR = 3
+    /** Velo sopra lo sfondo delle bande: nero al 35%, perche' l'occhio resti sull'app. */
+    private const val BACKDROP_VEIL = 0x59000000
+
+    /**
+     * Sfondo per le bande ai lati di un'app bloccata in verticale sullo schermo dell'auto
+     * ([Compositor]): lo sfondo scelto, disegnato piccolo per uno schermo [width]x[height],
+     * sfocato, scurito e con il velo notturno quando serve. Il compositore lo allarga: la
+     * sfocatura nasconde la bassa risoluzione. Con lo sfondo predefinito e' il colore del
+     * cruscotto, comunque meglio del nero. Si puo' chiamare da qualsiasi thread.
+     */
+    fun backdrop(context: Context, width: Int, height: Int): Bitmap {
+        val w = (width / BACKDROP_SCALE).coerceAtLeast(16)
+        val h = (height / BACKDROP_SCALE).coerceAtLeast(16)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val bg = drawable(context)
+        if (bg == null) {
+            canvas.drawColor(DEFAULT_COLOR)
+        } else {
+            bg.setBounds(0, 0, w, h)
+            bg.draw(canvas)
+            boxBlur(bmp, BACKDROP_BLUR)
+        }
+        canvas.drawColor(BACKDROP_VEIL)
+        if (dimmed(context)) canvas.drawColor(NIGHT_VEIL)
+        return bmp
+    }
+
+    /** Sfocatura a scatola, tre passate orizzontali e verticali; bordi ripetuti. Bitmap opaca. */
+    private fun boxBlur(bmp: Bitmap, radius: Int, passes: Int = 3) {
+        val w = bmp.width
+        val h = bmp.height
+        val a = IntArray(w * h)
+        val b = IntArray(w * h)
+        bmp.getPixels(a, 0, w, 0, 0, w, h)
+        repeat(passes) {
+            blurLines(a, b, lines = h, length = w, lineStep = w, step = 1, radius = radius)
+            blurLines(b, a, lines = w, length = h, lineStep = 1, step = w, radius = radius)
+        }
+        bmp.setPixels(a, 0, w, 0, 0, w, h)
+    }
+
+    /** Media mobile lungo ogni riga (o colonna) da [src] a [dst]. */
+    private fun blurLines(src: IntArray, dst: IntArray, lines: Int, length: Int, lineStep: Int, step: Int, radius: Int) {
+        val n = 2 * radius + 1
+        for (line in 0 until lines) {
+            val base = line * lineStep
+            fun px(i: Int) = src[base + i.coerceIn(0, length - 1) * step]
+            var r = 0
+            var g = 0
+            var bl = 0
+            for (k in -radius..radius) {
+                val p = px(k)
+                r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; bl += p and 0xFF
+            }
+            for (i in 0 until length) {
+                dst[base + i * step] = (0xFF shl 24) or ((r / n) shl 16) or ((g / n) shl 8) or (bl / n)
+                val out = px(i - radius)
+                val inn = px(i + radius + 1)
+                r += ((inn shr 16) and 0xFF) - ((out shr 16) and 0xFF)
+                g += ((inn shr 8) and 0xFF) - ((out shr 8) and 0xFF)
+                bl += (inn and 0xFF) - (out and 0xFF)
+            }
+        }
+    }
+
     /**
      * Mette lo sfondo scelto sulla vista radice di una schermata dell'auto e lo tiene
      * aggiornato finche' la vista e' attaccata alla finestra. Da chiamare una volta per vista,
