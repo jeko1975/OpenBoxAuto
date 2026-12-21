@@ -146,11 +146,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Bluetooth, rete attiva, GPS, RAM e spazio, aggiornata ogni 3 s, solo permessi normali).
       "Sfondo e tema dell'auto" (`CarThemeActivity.kt`, `car/CarTheme.kt`): colore predefinito,
       sei sfumature scure o un'immagine del telefono scurita, e colore dei titoli per scheda o
-      accento unico. Le scelte si vedono subito sull'auto.
+      accento unico. Le scelte si vedono subito sull'auto (provato: "Notte blu" e "Ambra").
     - **Avvio automatico in auto** (`AutoStartPrefs.kt`, `AutoStartDialog.kt`): spento, app
       scelte (sinistra o intero e, facoltativa, destra: lo schermo si divide) oppure ultime app
       usate per riquadro. Parte una volta per sessione (`SurfaceRenderer.runAutoStart`), non
       quando Android Auto toglie e ridà la superficie; le app disinstallate si saltano.
+      Provato sull'emulatore: con Contatti a sinistra e Calendar a destra lo schermo si divide
+      e le due app si aprono appena collegata l'auto; "ultime app usate" le ricorda.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
