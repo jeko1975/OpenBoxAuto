@@ -9,6 +9,9 @@ import dev.openboxauto.car.SurfaceRenderer
  * per provare l'interpretazione senza parlare.
  *
  * adb shell am start -n dev.openboxauto/.DebugVoiceActivity --es text "'apri youtube a destra'"
+ *
+ * Con `--ez edit true` (senza text) preme «Modifica» della linguetta: accende o spegne la
+ * modifica del cruscotto nel riquadro attivo, che dal PC non si raggiunge con i tocchi.
  */
 class DebugVoiceActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -16,6 +19,10 @@ class DebugVoiceActivity : Activity() {
         val text = intent.getStringExtra("text")
         val renderer = SurfaceRenderer.current
         when {
+            intent.getBooleanExtra("edit", false) && renderer != null -> {
+                Diag.log("Comando di prova: Modifica della linguetta")
+                renderer.toggleEdit()
+            }
             text == null -> Diag.log("Comando di prova: manca --es text")
             renderer == null -> Diag.log("Comando di prova: nessuna sessione dell'auto")
             else -> {
