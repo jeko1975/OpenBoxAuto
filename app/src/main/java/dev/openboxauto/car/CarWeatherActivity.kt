@@ -61,7 +61,7 @@ import kotlin.random.Random
  * schermo senza scorrere: i testi si scalano sull'altezza del riquadro e quanti giorni, valori
  * e ore mostrare si decide dalla larghezza (anche nello schermo diviso).
  *
- * Sfondo secondo il tempo e giorno/notte ([SkyView]), animato per qualche secondo all'ingresso;
+ * Sfondo secondo il tempo e giorno/notte ([SkyView]), animato per circa 15 secondi all'ingresso;
  * vicino ad alba e tramonto con sereno si usa una scena di [CarScenes]. Niente pulsanti: un tocco ovunque aggiorna, uno scorrimento orizzontale o
  * Indietro torna ai widget. La fascia alta (~88 px) puo' essere coperta per qualche secondo dal
  * pulsante di Android Auto in alto a destra, per questo li' ci sono solo informazioni.
@@ -130,7 +130,7 @@ open class CarWeatherActivity : Activity() {
         super.onResume()
         startLocation()
         render()
-        // Appena entrati il cielo si muove qualche secondo, poi si ferma.
+        // Appena entrati il cielo si muove per circa 15 secondi, poi si ferma.
         sky.animateIn()
         handler.post(tick)
     }
@@ -472,7 +472,7 @@ private enum class Sky {
  * Sfondo disegnato nel codice, come le scene di [CarScenes]: cielo a sfumatura, sole o luna e
  * stelle, nuvole, pioggia, neve, nebbia o fulmine; in basso un velo scuro per il grafico.
  *
- * All'ingresso ([animateIn]) il tempo si muove per qualche secondo: la pioggia cade, la neve
+ * All'ingresso ([animateIn]) il tempo si muove per circa 15 secondi: la pioggia cade, la neve
  * scende ondeggiando, le nuvole scorrono, i raggi del sole girano, le stelle brillano, il
  * temporale lampeggia. Poi rallenta e si ferma sull'immagine fissa (lo stesso disegno al tempo
  * [TRAVEL]): durante la guida uno sfondo sempre in movimento distrae e consuma.
@@ -708,9 +708,9 @@ private class SkyView(context: Context) : View(context) {
         }
     }
 
-    /** Fulmine sempre visibile e, all'ingresso, due lampi che illuminano il cielo. */
+    /** Fulmine sempre visibile e, all'ingresso, quattro lampi che illuminano il cielo. */
     private fun storm(cv: Canvas, w: Float, h: Float, u: Float) {
-        val flash = max(pulse(0.5f, 0.35f), pulse(2.0f, 0.3f))
+        val flash = maxOf(pulse(0.5f, 0.35f), pulse(2.0f, 0.3f), pulse(5.5f, 0.3f), pulse(8.5f, 0.35f))
         val x = w * 0.72f
         val y = h * 0.18f
         val s = u * 0.28f
@@ -734,8 +734,8 @@ private class SkyView(context: Context) : View(context) {
 
     companion object {
         /** Durata reale del movimento e tempo virtuale percorso (rallenta fino a fermarsi). */
-        private const val ANIM_MS = 6000L
-        private const val TRAVEL = 4f
+        private const val ANIM_MS = 15_000L
+        private const val TRAVEL = 10f
         private const val PARTICLES = 128
     }
 }
