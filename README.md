@@ -220,6 +220,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       probabile, dal 40%): stessa richiesta a Open-Meteo con `hourly`, nessun dato in piu'
       inviato. Tocco sulla scheda Meteo: app meteo del telefono; sulla scheda Ora: orologio
       (sveglie). Provato dalla dashboard del telefono (Meteo e Orologio di ColorOS).
+    - **Indicatori ad arco** (`car/ArcGauge.kt`): Velocita' come contachilometri a 240° (0-160
+      km/h, verde, ambra da 60, corallo da 110) e batteria del telefono ad anello (verde,
+      ambra sotto il 50%, corallo sotto il 20%; "in carica ⚡" sotto). Arco animato.
+    - **Stili dell'orologio** (`car/ClockFace.kt`, configurazione → Schermo dell'auto →
+      Orologio): Digitale, Digitale con secondi, Analogico classico (con 12/3/6/9 soli nei
+      quadranti piccoli), Analogico essenziale, A palette. Vale per auto e dashboard del
+      telefono; le cifre si rimpiccioliscono nelle schede strette. Prova in debug:
+      `am start -n dev.openboxauto/.MainActivity --es debug_clock analog`.
+      Provati tutti sulla dashboard del telefono.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

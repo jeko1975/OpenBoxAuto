@@ -49,6 +49,8 @@ open class CarDashboardActivity : Activity() {
     // Viste aggiornate periodicamente
     private var clockTime: TextView? = null
     private var clockDate: TextView? = null
+    private var clockFace: View? = null
+    private var clockSeconds = false
     private var weatherMain: TextView? = null
     private var weatherSub: TextView? = null
     private var mediaTitle: TextView? = null
@@ -62,8 +64,8 @@ open class CarDashboardActivity : Activity() {
     private var mediaCardView: LinearLayout? = null
     private var mediaTint = 0
     private var mediaPlay: TextView? = null
-    private var speedValue: TextView? = null
-    private var phoneBattery: TextView? = null
+    private var speedValue: ArcGauge? = null
+    private var phoneBattery: ArcGauge? = null
     private var phoneBatterySub: TextView? = null
     private var agendaList: LinearLayout? = null
     private var agendaShown = 0L
@@ -114,12 +116,13 @@ open class CarDashboardActivity : Activity() {
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
-            k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true) handler.post { build() }
+            k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
+            k == ClockStyle.KEY) handler.post { build() }
     }
 
     private val locationListener = LocationListener { loc ->
         lastLocation = loc
-        speedValue?.text = if (loc.hasSpeed()) "${(loc.speed * 3.6f).toInt()}" else "--"
+        showSpeed(if (loc.hasSpeed()) (loc.speed * 3.6f).toInt() else null)
         if (Weather.cached() == null) refreshWeather()
     }
 
@@ -177,7 +180,7 @@ open class CarDashboardActivity : Activity() {
 
     private fun build() {
         if (!::content.isInitialized) return
-        clockTime = null; clockDate = null; weatherMain = null; weatherSub = null; weatherHours = null
+        clockTime = null; clockDate = null; clockFace = null; weatherMain = null; weatherSub = null; weatherHours = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
@@ -339,8 +342,39 @@ open class CarDashboardActivity : Activity() {
 
     private fun clockCard() = card("Ora", 0xFF7FB2FF.toInt()).apply {
         gravity = Gravity.CENTER_VERTICAL
-        clockTime = big(46f).also { addView(it) }
-        clockDate = small().also { addView(it) }
+        clockSeconds = false
+        when (val style = ClockStyle.get(context)) {
+            "analog", "minimal" -> {
+                // Quadrante a sinistra, data a destra.
+                gravity = Gravity.NO_GRAVITY
+                val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+                clockFace = AnalogClockView(context, style == "analog", CarTheme.titleColor(context, 0xFF7FB2FF.toInt()))
+                    .also { row.addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)) }
+                val side = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(8), 0, 0, 0)
+                }
+                clockTime = big(22f).also { side.addView(it) }
+                clockDate = small().also { side.addView(it) }
+                row.addView(side, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            }
+            "flip" -> {
+                clockFace = FlipClockView(context)
+                    .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) }) }
+                clockDate = small().apply { gravity = Gravity.CENTER; maxLines = 1 }
+                    .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }) }
+            }
+            else -> {
+                clockSeconds = style == "seconds"
+                // Si rimpicciolisce nelle schede strette (telefono) invece di troncarsi.
+                clockTime = big(46f).apply {
+                    ellipsize = null
+                    setAutoSizeTextTypeUniformWithConfiguration(20, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                }.also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58))) }
+                clockDate = small().also { addView(it) }
+            }
+        }
         setOnClickListener { openClockApp() }
     }
 
@@ -426,13 +460,24 @@ open class CarDashboardActivity : Activity() {
         addView(controls)
     }
 
+    /** Contachilometri ad arco (0-160 km/h); il colore passa da verde ad ambra a corallo. */
     private fun speedCard() = card("Velocità", 0xFFFF7A6B.toInt()).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        val row = LinearLayout(context).apply { gravity = Gravity.BOTTOM }
-        speedValue = big(52f).apply { text = "--" }.also { row.addView(it) }
-        row.addView(small().apply { text = "  km/h"; textSize = 16f })
-        addView(row)
-        if (!hasLocation()) addView(small().apply { text = "Concedi la posizione nell'app sul telefono" })
+        speedValue = ArcGauge(context).apply { unitText = "km/h"; color = SPEED_LOW }
+            .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
+        if (!hasLocation()) addView(small().apply {
+            text = "Concedi la posizione nell'app sul telefono"; gravity = Gravity.CENTER
+        })
+    }
+
+    private fun showSpeed(kmh: Int?) {
+        val g = speedValue ?: return
+        g.valueText = kmh?.toString() ?: "--"
+        g.color = when {
+            kmh == null || kmh < 60 -> SPEED_LOW
+            kmh < 110 -> 0xFFFFC857.toInt()
+            else -> 0xFFFF7A6B.toInt()
+        }
+        g.setFraction((kmh ?: 0) / 160f)
     }
 
     /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto. */
@@ -550,10 +595,11 @@ open class CarDashboardActivity : Activity() {
         }.start()
     }
 
+    /** Batteria del telefono ad anello: verde, ambra sotto il 50%, corallo sotto il 20%. */
     private fun phoneCard() = card("Telefono", 0xFFB59CFF.toInt()).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        phoneBattery = big(40f).also { addView(it) }
-        phoneBatterySub = small().apply { text = "batteria" }.also { addView(it) }
+        phoneBattery = ArcGauge(context, 360f).apply { unitText = "batteria" }
+            .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
+        phoneBatterySub = small().apply { gravity = Gravity.CENTER; maxLines = 1 }.also { addView(it) }
     }
 
     private fun favoritesCard() = card("Preferiti", 0xFFFF9BD2.toInt()).apply {
@@ -588,7 +634,8 @@ open class CarDashboardActivity : Activity() {
 
     private fun updateClock() {
         val now = Date()
-        clockTime?.text = SimpleDateFormat("HH:mm", Locale.ITALY).format(now)
+        clockTime?.text = SimpleDateFormat(if (clockSeconds) "HH:mm:ss" else "HH:mm", Locale.ITALY).format(now)
+        clockFace?.invalidate()
         clockDate?.text = SimpleDateFormat("EEEE d MMMM", Locale.ITALY).format(now)
             .replaceFirstChar { it.uppercase() }
     }
@@ -600,8 +647,15 @@ open class CarDashboardActivity : Activity() {
         val scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         val plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val pct = if (level >= 0) level * 100 / scale else -1
-        tv.text = if (pct < 0) "--" else "$pct%"
-        phoneBatterySub?.text = if (plugged) "batteria · in carica ⚡" else "batteria"
+        tv.valueText = if (pct < 0) "--" else "$pct%"
+        tv.color = when {
+            pct < 0 || pct >= 50 -> 0xFF5EE0A0.toInt()
+            pct >= 20 -> 0xFFFFC857.toInt()
+            else -> 0xFFFF7A6B.toInt()
+        }
+        tv.setFraction(pct.coerceAtLeast(0) / 100f)
+        phoneBatterySub?.text = if (plugged) "in carica ⚡" else ""
+        phoneBatterySub?.visibility = if (plugged) View.VISIBLE else View.GONE
     }
 
     private fun updateMedia() {
@@ -809,6 +863,7 @@ open class CarDashboardActivity : Activity() {
         private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
+        private const val SPEED_LOW = 0xFF5EE0A0.toInt()
         private const val BG = 0xFF0B0E12.toInt()
         private const val CARD = 0xFF1A1F27.toInt()
         private const val CARD_2 = 0xFF141820.toInt()

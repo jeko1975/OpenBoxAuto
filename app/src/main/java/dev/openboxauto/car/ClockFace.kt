@@ -1,0 +1,135 @@
+package dev.openboxauto.car
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.View
+import dev.openboxauto.LauncherPrefs
+import java.util.Calendar
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * Stili della scheda "Ora", scelti nella configurazione sul telefono (vale per l'auto e per
+ * la dashboard del telefono).
+ */
+object ClockStyle {
+    const val KEY = "clock_style"
+
+    class Style(val id: String, val label: String, val hint: String)
+
+    val all = listOf(
+        Style("digital", "Digitale", "Cifre grandi e data"),
+        Style("seconds", "Digitale con secondi", "Come il digitale, con i secondi"),
+        Style("analog", "Analogico classico", "Quadrante con i numeri e la lancetta dei secondi"),
+        Style("minimal", "Analogico essenziale", "Solo tacche e lancette"),
+        Style("flip", "A palette", "Ore e minuti su due tessere, stile retro'"),
+    )
+
+    fun get(context: Context): String = LauncherPrefs.prefs(context).getString(KEY, "digital") ?: "digital"
+
+    fun set(context: Context, id: String) {
+        LauncherPrefs.prefs(context).edit().putString(KEY, id).apply()
+    }
+
+    fun label(context: Context): String = all.firstOrNull { it.id == get(context) }?.label ?: all[0].label
+}
+
+/** Quadrante analogico: [numbers] = classico con numeri, altrimenti essenziale. */
+class AnalogClockView(context: Context, private val numbers: Boolean, private val accent: Int) : View(context) {
+
+    private val d = resources.displayMetrics.density
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x14FFFFFF }
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0x33FFFFFF; strokeWidth = 1.5f * d }
+    private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99FFFFFF.toInt(); strokeCap = Paint.Cap.ROUND }
+    private val hand = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeCap = Paint.Cap.ROUND }
+    private val second = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; strokeCap = Paint.Cap.ROUND }
+    private val num = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xCCFFFFFF.toInt(); textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val side = min(width, height).toFloat()
+        if (side < 20) return
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = side / 2f - 2 * d
+        canvas.drawCircle(cx, cy, r, face)
+        canvas.drawCircle(cx, cy, r, ring)
+        for (i in 0 until 60) {
+            val big = i % 5 == 0
+            if (!big && (numbers || r < 40 * d)) continue
+            if (numbers && r < 48 * d && i % 15 == 0) continue // li' ci sono i numeri
+            val a = Math.toRadians(i * 6.0 - 90)
+            val outer = r - 4 * d
+            val inner = outer - if (big) (if (i % 15 == 0) 0.16f else 0.10f) * r else 0.04f * r
+            tick.strokeWidth = (if (big) 2.2f else 1f) * d
+            canvas.drawLine(cx + (cos(a) * inner).toFloat(), cy + (sin(a) * inner).toFloat(),
+                cx + (cos(a) * outer).toFloat(), cy + (sin(a) * outer).toFloat(), tick)
+        }
+        if (numbers) {
+            // Quadrante piccolo: solo 12, 3, 6, 9, piu' grandi.
+            val few = r < 48 * d
+            num.textSize = r * if (few) 0.26f else 0.2f
+            for (h in 1..12) {
+                if (few && h % 3 != 0) continue
+                val a = Math.toRadians(h * 30.0 - 90)
+                val rr = r * 0.74f
+                canvas.drawText("$h", cx + (cos(a) * rr).toFloat(), cy + (sin(a) * rr).toFloat() + num.textSize * 0.35f, num)
+            }
+        }
+        val c = Calendar.getInstance()
+        val s = c.get(Calendar.SECOND)
+        val m = c.get(Calendar.MINUTE) + s / 60f
+        val h = c.get(Calendar.HOUR) + m / 60f
+        fun line(p: Paint, deg: Float, len: Float, w: Float, back: Float = 0.12f) {
+            p.strokeWidth = w
+            val a = Math.toRadians(deg - 90.0)
+            canvas.drawLine(cx - (cos(a) * r * back).toFloat(), cy - (sin(a) * r * back).toFloat(),
+                cx + (cos(a) * r * len).toFloat(), cy + (sin(a) * r * len).toFloat(), p)
+        }
+        line(hand, h * 30f, 0.5f, 4.5f * d)
+        line(hand, m * 6f, 0.75f, 3f * d)
+        line(second, s * 6f, 0.85f, 1.4f * d, 0.18f)
+        canvas.drawCircle(cx, cy, 3.5f * d, second)
+    }
+}
+
+/** Orologio "a palette": ore e minuti su due tessere scure con una riga a meta'. */
+class FlipClockView(context: Context) : View(context) {
+
+    private val d = resources.displayMetrics.density
+    private val tile = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF22272F.toInt() }
+    private val split = Paint().apply { color = 0x990B0E12.toInt(); strokeWidth = 1.5f * d }
+    private val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    }
+    private val colon = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99FFFFFF.toInt() }
+    private val rect = RectF()
+
+    override fun onDraw(canvas: Canvas) {
+        val h = height.toFloat()
+        val gap = 10 * d
+        val tw = min((width - gap) / 2f, h * 1.15f)
+        val left = (width - (tw * 2 + gap)) / 2f
+        val c = Calendar.getInstance()
+        val texts = listOf("%02d".format(c.get(Calendar.HOUR_OF_DAY)), "%02d".format(c.get(Calendar.MINUTE)))
+        digits.textSize = h * 0.62f
+        texts.forEachIndexed { i, t ->
+            val x = left + i * (tw + gap)
+            rect.set(x, 0f, x + tw, h)
+            canvas.drawRoundRect(rect, 10 * d, 10 * d, tile)
+            canvas.drawText(t, x + tw / 2f, h / 2f + digits.textSize * 0.36f, digits)
+            canvas.drawLine(x, h / 2f, x + tw, h / 2f, split)
+        }
+        val cx = width / 2f
+        canvas.drawCircle(cx, h * 0.38f, 2.5f * d, colon)
+        canvas.drawCircle(cx, h * 0.62f, 2.5f * d, colon)
+    }
+}

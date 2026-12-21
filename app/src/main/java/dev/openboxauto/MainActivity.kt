@@ -156,6 +156,9 @@ class MainActivity : ComponentActivity() {
             "Schede e widget Android, ordine e misure") {
             startActivity(Intent(this, WidgetCenterActivity::class.java))
         }
+        lateinit var clockRow: PhoneUi.Row
+        clockRow = PhoneUi.row(car, R.drawable.ic_clock, PhoneUi.BLUE, "Orologio",
+            dev.openboxauto.car.ClockStyle.label(this)) { chooseClock(clockRow) }
         PhoneUi.switchRow(car, R.drawable.ic_dashboard, PhoneUi.GREEN, "Parti dai widget",
             "In auto si parte dalla griglia delle app", WidgetPrefs.startWithWidgets(this),
             subtitleOn = "In auto si parte dalle schede; la griglia e' a un tocco (App)") {
@@ -362,6 +365,7 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.DEBUG || i == null) return
         i.getStringExtra("debug_dest")?.split("=", limit = 2)?.takeIf { it.size == 2 }
             ?.let { (id, addr) -> Destinations.save(this, id, null, addr) }
+        i.getStringExtra("debug_clock")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }
         i.getStringExtra("debug_widgets")?.split(",")?.let { add ->
             for (ph in listOf(false, true)) {
                 WidgetPrefs.setEnabled(this, (WidgetPrefs.enabledIds(this, ph) + add).distinct(), ph)
@@ -401,6 +405,30 @@ class MainActivity : ComponentActivity() {
             .setNeutralButton("Togli") { _, _ ->
                 Destinations.save(this, id, null, "")
                 row.subtitle.text = "Tocca per scrivere l'indirizzo"
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
+
+    /** Stile della scheda Ora, per l'auto e per la dashboard del telefono. */
+    private fun chooseClock(row: PhoneUi.Row) {
+        val styles = dev.openboxauto.car.ClockStyle.all
+        val current = dev.openboxauto.car.ClockStyle.get(this)
+        AlertDialog.Builder(this)
+            .setTitle("Stile dell'orologio")
+            .setSingleChoiceItems(styles.map { s ->
+                // Nome in chiaro, spiegazione sotto piu' piccola e grigia.
+                android.text.SpannableString("${s.label}\n${s.hint}").apply {
+                    val from = s.label.length + 1
+                    setSpan(android.text.style.ForegroundColorSpan(PhoneUi.MUTED), from, length, 0)
+                    setSpan(android.text.style.RelativeSizeSpan(0.8f), from, length, 0)
+                }
+            }.toTypedArray<CharSequence>(),
+                styles.indexOfFirst { it.id == current }.coerceAtLeast(0)) { d, which ->
+                dev.openboxauto.car.ClockStyle.set(this, styles[which].id)
+                Diag.log("Orologio: ${styles[which].label}")
+                row.subtitle.text = styles[which].label
+                d.dismiss()
             }
             .setNegativeButton("Annulla", null)
             .show()
