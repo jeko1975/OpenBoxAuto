@@ -1,6 +1,8 @@
 package dev.openboxauto.car
 
+import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
+import android.opengl.GLUtils
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
@@ -73,6 +75,15 @@ class Compositor(private val listener: Listener) {
     private var surfaceHeight = 0
     private var dpi = 160
     private var drawPending = false
+
+    // Livello della linguetta dei comandi
+    private var overlayProgram = 0
+    private var oPos = 0
+    private var oTex = 0
+    private var overlayTex = 0
+    private var overlayX = 0
+    private var overlayW = 0
+    private var overlayH = 0
 
     // Stato condiviso con il thread principale (per i tocchi).
     @Volatile var split = false
@@ -173,6 +184,33 @@ class Compositor(private val listener: Listener) {
         else (dividerX + BAR / 2f + surfaceWidth) / 2f
 
     fun isOnDivider(x: Float): Boolean = split && kotlin.math.abs(x - dividerX) <= GRAB
+
+    /**
+     * Livello sopra i riquadri (la linguetta dei comandi): [bitmap] alta quanto lo schermo,
+     * disegnata con la trasparenza a partire da [x]. Il compositore ne diventa proprietario.
+     */
+    fun setOverlay(bitmap: Bitmap, x: Int) {
+        handler.post {
+            makeCurrent()
+            if (overlayTex == 0) {
+                val t = IntArray(1)
+                GLES20.glGenTextures(1, t, 0)
+                overlayTex = t[0]
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTex)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            }
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTex)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            overlayX = x
+            overlayW = bitmap.width
+            overlayH = bitmap.height
+            bitmap.recycle()
+            requestDraw()
+        }
+    }
 
     /** Rilascia tutto: display e thread. */
     fun release() {
@@ -317,7 +355,27 @@ class Compositor(private val listener: Listener) {
             fill(fx, surfaceHeight - 3, fw, 3, ACTIVE)
             GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
         }
+        drawOverlay()
         EGL14.eglSwapBuffers(eglDisplay, window)
+    }
+
+    private fun drawOverlay() {
+        if (overlayTex == 0 || overlayW == 0) return
+        GLES20.glUseProgram(overlayProgram)
+        quad.position(0)
+        GLES20.glVertexAttribPointer(oPos, 2, GLES20.GL_FLOAT, false, 16, quad)
+        GLES20.glEnableVertexAttribArray(oPos)
+        quad.position(2)
+        GLES20.glVertexAttribPointer(oTex, 2, GLES20.GL_FLOAT, false, 16, quad)
+        GLES20.glEnableVertexAttribArray(oTex)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTex)
+        GLES20.glViewport(overlayX, surfaceHeight - overlayH, overlayW, overlayH)
+        GLES20.glEnable(GLES20.GL_BLEND)
+        // Le bitmap Android sono premoltiplicate.
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisable(GLES20.GL_BLEND)
     }
 
     /** Rettangolo pieno; y dall'alto come sullo schermo. */
@@ -356,6 +414,9 @@ class Compositor(private val listener: Listener) {
         aPos = GLES20.glGetAttribLocation(program, "aPos")
         aTex = GLES20.glGetAttribLocation(program, "aTex")
         uTex = GLES20.glGetUniformLocation(program, "uTex")
+        overlayProgram = buildOverlayProgram()
+        oPos = GLES20.glGetAttribLocation(overlayProgram, "aPos")
+        oTex = GLES20.glGetAttribLocation(overlayProgram, "aTex")
         Diag.log("Compositore pronto (EGL ${v[0]}.${v[1]})")
     }
 
@@ -384,6 +445,27 @@ class Compositor(private val listener: Listener) {
             precision mediump float;
             varying vec2 vTex;
             uniform samplerExternalOES sTex;
+            void main() { gl_FragColor = texture2D(sTex, vTex); }
+        """.trimIndent()
+        val p = GLES20.glCreateProgram()
+        GLES20.glAttachShader(p, shader(GLES20.GL_VERTEX_SHADER, vs))
+        GLES20.glAttachShader(p, shader(GLES20.GL_FRAGMENT_SHADER, fs))
+        GLES20.glLinkProgram(p)
+        return p
+    }
+
+    /** Texture 2D normale; la bitmap ha la riga 0 in alto, quindi si capovolge la v. */
+    private fun buildOverlayProgram(): Int {
+        val vs = """
+            attribute vec4 aPos;
+            attribute vec4 aTex;
+            varying vec2 vTex;
+            void main() { gl_Position = aPos; vTex = vec2(aTex.x, 1.0 - aTex.y); }
+        """.trimIndent()
+        val fs = """
+            precision mediump float;
+            varying vec2 vTex;
+            uniform sampler2D sTex;
             void main() { gl_FragColor = texture2D(sTex, vTex); }
         """.trimIndent()
         val p = GLES20.glCreateProgram()

@@ -109,6 +109,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    Correzione: se il servizio Shizuku partiva dopo la superficie dell'auto, la pagina di prova
    teneva occupata la superficie e lo schermo restava fermo (EGL_BAD_ALLOC). Ora la pagina di
    prova la stacca prima di chiudersi e il compositore riprova l'aggancio per un secondo.
+8. **Linguetta dei comandi (0.8.0)**: i pulsanti testuali di Android Auto (Home, Indietro,
+   Dividi) coprivano la parte alta delle app. Ora sul bordo destro c'e' una linguetta
+   (`car/NavRail.kt`), disegnata dal compositore sopra i riquadri come bitmap con trasparenza:
+   toccandola si apre una barra verticale con Home, App/Widget, Indietro, Dividi/Intero e Voce.
+   Si chiude toccando fuori, dopo un comando (Indietro la lascia aperta per premerlo piu'
+   volte) o da sola dopo 6 secondi. Android Auto esige almeno un'azione nella sua barra
+   ("Action strip must contain at least one action"), quindi resta solo il microfono,
+   piccolo nell'angolo. Senza Shizuku (pagina di prova) resta anche Home.
+   Correzione: i tocchi iniettati erano `TOOL_TYPE_UNKNOWN` e le schermate delle condizioni
+   di ColorOS ("Accetta e continua" di Calcolatrice e Bussola) non rispondevano, mentre "Esci"
+   si'. Ora sono come un dito vero (`TOOL_TYPE_FINGER`, pressione), come in scrcpy.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

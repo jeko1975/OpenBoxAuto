@@ -128,8 +128,25 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     override fun injectMotion(
         displayId: Int, action: Int, x: Float, y: Float, downTime: Long, eventTime: Long,
     ) {
-        val ev = MotionEvent.obtain(downTime, eventTime, action, x, y, 0)
-        ev.source = InputDevice.SOURCE_TOUCHSCREEN
+        // Come un dito vero (come fa scrcpy): con MotionEvent.obtain(x, y) il tipo di strumento
+        // resta TOOL_TYPE_UNKNOWN e alcune schermate di ColorOS (le condizioni "Accetta e
+        // continua") ignorano il tocco.
+        val props = arrayOf(MotionEvent.PointerProperties().apply {
+            id = 0
+            toolType = MotionEvent.TOOL_TYPE_FINGER
+        })
+        val coords = arrayOf(MotionEvent.PointerCoords().apply {
+            this.x = x
+            this.y = y
+            pressure = if (action == MotionEvent.ACTION_UP) 0f else 1f
+            size = 0.05f
+            touchMajor = 8f
+            touchMinor = 8f
+        })
+        val ev = MotionEvent.obtain(
+            downTime, eventTime, action, 1, props, coords,
+            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+        )
         inject(ev, displayId)
         ev.recycle()
     }

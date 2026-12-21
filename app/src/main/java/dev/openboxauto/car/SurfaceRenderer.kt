@@ -110,6 +110,7 @@ class SurfaceRenderer(
     override fun onDestroy(owner: LifecycleOwner) {
         ShizukuBridge.removeListener(serviceListener)
         voice.release()
+        rail.release()
         launcher.shutdown()
         if (current === this) current = null
         container = null
@@ -142,6 +143,8 @@ class SurfaceRenderer(
             try {
                 val c = compositor ?: Compositor(displayFactory).also { compositor = it }
                 c.attach(surface, width, height, dpi)
+                rail.setSurface(width, height, dpi)
+                onSplitChanged?.invoke() // la barra di Android Auto passa al solo microfono
                 if (!panelAutoDone) {
                     panelAutoDone = true
                     if (PhonePanel.autoOff(carContext)) PhonePanel.set(false)
@@ -198,6 +201,7 @@ class SurfaceRenderer(
         if (added >= 0) c.focusedPane = added
         Diag.log(if (c.split) "Schermo diviso" else "Schermo intero")
         onSplitChanged?.invoke()
+        rail.refresh()
     }
 
     /** Schermata iniziale di un riquadro: i widget o la griglia delle app (scelta sul telefono). */
@@ -295,10 +299,28 @@ class SurfaceRenderer(
             private set
     }
 
+    // ---- linguetta dei comandi ----
+
+    private val rail = NavRail(carContext, object : NavRail.Actions {
+        override fun home() = goHome()
+        override fun other() = showOnFocused {
+            if (otherIsApps) CarLauncherActivity.component(it) else CarDashboardActivity.component(it)
+        }
+        override fun back() = this@SurfaceRenderer.back()
+        override fun toggleSplit() = this@SurfaceRenderer.toggleSplit()
+        override fun voice() = listen()
+        override val isSplit: Boolean get() = this@SurfaceRenderer.isSplit
+        override val otherIsApps: Boolean get() = WidgetPrefs.startWithWidgets(carContext)
+    }) { bitmap, x ->
+        val c = compositor
+        if (c != null) c.setOverlay(bitmap, x) else bitmap.recycle()
+    }
+
     // ---- gesti ----
 
     override fun onClick(x: Float, y: Float) {
         val c = compositor
+        if (c != null && rail.onClick(x, y)) return
         if (c != null && c.split) {
             if (c.isOnDivider(x)) {
                 c.dividerActive = !c.dividerActive
@@ -346,6 +368,8 @@ class SurfaceRenderer(
 
     override fun onStableAreaChanged(stableArea: Rect) {
         Diag.log("Area stabile: $stableArea")
+        // La linguetta resta sotto l'angolo dove Android Auto mette il suo pulsante.
+        rail.setTop(stableArea.top)
     }
 
     private fun sendMotion(down: Long, time: Long, action: Int, x: Float, y: Float) {
