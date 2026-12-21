@@ -32,10 +32,10 @@
     <string name="car_launcher_hint_none">Aucun favori : touchez « ★ Favoris » en bas, puis les applis.</string>
     <string name="car_launcher_hint_toggle">Touchez une appli pour l\'ajouter ou la retirer, puis « OK ».</string>
 
-    <string name="car_start_waiting_shizuku">En attente de Shizuku</string>
+    <string name="car_start_waiting_shizuku">Shizuku n\'est pas actif</string>
     <string name="car_start_waiting_permission">En attente de l\'autorisation Shizuku</string>
     <string name="car_start_starting">Démarrage…</string>
-    <string name="car_start_hint_shizuku">Ouvrez Shizuku sur le téléphone et démarrez-le : les applis apparaîtront ici d\'elles-mêmes.</string>
+    <string name="car_start_hint_shizuku">Cela arrive après chaque redémarrage du téléphone. À l\'arrêt, Wi-Fi activé, ouvrez Shizuku sur le téléphone et démarrez-le : le guide est dans la notification d\'OpenBoxAuto. Les applis apparaîtront ici d\'elles-mêmes.</string>
     <string name="car_start_hint_permission">Ouvrez OpenBoxAuto sur le téléphone et autorisez Shizuku.</string>
 
     <string name="car_video_paused_title">Vidéo en pause pendant la conduite</string>

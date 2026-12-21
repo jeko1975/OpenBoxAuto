@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avviso «Shizuku e' fermo» e guida per riavviarlo (ShizukuWatch.kt, ShizukuGuideActivity.kt). Italiano. -->
+<resources>
+    <string name="shizuku_channel">Stato di Shizuku</string>
+    <string name="shizuku_channel_desc">Avvisa quando Shizuku è fermo e OpenBoxAuto in auto non può funzionare</string>
+    <string name="shizuku_notif_title">Shizuku è fermo: OpenBoxAuto in auto non funziona</string>
+    <string name="shizuku_notif_text">Succede dopo ogni riavvio del telefono. Tocca per la guida: con il Wi-Fi acceso basta un minuto.</string>
+    <string name="shizuku_notif_guide">Guida</string>
+    <string name="shizuku_open_app">Apri Shizuku</string>
+    <string name="shizuku_todo_down_title">Shizuku è fermo</string>
+    <string name="shizuku_todo_down_why">Si ferma a ogni riavvio del telefono: tocca per la guida</string>
+    <string name="shizuku_guide_title">Riavviare Shizuku</string>
+    <string name="shizuku_guide_state_down">Shizuku è fermo</string>
+    <string name="shizuku_guide_state_down_text">Senza root Shizuku si ferma a ogni riavvio del telefono, e senza Shizuku l\'auto mostra solo la pagina d\'attesa. Riavvialo prima di partire: basta un minuto.</string>
+    <string name="shizuku_guide_state_permission">Shizuku è attivo</string>
+    <string name="shizuku_guide_state_permission_text">Manca solo il permesso per OpenBoxAuto: tocca «Collega Shizuku» e scegli «Consenti sempre».</string>
+    <string name="shizuku_guide_state_ready">Tutto pronto</string>
+    <string name="shizuku_guide_state_ready_text">Shizuku è attivo e OpenBoxAuto è collegato: in auto le app compariranno da sole.</string>
+    <string name="shizuku_guide_prepare">Cosa preparare</string>
+    <string name="shizuku_guide_wifi_title">Wi-Fi acceso</string>
+    <string name="shizuku_guide_wifi_text">Il debug wireless funziona solo con il telefono collegato a una rete Wi-Fi (va bene anche un hotspot).</string>
+    <string name="shizuku_guide_dev_title">Opzioni sviluppatore</string>
+    <string name="shizuku_guide_dev_text">Devono essere attive. Su Realme e OPPO accendi anche «Disabilita il monitoraggio autorizzazione».</string>
+    <string name="shizuku_guide_phone">Dal telefono (debug wireless)</string>
+    <string name="shizuku_guide_phone_1">Apri Shizuku e tocca «Avvia» nella scheda del debug wireless.</string>
+    <string name="shizuku_guide_phone_2">Solo la prima volta Shizuku chiede l\'accoppiamento: seguilo, poi nelle opzioni sviluppatore apri «Debug wireless», scegli l\'accoppiamento con codice e scrivi il codice nella notifica di Shizuku.</string>
+    <string name="shizuku_guide_phone_3">Quando Shizuku dice che è in esecuzione, torna qui: questa pagina, la notifica e l\'auto se ne accorgono da sole.</string>
+    <string name="shizuku_guide_dev_button">Opzioni sviluppatore</string>
+    <string name="shizuku_guide_pc">Dal PC (cavo USB)</string>
+    <string name="shizuku_guide_pc_1">Con il debug USB acceso, collega il telefono al PC e lancia questo comando (serve adb):</string>
+    <string name="shizuku_guide_copy">Copia il comando</string>
+    <string name="shizuku_guide_copied">Comando copiato</string>
+    <string name="shizuku_guide_auto">Può ripartire da solo?</string>
+    <string name="shizuku_guide_auto_13">Sì, da Android 13 con Shizuku 13.6 o successivo: nelle impostazioni di Shizuku attiva l\'avvio all\'accensione. Riparte da solo quando il telefono si collega a una rete Wi-Fi fidata. Con il root riparte sempre da solo.</string>
+    <string name="shizuku_guide_auto_11">Su questo telefono (Android 11 o 12) no, senza root: a ogni riavvio Android spegne il debug wireless e Shizuku va riavviato a mano. Conviene farlo a casa, col Wi-Fi, prima di partire: OpenBoxAuto te lo ricorda con una notifica dopo ogni accensione.</string>
+</resources>

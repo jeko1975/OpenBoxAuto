@@ -464,6 +464,34 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Privacy: posizione e indirizzo restano nelle preferenze dell'app; il registro non
           scrive le coordinate.
         - Prova senza scollegare (debug): `am start -n dev.openboxauto/.DebugDriveActivity --ez park true`.
+      - **Avviso «Shizuku è fermo»** (`ShizukuWatch.kt`, `ShizukuGuideActivity.kt`). Senza root
+        Shizuku si ferma a ogni riavvio del telefono e prima ce ne si accorgeva solo in auto.
+        - Controlli: dopo l'accensione (`ShizukuBootReceiver` su BOOT_COMPLETED/
+          LOCKED_BOOT_COMPLETED → `ShizukuCheckJob` di JobScheduler ~45 s dopo, per lasciar
+          partire uno Shizuku avviato da root o dall'avvio automatico); all'apertura della
+          sessione di Android Auto; al collegamento dell'auto (`CarConnection`), se il processo
+          e' vivo (lo tiene vivo l'accesso alle notifiche della scheda Musica). Si decide dopo 6 s,
+          il tempo che arrivi il binder di Shizuku.
+        - Se Shizuku non risponde: notifica «Shizuku è fermo: OpenBoxAuto in auto non funziona»
+          con «Apri Shizuku» e «Guida»; sparisce da sola appena Shizuku risponde.
+        - La guida (anche da «Da sistemare» e da Diagnosi → Shizuku quando e' fermo): stato
+          aggiornato ogni secondo, cosa preparare (Wi-Fi, opzioni sviluppatore), passi col debug
+          wireless e pulsanti per Shizuku, opzioni sviluppatore e Wi-Fi; comando adb dal PC
+          letto dall'APK installato (da Shizuku 13.6: `adb shell <nativeLibraryDir>/libshizuku.so`)
+          con «Copia».
+        - Riavvio automatico senza root, verificato il 21/12/2026: Shizuku ufficiale 13.6.0
+          (quello sul Realme) si avvia da solo all'accensione solo **da Android 13**, su una rete
+          Wi-Fi fidata; la guida lo spiega solo li'. Su Android 11 e 12 no: Android spegne il debug
+          wireless a ogni riavvio. Il fork di thedjchi promette l'avvio all'accensione anche da
+          Android 11, ma le sue note dicono che su 11 e 12 il debug wireless sulla rete va
+          riconsentito a ogni riavvio: non e' automatico e non l'abbiamo provato.
+        - Su ColorOS il sistema sveglia le app all'accensione solo con «Avvio automatico»
+          consentito (Impostazioni → App): senza, resta il controllo all'apertura in auto.
+        - Pagina d'attesa dell'auto: «Shizuku non è attivo», perche' succede (riavvio) e cosa
+          fare, con il rimando alla notifica sul telefono.
+        - Prove senza fermare Shizuku (build di debug): `am start -n dev.openboxauto/.DebugShizukuActivity
+          --ez down true --es check now` (notifica), `--es check boot --ei delay 5`, `--ez guide true`,
+          `--ez startview true` (pagina d'attesa sul telefono); `--ez down false --es check now` la toglie.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

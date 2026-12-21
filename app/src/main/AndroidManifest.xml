@@ -23,7 +23,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Solo per copiare lo sfondo del telefono come sfondo dell'auto (WallpaperManager lo chiede). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <!-- Notifica discreta «Posizione dell'auto salvata» (Parking.kt); da Android 13 va concessa. -->
+    <!-- Avviso "Shizuku e' fermo" (ShizukuWatch.kt): controllo dopo l'accensione e notifica. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Notifica discreta «Posizione dell'auto salvata» (Parking.kt) e avviso Shizuku; da Android 13 va concessa. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
@@ -41,6 +43,8 @@
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         </intent>
+        <!-- Guida di Shizuku: pulsante che apre l'app e comando di avvio dal PC. -->
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
@@ -83,6 +87,26 @@
         <activity
             android:name=".WidgetCenterActivity"
             android:exported="false" />
+
+        <!-- Guida per riavviare Shizuku: si apre dalla notifica "Shizuku e' fermo". -->
+        <activity
+            android:name=".ShizukuGuideActivity"
+            android:exported="false"
+            android:label="@string/shizuku_guide_title" />
+
+        <!-- Dopo l'accensione controlla Shizuku (senza root si ferma a ogni riavvio). -->
+        <receiver
+            android:name=".ShizukuBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".ShizukuCheckJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <activity
             android:name=".StandbyActivity"

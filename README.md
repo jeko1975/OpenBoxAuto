@@ -44,6 +44,8 @@ independent.
   Portrait-only apps get the blurred background instead of black bars.
 - **Phone screen profiles.** While connected, the phone can switch off its panel, show its own
   dashboard or open an app of your choice.
+- **Shizuku watch.** After the phone restarts, and when the car connects, OpenBoxAuto checks
+  that Shizuku is running; if not, a notification opens a step-by-step guide to restart it.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
 - **Update check (optional, off by default).** Once a day, looks for a newer version in the
@@ -106,6 +108,9 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 
 - **No DRM video without root.** Without root the service runs as the shell user: apps that
   protect their window (Netflix, Prime Video, Disney+) show black.
+- **Shizuku stops at every phone restart without root.** On Android 13+ Shizuku 13.6 can
+  start on boot by itself on a trusted Wi-Fi network; on Android 11 and 12 it has to be
+  restarted by hand (wireless debugging or adb) after each restart. OpenBoxAuto reminds you.
 - **Portrait-only apps** stay portrait, with side bands, on Android 11 (Android 12L+ could
   override that).
 - Waze does not share its turn-by-turn instructions with other apps: with Waze the navigation

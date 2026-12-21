@@ -63,6 +63,8 @@ class CarStartView(context: Context) : FrameLayout(context) {
             setTextColor(0xFFB8C2CC.toInt())
             textSize = 14f
             gravity = Gravity.CENTER
+            // Shizuku fermo: perche' succede e cosa fare, con la guida nella notifica del telefono.
+            maxWidth = dp(560)
             setPadding(dp(24), dp(8), dp(24), 0)
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
         }

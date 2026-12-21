@@ -24,6 +24,9 @@ class OpenBoxSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         // Giorno/notte dell'auto (fari, sensore o orario, lo decide l'auto): scurisce lo sfondo.
         CarTheme.setCarNight(carContext, carContext.isDarkMode)
+        // Shizuku fermo (di solito dopo un riavvio del telefono): avviso anche sul telefono,
+        // con la guida per riavviarlo; l'auto mostra la pagina d'attesa.
+        dev.openboxauto.ShizukuWatch.checkLater(carContext, "sessione Android Auto")
         val renderer = SurfaceRenderer(carContext, lifecycle)
         return MainScreen(carContext, renderer)
     }

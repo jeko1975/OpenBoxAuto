@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avviso «Shizuku e' fermo» e guida per riavviarlo (ShizukuWatch.kt, ShizukuGuideActivity.kt). Spagnolo. -->
+<resources>
+    <string name="shizuku_channel">Estado de Shizuku</string>
+    <string name="shizuku_channel_desc">Avisa cuando Shizuku está detenido y OpenBoxAuto no puede funcionar en el coche</string>
+    <string name="shizuku_notif_title">Shizuku está detenido: OpenBoxAuto no funciona en el coche</string>
+    <string name="shizuku_notif_text">Pasa después de cada reinicio del teléfono. Toca para ver la guía: con el Wi-Fi activado basta un minuto.</string>
+    <string name="shizuku_notif_guide">Guía</string>
+    <string name="shizuku_open_app">Abrir Shizuku</string>
+    <string name="shizuku_todo_down_title">Shizuku está detenido</string>
+    <string name="shizuku_todo_down_why">Se detiene en cada reinicio del teléfono: toca para ver la guía</string>
+    <string name="shizuku_guide_title">Reiniciar Shizuku</string>
+    <string name="shizuku_guide_state_down">Shizuku está detenido</string>
+    <string name="shizuku_guide_state_down_text">Sin root, Shizuku se detiene en cada reinicio del teléfono, y sin Shizuku el coche solo muestra la página de espera. Reinícialo antes de salir: basta un minuto.</string>
+    <string name="shizuku_guide_state_permission">Shizuku está activo</string>
+    <string name="shizuku_guide_state_permission_text">Solo falta el permiso para OpenBoxAuto: toca «Conectar Shizuku» y elige «Permitir siempre».</string>
+    <string name="shizuku_guide_state_ready">Todo listo</string>
+    <string name="shizuku_guide_state_ready_text">Shizuku está activo y OpenBoxAuto está conectado: las apps aparecerán solas en el coche.</string>
+    <string name="shizuku_guide_prepare">Qué preparar</string>
+    <string name="shizuku_guide_wifi_title">Wi-Fi activado</string>
+    <string name="shizuku_guide_wifi_text">La depuración inalámbrica solo funciona con el teléfono conectado a una red Wi-Fi (también vale un punto de acceso).</string>
+    <string name="shizuku_guide_dev_title">Opciones de desarrollador</string>
+    <string name="shizuku_guide_dev_text">Deben estar activadas. En Realme y OPPO activa también «Desactivar la supervisión de permisos».</string>
+    <string name="shizuku_guide_phone">Desde el teléfono (depuración inalámbrica)</string>
+    <string name="shizuku_guide_phone_1">Abre Shizuku y toca «Iniciar» en la tarjeta de la depuración inalámbrica.</string>
+    <string name="shizuku_guide_phone_2">Solo la primera vez Shizuku pide la vinculación: síguela, luego en las opciones de desarrollador abre «Depuración inalámbrica», elige la vinculación con código y escribe el código en la notificación de Shizuku.</string>
+    <string name="shizuku_guide_phone_3">Cuando Shizuku diga que está en ejecución, vuelve aquí: esta página, la notificación y el coche lo notan solos.</string>
+    <string name="shizuku_guide_dev_button">Opciones de desarrollador</string>
+    <string name="shizuku_guide_pc">Desde un ordenador (cable USB)</string>
+    <string name="shizuku_guide_pc_1">Con la depuración USB activada, conecta el teléfono al ordenador y ejecuta este comando (hace falta adb):</string>
+    <string name="shizuku_guide_copy">Copiar el comando</string>
+    <string name="shizuku_guide_copied">Comando copiado</string>
+    <string name="shizuku_guide_auto">¿Puede reiniciarse solo?</string>
+    <string name="shizuku_guide_auto_13">Sí, desde Android 13 con Shizuku 13.6 o posterior: activa el inicio al encender en los ajustes de Shizuku. Se inicia solo cuando el teléfono se conecta a una red Wi-Fi de confianza. Con root siempre se inicia solo.</string>
+    <string name="shizuku_guide_auto_11">En este teléfono (Android 11 o 12) no, sin root: en cada reinicio Android apaga la depuración inalámbrica y hay que reiniciar Shizuku a mano. Hazlo en casa, con Wi-Fi, antes de salir: OpenBoxAuto te lo recuerda con una notificación después de cada encendido.</string>
+</resources>

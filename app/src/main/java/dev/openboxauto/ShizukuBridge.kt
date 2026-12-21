@@ -71,7 +71,14 @@ object ShizukuBridge {
         }
     }
 
-    fun isRunning(): Boolean = Shizuku.pingBinder()
+    /**
+     * Solo per le prove (DebugShizukuActivity, build di debug): finge Shizuku fermo per
+     * notifica, guida e pagina d'attesa, senza fermare il vero Shizuku.
+     */
+    @Volatile
+    var debugDown = false
+
+    fun isRunning(): Boolean = !debugDown && Shizuku.pingBinder()
 
     fun hasPermission(): Boolean =
         isRunning() && !Shizuku.isPreV11() &&

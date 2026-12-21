@@ -47,8 +47,11 @@ class MainActivity : ComponentActivity() {
     private fun missing(): List<Todo> {
         val out = mutableListOf<Todo>()
         fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (ShizukuBridge.service == null) out += Todo("shizuku", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title),
-            getString(R.string.setup_todo_shizuku_why)) { ShizukuBridge.requestPermission() }
+        // Shizuku fermo (dopo ogni riavvio, senza root): la guida; attivo ma non collegato: il permesso.
+        if (!ShizukuBridge.isRunning()) out += Todo("shizuku_down", R.drawable.ic_link, getString(R.string.shizuku_todo_down_title),
+            getString(R.string.shizuku_todo_down_why)) { fixShizuku() }
+        else if (ShizukuBridge.service == null) out += Todo("shizuku", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title),
+            getString(R.string.setup_todo_shizuku_why)) { fixShizuku() }
         if (!granted(android.Manifest.permission.ACCESS_FINE_LOCATION)) out += Todo("pos", R.drawable.ic_car,
             getString(R.string.setup_todo_location_title), getString(R.string.setup_todo_location_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
@@ -123,12 +126,14 @@ class MainActivity : ComponentActivity() {
         })
         build()
 
-        // Microfono: comandi vocali. Posizione: meteo, velocita' e movimento.
+        // Microfono: comandi vocali. Posizione: meteo, velocita' e movimento. Notifiche
+        // (Android 13+): l'avviso "Shizuku e' fermo" (ShizukuWatch).
         val missing = listOf(
             android.Manifest.permission.RECORD_AUDIO,
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION,
-        ).filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        ).plus(if (android.os.Build.VERSION.SDK_INT >= 33) listOf(android.Manifest.permission.POST_NOTIFICATIONS) else emptyList())
+            .filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
 
         CarConnection(this).type.observe(this) { type ->
@@ -237,7 +242,7 @@ class MainActivity : ComponentActivity() {
         // ---- diagnosi ----
         val diag = PhoneUi.section(this, getString(R.string.setup_section_diagnostics))
         shizukuRow = PhoneUi.row(diag, R.drawable.ic_link, PhoneUi.GREEN, "Shizuku", ShizukuBridge.status()) {
-            ShizukuBridge.requestPermission()
+            fixShizuku()
         }
         PhoneUi.row(diag, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.setup_install_title), InstallSource.describe(this))
         updateRows(diag)
@@ -313,7 +318,7 @@ class MainActivity : ComponentActivity() {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             background = PhoneUi.rounded(PhoneUi.TEXT, dp(context, 22).toFloat())
-            setOnClickListener { ShizukuBridge.requestPermission() }
+            setOnClickListener { fixShizuku() }
             visibility = View.GONE
         }
         addView(shizukuButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 44)).apply {
@@ -349,6 +354,12 @@ class MainActivity : ComponentActivity() {
             intArrayOf(0xFFE84393.toInt(), 0xFFFF8A3D.toInt())) {
             startActivity(Intent(context, CarThemeActivity::class.java))
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(context, 7) })
+    }
+
+    /** Shizuku fermo: la guida per riavviarlo; attivo: il permesso e il servizio. */
+    private fun fixShizuku() {
+        if (ShizukuBridge.isRunning()) ShizukuBridge.requestPermission()
+        else startActivity(Intent(this, ShizukuGuideActivity::class.java))
     }
 
     private fun openDashboard() = startActivity(Intent(this, PhoneDashboardActivity::class.java))
