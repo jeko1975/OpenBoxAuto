@@ -65,14 +65,20 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    (`service/OpenBoxService.kt`, avviato da Shizuku) che crea il display dell'auto sulla
    superficie di Android Auto, ci apre le app vere con `am start --display` e inietta i tocchi.
    Sul display gira il launcher `car/CarLauncherActivity.kt` (griglia delle app del telefono);
-   Home e Indietro stanno nella barra di Android Auto. Da fare: pannello del telefono spento.
+   Home e Indietro stanno nella barra di Android Auto.
 3. **Schermo diviso e assistente (0.3.0)**: `car/Compositor.kt` disegna con OpenGL uno o due
    display virtuali affiancati sulla superficie di Android Auto, con una barra mobile in mezzo.
    Ogni riquadro e' un display vero della sua larghezza (mai stirato). I display non dipendono
    dalla superficie: se Android Auto la toglie (cambio di app) le app restano aperte.
-   Icona microfono (in basso nel launcher e nella barra di Android Auto) per l'assistente AI
-   scelto sul telefono, Gemini di default (`AiAssistants.kt`).
-   Da fare: recenti, preferiti.
+   Icona microfono nella barra di Android Auto per l'assistente AI scelto sul telefono,
+   Gemini di default (`AiAssistants.kt`). Il microfono nella fila in basso di Android Auto e'
+   invece l'assistente di Android Auto stesso.
+4. **Pannello del telefono spento (0.4.0)**: `PhonePanel.kt` + `setPhonePanel` nel servizio
+   (`SurfaceControl.setDisplayPowerMode`, come scrcpy). Si spegne solo il pannello: Android
+   resta sveglio e le app sull'auto continuano. Pulsante nell'app e opzione "spegni quando
+   l'auto e' collegata"; si riaccende col tasto di accensione premuto due volte, scollegando
+   l'auto o chiudendo il servizio.
+   Da fare: recenti, preferiti nel launcher.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
@@ -120,9 +126,14 @@ si prende con un tocco, si sposta trascinando e si lascia con un altro tocco; do
 spostamento i display hanno la nuova larghezza (543 e 245 pixel, 4 e 2 colonne di icone).
 Per il ridimensionamento il servizio stacca e riaggancia la superficie in due passaggi:
 in uno solo SurfaceFlinger tiene la vecchia area e il riquadro che si allarga resta schiacciato.
-Il microfono apre l'app scelta sul riquadro attivo. L'app Gemini sul telefono non c'e':
+Il microfono apre l'app scelta sul riquadro attivo (nella 0.4.0 il pulsante doppione in basso
+nel launcher e' stato tolto). L'app Gemini sul telefono non c'e':
 si apre l'app Google (pulsante con l'onda per parlare). L'assistente vocale "di sistema"
 (VOICE_COMMAND) non va bene: apre l'assistente sullo schermo del telefono e si chiude.
+
+Esito della 0.4.0 (21/12/2026): con il pannello spento SurfaceFlinger riporta il display
+interno in powerMode Off, Android resta Awake e lo schermo dell'auto scorre normalmente; due
+pressioni del tasto di accensione lo riportano a On.
 
 ## Gesti sullo schermo dell'auto
 

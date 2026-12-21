@@ -39,8 +39,26 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         baseContext = context
     }
 
+    override fun setPhonePanel(on: Boolean): Boolean = try {
+        val sc = Class.forName("android.view.SurfaceControl")
+        val token = runCatching { sc.getMethod("getInternalDisplayToken").invoke(null) }.getOrNull()
+            ?: sc.getMethod("getBuiltInDisplay", Int::class.javaPrimitiveType).invoke(null, 0)
+        sc.getMethod("setDisplayPowerMode", android.os.IBinder::class.java, Int::class.javaPrimitiveType)
+            .invoke(null, token, if (on) POWER_MODE_NORMAL else POWER_MODE_OFF)
+        panelOff = !on
+        Log.i(TAG, "pannello del telefono ${if (on) "acceso" else "spento"}")
+        true
+    } catch (t: Throwable) {
+        Log.w(TAG, "pannello del telefono: ${t.message}", t)
+        false
+    }
+
+    @Volatile private var panelOff = false
+
     override fun destroy() {
         Log.i(TAG, "destroy")
+        // Mai lasciare il telefono con il pannello spento quando il servizio si chiude.
+        if (panelOff) setPhonePanel(true)
         synchronized(displays) {
             displays.values.forEach { runCatching { it.release() } }
             displays.clear()
@@ -169,6 +187,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         private const val NAME = "OpenBoxAuto-car"
         private const val SHELL_PACKAGE = "com.android.shell"
         private const val INJECT_ASYNC = 0
+        private const val POWER_MODE_OFF = 0
+        private const val POWER_MODE_NORMAL = 2
 
         // DisplayManager.VIRTUAL_DISPLAY_FLAG_* (alcuni sono nascosti)
         private const val FLAG_PUBLIC = 1 shl 0

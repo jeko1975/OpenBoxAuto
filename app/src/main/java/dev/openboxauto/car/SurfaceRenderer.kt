@@ -19,6 +19,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import dev.openboxauto.Diag
+import dev.openboxauto.PhonePanel
 import dev.openboxauto.ShizukuBridge
 
 /**
@@ -52,6 +53,7 @@ class SurfaceRenderer(
     private var height = 0
     private var anchorY = 0f
     private var container: SurfaceContainer? = null
+    private var panelAutoDone = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -108,6 +110,8 @@ class SurfaceRenderer(
         releaseTestPage()
         compositor?.release()
         compositor = null
+        // Scollegata l'auto il telefono torna normale.
+        if (PhonePanel.isOff) PhonePanel.set(true)
         Diag.log("Sessione auto chiusa")
     }
 
@@ -131,6 +135,10 @@ class SurfaceRenderer(
             try {
                 val c = compositor ?: Compositor(displayFactory).also { compositor = it }
                 c.attach(surface, width, height, dpi)
+                if (!panelAutoDone) {
+                    panelAutoDone = true
+                    if (PhonePanel.autoOff(carContext)) PhonePanel.set(false)
+                }
                 return
             } catch (t: Throwable) {
                 Diag.error("compositore, ripiego sulla pagina di prova", t)

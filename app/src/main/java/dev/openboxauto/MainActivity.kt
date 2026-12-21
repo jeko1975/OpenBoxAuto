@@ -81,6 +81,20 @@ class MainActivity : ComponentActivity() {
                 override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
             }
         }
+        // Pannello del telefono (serve il servizio Shizuku)
+        val panelOff = Button(this).apply {
+            text = "Spegni il pannello del telefono"
+            setOnClickListener { PhonePanel.set(false) }
+        }
+        val panelAuto = android.widget.CheckBox(this).apply {
+            text = "Spegni il pannello quando l'auto e' collegata"
+            isChecked = PhonePanel.autoOff(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> PhonePanel.setAutoOff(this@MainActivity, on) }
+        }
+        val panelHint = TextView(this).apply {
+            text = "Per riaccenderlo: tasto di accensione due volte, oppure scollega l'auto."
+            textSize = 13f
+        }
         logView = TextView(this).apply {
             textSize = 12f
             typeface = Typeface.MONOSPACE
@@ -99,6 +113,9 @@ class MainActivity : ComponentActivity() {
             addView(authorize)
             addView(aiTitle)
             addView(aiSpinner)
+            addView(panelOff)
+            addView(panelAuto)
+            addView(panelHint)
             addView(standby)
             addView(
                 scroll,

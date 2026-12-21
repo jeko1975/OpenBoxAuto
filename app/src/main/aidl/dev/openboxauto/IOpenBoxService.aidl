@@ -26,4 +26,8 @@ interface IOpenBoxService {
 
     // `am start --display N` con argomenti liberi (azione, categoria, componente...).
     String start(int displayId, in List<String> args) = 9;
+
+    // Accende o spegne solo il pannello del telefono (il telefono resta acceso, come scrcpy).
+    // Restituisce false se l'API nascosta non c'e'.
+    boolean setPhonePanel(boolean on) = 10;
 }

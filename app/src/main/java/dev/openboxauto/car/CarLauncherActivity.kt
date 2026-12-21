@@ -48,43 +48,10 @@ open class CarLauncherActivity : Activity() {
             adapter = AppAdapter()
             setOnItemClickListener { _, _, pos, _ -> open(apps[pos]) }
         }
-        assistantLabel = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            gravity = Gravity.CENTER_VERTICAL
-            setCompoundDrawablesRelativeWithIntrinsicBounds(dev.openboxauto.R.drawable.ic_mic, 0, 0, 0)
-            compoundDrawablePadding = (8 * density).toInt()
-            setPadding((16 * density).toInt(), 0, (20 * density).toInt(), 0)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF2A5BD7.toInt())
-                cornerRadius = 24 * density
-            }
-            setOnClickListener { openAssistant(this@CarLauncherActivity) }
-        }
-        // Barra in basso: l'assistente AI vocale.
-        val bar = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-            setBackgroundColor(0xFF101418.toInt())
-            setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
-            addView(assistantLabel, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, (44 * density).toInt()))
-        }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(grid, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(bar, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-        setContentView(root)
+        // L'assistente AI si apre dal microfono nella barra di Android Auto (in alto):
+        // niente pulsante qui, la griglia usa tutto lo spazio.
+        setContentView(grid)
         Diag.log("Launcher auto sul display ${display?.displayId}: ${apps.size} app")
-    }
-
-    private lateinit var assistantLabel: TextView
-
-    override fun onResume() {
-        super.onResume()
-        // La scelta si fa sul telefono: la si rilegge ogni volta che il launcher torna davanti.
-        assistantLabel.text = AiAssistants.selected(this).label
     }
 
     companion object {
@@ -93,12 +60,7 @@ open class CarLauncherActivity : Activity() {
             if (pane == 0) "dev.openboxauto/.car.CarLauncherActivity"
             else "dev.openboxauto/.car.CarLauncherActivity2"
 
-        /** Apre l'assistente AI scelto sullo stesso display dell'activity. */
-        fun openAssistant(activity: Activity) {
-            val displayId = activity.display?.displayId ?: return
-            openAssistant(activity, displayId)
-        }
-
+        /** Apre l'assistente AI scelto sul display indicato. */
         fun openAssistant(context: android.content.Context, displayId: Int) {
             val service = ShizukuBridge.service
             if (service == null) {
