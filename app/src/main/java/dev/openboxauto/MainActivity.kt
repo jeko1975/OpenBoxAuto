@@ -16,16 +16,25 @@ import androidx.car.app.connection.CarConnection
  * Schermata del telefono. Nel prototipo 1 mostra lo stato del collegamento con l'auto
  * e il registro degli eventi della superficie di Android Auto, per capire cosa succede in auto.
  */
+// Id delle due scelte del menu di destra sull'auto.
+private const val DOCK_HIDE = 1
+private const val DOCK_PIN = 2
+
 class MainActivity : ComponentActivity() {
 
     private lateinit var logView: TextView
     private lateinit var source: TextView
     private lateinit var shizuku: TextView
     private val handler = Handler(Looper.getMainLooper())
+    private var dockChoice: android.widget.RadioGroup? = null
     private val refresh = object : Runnable {
         override fun run() {
             logView.text = Diag.text()
             shizuku.text = ShizukuBridge.status()
+            dockChoice?.let { g ->
+                val want = if (DockPrefs.enabled(this@MainActivity)) DOCK_PIN else DOCK_HIDE
+                if (g.checkedRadioButtonId != want) g.check(want)
+            }
             handler.postDelayed(this, 1000)
         }
     }
@@ -122,11 +131,26 @@ class MainActivity : ComponentActivity() {
                 override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
             }
         }
-        val dock = android.widget.CheckBox(this).apply {
-            text = "Dock sempre visibile al posto della linguetta"
-            isChecked = DockPrefs.enabled(this@MainActivity)
-            setOnCheckedChangeListener { _, on -> DockPrefs.set(this@MainActivity, on) }
+        // Menu dei comandi a destra sull'auto: a scomparsa (linguetta) o sempre in vista (dock).
+        // Si cambia anche dall'auto (pulsante Fissa/Nascondi); il refresh tiene allineata la scelta.
+        val dockTitle = TextView(this).apply {
+            text = "Menu di destra sull'auto"
+            textSize = 14f
+            setPadding(0, pad / 2, 0, 0)
         }
+        val dock = android.widget.RadioGroup(this).apply {
+            addView(android.widget.RadioButton(this@MainActivity).apply {
+                id = DOCK_HIDE
+                text = "A scomparsa: una linguetta che si apre col tocco"
+            })
+            addView(android.widget.RadioButton(this@MainActivity).apply {
+                id = DOCK_PIN
+                text = "Sempre in vista: le app si stringono per fargli posto"
+            })
+            check(if (DockPrefs.enabled(this@MainActivity)) DOCK_PIN else DOCK_HIDE)
+            setOnCheckedChangeListener { _, id -> DockPrefs.set(this@MainActivity, id == DOCK_PIN) }
+        }
+        dockChoice = dock
         // Pannello del telefono (serve il servizio Shizuku)
         val panelOff = Button(this).apply {
             text = "Spegni il pannello del telefono"
@@ -169,6 +193,7 @@ class MainActivity : ComponentActivity() {
             })
             addView(zoomTitle)
             addView(zoomSpinner)
+            addView(dockTitle)
             addView(dock)
             addView(panelOff)
             addView(panelAuto)

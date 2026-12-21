@@ -114,7 +114,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    (`car/NavRail.kt`), disegnata dal compositore sopra i riquadri come bitmap con trasparenza:
    toccandola si apre una barra verticale con Home, App/Widget, Indietro, Dividi/Intero e Voce.
    Si chiude toccando fuori, dopo un comando (Indietro la lascia aperta per premerlo piu'
-   volte) o da sola dopo 6 secondi. Android Auto esige almeno un'azione nella sua barra
+   volte) o da sola dopo 12 secondi (erano 6: in auto pochi). In fondo "Fissa" la trasforma
+   nel dock sempre in vista e nel dock "Nascondi" la riporta a scomparsa; sul telefono la
+   stessa scelta e' "Menu di destra sull'auto" (a scomparsa, predefinito, o sempre in vista).
+   Android Auto esige almeno un'azione nella sua barra
    ("Action strip must contain at least one action"), quindi resta solo il microfono,
    piccolo nell'angolo. Senza Shizuku (pagina di prova) resta anche Home.
    Correzione: i tocchi iniettati erano `TOOL_TYPE_UNKNOWN` e le schermate delle condizioni

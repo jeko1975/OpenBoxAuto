@@ -142,6 +142,9 @@ class NavRail(
             "split" -> { actions.toggleSplit(); if (close) setOpen(false) }
             "ratio" -> { actions.nextRatio(); if (close) restartTimer() } // anche questo, per fare il giro
             "voice" -> { actions.voice(); if (close) setOpen(false) }
+            // Linguetta <-> dock: la preferenza la applica SurfaceRenderer (dockListener),
+            // che stringe o riallarga i riquadri e chiama setDock.
+            "pin" -> dev.openboxauto.DockPrefs.set(context, !dock)
         }
     }
 
@@ -210,6 +213,11 @@ class NavRail(
         // Il rapporto ha senso solo con due riquadri; l'icona si disegna (mostra le proporzioni).
         if (actions.isSplit) add(Item("ratio", 0, Compositor.ratioLabel(actions.ratio)))
         add(Item("voice", R.drawable.ic_mic, "Voce"))
+        // Scelta a scomparsa / sempre visibile anche dall'auto (sul telefono c'e' la casella).
+        add(
+            if (dock) Item("pin", R.drawable.ic_unpin, "Nascondi")
+            else Item("pin", R.drawable.ic_pin, "Fissa")
+        )
     }
 
     private fun drawTab(c: Canvas, w: Int) {
@@ -317,7 +325,8 @@ class NavRail(
     }
 
     companion object {
-        private const val AUTO_CLOSE_MS = 6000L
+        // In auto si guarda la strada fra un tocco e l'altro: 6 s erano pochi.
+        private const val AUTO_CLOSE_MS = 12_000L
         private const val DOCK_DP = 56f
 
         /** Larghezza del dock in pixel per uno schermo dell'auto a [dpi] (densita' vera). */
