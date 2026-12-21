@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.car.app.CarToast
 import dev.openboxauto.Diag
+import dev.openboxauto.DockPrefs
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.PhonePanel
 import dev.openboxauto.WidgetPrefs
@@ -71,6 +72,23 @@ class SurfaceRenderer(
         }.start()
     }
 
+    /** Dock acceso o spento dal telefono: si applica subito, ridimensionando i riquadri. */
+    private val dockListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != DockPrefs.KEY) return@OnSharedPreferenceChangeListener
+        val on = DockPrefs.enabled(carContext)
+        rail.setDock(on)
+        val c = compositor ?: return@OnSharedPreferenceChangeListener
+        val reserve = dockReserve(on)
+        Thread {
+            runCatching { c.setReservedRight(reserve) }.onFailure { Diag.error("dock", it) }
+            Diag.log(if (on) "Dock acceso: ${reserve}px a destra" else "Dock spento")
+        }.start()
+    }
+
+    /** Pixel lasciati liberi a destra per il dock, alla densita' vera dello schermo dell'auto. */
+    private fun dockReserve(on: Boolean = DockPrefs.enabled(carContext)): Int =
+        if (on) NavRail.dockWidth(surfaceDpi) else 0
+
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /** Chiamato quando lo schermo diviso cambia, per aggiornare i pulsanti. */
@@ -117,6 +135,7 @@ class SurfaceRenderer(
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         ShizukuBridge.addListener(serviceListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
+        LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(dockListener)
         current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
@@ -124,6 +143,7 @@ class SurfaceRenderer(
     override fun onDestroy(owner: LifecycleOwner) {
         ShizukuBridge.removeListener(serviceListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
+        LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(dockListener)
         voice.release()
         rail.release()
         launcher.shutdown()
@@ -159,7 +179,10 @@ class SurfaceRenderer(
                 val c = compositor ?: Compositor(displayFactory).also { compositor = it }
                 surfaceDpi = dpi
                 // I riquadri usano la densita' dello zoom scelto; la linguetta quella vera.
-                c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi))
+                // Col dock acceso i riquadri lasciano libera la sua colonna a destra.
+                val dockOn = DockPrefs.enabled(carContext)
+                c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi), dockReserve(dockOn))
+                rail.setDock(dockOn)
                 rail.setSurface(width, height, dpi)
                 onSplitChanged?.invoke() // la barra di Android Auto passa al solo microfono
                 if (!panelAutoDone) {
@@ -219,6 +242,25 @@ class SurfaceRenderer(
         Diag.log(if (c.split) "Schermo diviso" else "Schermo intero")
         onSplitChanged?.invoke()
         rail.refresh()
+    }
+
+    /**
+     * Rapporto fisso dello schermo diviso (0.7 = 7:3). Senza schermo diviso prima divide, cosi'
+     * "sette a tre" a voce funziona anche a schermo intero.
+     */
+    fun setRatio(r: Float) {
+        val c = compositor ?: return
+        c.setRatio(r)
+        if (!c.split) toggleSplit()
+        Diag.log("Rapporto dello schermo diviso: ${Compositor.ratioLabel(c.ratio)}")
+        rail.refresh()
+    }
+
+    /** Pulsante del rapporto: 5:5 → 7:3 → 3:7 → 5:5. */
+    fun nextRatio() {
+        val c = compositor ?: return
+        if (!c.split) return
+        setRatio(Compositor.nextRatio(c.ratio))
     }
 
     /** Schermata iniziale di un riquadro: i widget o la griglia delle app (scelta sul telefono). */
@@ -290,6 +332,10 @@ class SurfaceRenderer(
         override fun setSplit(on: Boolean) {
             if (isSplit != on) toggleSplit()
         }
+        override fun setRatio(ratio: Float) {
+            this@SurfaceRenderer.setRatio(ratio)
+            notify("Schermo diviso ${Compositor.ratioLabel(ratio)}")
+        }
         override fun home() = goHome()
         override fun widgets() = showOnFocused { CarDashboardActivity.component(it) }
         override fun apps() = showOnFocused { CarLauncherActivity.component(it) }
@@ -326,8 +372,10 @@ class SurfaceRenderer(
         override fun back() = this@SurfaceRenderer.back()
         override fun toggleSplit() = this@SurfaceRenderer.toggleSplit()
         override fun voice() = listen()
+        override fun nextRatio() = this@SurfaceRenderer.nextRatio()
         override val isSplit: Boolean get() = this@SurfaceRenderer.isSplit
         override val otherIsApps: Boolean get() = WidgetPrefs.startWithWidgets(carContext)
+        override val ratio: Float get() = compositor?.ratio ?: 0.5f
     }) { bitmap, x ->
         val c = compositor
         if (c != null) c.setOverlay(bitmap, x) else bitmap.recycle()
@@ -342,11 +390,13 @@ class SurfaceRenderer(
             if (c.isOnDivider(x)) {
                 c.dividerActive = !c.dividerActive
                 Diag.log(if (c.dividerActive) "Barra presa: scorri per spostarla" else "Barra lasciata")
+                if (!c.dividerActive) rail.refresh() // etichetta del rapporto dopo lo spostamento
                 return
             }
             if (c.dividerActive) {
                 c.dividerActive = false
                 Diag.log("Barra lasciata")
+                rail.refresh()
                 return
             }
             c.focusedPane = c.paneAt(x)

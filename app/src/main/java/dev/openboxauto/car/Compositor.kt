@@ -28,6 +28,9 @@ import java.util.concurrent.CountDownLatch
  * la toglie (cambio di app, perdita del fuoco video) le app restano aperte e alla nuova
  * superficie si riprende a disegnare.
  *
+ * Con il dock dei comandi acceso ([setReservedRight]) i riquadri occupano lo schermo meno la
+ * colonna del dock a destra, che resta nera sotto il livello disegnato da [NavRail].
+ *
  * Tutti i metodi pubblici sono sicuri da qualsiasi thread; il lavoro GL avviene su [thread].
  */
 class Compositor(private val listener: Listener) {
@@ -71,8 +74,12 @@ class Compositor(private val listener: Listener) {
 
     // Stato letto e scritto solo sul thread del compositore.
     private val panes = mutableListOf<Pane>()
-    private var surfaceWidth = 0
+    @Volatile private var surfaceWidth = 0
     private var surfaceHeight = 0
+    /** Larghezza riservata a destra al dock dei comandi (0 senza dock). */
+    @Volatile private var reservedRight = 0
+    /** Larghezza disponibile per i riquadri: lo schermo meno il dock. */
+    private val contentWidth get() = (surfaceWidth - reservedRight).coerceAtLeast(0)
     private var dpi = 160
     private var drawPending = false
 
@@ -94,7 +101,9 @@ class Compositor(private val listener: Listener) {
         set(value) { field = value; requestDraw() }
     @Volatile var dividerActive = false
         set(value) { field = value; requestDraw() }
-    @Volatile private var ratio = 0.5f
+    /** Quota del riquadro di sinistra nello schermo diviso (0.5 = 5:5, 0.7 = 7:3). */
+    @Volatile var ratio = 0.5f
+        private set
 
     init {
         runSync { initEgl() }
@@ -102,8 +111,11 @@ class Compositor(private val listener: Listener) {
 
     // ---- API ----
 
-    /** Nuova superficie di Android Auto. Crea il primo riquadro se non c'e'. */
-    fun attach(surface: Surface, width: Int, height: Int, dpi: Int) = runSync {
+    /**
+     * Nuova superficie di Android Auto. Crea il primo riquadro se non c'e'.
+     * [reserveRight]: pixel a destra lasciati al dock dei comandi, che i riquadri non coprono.
+     */
+    fun attach(surface: Surface, width: Int, height: Int, dpi: Int, reserveRight: Int = reservedRight) = runSync {
         detachWindow()
         // Se prima c'era la pagina di prova, il suo display virtuale si stacca dalla superficie
         // con un po' di ritardo: fino ad allora EGL risponde EGL_BAD_ALLOC ("already connected").
@@ -122,6 +134,7 @@ class Compositor(private val listener: Listener) {
         window = w
         surfaceWidth = width
         surfaceHeight = height
+        reservedRight = reserveRight.coerceIn(0, width / 3)
         val dpiChanged = dpi != this.dpi
         this.dpi = dpi
         makeCurrent()
@@ -143,6 +156,30 @@ class Compositor(private val listener: Listener) {
         for (p in panes) {
             if (p.displayId >= 0) listener.resizeDisplay(p.displayId, p.bufferWidth, surfaceHeight, dpi)
         }
+    }
+
+    /**
+     * Dock acceso o spento mentre l'auto e' collegata: i riquadri (e i loro display) si
+     * allargano o si stringono subito per lasciare [px] pixel liberi a destra.
+     */
+    fun setReservedRight(px: Int) = runSync {
+        val r = if (surfaceWidth > 0) px.coerceIn(0, surfaceWidth / 3) else px.coerceAtLeast(0)
+        if (r == reservedRight) return@runSync
+        reservedRight = r
+        handler.removeCallbacks(resizeLater)
+        layout(resizeDisplays = true)
+        drawNow()
+    }
+
+    /**
+     * Rapporto fisso dello schermo diviso (0.7 = 7:3). Sposta la barra e ridimensiona subito i
+     * display, senza bloccare chi chiama. Senza schermo diviso il rapporto vale per la prossima
+     * divisione.
+     */
+    fun setRatio(r: Float) {
+        ratio = r.coerceIn(0.2f, 0.8f)
+        handler.removeCallbacks(resizeLater)
+        handler.post { layout(resizeDisplays = true); drawNow() }
     }
 
     /** Android Auto ha tolto la superficie: i display restano vivi, si smette di disegnare. */
@@ -172,8 +209,9 @@ class Compositor(private val listener: Listener) {
 
     /** Sposta la barra di [dx] pixel. I display si ridimensionano quando la barra si ferma. */
     fun moveDivider(dx: Float) {
-        if (!split || surfaceWidth == 0) return
-        val r = ((dividerX + dx) / surfaceWidth).coerceIn(0.2f, 0.8f)
+        val cw = contentWidth
+        if (!split || cw == 0) return
+        val r = ((dividerX + dx) / cw).coerceIn(0.2f, 0.8f)
         ratio = r
         handler.post { layout(resizeDisplays = false); drawNow() }
         handler.removeCallbacks(resizeLater)
@@ -186,20 +224,24 @@ class Compositor(private val listener: Listener) {
     /** Riquadro sotto la x dello schermo dell'auto. */
     fun paneAt(x: Float): Int = if (split && x >= dividerX) 1 else 0
 
-    /** Converte x dello schermo dell'auto in x locale al riquadro. */
+    /** Converte x dello schermo dell'auto in x locale al riquadro (mai sotto il dock). */
     fun toPaneX(pane: Int, x: Float): Float {
-        if (!split) return x
+        val cw = contentWidth
+        if (!split) return x.coerceIn(0f, (cw - 1).coerceAtLeast(0).toFloat())
         return if (pane == 0) x.coerceIn(0f, dividerX - BAR / 2f - 1)
-        else (x - dividerX - BAR / 2f).coerceIn(0f, (surfaceWidth - dividerX - BAR / 2f - 1).toFloat())
+        else (x - dividerX - BAR / 2f).coerceIn(0f, (cw - dividerX - BAR / 2f - 1).coerceAtLeast(0f))
     }
 
     /** Centro del riquadro, in coordinate dello schermo dell'auto. */
-    fun paneCenterX(pane: Int): Float =
-        if (!split) surfaceWidth / 2f
+    fun paneCenterX(pane: Int): Float {
+        val cw = contentWidth
+        return if (!split) cw / 2f
         else if (pane == 0) (dividerX - BAR / 2f) / 2f
-        else (dividerX + BAR / 2f + surfaceWidth) / 2f
+        else (dividerX + BAR / 2f + cw) / 2f
+    }
 
-    fun isOnDivider(x: Float): Boolean = split && kotlin.math.abs(x - dividerX) <= GRAB
+    fun isOnDivider(x: Float): Boolean =
+        split && x < contentWidth && kotlin.math.abs(x - dividerX) <= GRAB
 
     /**
      * Livello sopra i riquadri (la linguetta dei comandi): [bitmap] alta quanto lo schermo,
@@ -289,7 +331,7 @@ class Compositor(private val listener: Listener) {
         val pane = Pane(tex[0], st, Surface(st))
         panes.add(pane)
         // La larghezza vera la decide layout(); qui si parte dalla meta' o dallo schermo intero.
-        val w = if (panes.size == 1) surfaceWidth else surfaceWidth / 2
+        val w = if (panes.size == 1) contentWidth else contentWidth / 2
         pane.width = w
         pane.bufferWidth = w
         st.setDefaultBufferSize(w, surfaceHeight)
@@ -305,13 +347,15 @@ class Compositor(private val listener: Listener) {
 
     private fun layout(resizeDisplays: Boolean) {
         if (surfaceWidth == 0) return
+        // Il dock (se c'e') sta a destra fuori dai riquadri: si dimensiona tutto su contentWidth.
+        val cw = contentWidth
         if (panes.size == 2) {
-            dividerX = (surfaceWidth * ratio).toInt()
+            dividerX = (cw * ratio).toInt()
             panes[0].width = dividerX - BAR / 2
-            panes[1].width = surfaceWidth - dividerX - BAR / 2
+            panes[1].width = cw - dividerX - BAR / 2
         } else {
-            dividerX = surfaceWidth
-            panes.firstOrNull()?.width = surfaceWidth
+            dividerX = cw
+            panes.firstOrNull()?.width = cw
         }
         if (!resizeDisplays) return
         for (p in panes) {
@@ -523,5 +567,20 @@ class Compositor(private val listener: Listener) {
         private const val BAR_COLOR = 0x2A2F36
         private const val HANDLE = 0x9AA4B0
         private const val ACTIVE = 0x3D8BFF
+
+        /** Rapporti fissi dello schermo diviso, nell'ordine del pulsante: 5:5, 7:3, 3:7. */
+        val RATIOS = floatArrayOf(0.5f, 0.7f, 0.3f)
+
+        /** Rapporto successivo nel giro; da una posizione libera della barra si torna a 5:5. */
+        fun nextRatio(current: Float): Float {
+            val i = RATIOS.indexOfFirst { kotlin.math.abs(it - current) < 0.02f }
+            return if (i < 0) RATIOS[0] else RATIOS[(i + 1) % RATIOS.size]
+        }
+
+        /** Etichetta in decimi, "7:3"; anche per la barra spostata a mano ("6:4"). */
+        fun ratioLabel(r: Float): String {
+            val left = Math.round(r * 10).coerceIn(1, 9)
+            return "$left:${10 - left}"
+        }
     }
 }

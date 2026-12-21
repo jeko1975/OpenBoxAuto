@@ -17,6 +17,7 @@ import java.text.Normalizer
  * Il riconoscimento e' quello di sistema (Google), in italiano. Frasi capite:
  * - "apri YouTube", "avvia Maps", "YouTube a destra", "apri Chrome a sinistra"
  * - "dividi" / "schermo diviso", "schermo intero" / "unisci"
+ * - rapporti dello schermo diviso: "meta'", "sette a tre" / "7 a 3", "tre a sette" / "3 a 7"
  * - "home" / "menu", "indietro", "widget" / "cruscotto", "app"
  * - "spegni lo schermo del telefono", "accendi lo schermo del telefono"
  * - "assistente" / "Gemini" / qualsiasi altra frase: si apre l'assistente AI scelto.
@@ -29,6 +30,8 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
     interface Actions {
         fun openApp(pane: Int?, component: String, label: String)
         fun setSplit(on: Boolean)
+        /** Rapporto fisso dello schermo diviso (0.7 = 7:3); divide lo schermo se serve. */
+        fun setRatio(ratio: Float)
         fun home()
         fun widgets()
         fun apps()
@@ -119,6 +122,16 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
             t.matches(Regex("(dividi|schermo diviso|dividi (lo )?schermo|due app)")) -> {
                 actions.setSplit(true); return true
             }
+            // Rapporti: "metà" arriva come "meta" (accenti tolti), "7:3" come "7 3".
+            t.matches(Regex("$RATIO_PREFIX(a )?meta( e meta)?|${RATIO_PREFIX}(cinque a cinque|5 a 5|5 5|50 e 50|50 50)")) -> {
+                actions.setRatio(0.5f); return true
+            }
+            t.matches(Regex("$RATIO_PREFIX(sette a tre|7 a 3|7 3|70 a 30|70 30)")) -> {
+                actions.setRatio(0.7f); return true
+            }
+            t.matches(Regex("$RATIO_PREFIX(tre a sette|3 a 7|3 7|30 a 70|30 70)")) -> {
+                actions.setRatio(0.3f); return true
+            }
             t in setOf("home", "menu", "launcher", "torna al menu", "torna alla home") -> {
                 actions.home(); return true
             }
@@ -206,4 +219,9 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
             .replace(Regex("[^a-z0-9' ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+
+    private companion object {
+        /** Parole facoltative prima di un rapporto: "dividi sette a tre", "schermo a meta'". */
+        const val RATIO_PREFIX = "((dividi|dividi lo schermo|schermo diviso|schermo|rapporto) )?"
+    }
 }
