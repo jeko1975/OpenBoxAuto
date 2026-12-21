@@ -125,6 +125,32 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    densita' minore, quindi le app vedono piu' spazio e disegnano piu' piccolo. Si applica
    subito, senza riaprire le app (`Compositor.setDpi`); la linguetta resta alla densita' vera.
    Provato: 75% = 120 dpi sull'emulatore, i widget si ridisegnano subito.
+10. **Interfaccia in stile Ottocast P3 (0.10.0)**, quattro parti:
+    - **Dock e rapporti dello schermo diviso**: sul telefono "Dock sempre visibile al posto
+      della linguetta" (`DockPrefs.kt`, spento di default) mette sul bordo destro una colonna di
+      56 dp sempre visibile con Home, App/Widget, Indietro, Dividi/Intero, Voce e, con lo schermo
+      diviso, il rapporto. Il dock non copre le app: il compositore gli riserva la colonna
+      (`Compositor.setReservedRight`) e il cambio si applica subito anche con l'auto collegata.
+      Rapporti fissi 5:5, 7:3 e 3:7 (`Compositor.setRatio`) dal pulsante del dock o della
+      linguetta e a voce ("meta'", "sette a tre", "tre a sette"); il trascinamento libero resta.
+      Provato sull'emulatore: rapporti dal pulsante e a voce, dock acceso dal telefono, Intero.
+    - **Widget di Android sull'auto**: la schermata a widget ospita anche i widget veri delle app
+      installate (`car/CarWidgetHost.kt`, griglia `car/CardGrid.kt` con schede da 1-2 colonne e
+      1-2 righe), scelti dal telefono con "Widget dell'auto" (`WidgetCenterActivity.kt`):
+      caselle, frecce per l'ordine, "Aggiungi widget Android" (la prima volta Android chiede il
+      consenso a creare widget), misura, "Rimuovi". I tocchi che aprono un'app: Android 11 non
+      mette attivita' di altre app su un display virtuale della shell, quindi OpenBoxAuto invia
+      il clic tramite Shizuku sul display dell'auto e, se Android lo blocca come avvio dallo
+      sfondo, apre l'app del widget dalla sua schermata principale sullo stesso riquadro.
+    - **Stato del telefono, sfondi e temi**: scheda "Stato" (`car/StatusCard.kt`: Wi-Fi e rete,
+      Bluetooth, rete attiva, GPS, RAM e spazio, aggiornata ogni 3 s, solo permessi normali).
+      "Sfondo e tema dell'auto" (`CarThemeActivity.kt`, `car/CarTheme.kt`): colore predefinito,
+      sei sfumature scure o un'immagine del telefono scurita, e colore dei titoli per scheda o
+      accento unico. Le scelte si vedono subito sull'auto.
+    - **Avvio automatico in auto** (`AutoStartPrefs.kt`, `AutoStartDialog.kt`): spento, app
+      scelte (sinistra o intero e, facoltativa, destra: lo schermo si divide) oppure ultime app
+      usate per riquadro. Parte una volta per sessione (`SurfaceRenderer.runAutoStart`), non
+      quando Android Auto toglie e ridà la superficie; le app disinstallate si saltano.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
