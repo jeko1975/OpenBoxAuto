@@ -11,8 +11,8 @@ android {
         applicationId = "dev.openboxauto"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     buildTypes {
@@ -33,5 +33,4 @@ android {
 
 dependencies {
     implementation("androidx.car.app:app:1.4.0")
-    implementation("androidx.activity:activity-ktx:1.9.3")
-}
+    implementation("androidx.activity:activity-ktx:1.9.3")}

@@ -19,6 +19,7 @@ import androidx.car.app.connection.CarConnection
 class MainActivity : ComponentActivity() {
 
     private lateinit var logView: TextView
+    private lateinit var source: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
@@ -45,6 +46,10 @@ class MainActivity : ComponentActivity() {
                 startActivity(Intent(this@MainActivity, StandbyActivity::class.java))
             }
         }
+        source = TextView(this).apply {
+            textSize = 14f
+            setPadding(0, pad / 2, 0, 0)
+        }
         logView = TextView(this).apply {
             textSize = 12f
             typeface = Typeface.MONOSPACE
@@ -58,6 +63,7 @@ class MainActivity : ComponentActivity() {
             setPadding(pad, pad, pad, pad)
             addView(title)
             addView(status)
+            addView(source)
             addView(standby)
             addView(
                 scroll,
@@ -79,6 +85,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        source.text = InstallSource.describe(this)
         handler.post(refresh)
     }
 

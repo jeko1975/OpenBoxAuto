@@ -77,19 +77,35 @@ Strumenti su `E:\Android` (SDK, cache di Gradle, chiave di debug), JDK 21 di sis
 
 L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
 
+## Provare senza auto: Desktop Head Unit
+
+L'emulatore di autoradio di Google (`extras;google;auto` dell'SDK, in
+`E:\Android\Sdk\extras\google\auto`) simula lo schermo dell'auto sul PC.
+
+1. Android Auto sul telefono (su Android 11 non ha icona: Impostazioni → Android Auto) → tocca
+   10 volte "Versione" → menu ⋮ → **Avvia server unità principale**.
+2. Sul PC, con il telefono collegato:
+   ```powershell
+   adb forward tcp:5277 tcp:5277
+   ```
+   ```powershell
+   Start-Process E:\Android\Sdk\extras\google\auto\desktop-head-unit.exe -WorkingDirectory E:\Android\Sdk\extras\google\auto
+   ```
+   Va avviato con una finestra propria: se gli manca la console si chiude subito.
+
+Esito del 21/12/2026: OpenBoxAuto compare nella barra di Android Auto, superficie 800x400 a
+160 dpi, circa 60 fps, i tocchi arrivano. Gli scorrimenti no: servono la modalita' pan e il
+pulsante PAN, che non compare (da sistemare).
+
 ## Installare e provare in auto (prototipo 1)
 
 1. Sul telefono: Android Auto → Impostazioni → tocca piu' volte "Versione" per attivare le opzioni
    sviluppatore → menu ⋮ → Impostazioni sviluppatore → attiva **Origini sconosciute**.
-2. Android Auto mostra le app per l'auto solo se risultano installate dal Play Store, e su Realme
-   `adb install -i com.android.vending` non basta: il sistema registra comunque "pc" come
-   installer. Si installa con [UnknownAuto](https://github.com/GitMag/UnknownAuto) (MIT, via
-   Shizuku): copia l'APK sul telefono e installalo da UnknownAuto.
-   ```powershell
-   adb push app\build\outputs\apk\debug\app-debug.apk /sdcard/Download/OpenBoxAuto.apk
-   ```
-   Verifica: `adb shell dumpsys package dev.openboxauto | findstr installer` deve indicare
-   `com.android.vending`.
+2. Installa l'APK: `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
+   Su Realme/ColorOS ogni installazione da adb viene registrata con installer "pc" (anche con
+   `-i com.android.vending`) e UnknownAuto 1.7 non riesce ad aprire l'installer. Non serve: sul
+   Realme X2 Pro con Android Auto 18.2 e la modalita' sviluppatore di Android Auto attiva,
+   OpenBoxAuto compare lo stesso. La provenienza registrata si legge in alto nell'app.
 3. Collega il cavo allo Starray, apri OpenBoxAuto dal launcher di Android Auto e prova tasti e
    scorrimenti (premi PAN per scorrere). Il registro degli eventi si legge aprendo l'app sul
    telefono.
