@@ -33,4 +33,6 @@
     <string name="shizuku_guide_auto">Peut-il redémarrer tout seul ?</string>
     <string name="shizuku_guide_auto_13">Oui, à partir d\'Android 13 avec Shizuku 13.6 ou plus récent : activez le démarrage automatique dans les réglages de Shizuku. Il démarre seul quand le téléphone se connecte à un réseau Wi-Fi de confiance. Avec le root, il démarre toujours seul.</string>
     <string name="shizuku_guide_auto_11">Pas sur ce téléphone (Android 11 ou 12) sans root : à chaque redémarrage Android désactive le débogage sans fil et Shizuku doit être relancé à la main. Faites-le chez vous, en Wi-Fi, avant de partir : OpenBoxAuto vous le rappelle par une notification après chaque démarrage.</string>
+    <string name="shizuku_todo_notif_title">Autoriser les notifications</string>
+    <string name="shizuku_todo_notif_why">Pour l\'alerte quand Shizuku s\'arrête après un redémarrage du téléphone</string>
 </resources>

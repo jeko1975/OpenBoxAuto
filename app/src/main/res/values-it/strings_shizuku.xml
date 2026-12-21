@@ -33,4 +33,6 @@
     <string name="shizuku_guide_auto">Può ripartire da solo?</string>
     <string name="shizuku_guide_auto_13">Sì, da Android 13 con Shizuku 13.6 o successivo: nelle impostazioni di Shizuku attiva l\'avvio all\'accensione. Riparte da solo quando il telefono si collega a una rete Wi-Fi fidata. Con il root riparte sempre da solo.</string>
     <string name="shizuku_guide_auto_11">Su questo telefono (Android 11 o 12) no, senza root: a ogni riavvio Android spegne il debug wireless e Shizuku va riavviato a mano. Conviene farlo a casa, col Wi-Fi, prima di partire: OpenBoxAuto te lo ricorda con una notifica dopo ogni accensione.</string>
+    <string name="shizuku_todo_notif_title">Consenti le notifiche</string>
+    <string name="shizuku_todo_notif_why">Per l\'avviso quando Shizuku si ferma dopo un riavvio del telefono</string>
 </resources>

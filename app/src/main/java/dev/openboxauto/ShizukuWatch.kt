@@ -117,14 +117,30 @@ object ShizukuWatch {
         }
         builder.addAction(android.app.Notification.Action.Builder(null,
             context.getString(R.string.shizuku_notif_guide), guide).build())
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Diag.log("Avviso Shizuku non mostrato: manca il permesso delle notifiche")
+        if (!notificationsAllowed(context)) {
+            Diag.log("Avviso Shizuku non mostrato: notifiche di OpenBoxAuto spente (si accendono da \"Da sistemare\")")
             return
         }
         nm.notify(NOTIFICATION_ID, builder.build())
     }
+
+    /**
+     * Le notifiche dell'app (e del canale) sono accese? Su ColorOS le app installate da adb o
+     * fuori dal Play Store partono spesso con le notifiche spente (importance NONE).
+     */
+    fun notificationsAllowed(context: Context): Boolean {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        if (!nm.areNotificationsEnabled()) return false
+        return nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Dove accenderle: il permesso (Android 13+) o le impostazioni delle notifiche dell'app. */
+    fun notificationSettingsIntent(context: Context): Intent =
+        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
 
     fun cancel(context: Context) {
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)

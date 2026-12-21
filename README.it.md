@@ -487,11 +487,26 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           riconsentito a ogni riavvio: non e' automatico e non l'abbiamo provato.
         - Su ColorOS il sistema sveglia le app all'accensione solo con «Avvio automatico»
           consentito (Impostazioni → App): senza, resta il controllo all'apertura in auto.
+        - Sul Realme le notifiche di OpenBoxAuto erano spente (`importance=NONE`, ColorOS con le
+          app installate da adb): senza, l'avviso non si vede. «Da sistemare» mostra «Consenti
+          le notifiche», che apre la pagina delle notifiche dell'app (su Android 13+ chiede il
+          permesso). ColorOS tiene spenti anche i banner: la notifica resta nella tendina.
+        - Pagina d'attesa: il riquadro centrale si stringeva alla larghezza dell'icona (96 dp)
+          perche' i testi avevano la larghezza predefinita del LinearLayout verticale
+          (MATCH_PARENT): «OpenBo» e il suggerimento una parola per riga. Ora WRAP_CONTENT.
         - Pagina d'attesa dell'auto: «Shizuku non è attivo», perche' succede (riavvio) e cosa
           fare, con il rimando alla notifica sul telefono.
         - Prove senza fermare Shizuku (build di debug): `am start -n dev.openboxauto/.DebugShizukuActivity
           --ez down true --es check now` (notifica), `--es check boot --ei delay 5`, `--ez guide true`,
           `--ez startview true` (pagina d'attesa sul telefono); `--ez down false --es check now` la toglie.
+          BOOT_COMPLETED non si puo' mandare dalla shell adb (broadcast protetto): per questo
+          `--es check boot` programma lo stesso lavoro dell'accensione.
+        - Provato il 21/12 sul Realme in italiano, inglese, francese, tedesco e spagnolo:
+          notifica (dalla prova, dal lavoro «dopo l'accensione» e alla riapertura della sessione
+          di Android Auto dopo un'installazione), tocco che apre la guida, «Apri Shizuku», comando
+          adb col percorso vero, stato «Tutto pronto» e notifica tolta quando Shizuku torna,
+          pagina d'attesa. Il vero riavvio del telefono non e' stato provato (Shizuku serve alle
+          altre prove).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

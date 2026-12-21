@@ -52,6 +52,13 @@ class MainActivity : ComponentActivity() {
             getString(R.string.shizuku_todo_down_why)) { fixShizuku() }
         else if (ShizukuBridge.service == null) out += Todo("shizuku", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title),
             getString(R.string.setup_todo_shizuku_why)) { fixShizuku() }
+        // Senza notifiche l'avviso "Shizuku e' fermo" dopo un riavvio non si vede (ColorOS le spegne spesso).
+        if (!ShizukuWatch.notificationsAllowed(this)) out += Todo("notif", R.drawable.ic_event,
+            getString(R.string.shizuku_todo_notif_title), getString(R.string.shizuku_todo_notif_why)) {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !granted(android.Manifest.permission.POST_NOTIFICATIONS))
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5)
+            else startActivity(ShizukuWatch.notificationSettingsIntent(this))
+        }
         if (!granted(android.Manifest.permission.ACCESS_FINE_LOCATION)) out += Todo("pos", R.drawable.ic_car,
             getString(R.string.setup_todo_location_title), getString(R.string.setup_todo_location_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,

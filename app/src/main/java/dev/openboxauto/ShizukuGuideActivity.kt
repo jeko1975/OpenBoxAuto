@@ -80,7 +80,7 @@ class ShizukuGuideActivity : ComponentActivity() {
 
         // ---- cosa preparare ----
         val prep = PhoneUi.section(this, getString(R.string.shizuku_guide_prepare))
-        PhoneUi.row(prep, R.drawable.ic_signal, PhoneUi.BLUE, getString(R.string.shizuku_guide_wifi_title),
+        PhoneUi.row(prep, R.drawable.ic_wifi, PhoneUi.BLUE, getString(R.string.shizuku_guide_wifi_title),
             getString(R.string.shizuku_guide_wifi_text)) { open(Intent(Settings.ACTION_WIFI_SETTINGS)) }
         PhoneUi.row(prep, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.shizuku_guide_dev_title),
             getString(R.string.shizuku_guide_dev_text)) { openDeveloperOptions() }

@@ -33,4 +33,6 @@
     <string name="shizuku_guide_auto">¿Puede reiniciarse solo?</string>
     <string name="shizuku_guide_auto_13">Sí, desde Android 13 con Shizuku 13.6 o posterior: activa el inicio al encender en los ajustes de Shizuku. Se inicia solo cuando el teléfono se conecta a una red Wi-Fi de confianza. Con root siempre se inicia solo.</string>
     <string name="shizuku_guide_auto_11">En este teléfono (Android 11 o 12) no, sin root: en cada reinicio Android apaga la depuración inalámbrica y hay que reiniciar Shizuku a mano. Hazlo en casa, con Wi-Fi, antes de salir: OpenBoxAuto te lo recuerda con una notificación después de cada encendido.</string>
+    <string name="shizuku_todo_notif_title">Permitir las notificaciones</string>
+    <string name="shizuku_todo_notif_why">Para el aviso cuando Shizuku se detiene tras reiniciar el teléfono</string>
 </resources>

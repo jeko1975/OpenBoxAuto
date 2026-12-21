@@ -45,7 +45,7 @@ class CarStartView(context: Context) : FrameLayout(context) {
             textSize = 26f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
-        })
+        }, wrap())
         val row = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(14), 0, 0)
@@ -58,7 +58,7 @@ class CarStartView(context: Context) : FrameLayout(context) {
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
         }
         row.addView(status)
-        box.addView(row)
+        box.addView(row, wrap())
         hint.apply {
             setTextColor(0xFFB8C2CC.toInt())
             textSize = 14f
@@ -68,7 +68,7 @@ class CarStartView(context: Context) : FrameLayout(context) {
             setPadding(dp(24), dp(8), dp(24), 0)
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
         }
-        box.addView(hint)
+        box.addView(hint, wrap())
         addView(box, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         refresh()
     }
@@ -101,6 +101,11 @@ class CarStartView(context: Context) : FrameLayout(context) {
         removeCallbacks(ticker)
         super.onDetachedFromWindow()
     }
+
+    // Larghezza esplicita: con quella predefinita del LinearLayout verticale (MATCH_PARENT dentro un
+    // genitore WRAP_CONTENT) il riquadro prendeva la larghezza della sola icona (96 dp) e i testi
+    // si stringevano in colonna ("OpenBo", il suggerimento una parola per riga).
+    private fun wrap() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }

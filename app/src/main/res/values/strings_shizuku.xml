@@ -33,4 +33,6 @@
     <string name="shizuku_guide_auto">Can it restart by itself?</string>
     <string name="shizuku_guide_auto_13">Yes, from Android 13 with Shizuku 13.6 or later: turn on start on boot in Shizuku\'s settings. It starts by itself when the phone joins a trusted Wi-Fi network. With root it always starts by itself.</string>
     <string name="shizuku_guide_auto_11">Not on this phone (Android 11 or 12) without root: at every restart Android turns wireless debugging off and Shizuku has to be restarted by hand. Do it at home, on Wi-Fi, before driving off: OpenBoxAuto reminds you with a notification after every restart.</string>
+    <string name="shizuku_todo_notif_title">Allow notifications</string>
+    <string name="shizuku_todo_notif_why">For the warning when Shizuku stops after a phone restart</string>
 </resources>

@@ -33,4 +33,6 @@
     <string name="shizuku_guide_auto">Startet es von selbst neu?</string>
     <string name="shizuku_guide_auto_13">Ja, ab Android 13 mit Shizuku 13.6 oder neuer: Schalte in den Einstellungen von Shizuku den Start beim Einschalten ein. Es startet von selbst, wenn sich das Handy mit einem vertrauenswürdigen WLAN verbindet. Mit Root startet es immer von selbst.</string>
     <string name="shizuku_guide_auto_11">Auf diesem Handy (Android 11 oder 12) nicht, ohne Root: Bei jedem Neustart schaltet Android das kabellose Debugging aus und Shizuku muss von Hand gestartet werden. Mach das zu Hause im WLAN, vor der Fahrt: OpenBoxAuto erinnert dich nach jedem Einschalten mit einer Benachrichtigung.</string>
+    <string name="shizuku_todo_notif_title">Benachrichtigungen erlauben</string>
+    <string name="shizuku_todo_notif_why">Für die Warnung, wenn Shizuku nach einem Neustart des Handys stoppt</string>
 </resources>
