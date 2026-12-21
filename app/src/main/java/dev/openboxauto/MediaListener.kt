@@ -7,12 +7,25 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 
 /**
- * Accesso alle notifiche: serve solo per leggere la musica in riproduzione (MediaSession)
- * e comandarla dal widget. Lo attiva l'utente in Impostazioni → Accesso alle notifiche.
+ * Accesso alle notifiche: serve per leggere la musica in riproduzione (MediaSession) e
+ * comandarla dal widget, e per la prossima manovra di Google Maps ([NavInfo]).
+ * Lo attiva l'utente in Impostazioni → Accesso alle notifiche.
  */
 class MediaListener : NotificationListenerService() {
+
+    // Le notifiche servono solo a NavInfo, che scarta tutto cio' che non e' la navigazione di Maps.
+    override fun onListenerConnected() {
+        runCatching { NavInfo.rescan(activeNotifications) }.onFailure { Diag.error("lettura notifiche", it) }
+    }
+
+    override fun onListenerDisconnected() = NavInfo.clear()
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) = NavInfo.onPosted(sbn)
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = NavInfo.onRemoved(sbn)
 
     companion object {
         fun component(context: Context) = ComponentName(context, MediaListener::class.java)

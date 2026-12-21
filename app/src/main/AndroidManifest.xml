@@ -151,7 +151,7 @@
             android:taskAffinity="dev.openboxauto.car2"
             android:theme="@style/Theme.OpenBox.Car" />
 
-        <!-- Accesso alle notifiche: solo per leggere e comandare la musica dal widget. -->
+        <!-- Accesso alle notifiche: musica del widget e manovra di Google Maps (NavInfo). -->
         <service
             android:name=".MediaListener"
             android:exported="true"

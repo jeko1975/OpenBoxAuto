@@ -468,6 +468,7 @@ open class CarDashboardActivity : Activity() {
                 "status" -> StatusCard(card("Stato", StatusCard.ACCENT)) { small() }.also { status = it }.view
                 "calendar" -> calendarCard()
                 "nav" -> navCard()
+                "navinfo" -> navInfoCard()
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -918,6 +919,86 @@ open class CarDashboardActivity : Activity() {
         }.start()
     }
 
+    // ---- scheda «Navigazione»: prossima manovra di Google Maps, dalla sua notifica (NavInfo) ----
+
+    /**
+     * Freccia, distanza, via e arrivo previsto. Si iscrive a NavInfo finche' e' sullo schermo:
+     * cosi' build() la ricrea senza lasciare ascoltatori appesi e non servono altri agganci.
+     */
+    private fun navInfoCard() = card("Navigazione", dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR).apply {
+        val arrow = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        // La distanza ("300 m") in grande; testi piu' lunghi si rimpiccioliscono invece di troncarsi.
+        val distance = big(34f).apply {
+            ellipsize = null
+            setAutoSizeTextTypeUniformWithConfiguration(15, 34, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
+        val street = TextView(context).apply {
+            setTextColor(Color.WHITE); textSize = 15f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+        }
+        val arrival = small().apply { maxLines = 1 }
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        row.addView(arrow, LinearLayout.LayoutParams(dp(64), dp(64)))
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(distance, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+            addView(street)
+        }
+        row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(arrival)
+        val update: () -> Unit = { showNavInfo(arrow, distance, street, arrival) }
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { dev.openboxauto.NavInfo.addListener(update); update() }
+            override fun onViewDetachedFromWindow(v: View) { dev.openboxauto.NavInfo.removeListener(update) }
+        })
+        update()
+        setOnClickListener { openMaps() }
+    }
+
+    private fun showNavInfo(arrow: ImageView, distance: TextView, street: TextView, arrival: TextView) {
+        val s = dev.openboxauto.NavInfo.current
+        if (s == null) {
+            val off = !MediaListener.isEnabled(this)
+            distance.text = if (off) "Notifiche non collegate" else "Nessuna navigazione"
+            street.text = when {
+                off -> "Attiva l'accesso alle notifiche dal telefono"
+                phone -> "Avvia la navigazione in Maps"
+                else -> "Avvia Maps da Destinazioni"
+            }
+            arrival.visibility = View.GONE
+            arrow.setImageResource(dev.openboxauto.R.drawable.ic_turn)
+            arrow.imageTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
+            return
+        }
+        distance.text = s.distance.ifEmpty { "—" }
+        street.text = s.street
+        arrival.text = s.arrival
+        arrival.visibility = if (s.arrival.isEmpty()) View.GONE else View.VISIBLE
+        val d = s.arrow?.let { runCatching { it.loadDrawable(this) }.getOrNull() }
+        if (d == null) {
+            arrow.setImageResource(dev.openboxauto.R.drawable.ic_turn)
+            arrow.imageTintList = android.content.res.ColorStateList.valueOf(dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR)
+            return
+        }
+        arrow.setImageDrawable(d)
+        // La freccia di Maps e' una sagoma su fondo trasparente, nera o bianca secondo il tema:
+        // la si colora di bianco. Se ha un fondo pieno (angolo opaco) la si lascia com'e',
+        // altrimenti diventerebbe un quadrato bianco.
+        val shape = runCatching {
+            (d as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { Color.alpha(it.getPixel(0, 0)) == 0 } ?: true
+        }.getOrDefault(true)
+        arrow.imageTintList = if (shape) android.content.res.ColorStateList.valueOf(Color.WHITE) else null
+    }
+
+    /** Apre Google Maps: sull'auto nel riquadro della scheda, sul telefono sul telefono. */
+    private fun openMaps() {
+        val cn = packageManager.getLaunchIntentForPackage(dev.openboxauto.NavInfo.MAPS)?.component
+            ?: run { Diag.log("Scheda Navigazione: Google Maps non installato"); return }
+        Diag.log("Scheda Navigazione: apro Maps")
+        openApp(cn.flattenToString())
+    }
+
     /** Batteria del telefono ad anello: verde, ambra sotto il 50%, corallo sotto il 20%. */
     private fun phoneCard() = card("Telefono", 0xFFB59CFF.toInt()).apply {
         phoneBattery = ArcGauge(context, 360f).apply { unitText = "batteria" }
@@ -1222,7 +1303,7 @@ open class CarDashboardActivity : Activity() {
 
     companion object {
         private const val CARD_H = 150
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val SPEED_LOW = 0xFF5EE0A0.toInt()
