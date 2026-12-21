@@ -55,6 +55,7 @@ open class CarDashboardActivity : Activity() {
     private var mediaArtist: TextView? = null
     private var mediaArt: ImageView? = null
     private var mediaApp: TextView? = null
+    private var weatherHours: LinearLayout? = null
     private var mediaPos: TextView? = null
     private var mediaDur: TextView? = null
     private var mediaBar: android.widget.ProgressBar? = null
@@ -176,7 +177,7 @@ open class CarDashboardActivity : Activity() {
 
     private fun build() {
         if (!::content.isInitialized) return
-        clockTime = null; clockDate = null; weatherMain = null; weatherSub = null
+        clockTime = null; clockDate = null; weatherMain = null; weatherSub = null; weatherHours = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
@@ -340,11 +341,34 @@ open class CarDashboardActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         clockTime = big(46f).also { addView(it) }
         clockDate = small().also { addView(it) }
+        setOnClickListener { openClockApp() }
     }
 
     private fun weatherCard() = card("Meteo", 0xFFFFC857.toInt()).apply {
-        weatherMain = big(38f).also { addView(it) }
-        weatherSub = small().also { addView(it) }
+        weatherMain = big(34f).also { addView(it) }
+        weatherSub = small().also { it.maxLines = 1; addView(it) }
+        // Prossime ore: colonnine "16" sopra "☁ 8°".
+        weatherHours = LinearLayout(context).also {
+            addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        }
+        setOnClickListener { openWeatherApp() }
+    }
+
+    /** Apre un'app meteo, se ce n'e' una (quella di sistema o Google). */
+    private fun openWeatherApp() {
+        val pkg = listOf("com.coloros.weather2", "com.oplus.weather", "com.coloros.weather", "com.heytap.weather",
+            "com.google.android.apps.weather", "com.sec.android.daemonapp", "com.miui.weather2")
+            .firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
+        val cn = pkg?.let { packageManager.getLaunchIntentForPackage(it)?.component }
+        if (cn != null) openApp(cn.flattenToString()) else Diag.log("Nessuna app meteo")
+    }
+
+    /** Apre l'orologio (sveglie, timer). */
+    private fun openClockApp() {
+        val cn = packageManager.resolveActivity(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS), 0)
+            ?.activityInfo?.let { packageManager.getLaunchIntentForPackage(it.packageName)?.component }
+        if (cn != null) openApp(cn.flattenToString()) else Diag.log("Nessuna app orologio")
     }
 
     private fun mediaCard() = card("Musica", 0xFF5EE0A0.toInt()).apply {
@@ -688,8 +712,24 @@ open class CarDashboardActivity : Activity() {
         }
         main.text = "${Weather.symbol(w.code)} ${w.temperature.toInt()}°"
         weatherSub?.text = listOfNotNull(
-            w.place, w.description, "min ${w.min.toInt()}° max ${w.max.toInt()}°"
+            w.description, "${w.min.toInt()}°/${w.max.toInt()}°", w.place
         ).joinToString(" · ")
+        val row = weatherHours ?: return
+        row.removeAllViews()
+        w.hours.forEach { h ->
+            row.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(small().apply { text = h.label; textSize = 10f; maxLines = 1 })
+                addView(TextView(context).apply {
+                    text = "${Weather.symbol(h.code)} ${h.temperature.toInt()}°"
+                    // Pioggia probabile: temperatura in azzurro.
+                    setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
+                    textSize = 12f
+                    maxLines = 1
+                })
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
     }
 
     private fun refreshWeather() {

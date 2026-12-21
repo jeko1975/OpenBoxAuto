@@ -21,9 +21,16 @@ object Weather {
         val min: Double,
         val max: Double,
         val time: Long,
+        /** Le prossime ore (dalla prossima ora piena), al massimo [HOURS]. */
+        val hours: List<Hour> = emptyList(),
     ) {
         val description: String get() = describe(code)
     }
+
+    /** Previsione di un'ora: "16", temperatura, codice WMO, probabilita' di pioggia (%; -1 = n.d.). */
+    data class Hour(val label: String, val temperature: Double, val code: Int, val rain: Int)
+
+    private const val HOURS = 4
 
     @Volatile
     private var cache: Now? = null
@@ -40,7 +47,9 @@ object Weather {
         val url = URL(
             "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,weather_code" +
-                "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
+                "&daily=temperature_2m_max,temperature_2m_min" +
+                "&hourly=temperature_2m,weather_code,precipitation_probability" +
+                "&forecast_days=2&timezone=auto"
         )
         return try {
             val conn = (url.openConnection() as HttpURLConnection).apply {
@@ -64,11 +73,33 @@ object Weather {
                 daily.getJSONArray("temperature_2m_min").getDouble(0),
                 daily.getJSONArray("temperature_2m_max").getDouble(0),
                 System.currentTimeMillis(),
+                runCatching { hours(json, current.getString("time")) }.getOrDefault(emptyList()),
             ).also { cache = it }
         } catch (t: Throwable) {
             Diag.error("meteo", t)
             cache
         }
+    }
+
+    /**
+     * Ore dopo [now] ("2026-12-21T15:00", ora locale del posto come le orarie): le stringhe
+     * ISO dello stesso formato si confrontano come testo.
+     */
+    private fun hours(json: JSONObject, now: String): List<Hour> {
+        val h = json.getJSONObject("hourly")
+        val times = h.getJSONArray("time")
+        val temps = h.getJSONArray("temperature_2m")
+        val codes = h.getJSONArray("weather_code")
+        val rain = h.optJSONArray("precipitation_probability")
+        val out = mutableListOf<Hour>()
+        for (i in 0 until times.length()) {
+            val t = times.getString(i)
+            if (t <= now) continue
+            out += Hour(t.substring(11, 13).trimStart('0').ifEmpty { "0" }, temps.getDouble(i), codes.getInt(i),
+                rain?.optInt(i, -1) ?: -1)
+            if (out.size == HOURS) break
+        }
+        return out
     }
 
     /** Codici WMO del tempo presente. */

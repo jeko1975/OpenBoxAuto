@@ -216,6 +216,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       `am start -n dev.openboxauto/.DebugDriveActivity --ez night true` (poi `false`).
       Provato cosi' sull'emulatore; il cambio vero giorno/notte dell'auto e' da provare in auto.
     - La scheda Musica ignora le sessioni senza brano (l'app Google mostrava "—").
+    - **Meteo con le prossime 4 ore** (ora, simbolo, temperatura; in azzurro se la pioggia e'
+      probabile, dal 40%): stessa richiesta a Open-Meteo con `hourly`, nessun dato in piu'
+      inviato. Tocco sulla scheda Meteo: app meteo del telefono; sulla scheda Ora: orologio
+      (sveglie). Provato dalla dashboard del telefono (Meteo e Orologio di ColorOS).
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
