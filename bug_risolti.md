@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-21 — Pagina d'attesa dell'auto con i testi in colonna (commit 98419d7)
+- **Sintomo**: senza Shizuku pronto la pagina d'attesa mostrava «OpenBo» troncato e il
+  suggerimento una parola per riga, in un riquadro stretto quanto l'icona.
+- **Causa**: in `CarStartView` titolo, riga di stato e suggerimento erano aggiunti al
+  LinearLayout verticale senza LayoutParams: la larghezza predefinita e' MATCH_PARENT e in un
+  genitore WRAP_CONTENT non conta nel calcolo, quindi il riquadro prendeva i 96 dp dell'icona.
+- **Correzione**: LayoutParams WRAP_CONTENT espliciti; il suggerimento ha `maxWidth` 560 dp.
+  Provato sul telefono con `DebugShizukuActivity --ez down true --ez startview true` in italiano e tedesco.
+
 ## 2026-12-21 — Schermo dell'auto fermo dopo "Indietro" sui widget (commit 7fba16a)
 - **Sintomo**: dopo un "Indietro" dal dock sulla schermata a widget, l'auto restava con
   l'ultima immagine (orologio fermo), oppure ricompariva un'app vecchia (la Calcolatrice).
