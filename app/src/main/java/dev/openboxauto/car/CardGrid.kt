@@ -7,7 +7,10 @@ import android.view.ViewGroup
 
 /**
  * Griglia delle schede della schermata a widget: colonne di uguale larghezza e righe alte
- * [cellH], o di piu' se [availableHeight] lascia spazio (sull'auto le righe riempiono lo schermo). Una scheda occupa 1 cella, ma i widget Android grandi possono prenderne 2 in larghezza
+ * [cellH], o di piu' se [availableHeight] lascia spazio (sull'auto le righe riempiono lo schermo).
+ * Con [fixedRows] > 0 l'altezza disponibile si divide sempre in quel numero di righe (scelta
+ * dell'utente: le righe in piu' si vedono scorrendo, o finiscono nella pagina dopo).
+ * Una scheda occupa 1 cella, ma i widget Android grandi possono prenderne 2 in larghezza
  * e/o 2 in altezza ([Span]). Le schede seguono l'ordine scelto sul telefono, riga per riga:
  * ognuna va nel primo posto libero dopo la precedente, quindi accanto a una scheda alta le
  * successive riempiono anche la seconda riga.
@@ -17,6 +20,9 @@ class CardGrid(
     private val cols: Int,
     private val cellH: Int,
     private val gap: Int,
+    private val fixedRows: Int = 0,
+    /** Altezza minima di una riga con [fixedRows]: sotto, le schede non si leggono piu'. */
+    private val minRowH: Int = 0,
 ) : ViewGroup(context) {
 
     /** Celle occupate da una scheda. */
@@ -28,6 +34,9 @@ class CardGrid(
         internal var h = 1
     }
 
+    /** Posto di una scheda trovato da [arrange]. */
+    class Cell(val page: Int, val row: Int, val col: Int, val w: Int, val h: Int)
+
     private var rows = 0
 
     /** Altezza da riempire (0 = righe alte [cellH]). La chiede onMeasure a ogni misura. */
@@ -38,32 +47,62 @@ class CardGrid(
 
     private fun rowHeight(): Int {
         val avail = availableHeight() - paddingTop - paddingBottom
+        if (fixedRows > 0) {
+            if (avail <= 0) return cellH
+            return maxOf(minRowH, (avail - gap * (fixedRows - 1)) / fixedRows)
+        }
         if (rows <= 0 || avail <= 0) return cellH
         return maxOf(cellH, (avail - gap * (rows - 1)) / rows)
     }
 
     private fun place() {
-        val busy = mutableListOf<BooleanArray>()
-        fun free(r: Int, c: Int) = r >= busy.size || !busy[r][c]
-        var r = 0
-        var c = 0
-        for (i in 0 until childCount) {
-            val child = getChildAt(i)
-            if (child.visibility == View.GONE) continue
+        val children = (0 until childCount).map { getChildAt(it) }.filter { it.visibility != View.GONE }
+        // Righe fisse: niente pagine qui (in scorrimento si va oltre, le pagine le divide il
+        // cruscotto), ma con 1 riga sola una scheda alta 2 si abbassa come in [arrange].
+        val maxH = if (fixedRows > 0) fixedRows else 2
+        val cells = arrange(children.map { (it.layoutParams as Span).let { lp -> lp.colSpan to lp.rowSpan.coerceAtMost(maxH) } }, cols)
+        children.forEachIndexed { i, child ->
             val lp = child.layoutParams as Span
-            val w = lp.colSpan.coerceIn(1, cols)
-            val h = lp.rowSpan.coerceIn(1, 2)
-            while (true) {
-                if (c + w > cols) { r++; c = 0; continue }
-                if ((r until r + h).all { rr -> (c until c + w).all { cc -> free(rr, cc) } }) break
-                c++
-            }
-            while (busy.size < r + h) busy.add(BooleanArray(cols))
-            for (rr in r until r + h) for (cc in c until c + w) busy[rr][cc] = true
-            lp.col = c; lp.row = r; lp.w = w; lp.h = h
-            c += w
+            val cell = cells[i]
+            lp.col = cell.col; lp.row = cell.row; lp.w = cell.w; lp.h = cell.h
         }
-        rows = busy.size
+        rows = cells.maxOfOrNull { it.row + it.h } ?: 0
+    }
+
+    companion object {
+        /**
+         * Posti delle schede, nell'ordine: ognuna nel primo posto libero dopo la precedente.
+         * Con [pageRows] > 0 le schede vanno a pagine di quelle righe: una scheda che non sta
+         * nelle righe rimaste apre la pagina dopo (e una alta 2 con 1 riga per pagina si abbassa).
+         * La griglia di una pagina, con solo le sue schede, ritrova gli stessi posti.
+         */
+        fun arrange(spans: List<Pair<Int, Int>>, cols: Int, pageRows: Int = 0): List<Cell> {
+            val out = mutableListOf<Cell>()
+            var busy = mutableListOf<BooleanArray>()
+            fun free(r: Int, c: Int) = r >= busy.size || !busy[r][c]
+            var page = 0
+            var r = 0
+            var c = 0
+            for ((colSpan, rowSpan) in spans) {
+                val w = colSpan.coerceIn(1, cols)
+                val h = rowSpan.coerceIn(1, if (pageRows > 0) minOf(2, pageRows) else 2)
+                while (true) {
+                    if (c + w > cols) { r++; c = 0; continue }
+                    if (pageRows > 0 && r + h > pageRows) {
+                        // Non sta in questa pagina: si riparte in alto nella successiva.
+                        page++; busy = mutableListOf(); r = 0; c = 0
+                        continue
+                    }
+                    if ((r until r + h).all { rr -> (c until c + w).all { cc -> free(rr, cc) } }) break
+                    c++
+                }
+                while (busy.size < r + h) busy.add(BooleanArray(cols))
+                for (rr in r until r + h) for (cc in c until c + w) busy[rr][cc] = true
+                out.add(Cell(page, r, c, w, h))
+                c += w
+            }
+            return out
+        }
     }
 
     private fun colWidth(width: Int): Float =

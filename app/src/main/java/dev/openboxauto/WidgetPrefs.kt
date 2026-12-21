@@ -126,6 +126,41 @@ object WidgetPrefs {
         prefs(context).edit().putString("$KEY_SIZE$appWidgetId", size).apply()
     }
 
+    // ---- disposizione delle schede sull'auto ----
+    // Solo il cruscotto dell'auto: quello del telefono scorre in verticale come sempre.
+
+    /** Modalita' del cruscotto dell'auto: "scroll" (colonna che scorre, di sempre) o "pages". */
+    const val KEY_CAR_MODE = "car_layout_mode"
+    /** Righe di schede visibili senza scorrere, 0 = automatiche (riempiono l'altezza). */
+    const val KEY_CAR_ROWS = "car_layout_rows"
+    /** Colonne di schede, 0 = automatiche (secondo la larghezza del riquadro, 1-3). */
+    const val KEY_CAR_COLS = "car_layout_cols"
+    const val MODE_SCROLL = "scroll"
+    const val MODE_PAGES = "pages"
+    /** Righe e colonne sceglibili (0 = automatiche). */
+    const val MAX_CELLS = 4
+
+    fun isCarLayoutKey(key: String?) = key == KEY_CAR_MODE || key == KEY_CAR_ROWS || key == KEY_CAR_COLS
+
+    fun carMode(context: Context): String =
+        prefs(context).getString(KEY_CAR_MODE, null)?.takeIf { it == MODE_PAGES } ?: MODE_SCROLL
+
+    fun setCarMode(context: Context, mode: String) {
+        prefs(context).edit().putString(KEY_CAR_MODE, if (mode == MODE_PAGES) MODE_PAGES else MODE_SCROLL).apply()
+    }
+
+    fun carRows(context: Context): Int = prefs(context).getInt(KEY_CAR_ROWS, 0).coerceIn(0, MAX_CELLS)
+
+    fun carCols(context: Context): Int = prefs(context).getInt(KEY_CAR_COLS, 0).coerceIn(0, MAX_CELLS)
+
+    fun setCarRows(context: Context, rows: Int) {
+        prefs(context).edit().putInt(KEY_CAR_ROWS, rows.coerceIn(0, MAX_CELLS)).apply()
+    }
+
+    fun setCarCols(context: Context, cols: Int) {
+        prefs(context).edit().putInt(KEY_CAR_COLS, cols.coerceIn(0, MAX_CELLS)).apply()
+    }
+
     /** All'avvio in auto il primo riquadro mostra i widget invece della griglia delle app. */
     fun startWithWidgets(context: Context): Boolean = prefs(context).getBoolean(KEY_START, true)
 

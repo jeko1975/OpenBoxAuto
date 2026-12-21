@@ -48,6 +48,12 @@ open class CarDashboardActivity : Activity() {
     private lateinit var content: LinearLayout
     private var carBar: LinearLayout? = null
     private var scrollView: ScrollView? = null
+    /** Pagine delle schede nella modalita' «A pagine» (solo auto), null nello scorrimento. */
+    private var pager: CardPager? = null
+    /** Pagina mostrata: resta la stessa quando build() ricostruisce le schede. */
+    private var pagerPage = 0
+    /** Ultima disposizione scritta nel diario (build() gira a ogni ritorno sul cruscotto). */
+    private var loggedLayout = ""
 
     // Viste aggiornate periodicamente
     private var clockTime: TextView? = null
@@ -82,11 +88,26 @@ open class CarDashboardActivity : Activity() {
     private fun dp(v: Int) = (v * density).toInt()
 
     // Scorrendo verso sinistra si apre la griglia delle app, come il cassetto di Ottocast.
+    // A pagine lo scorrimento sfoglia le pagine (CardPager): la griglia si apre scorrendo
+    // ancora a sinistra dall'ultima. PaneSwipe vede l'UP prima del pager, quindi `page` e'
+    // ancora quella su cui il gesto e' cominciato.
     private val swipe by lazy {
         PaneSwipe(dp(SWIPE_DP).toFloat(), onLeft = {
-            Diag.log("Scorrimento sui widget: griglia delle app")
-            openLauncher()
+            val p = pager
+            if (p == null || p.page >= p.pageCount - 1) {
+                Diag.log("Scorrimento sui widget: griglia delle app")
+                openLauncher()
+            }
         })
+    }
+
+    /**
+     * In modifica il cruscotto si tiene i tocchi sulle schede (aprono il menu): le pagine si
+     * devono poter sfogliare lo stesso, quindi il gesto va anche al pager. True = consumato.
+     */
+    private fun swallow(ev: android.view.MotionEvent): Boolean {
+        if (editMode) pager?.handle(ev)
+        return true
     }
 
     /** true nella dashboard del telefono ([PhoneDashboardActivity]): elenco proprio, app normali. */
@@ -292,7 +313,7 @@ open class CarDashboardActivity : Activity() {
                 pressX = ev.rawX; pressY = ev.rawY
                 pressView = cardViewAt(ev.rawX, ev.rawY)
                 pressKey = pressView?.let { cardKeys[it] }
-                if (pressKey != null && editMode) return true // in modifica le schede non ricevono il tocco
+                if (pressKey != null && editMode) return swallow(ev) // in modifica le schede non ricevono il tocco
                 if (pressKey != null) handler.postDelayed(longPress,
                     android.view.ViewConfiguration.getLongPressTimeout().toLong())
             }
@@ -305,11 +326,11 @@ open class CarDashboardActivity : Activity() {
                     pressKey = null
                     if (ev.actionMasked == android.view.MotionEvent.ACTION_UP &&
                         kotlin.math.hypot(ev.rawX - pressX, ev.rawY - pressY) <= slop * 2 && key != null) openCardMenu(key)
-                    return true
+                    return swallow(ev)
                 }
             }
         }
-        if (editMode && pressKey != null) return true
+        if (editMode && pressKey != null) return swallow(ev)
         if (pressFired) {
             if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
                 pressFired = false; pressKey = null; pressView = null
@@ -348,7 +369,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY) handler.post { build() }
+            k == ClockStyle.KEY || (!phone && WidgetPrefs.isCarLayoutKey(k))) handler.post { build() }
     }
 
     private val locationListener = LocationListener { loc ->
@@ -452,14 +473,25 @@ open class CarDashboardActivity : Activity() {
         if (phone) phoneHeader() else fillCarBar()
 
         val widthDp = resources.configuration.screenWidthDp
-        val cols = when {
+        val autoCols = when {
             widthDp >= 700 -> 3
             widthDp >= 340 -> 2
             else -> 1
         }
+        // Sull'auto modalita', righe e colonne si scelgono nel centro widget (0 = automatiche,
+        // cioe' come sempre). Le colonne scelte calano nei riquadri stretti (schermo diviso):
+        // sotto MIN_COL_DP le schede non si leggono piu'. Il telefono resta com'era.
+        val wantCols = if (phone) 0 else WidgetPrefs.carCols(this)
+        val cols = if (wantCols == 0) autoCols else minOf(wantCols, maxCols(widthDp))
+        val paged = !phone && WidgetPrefs.carMode(this) == WidgetPrefs.MODE_PAGES
+        val wantRows = if (phone) 0 else WidgetPrefs.carRows(this)
+        // A pagine servono sempre le righe per pagina: automatiche = quante schede alte CARD_H
+        // stanno nell'altezza del riquadro (come si vedrebbero senza scorrere).
+        val rows = if (paged && wantRows == 0) autoRows() else wantRows
+        val cellHDp = if (rows > 0) ((usableHeightDp() - 10 * (rows - 1)) / rows).coerceAtLeast(MIN_ROW_DP) else CARD_H
         cardKeys.clear()
         val cards = WidgetPrefs.enabled(this, phone).map { w ->
-            if (WidgetPrefs.androidId(w.id) != null) return@map androidCard(w.id, cols, widthDp).also { markCard(it, w.id) }
+            if (WidgetPrefs.androidId(w.id) != null) return@map androidCard(w.id, cols, widthDp, cellHDp).also { markCard(it, w.id) }
             when (w.id) {
                 "clock" -> clockCard()
                 "weather" -> weatherCard()
@@ -486,9 +518,21 @@ open class CarDashboardActivity : Activity() {
                 setPadding(dp(8), dp(16), dp(8), 0)
             })
         }
+        val layout = "${if (paged) "pagine" else "scorrimento"}, colonne $cols, righe ${if (rows == 0) "auto" else rows}"
+        if (!phone && layout != loggedLayout) {
+            loggedLayout = layout
+            Diag.log("Cruscotto: $layout (riquadro largo $widthDp dp)")
+        }
+        if (paged) {
+            buildPages(cards, cols, rows)
+            updateClock(); updateMedia(); updatePhone(); showWeather()
+            return
+        }
+        pager = null
         // Griglia: le schede normali occupano una cella, i widget Android grandi anche due
-        // colonne e/o due righe.
-        val grid = CardGrid(this, cols, dp(CARD_H), dp(10)).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
+        // colonne e/o due righe. Righe scelte (rows > 0): dividono l'altezza visibile, le altre
+        // si vedono scorrendo.
+        val grid = CardGrid(this, cols, dp(CARD_H), dp(10), rows, dp(MIN_ROW_DP)).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
         // Telefono: la scheda trascinata (e la sua ombra) puo' uscire dai bordi della griglia.
         if (phone) { grid.clipChildren = false; content.clipChildren = false }
         // Auto: righe allungate fino al fondo dello schermo (sul telefono si scorre).
@@ -500,6 +544,57 @@ open class CarDashboardActivity : Activity() {
         content.addView(grid, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         updateClock(); updateMedia(); updatePhone(); showWeather()
+    }
+
+    /** Altezza visibile delle schede (finestra del cruscotto). */
+    private fun visibleHeight(): Int {
+        val sv = scrollView
+        return if (sv == null) 0 else sv.height - content.paddingTop - content.paddingBottom
+    }
+
+    /**
+     * Altezza per le righe, in dp, prima che le viste siano misurate (il numero di pagine si
+     * decide in build()): finestra del riquadro meno i margini, la barra di modifica e i puntini.
+     */
+    private fun usableHeightDp(): Int {
+        // La finestra intera (riquadro + barra di modifica): la barra compare o sparisce dopo.
+        val root = (scrollView?.parent as? View)?.height?.takeIf { it > 0 }?.let { (it / density).toInt() }
+            ?: resources.configuration.screenHeightDp
+        return root - (if (editMode) 46 else 0) - 18 - 10 - PAGE_STRIP_DP
+    }
+
+    /** Righe automatiche a pagine: quante schede alte CARD_H stanno nell'altezza. */
+    private fun autoRows(): Int = ((usableHeightDp() + 10) / (CARD_H + 10)).coerceIn(1, WidgetPrefs.MAX_CELLS)
+
+    /** Colonne che stanno nella larghezza [widthDp] senza scendere sotto MIN_COL_DP. */
+    private fun maxCols(widthDp: Int): Int = ((widthDp - 30 + 10) / (MIN_COL_DP + 10)).coerceAtLeast(1)
+
+    /**
+     * Modalita' «A pagine»: le schede in pagine di [rows] righe x [cols] colonne, nell'ordine
+     * scelto, sfogliate a sinistra/destra (CardPager) con i puntini della pagina sotto.
+     */
+    private fun buildPages(cards: List<View>, cols: Int, rows: Int) {
+        val spans = cards.map { v -> (v.layoutParams as? CardGrid.Span)?.let { it.colSpan to it.rowSpan } ?: (1 to 1) }
+        val cells = CardGrid.arrange(spans, cols, rows)
+        val count = (cells.maxOfOrNull { it.page } ?: 0) + 1
+        val p = CardPager(this, dp(PAGE_STRIP_DP)).apply { availableHeight = { visibleHeight() } }
+        for (page in 0 until count) {
+            val grid = CardGrid(this, cols, dp(CARD_H), dp(10), rows, dp(MIN_ROW_DP)).apply {
+                setPadding(dp(5), dp(5), dp(5), dp(5))
+                availableHeight = { p.pageHeight }
+            }
+            cards.forEachIndexed { i, v -> if (cells[i].page == page) grid.addView(v) }
+            p.addView(grid)
+        }
+        pagerPage = pagerPage.coerceIn(0, count - 1)
+        p.setPage(pagerPage, animate = false)
+        p.onPageChanged = { n ->
+            pagerPage = n
+            Diag.log("Cruscotto: pagina ${n + 1} di ${p.pageCount}")
+        }
+        pager = p
+        content.addView(p, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }
 
     /** Barra in basso del cruscotto dell'auto, solo in modifica: «Fine», «＋ Aggiungi» e spiegazione. */
@@ -593,7 +688,7 @@ open class CarDashboardActivity : Activity() {
     }
 
     /** Widget vero di Android ("aw:<id>"), ospitato da CarWidgetHost. */
-    private fun androidCard(key: String, cols: Int, widthDp: Int): View {
+    private fun androidCard(key: String, cols: Int, widthDp: Int, cellHDp: Int = CARD_H): View {
         val id = WidgetPrefs.androidId(key) ?: -1
         val frame = CarWidgetHost.card(this, id)
             ?: return card("Widget", MUTED).apply {
@@ -606,7 +701,7 @@ open class CarDashboardActivity : Activity() {
         // Larghezza di una colonna in dp: margini della pagina (10+10) e della griglia (5+5),
         // 10 fra una colonna e l'altra.
         val colWidthDp = (widthDp - 30 - 10 * (cols - 1)) / cols
-        val (w, h) = CarWidgetHost.span(this, id, cols, colWidthDp, CARD_H)
+        val (w, h) = CarWidgetHost.span(this, id, cols, colWidthDp, cellHDp)
         frame.layoutParams = CardGrid.Span(w, h)
         return frame
     }
@@ -1319,6 +1414,12 @@ open class CarDashboardActivity : Activity() {
 
     companion object {
         private const val CARD_H = 150
+        /** Larghezza minima di una colonna scelta: piu' stretta, nello schermo diviso, cala. */
+        private const val MIN_COL_DP = 120
+        /** Altezza minima di una riga scelta (4 righe in un riquadro basso). */
+        private const val MIN_ROW_DP = 64
+        /** Striscia dei puntini sotto le pagine. */
+        private const val PAGE_STRIP_DP = 14
         private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90

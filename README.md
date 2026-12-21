@@ -108,6 +108,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    - Meteo e velocita' chiedono la posizione; la musica chiede l'accesso alle notifiche
      (`MediaListener.kt`), da attivare in Impostazioni con "Widget dell'auto" → "Attiva musica".
    - Quali schede mostrare: "Widget dell'auto" nell'app sul telefono (`WidgetPrefs.kt`).
+   - Disposizione, sempre in "Widget dell'auto": «Scorrimento verticale» (di sempre) o «A
+     pagine», sfogliate a sinistra/destra con i puntini sotto (`car/CardPager.kt`); righe e
+     colonne visibili 1-4 o «Auto» (come prima). Nei riquadri stretti le colonne calano fino a
+     restare larghe almeno 120 dp. A pagine, dall'ultima pagina uno scorrimento a sinistra apre
+     la griglia delle app (prima lo faceva da ogni pagina); in modifica si sfoglia lo stesso.
    Correzione: se il servizio Shizuku partiva dopo la superficie dell'auto, la pagina di prova
    teneva occupata la superficie e lo schermo restava fermo (EGL_BAD_ALLOC). Ora la pagina di
    prova la stacca prima di chiudersi e il compositore riprova l'aggancio per un secondo.

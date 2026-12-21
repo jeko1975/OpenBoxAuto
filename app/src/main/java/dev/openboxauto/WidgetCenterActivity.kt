@@ -36,6 +36,8 @@ class WidgetCenterActivity : Activity() {
 
     private lateinit var list: LinearLayout
     private lateinit var music: TextView
+    /** Disposizione delle schede sull'auto (modalita', righe, colonne): solo per l'auto. */
+    private var arrangement: LinearLayout? = null
 
     /** Widget in corso di aggiunta (fra permesso e configurazione). */
     private var pendingId = -1
@@ -87,6 +89,12 @@ class WidgetCenterActivity : Activity() {
             addView(title)
             addView(hint)
             addView(actions)
+            if (!phone) addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = PhoneUi.rounded(PhoneUi.SURFACE, dp(20).toFloat())
+                setPadding(dp(14), dp(12), dp(14), dp(14))
+            }.also { arrangement = it }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
             addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(16)
             })
@@ -102,12 +110,94 @@ class WidgetCenterActivity : Activity() {
         super.onResume()
         music.text = if (MediaListener.isEnabled(this)) "♪ Musica attiva" else "♪ Attiva musica"
         refresh()
+        fillArrangement()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_PENDING, pendingId)
     }
+
+    // ---- disposizione sull'auto ----
+
+    /**
+     * Modalita' (colonna che scorre o pagine da sfogliare) e quante righe e colonne di schede si
+     * vedono senza scorrere. Si salva al tocco: il cruscotto dell'auto si ridisegna da solo.
+     */
+    private fun fillArrangement() {
+        val box = arrangement ?: return
+        box.removeAllViews()
+        box.addView(TextView(this).apply {
+            text = "Disposizione sull'auto"
+            textSize = 16f
+            setTextColor(PhoneUi.TEXT)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        })
+        val mode = WidgetPrefs.carMode(this)
+        box.addView(choices(listOf(WidgetPrefs.MODE_SCROLL to "Scorrimento verticale", WidgetPrefs.MODE_PAGES to "A pagine"),
+            mode) { m ->
+            WidgetPrefs.setCarMode(this, m)
+            Diag.log("Cruscotto dell'auto: modalita' ${if (m == WidgetPrefs.MODE_PAGES) "a pagine" else "a scorrimento"}")
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
+        val counts = listOf(0 to "Auto") + (1..WidgetPrefs.MAX_CELLS).map { it to "$it" }
+        fun line(label: String, value: Int, onPick: (Int) -> Unit) {
+            box.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(TextView(context).apply {
+                    text = label
+                    textSize = 14f
+                    setTextColor(PhoneUi.MUTED)
+                }, LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(choices(counts, value, compact = true, onPick = onPick),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(10)
+            })
+        }
+        line("Righe", WidgetPrefs.carRows(this)) { n ->
+            WidgetPrefs.setCarRows(this, n)
+            Diag.log("Cruscotto dell'auto: righe ${if (n == 0) "automatiche" else n}")
+        }
+        line("Colonne", WidgetPrefs.carCols(this)) { n ->
+            WidgetPrefs.setCarCols(this, n)
+            Diag.log("Cruscotto dell'auto: colonne ${if (n == 0) "automatiche" else n}")
+        }
+        box.addView(TextView(this).apply {
+            text = if (mode == WidgetPrefs.MODE_PAGES)
+                "Le schede si dividono in schermate: si sfogliano scorrendo a sinistra e a destra. " +
+                    "Dall'ultima, scorrendo ancora a sinistra si apre la griglia delle app."
+            else "Le schede sono in una colonna che scorre in su e in giù; le righe scelte riempiono lo schermo."
+            textSize = 12f
+            setTextColor(PhoneUi.MUTED)
+            setPadding(0, dp(10), 0, 0)
+        })
+        box.addView(TextView(this).apply {
+            text = "Auto = come sempre: colonne secondo la larghezza, righe alte almeno quanto una scheda. " +
+                "Nello schermo diviso le colonne calano da sole se il riquadro è troppo stretto."
+            textSize = 12f
+            setTextColor(PhoneUi.MUTED)
+            setPadding(0, dp(4), 0, 0)
+        })
+    }
+
+    /** Pulsanti affiancati, uno solo acceso: [onPick] salva, poi la sezione si ridisegna. */
+    private fun <T> choices(items: List<Pair<T, String>>, selected: T, compact: Boolean = false, onPick: (T) -> Unit) =
+        LinearLayout(this).apply {
+            items.forEachIndexed { i, (value, label) ->
+                addView(PhoneUi.button(context, label, primary = value == selected) {
+                    if (value != selected) { onPick(value); fillArrangement() }
+                }.apply {
+                    textSize = if (compact) 14f else 13f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    setPadding(dp(6), dp(10), dp(6), dp(10))
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (i > 0) marginStart = dp(6)
+                })
+            }
+        }
 
     // ---- elenco ----
 
