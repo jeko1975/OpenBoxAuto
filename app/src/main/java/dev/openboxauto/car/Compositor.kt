@@ -1,0 +1,415 @@
+package dev.openboxauto.car
+
+import android.graphics.SurfaceTexture
+import android.opengl.EGL14
+import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLSurface
+import android.opengl.GLES11Ext
+import android.opengl.GLES20
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.Surface
+import dev.openboxauto.Diag
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+
+/**
+ * Compone sullo schermo dell'auto uno o due display virtuali affiancati, con una barra
+ * verticale fra i due.
+ *
+ * Ogni riquadro ha una SurfaceTexture: il servizio Shizuku ci aggancia un display virtuale
+ * e le app ci disegnano dentro. Qui, su un thread OpenGL, le texture vengono copiate sulla
+ * superficie di Android Auto. Cosi' i display non dipendono dalla superficie: se Android Auto
+ * la toglie (cambio di app, perdita del fuoco video) le app restano aperte e alla nuova
+ * superficie si riprende a disegnare.
+ *
+ * Tutti i metodi pubblici sono sicuri da qualsiasi thread; il lavoro GL avviene su [thread].
+ */
+class Compositor(private val listener: Listener) {
+
+    interface Listener {
+        /** Sul thread del compositore: crea il display per la superficie del riquadro. */
+        fun createDisplay(pane: Int, surface: Surface, width: Int, height: Int, dpi: Int): Int
+        fun resizeDisplay(displayId: Int, width: Int, height: Int, dpi: Int)
+        fun releaseDisplay(displayId: Int)
+    }
+
+    class Pane(
+        val texture: Int,
+        val surfaceTexture: SurfaceTexture,
+        val surface: Surface,
+        var displayId: Int = -1,
+        var width: Int = 0,
+        var bufferWidth: Int = 0,
+    )
+
+    private val thread = HandlerThread("OpenBoxCompositor").apply { start() }
+    private val handler = Handler(thread.looper)
+
+    private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
+    private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
+    private var eglConfig: EGLConfig? = null
+    private var pbuffer: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var window: EGLSurface = EGL14.EGL_NO_SURFACE
+
+    private var program = 0
+    private var aPos = 0
+    private var aTex = 0
+    private var uTex = 0
+    private val texMatrix = FloatArray(16)
+    private val quad = ByteBuffer.allocateDirect(4 * 16).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        .apply {
+            // x, y, u, v (striscia di due triangoli)
+            put(floatArrayOf(-1f, -1f, 0f, 0f, 1f, -1f, 1f, 0f, -1f, 1f, 0f, 1f, 1f, 1f, 1f, 1f))
+            position(0)
+        }
+
+    // Stato letto e scritto solo sul thread del compositore.
+    private val panes = mutableListOf<Pane>()
+    private var surfaceWidth = 0
+    private var surfaceHeight = 0
+    private var dpi = 160
+    private var drawPending = false
+
+    // Stato condiviso con il thread principale (per i tocchi).
+    @Volatile var split = false
+        private set
+    @Volatile var dividerX = 0
+        private set
+    @Volatile var focusedPane = 0
+        set(value) { field = value; requestDraw() }
+    @Volatile var dividerActive = false
+        set(value) { field = value; requestDraw() }
+    @Volatile private var ratio = 0.5f
+
+    init {
+        runSync { initEgl() }
+    }
+
+    // ---- API ----
+
+    /** Nuova superficie di Android Auto. Crea il primo riquadro se non c'e'. */
+    fun attach(surface: Surface, width: Int, height: Int, dpi: Int) = runSync {
+        detachWindow()
+        window = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, surface, intArrayOf(EGL14.EGL_NONE), 0)
+        surfaceWidth = width
+        surfaceHeight = height
+        this.dpi = dpi
+        makeCurrent()
+        if (panes.isEmpty()) addPane()
+        layout(resizeDisplays = true)
+        drawNow()
+    }
+
+    /** Android Auto ha tolto la superficie: i display restano vivi, si smette di disegnare. */
+    fun detach() = runSync { detachWindow() }
+
+    /** Indice del riquadro aggiunto, o -1. */
+    fun setSplit(on: Boolean): Int {
+        var added = -1
+        runSync {
+            if (on && panes.size == 1 && surfaceWidth > 0) {
+                addPane()
+                added = panes.size - 1
+                split = true
+                layout(resizeDisplays = true)
+            } else if (!on && panes.size == 2) {
+                val p = panes.removeAt(1)
+                releasePane(p)
+                split = false
+                focusedPane = 0
+                dividerActive = false
+                layout(resizeDisplays = true)
+            }
+            drawNow()
+        }
+        return added
+    }
+
+    /** Sposta la barra di [dx] pixel. I display si ridimensionano quando la barra si ferma. */
+    fun moveDivider(dx: Float) {
+        if (!split || surfaceWidth == 0) return
+        val r = ((dividerX + dx) / surfaceWidth).coerceIn(0.2f, 0.8f)
+        ratio = r
+        handler.post { layout(resizeDisplays = false); drawNow() }
+        handler.removeCallbacks(resizeLater)
+        handler.postDelayed(resizeLater, 150)
+    }
+
+    fun displayId(pane: Int): Int = panes.getOrNull(pane)?.displayId ?: -1
+    fun paneCount(): Int = if (split) 2 else 1
+
+    /** Riquadro sotto la x dello schermo dell'auto. */
+    fun paneAt(x: Float): Int = if (split && x >= dividerX) 1 else 0
+
+    /** Converte x dello schermo dell'auto in x locale al riquadro. */
+    fun toPaneX(pane: Int, x: Float): Float {
+        if (!split) return x
+        return if (pane == 0) x.coerceIn(0f, dividerX - BAR / 2f - 1)
+        else (x - dividerX - BAR / 2f).coerceIn(0f, (surfaceWidth - dividerX - BAR / 2f - 1).toFloat())
+    }
+
+    /** Centro del riquadro, in coordinate dello schermo dell'auto. */
+    fun paneCenterX(pane: Int): Float =
+        if (!split) surfaceWidth / 2f
+        else if (pane == 0) (dividerX - BAR / 2f) / 2f
+        else (dividerX + BAR / 2f + surfaceWidth) / 2f
+
+    fun isOnDivider(x: Float): Boolean = split && kotlin.math.abs(x - dividerX) <= GRAB
+
+    /** Rilascia tutto: display e thread. */
+    fun release() {
+        runSync {
+            panes.forEach { releasePane(it) }
+            panes.clear()
+            detachWindow()
+            if (pbuffer != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(eglDisplay, pbuffer)
+            EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+            EGL14.eglDestroyContext(eglDisplay, eglContext)
+            EGL14.eglTerminate(eglDisplay)
+        }
+        thread.quitSafely()
+    }
+
+    /** Il servizio e' morto: i display non esistono piu'. Si ripartira' da zero. */
+    fun forgetDisplays() = runSync {
+        panes.forEach { it.displayId = -1 }
+    }
+
+    /** Ricrea i display mancanti (dopo un riavvio del servizio). Restituisce i riquadri rifatti. */
+    fun recreateMissingDisplays(): List<Int> {
+        val redone = mutableListOf<Int>()
+        runSync {
+            panes.forEachIndexed { i, p ->
+                if (p.displayId < 0 && p.width > 0) {
+                    p.displayId = listener.createDisplay(i, p.surface, p.width, surfaceHeight, dpi)
+                    p.bufferWidth = p.width
+                    if (p.displayId >= 0) redone.add(i)
+                }
+            }
+        }
+        return redone
+    }
+
+    // ---- thread del compositore ----
+
+    private val resizeLater = Runnable { layout(resizeDisplays = true); drawNow() }
+    private val drawRunnable = Runnable { drawPending = false; drawNow() }
+
+    private fun requestDraw() {
+        handler.post {
+            if (!drawPending) {
+                drawPending = true
+                handler.post(drawRunnable)
+            }
+        }
+    }
+
+    private fun addPane() {
+        val tex = IntArray(1)
+        GLES20.glGenTextures(1, tex, 0)
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex[0])
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        val st = SurfaceTexture(tex[0])
+        st.setOnFrameAvailableListener({ requestDraw() }, handler)
+        val pane = Pane(tex[0], st, Surface(st))
+        panes.add(pane)
+        // La larghezza vera la decide layout(); qui si parte dalla meta' o dallo schermo intero.
+        val w = if (panes.size == 1) surfaceWidth else surfaceWidth / 2
+        pane.width = w
+        pane.bufferWidth = w
+        st.setDefaultBufferSize(w, surfaceHeight)
+        pane.displayId = listener.createDisplay(panes.size - 1, pane.surface, w, surfaceHeight, dpi)
+    }
+
+    private fun releasePane(p: Pane) {
+        if (p.displayId >= 0) listener.releaseDisplay(p.displayId)
+        p.surface.release()
+        p.surfaceTexture.release()
+        GLES20.glDeleteTextures(1, intArrayOf(p.texture), 0)
+    }
+
+    private fun layout(resizeDisplays: Boolean) {
+        if (surfaceWidth == 0) return
+        if (panes.size == 2) {
+            dividerX = (surfaceWidth * ratio).toInt()
+            panes[0].width = dividerX - BAR / 2
+            panes[1].width = surfaceWidth - dividerX - BAR / 2
+        } else {
+            dividerX = surfaceWidth
+            panes.firstOrNull()?.width = surfaceWidth
+        }
+        if (!resizeDisplays) return
+        for (p in panes) {
+            if (p.bufferWidth == p.width && p.displayId >= 0) continue
+            p.bufferWidth = p.width
+            p.surfaceTexture.setDefaultBufferSize(p.width, surfaceHeight)
+            if (p.displayId >= 0) listener.resizeDisplay(p.displayId, p.width, surfaceHeight, dpi)
+        }
+    }
+
+    private fun drawNow() {
+        // Le texture vanno aggiornate anche senza superficie, per non bloccare i display.
+        makeCurrent()
+        for (p in panes) runCatching { p.surfaceTexture.updateTexImage() }
+        if (window == EGL14.EGL_NO_SURFACE) return
+
+        GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+        GLES20.glClearColor(0f, 0f, 0f, 1f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+
+        GLES20.glUseProgram(program)
+        quad.position(0)
+        GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 16, quad)
+        GLES20.glEnableVertexAttribArray(aPos)
+        quad.position(2)
+        GLES20.glVertexAttribPointer(aTex, 2, GLES20.GL_FLOAT, false, 16, quad)
+        GLES20.glEnableVertexAttribArray(aTex)
+
+        // Ogni riquadro si disegna 1:1 alla dimensione reale del suo display, mai stirato:
+        // mentre la barra si sposta (prima del ridimensionamento) il contenuto viene tagliato
+        // o lascia un bordo nero, finche' il display non ha la nuova larghezza.
+        GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+        var x = 0
+        panes.forEachIndexed { i, p ->
+            p.surfaceTexture.getTransformMatrix(texMatrix)
+            GLES20.glUniformMatrix4fv(uTex, 1, false, texMatrix, 0)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, p.texture)
+            GLES20.glScissor(x, 0, p.width, surfaceHeight)
+            GLES20.glViewport(x, 0, p.bufferWidth, surfaceHeight)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            if (i == 0) x = p.width + BAR
+        }
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+
+        if (panes.size == 2) {
+            GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+            // Barra
+            fill(dividerX - BAR / 2, 0, BAR, surfaceHeight,
+                if (dividerActive) ACTIVE else BAR_COLOR)
+            // Maniglia al centro della barra
+            fill(dividerX - 2, surfaceHeight / 2 - 30, 4, 60, HANDLE)
+            // Riquadro attivo: linea sottile in basso
+            val fx = if (focusedPane == 0) 0 else dividerX + BAR / 2
+            val fw = panes[focusedPane.coerceIn(0, 1)].width
+            fill(fx, surfaceHeight - 3, fw, 3, ACTIVE)
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+        }
+        EGL14.eglSwapBuffers(eglDisplay, window)
+    }
+
+    /** Rettangolo pieno; y dall'alto come sullo schermo. */
+    private fun fill(x: Int, yTop: Int, w: Int, h: Int, color: Int) {
+        GLES20.glScissor(x, surfaceHeight - yTop - h, w, h)
+        GLES20.glClearColor(
+            ((color shr 16) and 0xFF) / 255f, ((color shr 8) and 0xFF) / 255f, (color and 0xFF) / 255f, 1f
+        )
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+    }
+
+    private fun initEgl() {
+        eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        val v = IntArray(2)
+        EGL14.eglInitialize(eglDisplay, v, 0, v, 1)
+        val attribs = intArrayOf(
+            EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8,
+            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT or EGL14.EGL_PBUFFER_BIT,
+            EGL_RECORDABLE_ANDROID, 1, // la superficie di Android Auto finisce in un codificatore video
+            EGL14.EGL_NONE,
+        )
+        val configs = arrayOfNulls<EGLConfig>(1)
+        val n = IntArray(1)
+        EGL14.eglChooseConfig(eglDisplay, attribs, 0, configs, 0, 1, n, 0)
+        eglConfig = configs[0] ?: error("nessuna configurazione EGL")
+        eglContext = EGL14.eglCreateContext(
+            eglDisplay, eglConfig, EGL14.EGL_NO_CONTEXT,
+            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0
+        )
+        pbuffer = EGL14.eglCreatePbufferSurface(
+            eglDisplay, eglConfig, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0
+        )
+        makeCurrent()
+        program = buildProgram()
+        aPos = GLES20.glGetAttribLocation(program, "aPos")
+        aTex = GLES20.glGetAttribLocation(program, "aTex")
+        uTex = GLES20.glGetUniformLocation(program, "uTex")
+        Diag.log("Compositore pronto (EGL ${v[0]}.${v[1]})")
+    }
+
+    private fun makeCurrent() {
+        val s = if (window != EGL14.EGL_NO_SURFACE) window else pbuffer
+        EGL14.eglMakeCurrent(eglDisplay, s, s, eglContext)
+    }
+
+    private fun detachWindow() {
+        if (window == EGL14.EGL_NO_SURFACE) return
+        EGL14.eglMakeCurrent(eglDisplay, pbuffer, pbuffer, eglContext)
+        EGL14.eglDestroySurface(eglDisplay, window)
+        window = EGL14.EGL_NO_SURFACE
+    }
+
+    private fun buildProgram(): Int {
+        val vs = """
+            attribute vec4 aPos;
+            attribute vec4 aTex;
+            uniform mat4 uTex;
+            varying vec2 vTex;
+            void main() { gl_Position = aPos; vTex = (uTex * aTex).xy; }
+        """.trimIndent()
+        val fs = """
+            #extension GL_OES_EGL_image_external : require
+            precision mediump float;
+            varying vec2 vTex;
+            uniform samplerExternalOES sTex;
+            void main() { gl_FragColor = texture2D(sTex, vTex); }
+        """.trimIndent()
+        val p = GLES20.glCreateProgram()
+        GLES20.glAttachShader(p, shader(GLES20.GL_VERTEX_SHADER, vs))
+        GLES20.glAttachShader(p, shader(GLES20.GL_FRAGMENT_SHADER, fs))
+        GLES20.glLinkProgram(p)
+        return p
+    }
+
+    private fun shader(type: Int, src: String): Int {
+        val s = GLES20.glCreateShader(type)
+        GLES20.glShaderSource(s, src)
+        GLES20.glCompileShader(s)
+        val ok = IntArray(1)
+        GLES20.glGetShaderiv(s, GLES20.GL_COMPILE_STATUS, ok, 0)
+        if (ok[0] == 0) error("shader: ${GLES20.glGetShaderInfoLog(s)}")
+        return s
+    }
+
+    private fun runSync(block: () -> Unit) {
+        if (Thread.currentThread() == thread) {
+            block(); return
+        }
+        val latch = CountDownLatch(1)
+        var failure: Throwable? = null
+        handler.post {
+            try { block() } catch (t: Throwable) { failure = t } finally { latch.countDown() }
+        }
+        latch.await()
+        failure?.let { throw it }
+    }
+
+    companion object {
+        /** Larghezza della barra fra i due riquadri, in pixel dello schermo dell'auto. */
+        const val BAR = 12
+        /** Distanza dalla barra entro cui un tocco la "prende". */
+        const val GRAB = 28
+        private const val EGL_RECORDABLE_ANDROID = 0x3142
+        private const val BAR_COLOR = 0x2A2F36
+        private const val HANDLE = 0x9AA4B0
+        private const val ACTIVE = 0x3D8BFF
+    }
+}

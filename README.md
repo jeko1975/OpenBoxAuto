@@ -66,7 +66,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    superficie di Android Auto, ci apre le app vere con `am start --display` e inietta i tocchi.
    Sul display gira il launcher `car/CarLauncherActivity.kt` (griglia delle app del telefono);
    Home e Indietro stanno nella barra di Android Auto. Da fare: pannello del telefono spento.
-3. **Launcher auto**: rifinire (scorrimento, recenti, preferiti).
+3. **Schermo diviso e assistente (0.3.0)**: `car/Compositor.kt` disegna con OpenGL uno o due
+   display virtuali affiancati sulla superficie di Android Auto, con una barra mobile in mezzo.
+   Ogni riquadro e' un display vero della sua larghezza (mai stirato). I display non dipendono
+   dalla superficie: se Android Auto la toglie (cambio di app) le app restano aperte.
+   Icona microfono (in basso nel launcher e nella barra di Android Auto) per l'assistente AI
+   scelto sul telefono, Gemini di default (`AiAssistants.kt`).
+   Da fare: recenti, preferiti.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 
@@ -103,9 +109,29 @@ pulsante PAN, che non compare (da sistemare).
 Esito del prototipo 2 (21/12/2026): il servizio gira come uid 2000, crea il display (il
 display "trusted" e' negato alla shell su Android 11, si usa quello normale), il launcher
 mostra 33 app; Calcolatrice e YouTube si aprono sullo schermo dell'auto, YouTube a tutto
-schermo in orizzontale. Home funziona. Da verificare: Indietro, precisione dei tocchi.
-La barra Home/Indietro si nasconde da sola: il primo tocco la fa ricomparire e arriva anche
-all'app sotto.
+schermo in orizzontale. Home, Indietro e scorrimento funzionano (gli scorrimenti arrivano
+senza modalita' pan: il "non scorre" del prototipo 1 era un difetto della prova).
+La barra dei pulsanti di Android Auto si nasconde da sola: il primo tocco la fa ricomparire.
+L'Orologio di ColorOS, aperto sul display dell'auto, fa perdere ad Android Auto lo schermo
+(la superficie viene ritirata e ridata); dalla 0.3.0 le altre app sopravvivono.
+
+Esito della 0.3.0 (21/12/2026): Dividi apre il secondo riquadro con il suo launcher; la barra
+si prende con un tocco, si sposta trascinando e si lascia con un altro tocco; dopo lo
+spostamento i display hanno la nuova larghezza (543 e 245 pixel, 4 e 2 colonne di icone).
+Per il ridimensionamento il servizio stacca e riaggancia la superficie in due passaggi:
+in uno solo SurfaceFlinger tiene la vecchia area e il riquadro che si allarga resta schiacciato.
+Il microfono apre l'app scelta sul riquadro attivo. L'app Gemini sul telefono non c'e':
+si apre l'app Google (pulsante con l'onda per parlare). L'assistente vocale "di sistema"
+(VOICE_COMMAND) non va bene: apre l'assistente sullo schermo del telefono e si chiude.
+
+## Gesti sullo schermo dell'auto
+
+Android Auto non passa i tocchi grezzi: manda tocchi singoli e scorrimenti, e lo scorrimento
+non dice dove e' cominciato. Quindi:
+- un tocco sceglie il riquadro attivo (linea blu in basso); scorrimenti, Home, Indietro e
+  microfono agiscono su di lui;
+- un tocco sulla barra fra i riquadri la prende (diventa blu), lo scorrimento orizzontale la
+  sposta, un altro tocco la lascia.
 
 ## Shizuku su Realme/ColorOS
 

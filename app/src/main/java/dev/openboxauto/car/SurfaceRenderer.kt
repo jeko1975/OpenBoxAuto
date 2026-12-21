@@ -4,9 +4,12 @@ import android.app.Presentation
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.os.Handler
+import android.os.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.WindowManager
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
@@ -19,11 +22,17 @@ import dev.openboxauto.Diag
 import dev.openboxauto.ShizukuBridge
 
 /**
- * Riceve da Android Auto la superficie dello schermo dell'auto e ci aggancia un display virtuale.
+ * Riceve da Android Auto la superficie dello schermo dell'auto.
  *
- * - Con il servizio Shizuku pronto (prototipo 2): il display lo crea il servizio (utente shell),
- *   ci avvia il launcher dell'auto e poi le app vere; i gesti vengono iniettati nel display.
+ * - Con il servizio Shizuku pronto: un [Compositor] disegna sulla superficie uno o due display
+ *   virtuali (schermo diviso) creati dal servizio; in ognuno gira un launcher e poi le app vere.
+ *   I gesti di Android Auto vengono iniettati nel display del riquadro toccato.
  * - Senza Shizuku (prototipo 1): display privato dell'app con la pagina di prova.
+ *
+ * Gesti nello schermo diviso: Android Auto manda tocchi e scorrimenti, ma lo scorrimento non dice
+ * dove e' cominciato. Quindi: un tocco sceglie il riquadro attivo (linea blu in basso) e gli
+ * scorrimenti vanno a lui; un tocco sulla barra la "prende" (diventa blu), poi lo scorrimento
+ * orizzontale la sposta e un altro tocco la lascia.
  */
 class SurfaceRenderer(
     private val carContext: CarContext,
@@ -31,7 +40,8 @@ class SurfaceRenderer(
 ) : SurfaceCallback, DefaultLifecycleObserver {
 
     // Modalita' app vere (Shizuku)
-    private var serviceDisplayId = -1
+    private var compositor: Compositor? = null
+    private var gesturePane = 0
 
     // Modalita' prova (senza Shizuku)
     private var virtualDisplay: VirtualDisplay? = null
@@ -40,27 +50,50 @@ class SurfaceRenderer(
 
     private var width = 0
     private var height = 0
+    private var anchorY = 0f
     private var container: SurfaceContainer? = null
 
-    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    // Il servizio Shizuku spesso si collega dopo che Android Auto ha gia' dato la superficie:
-    // appena e' pronto si lascia la pagina di prova e si passa al display del servizio.
+    /** Chiamato quando lo schermo diviso cambia, per aggiornare i pulsanti. */
+    var onSplitChanged: (() -> Unit)? = null
+
     private val serviceListener: () -> Unit = {
-        mainHandler.post {
-            val c = container
-            if (c != null && serviceDisplayId < 0 && ShizukuBridge.service != null) {
-                Diag.log("Servizio pronto: passo alle app vere")
-                onSurfaceAvailable(c)
-            }
-        }
+        mainHandler.post { onServiceChanged() }
     }
 
     private val touch = TouchBridge { down, time, action, x, y -> sendMotion(down, time, action, x, y) }
 
+    private val displayFactory = object : Compositor.Listener {
+        override fun createDisplay(pane: Int, surface: Surface, width: Int, height: Int, dpi: Int): Int {
+            val service = ShizukuBridge.service ?: return -1
+            return try {
+                val id = service.createDisplay(surface, width, height, dpi)
+                Diag.log("Riquadro ${pane + 1}: display $id ${width}x$height")
+                launchOn(id, CarLauncherActivity.component(pane))
+                id
+            } catch (t: Throwable) {
+                Diag.error("creazione del display del riquadro ${pane + 1}", t)
+                -1
+            }
+        }
+
+        override fun resizeDisplay(displayId: Int, width: Int, height: Int, dpi: Int) {
+            runCatching { ShizukuBridge.service?.resizeDisplay(displayId, width, height, dpi) }
+                .onFailure { Diag.error("ridimensionamento del display $displayId", it) }
+        }
+
+        override fun releaseDisplay(displayId: Int) {
+            runCatching { ShizukuBridge.service?.releaseDisplay(displayId) }
+                .onFailure { Diag.error("rilascio del display $displayId", it) }
+        }
+    }
+
     init {
         lifecycle.addObserver(this)
     }
+
+    // ---- ciclo di vita ----
 
     override fun onCreate(owner: LifecycleOwner) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
@@ -71,7 +104,10 @@ class SurfaceRenderer(
     override fun onDestroy(owner: LifecycleOwner) {
         ShizukuBridge.removeListener(serviceListener)
         container = null
-        release()
+        touch.cancel()
+        releaseTestPage()
+        compositor?.release()
+        compositor = null
         Diag.log("Sessione auto chiusa")
     }
 
@@ -81,24 +117,25 @@ class SurfaceRenderer(
             Diag.log("Superficie dell'auto nulla")
             return
         }
-        release()
+        touch.cancel()
+        releaseTestPage()
         container = surfaceContainer
         width = surfaceContainer.width
         height = surfaceContainer.height
+        anchorY = height / 2f
         val dpi = surfaceContainer.dpi
-        touch.setAnchor(width / 2f, height / 2f)
+        touch.setAnchor(width / 2f, anchorY)
         Diag.log("Superficie dell'auto: ${width}x$height, $dpi dpi")
 
-        val service = ShizukuBridge.service
-        if (service != null) {
+        if (ShizukuBridge.service != null) {
             try {
-                serviceDisplayId = service.createDisplay(surface, width, height, dpi)
-                Diag.log("Display auto ${serviceDisplayId} creato dal servizio")
-                goHome()
+                val c = compositor ?: Compositor(displayFactory).also { compositor = it }
+                c.attach(surface, width, height, dpi)
                 return
             } catch (t: Throwable) {
-                Diag.error("display del servizio, ripiego sulla pagina di prova", t)
-                serviceDisplayId = -1
+                Diag.error("compositore, ripiego sulla pagina di prova", t)
+                compositor?.release()
+                compositor = null
             }
         } else {
             Diag.log("Servizio Shizuku non pronto: pagina di prova (${ShizukuBridge.status()})")
@@ -106,7 +143,161 @@ class SurfaceRenderer(
         showTestPage(surface, dpi)
     }
 
-    private fun showTestPage(surface: android.view.Surface, dpi: Int) {
+    override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
+        // I display restano vivi: le app non si chiudono se Android Auto toglie la superficie.
+        Diag.log("Superficie dell'auto rilasciata")
+        container = null
+        touch.cancel()
+        compositor?.detach()
+        releaseTestPage()
+    }
+
+    private fun onServiceChanged() {
+        val c = compositor
+        if (ShizukuBridge.service == null) {
+            c?.forgetDisplays()
+            return
+        }
+        val surfaceContainer = container
+        if (c == null) {
+            if (surfaceContainer != null) {
+                Diag.log("Servizio pronto: passo alle app vere")
+                onSurfaceAvailable(surfaceContainer)
+            }
+        } else {
+            val redone = c.recreateMissingDisplays()
+            if (redone.isNotEmpty()) Diag.log("Display rifatti dopo il riavvio del servizio: $redone")
+        }
+    }
+
+    // ---- pulsanti ----
+
+    val isSplit: Boolean get() = compositor?.split == true
+    val canSplit: Boolean get() = compositor != null
+
+    fun toggleSplit() {
+        val c = compositor ?: return
+        val on = !c.split
+        val added = runCatching { c.setSplit(on) }
+            .onFailure { Diag.error("schermo diviso", it) }.getOrDefault(-1)
+        if (added >= 0) c.focusedPane = added
+        Diag.log(if (c.split) "Schermo diviso" else "Schermo intero")
+        onSplitChanged?.invoke()
+    }
+
+    /** Riporta il launcher in primo piano nel riquadro attivo. */
+    fun goHome() {
+        val c = compositor ?: return
+        val pane = c.focusedPane
+        val id = c.displayId(pane)
+        if (id >= 0) launchOn(id, CarLauncherActivity.component(pane))
+    }
+
+    /** Apre l'assistente AI scelto nel riquadro attivo. */
+    fun openAssistant() {
+        val c = compositor ?: return
+        val id = c.displayId(c.focusedPane)
+        if (id >= 0) CarLauncherActivity.openAssistant(carContext, id)
+    }
+
+    fun back() {
+        val c = compositor ?: return
+        val id = c.displayId(c.focusedPane)
+        if (id < 0) return
+        runCatching { ShizukuBridge.service?.injectKey(id, KeyEvent.KEYCODE_BACK) }
+            .onFailure { Diag.error("tasto indietro", it) }
+    }
+
+    fun reset() {
+        view?.reset()
+    }
+
+    private fun launchOn(displayId: Int, component: String) {
+        val service = ShizukuBridge.service ?: return
+        // `am start` impiega fino a un secondo: fuori dal thread principale.
+        Thread {
+            runCatching { service.launch(displayId, component) }
+                .onFailure { Diag.error("avvio di $component", it) }
+        }.start()
+    }
+
+    // ---- gesti ----
+
+    override fun onClick(x: Float, y: Float) {
+        val c = compositor
+        if (c != null && c.split) {
+            if (c.isOnDivider(x)) {
+                c.dividerActive = !c.dividerActive
+                Diag.log(if (c.dividerActive) "Barra presa: scorri per spostarla" else "Barra lasciata")
+                return
+            }
+            if (c.dividerActive) {
+                c.dividerActive = false
+                Diag.log("Barra lasciata")
+                return
+            }
+            c.focusedPane = c.paneAt(x)
+        }
+        Diag.log("Tocco ${x.toInt()},${y.toInt()}")
+        touch.tap(x, y)
+    }
+
+    override fun onScroll(distanceX: Float, distanceY: Float) {
+        val c = compositor
+        if (c != null) {
+            if (c.dividerActive) {
+                // distance = precedente - attuale: dito verso destra -> distanceX negativo
+                c.moveDivider(-distanceX)
+                return
+            }
+            touch.setAnchor(c.paneCenterX(c.focusedPane), anchorY)
+        }
+        touch.scroll(distanceX, distanceY)
+    }
+
+    override fun onFling(velocityX: Float, velocityY: Float) {
+        touch.fling()
+    }
+
+    override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
+        Diag.log("Pinch x$scaleFactor")
+    }
+
+    override fun onVisibleAreaChanged(visibleArea: Rect) {
+        Diag.log("Area visibile: $visibleArea")
+        view?.setVisibleArea(visibleArea, width, height)
+        anchorY = visibleArea.exactCenterY()
+        touch.setAnchor(visibleArea.exactCenterX(), anchorY)
+    }
+
+    override fun onStableAreaChanged(stableArea: Rect) {
+        Diag.log("Area stabile: $stableArea")
+    }
+
+    private fun sendMotion(down: Long, time: Long, action: Int, x: Float, y: Float) {
+        val c = compositor
+        if (c != null) {
+            // Il riquadro si decide all'inizio del gesto; i movimenti restano dentro di lui.
+            if (action == MotionEvent.ACTION_DOWN) gesturePane = c.paneAt(x)
+            val id = c.displayId(gesturePane)
+            val service = ShizukuBridge.service
+            if (id < 0 || service == null) return
+            val lx = c.toPaneX(gesturePane, x)
+            val ly = y.coerceIn(0f, (height - 1).toFloat())
+            runCatching { service.injectMotion(id, action, lx, ly, down, time) }
+                .onFailure { Diag.error("iniezione tocco", it) }
+            return
+        }
+        val target = presentation?.window?.decorView ?: return
+        val ev = MotionEvent.obtain(down, time, action, x, y, 0)
+        ev.source = InputDevice.SOURCE_TOUCHSCREEN
+        target.dispatchTouchEvent(ev)
+        ev.recycle()
+    }
+
+    // ---- pagina di prova (senza Shizuku) ----
+
+    private fun showTestPage(surface: Surface, dpi: Int) {
         try {
             val dm = carContext.getSystemService(DisplayManager::class.java)
             val vd = dm.createVirtualDisplay(
@@ -126,89 +317,11 @@ class SurfaceRenderer(
             view = v
         } catch (t: Throwable) {
             Diag.error("creazione della pagina di prova", t)
-            release()
+            releaseTestPage()
         }
     }
 
-    /** Riporta il launcher OpenBoxAuto in primo piano sullo schermo dell'auto. */
-    fun goHome() {
-        val service = ShizukuBridge.service ?: return
-        val id = serviceDisplayId
-        if (id < 0) return
-        // `am start` impiega fino a un secondo: fuori dal thread principale.
-        Thread {
-            runCatching { service.launch(id, "dev.openboxauto/.car.CarLauncherActivity") }
-                .onFailure { Diag.error("avvio del launcher auto", it) }
-        }.start()
-    }
-
-    fun back() {
-        val service = ShizukuBridge.service ?: return
-        if (serviceDisplayId < 0) return
-        runCatching { service.injectKey(serviceDisplayId, KeyEvent.KEYCODE_BACK) }
-            .onFailure { Diag.error("tasto indietro", it) }
-    }
-
-    fun reset() {
-        view?.reset()
-    }
-
-    private fun sendMotion(down: Long, time: Long, action: Int, x: Float, y: Float) {
-        val service = ShizukuBridge.service
-        if (serviceDisplayId >= 0 && service != null) {
-            runCatching { service.injectMotion(serviceDisplayId, action, x, y, down, time) }
-                .onFailure { Diag.error("iniezione tocco", it) }
-            return
-        }
-        val target = presentation?.window?.decorView ?: return
-        val ev = MotionEvent.obtain(down, time, action, x, y, 0)
-        ev.source = InputDevice.SOURCE_TOUCHSCREEN
-        target.dispatchTouchEvent(ev)
-        ev.recycle()
-    }
-
-    override fun onVisibleAreaChanged(visibleArea: Rect) {
-        Diag.log("Area visibile: $visibleArea")
-        view?.setVisibleArea(visibleArea, width, height)
-        touch.setAnchor(visibleArea.exactCenterX(), visibleArea.exactCenterY())
-    }
-
-    override fun onStableAreaChanged(stableArea: Rect) {
-        Diag.log("Area stabile: $stableArea")
-    }
-
-    override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
-        Diag.log("Superficie dell'auto rilasciata")
-        container = null
-        release()
-    }
-
-    override fun onClick(x: Float, y: Float) {
-        Diag.log("Tocco ${x.toInt()},${y.toInt()}")
-        touch.tap(x, y)
-    }
-
-    override fun onScroll(distanceX: Float, distanceY: Float) {
-        touch.scroll(distanceX, distanceY)
-    }
-
-    override fun onFling(velocityX: Float, velocityY: Float) {
-        Diag.log("Fling ${velocityX.toInt()},${velocityY.toInt()}")
-        touch.fling()
-    }
-
-    override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
-        Diag.log("Pinch x$scaleFactor")
-    }
-
-    private fun release() {
-        touch.cancel()
-        if (serviceDisplayId >= 0) {
-            val id = serviceDisplayId
-            serviceDisplayId = -1
-            runCatching { ShizukuBridge.service?.releaseDisplay(id) }
-                .onFailure { Diag.error("rilascio del display auto", it) }
-        }
+    private fun releaseTestPage() {
         try {
             presentation?.dismiss()
         } catch (t: Throwable) {

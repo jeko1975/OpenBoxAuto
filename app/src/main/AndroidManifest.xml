@@ -47,6 +47,17 @@
             android:taskAffinity="dev.openboxauto.car"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
 
+        <!-- Launcher del secondo riquadro (schermo diviso): task proprio, display proprio. -->
+        <activity
+            android:name=".car.CarLauncherActivity2"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car2"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
         <!-- Shizuku consegna qui il proprio binder all'app. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

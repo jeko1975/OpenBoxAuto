@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
         val pad = (16 * resources.displayMetrics.density).toInt()
 
         val title = TextView(this).apply {
-            text = "OpenBoxAuto · prototipo 2"
+            text = "OpenBoxAuto · ${BuildConfig.VERSION_NAME}"
             textSize = 22f
         }
         val status = TextView(this).apply {
@@ -60,6 +60,27 @@ class MainActivity : ComponentActivity() {
             text = "Collega Shizuku"
             setOnClickListener { ShizukuBridge.requestPermission() }
         }
+        // Assistente AI dell'icona microfono sull'auto
+        val aiTitle = TextView(this).apply {
+            text = "Assistente AI sull'auto"
+            textSize = 16f
+            setPadding(0, pad / 2, 0, 0)
+        }
+        val choices = AiAssistants.all
+        val aiSpinner = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(
+                this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                choices.map { AiAssistants.describe(this@MainActivity, it) }
+            )
+            setSelection(choices.indexOf(AiAssistants.selected(this@MainActivity)))
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                    if (choices[pos] != AiAssistants.selected(this@MainActivity))
+                        AiAssistants.select(this@MainActivity, choices[pos].id)
+                }
+                override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+            }
+        }
         logView = TextView(this).apply {
             textSize = 12f
             typeface = Typeface.MONOSPACE
@@ -76,6 +97,8 @@ class MainActivity : ComponentActivity() {
             addView(source)
             addView(shizuku)
             addView(authorize)
+            addView(aiTitle)
+            addView(aiSpinner)
             addView(standby)
             addView(
                 scroll,

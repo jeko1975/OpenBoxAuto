@@ -20,4 +20,10 @@ interface IOpenBoxService {
 
     void injectMotion(int displayId, int action, float x, float y, long downTime, long eventTime) = 6;
     void injectKey(int displayId, int keyCode) = 7;
+
+    // Nuove dimensioni del display (spostamento della barra dello schermo diviso).
+    void resizeDisplay(int displayId, int width, int height, int dpi) = 8;
+
+    // `am start --display N` con argomenti liberi (azione, categoria, componente...).
+    String start(int displayId, in List<String> args) = 9;
 }

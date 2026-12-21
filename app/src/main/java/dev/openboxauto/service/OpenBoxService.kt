@@ -74,18 +74,36 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         Log.i(TAG, "display $displayId rilasciato")
     }
 
-    override fun launch(displayId: Int, component: String): String {
-        val cmd = listOf(
-            "am", "start", "--display", displayId.toString(),
+    override fun resizeDisplay(displayId: Int, width: Int, height: Int, dpi: Int) {
+        val vd = synchronized(displays) { displays[displayId] } ?: return
+        vd.resize(width, height, dpi)
+        // Senza riagganciare la superficie SurfaceFlinger continua a disegnare nella vecchia
+        // area: il contenuto resta schiacciato (stesso trucco di scrcpy).
+        // Lo stacco e il riaggancio vanno in due passaggi distinti del DisplayManager,
+        // altrimenti vengono fusi e SurfaceFlinger tiene la vecchia area.
+        val surface = vd.surface
+        vd.surface = null
+        Thread.sleep(80)
+        vd.surface = surface
+        Log.i(TAG, "display $displayId ridimensionato a ${width}x$height")
+    }
+
+    override fun launch(displayId: Int, component: String): String = start(
+        displayId,
+        listOf(
             "-a", "android.intent.action.MAIN",
             "-c", "android.intent.category.LAUNCHER",
             "-f", "0x10200000", // NEW_TASK | RESET_TASK_IF_NEEDED
             "-n", component,
-        )
+        ),
+    )
+
+    override fun start(displayId: Int, args: List<String>): String {
+        val cmd = listOf("am", "start", "--display", displayId.toString()) + args
         val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
         val out = p.inputStream.bufferedReader().readText().trim()
         p.waitFor()
-        Log.i(TAG, "launch $component su $displayId: $out")
+        Log.i(TAG, "am start su $displayId ${args.joinToString(" ")}: $out")
         return out
     }
 

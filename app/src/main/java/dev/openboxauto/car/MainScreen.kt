@@ -4,19 +4,26 @@ import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarIcon
+import androidx.core.graphics.drawable.IconCompat
+import dev.openboxauto.R
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.NavigationTemplate
 import dev.openboxauto.Diag
 
 /**
  * Il template di navigazione lascia all'app tutta la superficie dello schermo dell'auto.
- * Android Auto disegna sopra solo le barre di pulsanti: Home e Indietro per le app sul display,
- * PAN per ricevere gli scorrimenti (Android Auto li manda in modalita' pan).
+ * Android Auto disegna sopra solo la barra dei pulsanti: Home e Indietro agiscono sul riquadro
+ * attivo, Dividi/Intero apre o chiude il secondo riquadro.
  */
 class MainScreen(
     carContext: CarContext,
     private val renderer: SurfaceRenderer,
 ) : Screen(carContext) {
+
+    init {
+        renderer.onSplitChanged = { invalidate() }
+    }
 
     override fun onGetTemplate(): Template {
         val actions = ActionStrip.Builder()
@@ -30,6 +37,19 @@ class MainScreen(
                 Action.Builder()
                     .setTitle("Indietro")
                     .setOnClickListener { renderer.back() }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setTitle(if (renderer.isSplit) "Intero" else "Dividi")
+                    .setOnClickListener { renderer.toggleSplit() }
+                    .build()
+            )
+            .addAction(
+                // Assistente AI vocale, raggiungibile anche da dentro un'app.
+                Action.Builder()
+                    .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_mic)).build())
+                    .setOnClickListener { renderer.openAssistant() }
                     .build()
             )
             .build()
