@@ -149,8 +149,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Bluetooth, rete attiva, GPS, RAM e spazio, aggiornata ogni 3 s, solo permessi normali).
       "Sfondo e tema dell'auto" (`CarThemeActivity.kt`, `car/CarTheme.kt`): colore predefinito,
       sei sfumature scure, cinque paesaggi e cinque astratti colorati disegnati nel codice
-      (`car/CarScenes.kt`: niente immagini da scaricare ne' licenze), oppure un'immagine del
-      telefono scurita; e colore dei titoli per scheda o accento unico. Nella griglia delle app
+      (`car/CarScenes.kt`: niente immagini da scaricare ne' licenze), oppure "Le tue
+      immagini": una raccolta di foto prese dalla galleria, da qualsiasi cartella (anche piu'
+      insieme) o dallo sfondo del telefono (chiede il permesso sulla memoria), copiate
+      nell'app e scurite; si tolgono tenendole premute. E colore dei titoli per scheda o
+      accento unico. Nella griglia delle app
       le scritte hanno un'ombra, per leggerle anche sugli sfondi chiari.
     - **Scorrimento fra widget e app**: come il cassetto di Ottocast, sui widget uno
       scorrimento verso sinistra apre la griglia delle app, sulla griglia verso destra torna ai

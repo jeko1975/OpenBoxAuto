@@ -99,15 +99,61 @@ object CarTheme {
     /** Colore del titolo di una scheda: il suo, oppure l'accento unico se scelto. */
     fun titleColor(context: Context, perCard: Int): Int = accent(context).takeIf { it != 0 } ?: perCard
 
-    fun imageFile(context: Context) = File(context.filesDir, "car_background.jpg")
+    // ---- raccolta delle immagini scelte dal telefono ----
 
-    fun hasImage(context: Context) = imageFile(context).isFile
+    /** Prima versione: una sola immagine, valore "image". Si sposta nella raccolta. */
+    private fun legacyFile(context: Context) = File(context.filesDir, "car_background.jpg")
+
+    private fun imageDir(context: Context) = File(context.filesDir, "car_bg").apply { mkdirs() }
+
+    private fun imageFile(context: Context, name: String) = File(imageDir(context), "$name.jpg")
+
+    /** Le immagini salvate, dalla piu' recente. I nomi sono quelli di "img:<nome>". */
+    fun images(context: Context): List<String> {
+        migrateLegacy(context)
+        return imageDir(context).listFiles { f -> f.isFile && f.name.endsWith(".jpg") }
+            ?.sortedByDescending { it.lastModified() }
+            ?.map { it.name.removeSuffix(".jpg") }
+            ?: emptyList()
+    }
+
+    @Synchronized
+    private fun migrateLegacy(context: Context) {
+        val old = legacyFile(context)
+        if (!old.isFile) return
+        val name = "img${old.lastModified()}"
+        if (old.renameTo(imageFile(context, name)) && background(context) == BG_IMAGE) {
+            prefs(context).edit().putString(KEY_BG, "img:$name").apply()
+        }
+    }
+
+    /** Toglie un'immagine dalla raccolta; se era lo sfondo, torna quello predefinito. */
+    fun removeImage(context: Context, name: String) {
+        if (background(context) == "img:$name") setBackground(context, BG_DEFAULT)
+        imageFile(context, name).delete()
+        synchronized(this) { if (cache?.first == name) cache = null }
+    }
+
+    /** Miniatura per le anteprime sul telefono (decodifica ridotta, non tocca la cache). */
+    fun thumbnail(context: Context, name: String, maxSide: Int): Bitmap? {
+        val file = imageFile(context, name)
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, o)
+        if (o.outWidth <= 0) return null
+        var sample = 1
+        while (max(o.outWidth, o.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
+    fun thumbnailDrawable(context: Context, name: String, maxSide: Int): Drawable? =
+        thumbnail(context, name, maxSide)?.let { CoverDrawable(it, VEIL) }
 
     // ---- disegno ----
 
     /** Lo sfondo scelto come Drawable; null = colore predefinito della schermata. */
     fun drawable(context: Context, value: String = background(context)): Drawable? = when {
-        value == BG_IMAGE -> image(context)?.let { CoverDrawable(it, VEIL) }
+        value == BG_IMAGE -> { migrateLegacy(context); drawable(context, background(context).takeIf { it != BG_IMAGE } ?: BG_DEFAULT) }
+        value.startsWith("img:") -> image(context, value.removePrefix("img:"))?.let { CoverDrawable(it, VEIL) }
         else -> {
             if (value == background(context)) releaseImage() // non serve piu': si libera la memoria
             if (value.startsWith("g:")) gradients.firstOrNull { "g:${it.id}" == value }?.let { gradient(it) }
@@ -156,25 +202,26 @@ object CarTheme {
 
     // ---- immagine ----
 
-    private var cache: Pair<Long, Bitmap>? = null
+    /** Una sola immagine piena in memoria (quella dello sfondo): nome e bitmap. */
+    private var cache: Pair<String, Bitmap>? = null
 
-    /** Immagine salvata, decodificata una volta sola per versione (la usano piu' schermate). */
+    /** Immagine salvata, decodificata una volta sola (la usano piu' schermate). */
     @Synchronized
-    private fun image(context: Context): Bitmap? {
-        val ver = prefs(context).getLong(KEY_BG_VER, 0L)
-        cache?.let { if (it.first == ver) return it.second }
-        val file = imageFile(context)
+    private fun image(context: Context, name: String): Bitmap? {
+        cache?.let { if (it.first == name) return it.second }
+        val file = imageFile(context, name)
         if (!file.isFile) return null
         val bmp = runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() ?: return null
-        cache = ver to bmp
+        cache = name to bmp
         return bmp
     }
 
     /**
-     * Copia l'immagine scelta sul telefono in filesDir, ridotta a [MAX_SIDE] e raddrizzata
-     * secondo l'EXIF, e la imposta come sfondo. Lenta: da chiamare fuori dal thread principale.
+     * Copia l'immagine scelta sul telefono (galleria o qualsiasi cartella) nella raccolta,
+     * ridotta a [MAX_SIDE] e raddrizzata secondo l'EXIF; se [select], la imposta come sfondo.
+     * Lenta: da chiamare fuori dal thread principale.
      */
-    fun saveImage(context: Context, uri: Uri): Boolean = runCatching {
+    fun saveImage(context: Context, uri: Uri, select: Boolean = true): Boolean = runCatching {
         val cr = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -194,27 +241,48 @@ object CarTheme {
                 }
             }
         }.getOrNull() ?: 0f
-        val scale = minOf(1f, MAX_SIDE.toFloat() / max(bmp.width, bmp.height))
-        if (rotation != 0f || scale < 1f) {
-            val m = Matrix().apply { postScale(scale, scale); postRotate(rotation) }
-            bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        if (rotation != 0f) {
+            bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation) }, true)
         }
-        val file = imageFile(context)
-        val tmp = File(file.path + ".tmp")
-        tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            if (!tmp.renameTo(file)) error("salvataggio fallito")
-        }
-        prefs(context).edit()
-            .putLong(KEY_BG_VER, System.currentTimeMillis())
-            .putString(KEY_BG, BG_IMAGE)
-            .apply()
-        Diag.log("Sfondo dell'auto: immagine ${bmp.width}x${bmp.height}")
-        true
+        storeBitmap(context, bmp, select)
     }.getOrElse {
         Diag.error("sfondo dell'auto", it)
         false
+    }
+
+    /**
+     * Mette lo sfondo attuale del telefono nella raccolta. Serve il permesso di lettura della
+     * memoria (Android lo chiede per leggere lo sfondo). Lenta: fuori dal thread principale.
+     */
+    fun savePhoneWallpaper(context: Context): Boolean = runCatching {
+        val d = android.app.WallpaperManager.getInstance(context).drawable ?: error("nessuno sfondo leggibile")
+        val bmp = (d as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: run {
+            val w = d.intrinsicWidth.takeIf { it > 0 } ?: 1080
+            val h = d.intrinsicHeight.takeIf { it > 0 } ?: 1920
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
+                d.setBounds(0, 0, w, h); d.draw(Canvas(b))
+            }
+        }
+        storeBitmap(context, bmp, true)
+    }.getOrElse {
+        Diag.error("sfondo del telefono", it)
+        false
+    }
+
+    /** Riduce, salva nella raccolta con un nome nuovo e, se [select], la mette come sfondo. */
+    private fun storeBitmap(context: Context, source: Bitmap, select: Boolean): Boolean {
+        val scale = minOf(1f, MAX_SIDE.toFloat() / max(source.width, source.height))
+        val bmp = if (scale < 1f) Bitmap.createScaledBitmap(source, (source.width * scale).toInt(), (source.height * scale).toInt(), true) else source
+        val name = "img${System.currentTimeMillis()}"
+        val file = imageFile(context, name)
+        val tmp = File(file.path + ".tmp")
+        tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        if (!tmp.renameTo(file)) error("salvataggio fallito")
+        val e = prefs(context).edit().putLong(KEY_BG_VER, System.currentTimeMillis())
+        if (select) e.putString(KEY_BG, "img:$name")
+        e.apply()
+        Diag.log("Sfondo dell'auto: immagine ${bmp.width}x${bmp.height} nella raccolta")
+        return true
     }
 
     /** Immagine che riempie la vista senza deformarsi (ritaglio al centro) con un velo sopra. */

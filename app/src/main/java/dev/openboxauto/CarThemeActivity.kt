@@ -1,6 +1,13 @@
 package dev.openboxauto
 
+import android.Manifest
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -30,14 +37,40 @@ class CarThemeActivity : ComponentActivity() {
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
 
-    /** Selettore di sistema: l'immagine si copia subito, il permesso sull'URI non serve dopo. */
-    private val pickImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        Toast.makeText(this, "Preparo l'immagine…", Toast.LENGTH_SHORT).show()
+    /** Galleria (l'app Foto del telefono). L'immagine si copia subito: il permesso sull'URI non serve dopo. */
+    private val pickGallery = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        r.data?.data?.let { addImages(listOf(it)) }
+    }
+
+    /** Selettore dei file: qualsiasi cartella (Download, WhatsApp, schede SD...), anche piu' immagini. */
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) addImages(uris)
+    }
+
+    /** Lo sfondo del telefono si legge solo col permesso sulla memoria (fino ad Android 12). */
+    private val askStorage = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) copyPhoneWallpaper()
+        else Toast.makeText(this, "Senza il permesso non posso leggere lo sfondo del telefono", Toast.LENGTH_LONG).show()
+    }
+
+    /** Copia le immagini nella raccolta; la prima diventa lo sfondo. */
+    private fun addImages(uris: List<Uri>) {
+        Toast.makeText(this, if (uris.size == 1) "Preparo l'immagine…" else "Preparo ${uris.size} immagini…", Toast.LENGTH_SHORT).show()
         Thread {
-            val ok = CarTheme.saveImage(applicationContext, uri)
+            var bad = 0
+            uris.forEachIndexed { i, uri -> if (!CarTheme.saveImage(applicationContext, uri, select = i == 0)) bad++ }
             runOnUiThread {
-                if (!ok) Toast.makeText(this, "Immagine non leggibile", Toast.LENGTH_LONG).show()
+                if (bad > 0) Toast.makeText(this, if (bad == 1) "Un'immagine non e' leggibile" else "$bad immagini non leggibili", Toast.LENGTH_LONG).show()
+                build()
+            }
+        }.start()
+    }
+
+    private fun copyPhoneWallpaper() {
+        Thread {
+            val ok = CarTheme.savePhoneWallpaper(applicationContext)
+            runOnUiThread {
+                if (!ok) Toast.makeText(this, "Lo sfondo del telefono non si puo' leggere", Toast.LENGTH_LONG).show()
                 build()
             }
         }.start()
@@ -81,15 +114,34 @@ class CarThemeActivity : ComponentActivity() {
                 CarTheme.setBackground(this, value); build()
             }
         }
-        val hasImage = CarTheme.hasImage(this)
-        tiles += tile(
-            if (hasImage) "Immagine" else "＋ Immagine",
-            CarTheme.drawable(this, CarTheme.BG_IMAGE) ?: solid(0xFF2A2F36.toInt()),
-            current == CarTheme.BG_IMAGE,
-        ) {
-            if (hasImage) { CarTheme.setBackground(this, CarTheme.BG_IMAGE); build() } else chooseImage()
-        }
         grid(tiles, 3, dp(64))
+
+        // ---- immagini del telefono ----
+        root.addView(heading("Le tue immagini"))
+        val images = CarTheme.images(this)
+        if (images.isEmpty()) {
+            root.addView(hint("Nessuna immagine: aggiungine dalla galleria, da qualsiasi cartella o lo sfondo del telefono."))
+        } else {
+            grid(images.mapIndexed { i, name ->
+                val value = "img:$name"
+                tile("Foto ${i + 1}", CarTheme.thumbnailDrawable(this, name, dp(160)) ?: solid(0xFF2A2F36.toInt()),
+                    current == value, onLong = { confirmRemove(name) }) {
+                    CarTheme.setBackground(this, value); build()
+                }
+            }, 3, dp(64))
+            root.addView(hint("Tieni premuta un'immagine per toglierla."))
+        }
+        val buttons = LinearLayout(this)
+        fun button(label: String, action: () -> Unit) = buttons.addView(Button(this).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { action() }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        button("Galleria") { chooseFromGallery() }
+        button("Cartelle") { pickFiles.launch(arrayOf("image/*")) }
+        button("Sfondo telefono") { choosePhoneWallpaper() }
+        root.addView(buttons)
+        root.addView(hint("Le immagini vengono copiate nell'app, ridotte e scurite da un velo perche' le schede restino leggibili. Da \"Cartelle\" se ne possono scegliere piu' insieme."))
         // Sfondi disegnati: cinque paesaggi e cinque astratti.
         fun scenes(title: String, list: List<dev.openboxauto.car.CarScenes.Scene>) {
             root.addView(heading(title))
@@ -102,11 +154,6 @@ class CarThemeActivity : ComponentActivity() {
         }
         scenes("Paesaggi", dev.openboxauto.car.CarScenes.landscapes)
         scenes("Astratti", dev.openboxauto.car.CarScenes.abstracts)
-        root.addView(Button(this).apply {
-            text = if (hasImage) "Scegli un'altra immagine dal telefono" else "Scegli un'immagine dal telefono"
-            setOnClickListener { chooseImage() }
-        })
-        root.addView(hint("L'immagine viene copiata nell'app, ridotta e scurita da un velo perche' le schede restino leggibili."))
 
         // ---- accento ----
         root.addView(heading("Colore dei titoli delle schede"))
@@ -118,7 +165,27 @@ class CarThemeActivity : ComponentActivity() {
         root.addView(hint("\"Per scheda\" lascia a ogni scheda il suo colore; gli altri danno a tutti i titoli lo stesso accento."))
     }
 
-    private fun chooseImage() = pickImage.launch(arrayOf("image/*"))
+    /** L'app Foto del telefono; se non c'e', il selettore dei file. */
+    private fun chooseFromGallery() {
+        val intent = Intent(Intent.ACTION_PICK).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
+        if (intent.resolveActivity(packageManager) != null) pickGallery.launch(intent)
+        else pickFiles.launch(arrayOf("image/*"))
+    }
+
+    private fun choosePhoneWallpaper() {
+        val needs = Build.VERSION.SDK_INT <= 32 &&
+            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        if (needs) askStorage.launch(Manifest.permission.READ_EXTERNAL_STORAGE) else copyPhoneWallpaper()
+    }
+
+    private fun confirmRemove(name: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Togliere l'immagine?")
+            .setMessage("Si toglie la copia salvata nell'app; la foto sul telefono resta dov'e'.")
+            .setPositiveButton("Togli") { _, _ -> CarTheme.removeImage(this, name); build() }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
 
     // ---- pezzi ----
 
@@ -158,7 +225,7 @@ class CarThemeActivity : ComponentActivity() {
         return box
     }
 
-    private fun tile(label: String, bg: Drawable, selected: Boolean, onClick: () -> Unit): View =
+    private fun tile(label: String, bg: Drawable, selected: Boolean, onLong: (() -> Unit)? = null, onClick: () -> Unit): View =
         FrameLayout(this).apply {
             background = bg
             rounded(this, 12)
@@ -176,6 +243,7 @@ class CarThemeActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.START))
             setOnClickListener { onClick() }
+            if (onLong != null) setOnLongClickListener { onLong(); true }
         }
 
     private fun swatch(a: CarTheme.Accent, selected: Boolean, onClick: () -> Unit): View =
