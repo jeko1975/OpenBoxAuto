@@ -94,7 +94,7 @@
     <string name="dash_nav_none">Aucune navigation</string>
     <string name="dash_nav_enable_notif">Activez l\'accès aux notifications sur le téléphone</string>
     <string name="dash_nav_start_phone">Lancez la navigation dans Maps</string>
-    <string name="dash_nav_start_car">Lancez Maps depuis Destinations</string>
+    <string name="dash_nav_start_car">Lancez la navigation depuis Destinations</string>
     <string name="dash_battery">batterie</string>
     <string name="dash_choose">Choisir</string>
     <string name="dash_charging">en charge ⚡</string>
