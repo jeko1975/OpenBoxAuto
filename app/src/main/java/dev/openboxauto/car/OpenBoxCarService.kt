@@ -6,6 +6,9 @@ import androidx.car.app.CarAppService
 import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.validation.HostValidator
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import dev.openboxauto.MediaRelay
 
 /** Punto d'ingresso per Android Auto. */
 class OpenBoxCarService : CarAppService() {
@@ -20,6 +23,14 @@ class OpenBoxCarService : CarAppService() {
 class OpenBoxSession : Session() {
     // Segue la posizione durante la sessione e la salva alla fine (scheda «Parcheggio»).
     init { lifecycle.addObserver(dev.openboxauto.Parking.sessionObserver) }
+    init {
+        // Tasti del volante per le app non media di Android Auto (MediaRelay), se accesi:
+        // la sessione media vive finche' l'auto e' collegata.
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onCreate(owner: LifecycleOwner) = MediaRelay.acquire(carContext, "auto")
+            override fun onDestroy(owner: LifecycleOwner) = MediaRelay.release("auto")
+        })
+    }
 
     override fun onCreateScreen(intent: Intent): Screen {
         // Giorno/notte dell'auto (fari, sensore o orario, lo decide l'auto): scurisce lo sfondo.

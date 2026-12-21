@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tasti del volante per le app non media di Android Auto (MediaRelay.kt). -->
+<resources>
+    <string name="media_relay_title">Steering wheel keys for other apps</string>
+    <string name="media_relay_off">Off: wheel and Android Auto media keys only control Android Auto music apps</string>
+    <string name="media_relay_on">On: in Android Auto pick «OpenBoxAuto» as audio source; wheel keys control the app playing (YouTube, browser…)</string>
+    <string name="media_relay_idle">No app is playing on the phone</string>
+    <string name="media_relay_no_access">Allow notification access to see what is playing</string>
+</resources>

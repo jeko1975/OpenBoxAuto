@@ -224,6 +224,10 @@ class MainActivity : ComponentActivity() {
         lateinit var msgAppsRow: PhoneUi.Row
         msgAppsRow = PhoneUi.row(car, R.drawable.ic_apps, PhoneUi.BLUE, getString(R.string.msg_apps_title),
             messageAppsLabel()) { chooseMessageApps(msgAppsRow) }
+        // Tasti del volante per YouTube, browser e altre app che non sono media di Android Auto.
+        PhoneUi.switchRow(car, R.drawable.ic_music, PhoneUi.GREEN, getString(R.string.media_relay_title),
+            getString(R.string.media_relay_off), MediaRelay.enabled(this),
+            subtitleOn = getString(R.string.media_relay_on)) { MediaRelay.setEnabled(this, it) }
         PhoneUi.addSection(page, car)
 
         // ---- telefono ----

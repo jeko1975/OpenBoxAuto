@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <automotiveApp>
     <uses name="template" />
+    <!-- Sorgente audio per i tasti del volante (MediaRelay), solo se accesa sul telefono. -->
+    <uses name="media" />
 </automotiveApp>

@@ -50,6 +50,10 @@
         </intent>
         <!-- Guida di Shizuku: pulsante che apre l'app e comando di avvio dal PC. -->
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- Tasti del volante (MediaRelay): riconoscere le app che sono gia' media di Android Auto. -->
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
     </queries>
 
     <application
@@ -202,6 +206,17 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Tasti del volante per le app non media di Android Auto (MediaRelay.kt): sorgente
+             audio «OpenBoxAuto». Spenta di base, la accende l'interruttore sul telefono. -->
+        <service
+            android:name=".MediaRelayService"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 
