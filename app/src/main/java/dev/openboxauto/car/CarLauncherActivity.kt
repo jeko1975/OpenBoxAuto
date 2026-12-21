@@ -266,6 +266,17 @@ open class CarLauncherActivity : Activity() {
         }.start()
     }
 
+    /**
+     * La griglia e' (o sostituisce) la schermata iniziale del riquadro: "Indietro" non deve
+     * chiuderla, altrimenti l'auto resta con l'ultima immagine ferma. Se si parte dai widget,
+     * Indietro torna ai widget; altrimenti non fa nulla, come sulla home del telefono.
+     */
+    @Deprecated("Activity.onBackPressed")
+    override fun onBackPressed() {
+        if (dev.openboxauto.WidgetPrefs.startWithWidgets(this)) openWidgets()
+        else Diag.log("Indietro sulla griglia: resta sulla schermata iniziale")
+    }
+
     /** Passa ai widget dello stesso riquadro (non entra nei recenti). */
     private fun openWidgets() {
         val service = ShizukuBridge.service ?: return

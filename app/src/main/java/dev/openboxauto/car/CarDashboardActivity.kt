@@ -458,6 +458,16 @@ open class CarDashboardActivity : Activity() {
         Thread { runCatching { service.launch(displayId, component) } }.start()
     }
 
+    /**
+     * E' la schermata iniziale del riquadro: "Indietro" non deve chiuderla, altrimenti il
+     * display resta vuoto e l'auto continua a mostrare l'ultima immagine, ferma (come la home
+     * del telefono, Indietro qui non fa nulla). Se si vuole la griglia: "App".
+     */
+    @Deprecated("Activity.onBackPressed")
+    override fun onBackPressed() {
+        Diag.log("Indietro sui widget: resta sulla schermata iniziale")
+    }
+
     private fun openLauncher() {
         val service = ShizukuBridge.service ?: return
         val displayId = display?.displayId ?: return
