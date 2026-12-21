@@ -111,6 +111,7 @@ open class CarDashboardActivity : Activity() {
         CarPaneState.changed()
     }
     private var pressKey: String? = null
+    private var pressView: View? = null
     private var pressX = 0f
     private var pressY = 0f
     private var pressFired = false
@@ -119,17 +120,126 @@ open class CarDashboardActivity : Activity() {
         pressFired = true
         window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
         cancelChildTouches()
-        openCardMenu(key)
+        // Telefono: la scheda e' "presa". Se il dito si muove la si trascina, se resta fermo
+        // al rilascio si apre il menu. Sull'auto (pressione prolungata solo fuori da Android
+        // Auto) il menu si apre subito, come sempre.
+        val v = pressView
+        if (phone && v != null) grab(v) else openCardMenu(key)
     }
 
-    private fun cardAt(x: Float, y: Float): String? {
+    // ---- trascinamento (solo telefono) ----
+
+    /** Scheda presa con la pressione prolungata; [dragging] diventa true quando il dito si muove. */
+    private var dragView: View? = null
+    private var dragging = false
+    /** Scheda sotto il dito, evidenziata: al rilascio la presa prende il suo posto. */
+    private var dropTarget: View? = null
+    private var dropTargetFg: android.graphics.drawable.Drawable? = null
+    /** Scorrimento della pagina all'inizio: la scheda segue il dito anche se la pagina scorre. */
+    private var dragStartScroll = 0
+    private var dragRawX = 0f
+    private var dragRawY = 0f
+
+    /** Vicino al bordo alto o basso la pagina scorre da sola, per portare la scheda fuori vista. */
+    private val dragScroll = object : Runnable {
+        override fun run() {
+            val sv = scrollView ?: return
+            if (!dragging) return
+            val pos = IntArray(2).also { sv.getLocationOnScreen(it) }
+            val edge = dp(72)
+            val step = when {
+                dragRawY < pos[1] + edge -> -dp(14)
+                dragRawY > pos[1] + sv.height - edge -> dp(14)
+                else -> 0
+            }
+            if (step != 0) {
+                sv.scrollBy(0, step)
+                followFinger(dragRawX, dragRawY)
+            }
+            handler.postDelayed(this, 16)
+        }
+    }
+
+    private fun grab(v: View) {
+        dragView = v
+        dragging = false
+        // Un accenno di sollevamento: si capisce che la scheda e' presa e si puo' spostare.
+        v.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start()
+    }
+
+    private fun startDrag(v: View) {
+        dragging = true
+        dragStartScroll = scrollView?.scrollY ?: 0
+        v.animate().cancel()
+        v.scaleX = 1.06f; v.scaleY = 1.06f
+        v.alpha = 0.92f
+        // translationZ: ombra e disegno sopra le altre schede della griglia.
+        v.translationZ = dp(14).toFloat()
+        handler.post(dragScroll)
+        Diag.log("Trascinamento della scheda ${cardKeys[v]}")
+    }
+
+    private fun followFinger(rawX: Float, rawY: Float) {
+        val v = dragView ?: return
+        dragRawX = rawX; dragRawY = rawY
+        v.translationX = rawX - pressX
+        v.translationY = rawY - pressY + ((scrollView?.scrollY ?: 0) - dragStartScroll)
+        setDropTarget(cardViewAt(rawX, rawY, exclude = v))
+    }
+
+    private fun setDropTarget(t: View?) {
+        if (t === dropTarget) return
+        dropTarget?.foreground = dropTargetFg
+        dropTarget = t
+        dropTargetFg = t?.foreground
+        if (t == null) return
+        t.foreground = GradientDrawable().apply {
+            cornerRadius = dp(18).toFloat()
+            setColor(0x264FA3FF)
+            setStroke(dp(2), 0xFF4FA3FF.toInt())
+        }
+        t.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    /** Fine della presa: con [drop] la scheda va al posto di quella sotto il dito, se c'e'. */
+    private fun endDrag(drop: Boolean) {
+        handler.removeCallbacks(dragScroll)
+        val v = dragView
+        val target = dropTarget
+        val wasDragging = dragging
+        setDropTarget(null)
+        dragView = null
+        dragging = false
+        if (v == null) return
+        val from = cardKeys[v]
+        val to = target?.let { cardKeys[it] }
+        if (drop && wasDragging && from != null && to != null && from != to) {
+            CardSettings.moveTo(this, from, to, phone)
+            build()
+            return
+        }
+        // Rilasciata nel vuoto (o mai mossa): torna al suo posto.
+        v.animate().translationX(0f).translationY(0f).translationZ(0f)
+            .scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).start()
+    }
+
+    /** Dimentica la presa senza animazioni (le schede stanno per essere ricostruite). */
+    private fun dropDrag() {
+        handler.removeCallbacks(dragScroll)
+        dropTarget?.foreground = dropTargetFg
+        dropTarget = null; dropTargetFg = null
+        dragView = null
+        dragging = false
+    }
+
+    private fun cardViewAt(x: Float, y: Float, exclude: View? = null): View? {
         val pos = IntArray(2)
-        return cardKeys.entries.firstOrNull { (v, _) ->
-            v.isAttachedToWindow && run {
+        return cardKeys.keys.firstOrNull { v ->
+            v !== exclude && v.isAttachedToWindow && run {
                 v.getLocationOnScreen(pos)
                 x >= pos[0] && y >= pos[1] && x < pos[0] + v.width && y < pos[1] + v.height
             }
-        }?.value
+        }
     }
 
     /** Le viste sotto il dito dimenticano il tocco (niente clic dopo il menu). */
@@ -150,11 +260,37 @@ open class CarDashboardActivity : Activity() {
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (!phone && !editMode) swipe.onTouch(ev)
         val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        // Scheda presa sul telefono: il tocco e' tutto suo, fino al rilascio.
+        val grabbed = dragView
+        if (pressFired && grabbed != null) {
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    // Soglia un po' piu' larga del solito: dopo la pressione il dito trema.
+                    if (!dragging && kotlin.math.hypot(ev.rawX - pressX, ev.rawY - pressY) > maxOf(slop, dp(10)))
+                        startDrag(grabbed)
+                    if (dragging) followFinger(ev.rawX, ev.rawY)
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val key = pressKey
+                    val moved = dragging
+                    pressFired = false; pressKey = null; pressView = null
+                    endDrag(drop = true)
+                    // Dito rimasto fermo: il menu di sempre (Configura, Sposta, Togli).
+                    if (!moved && key != null) openCardMenu(key)
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    pressFired = false; pressKey = null; pressView = null
+                    endDrag(drop = false)
+                }
+            }
+            return true
+        }
         when (ev.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 pressFired = false
                 pressX = ev.rawX; pressY = ev.rawY
-                pressKey = cardAt(ev.rawX, ev.rawY)
+                pressView = cardViewAt(ev.rawX, ev.rawY)
+                pressKey = pressView?.let { cardKeys[it] }
                 if (pressKey != null && editMode) return true // in modifica le schede non ricevono il tocco
                 if (pressKey != null) handler.postDelayed(longPress,
                     android.view.ViewConfiguration.getLongPressTimeout().toLong())
@@ -175,7 +311,7 @@ open class CarDashboardActivity : Activity() {
         if (editMode && pressKey != null) return true
         if (pressFired) {
             if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
-                pressFired = false; pressKey = null
+                pressFired = false; pressKey = null; pressView = null
             }
             return true
         }
@@ -289,6 +425,7 @@ open class CarDashboardActivity : Activity() {
             // Uscendo (app aperta, griglia...) la modifica si chiude.
             if (editMode) { editMode = false; CarPaneState.changed() }
         }
+        if (dragView != null) { endDrag(drop = false); pressFired = false }
         handler.removeCallbacks(tick)
         handler.removeCallbacks(weatherTick)
         locationManager?.removeUpdates(locationListener)
@@ -308,6 +445,7 @@ open class CarDashboardActivity : Activity() {
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
+        dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
         if (phone) phoneHeader() else fillCarBar()
@@ -349,6 +487,8 @@ open class CarDashboardActivity : Activity() {
         // Griglia: le schede normali occupano una cella, i widget Android grandi anche due
         // colonne e/o due righe.
         val grid = CardGrid(this, cols, dp(CARD_H), dp(10)).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
+        // Telefono: la scheda trascinata (e la sua ombra) puo' uscire dai bordi della griglia.
+        if (phone) { grid.clipChildren = false; content.clipChildren = false }
         // Auto: righe allungate fino al fondo dello schermo (sul telefono si scorre).
         if (!phone) grid.availableHeight = {
             val sv = scrollView
@@ -360,7 +500,7 @@ open class CarDashboardActivity : Activity() {
         updateClock(); updateMedia(); updatePhone(); showWeather()
     }
 
-    /** Barra in basso del cruscotto dell'auto, solo in modifica: spiegazione e «Fine». */
+    /** Barra in basso del cruscotto dell'auto, solo in modifica: «Fine», «＋ Aggiungi» e spiegazione. */
     private fun fillCarBar() {
         val bar = carBar ?: return
         bar.removeAllViews()
@@ -369,13 +509,20 @@ open class CarDashboardActivity : Activity() {
         bar.addView(chip("Fine") { toggleEdit() }.apply {
             (background as? GradientDrawable)?.setColor(0xFF3D8BFF.toInt())
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+        // Nella barra e non come scheda in fondo alla griglia: sull'auto le righe riempiono lo
+        // schermo, una scheda in piu' le schiaccerebbe (o finirebbe fuori vista); qui si trova sempre.
+        bar.addView(chip("＋ Aggiungi") {
+            CardSettings.addHidden(this, phone) { handler.post { build() } }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(8) })
         bar.addView(TextView(this).apply {
             text = "Tocca una scheda per configurarla, spostarla o toglierla"
             setTextColor(0xFFDDE3EA.toInt())
             textSize = 13f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END // nello schermo diviso la barra e' stretta
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
             setPadding(dp(12), 0, 0, 0)
-        })
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     }
 
     /** Registra la scheda per il menu; in modifica la contorna con l'accento (con ⚙ se configurabile). */
@@ -424,7 +571,7 @@ open class CarDashboardActivity : Activity() {
                     setAutoSizeTextTypeUniformWithConfiguration(16, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
                 addView(TextView(context).apply {
-                    text = "Tieni premuta una scheda per configurarla"
+                    text = "Tieni premuta una scheda per configurarla o trascinarla"
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END // a capo accanto ai pulsanti
                     setTextColor(0xFFDDE3EA.toInt())

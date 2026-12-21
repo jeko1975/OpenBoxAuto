@@ -111,7 +111,49 @@ object CardSettings {
             .show()
     }
 
+    /**
+     * «＋ Aggiungi» della modalita' Modifica sull'auto: elenco delle schede nascoste, scelta una
+     * torna visibile in fondo. Sull'auto si poteva solo togliere: per rimettere serviva il telefono.
+     */
+    fun addHidden(a: Activity, phone: Boolean, onChanged: () -> Unit) {
+        val hidden = WidgetPrefs.layout(a, phone).filter { !it.second }.map { it.first }
+        if (hidden.isEmpty()) {
+            AlertDialog.Builder(a)
+                .setTitle("Aggiungi una scheda")
+                .setMessage("Tutte le schede sono già sul cruscotto. I widget Android nuovi si aggiungono dall'app sul telefono.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        AlertDialog.Builder(a)
+            .setTitle("Aggiungi una scheda")
+            .setItems(hidden.map { label(a, it) }.toTypedArray()) { _, which ->
+                val key = hidden[which]
+                // In fondo: e' dove la si va a cercare subito dopo averla scelta.
+                WidgetPrefs.setLayout(a, WidgetPrefs.layout(a, phone).filter { it.first != key } + (key to true), phone)
+                Diag.log("Scheda aggiunta: ${label(a, key)}")
+                onChanged()
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
+
     // ---- ordine ----
+
+    /**
+     * Trascinamento sul telefono: [key] prende il posto di [target] e le schede in mezzo
+     * scorrono di uno verso il posto lasciato libero.
+     */
+    fun moveTo(a: Activity, key: String, target: String, phone: Boolean) {
+        val items = WidgetPrefs.layout(a, phone).toMutableList()
+        val i = items.indexOfFirst { it.first == key }
+        val j = items.indexOfFirst { it.first == target }
+        if (i < 0 || j < 0 || i == j) return
+        // Come in move(): tolto i, inserire in j lascia la scheda esattamente al posto di target.
+        items.add(j, items.removeAt(i))
+        WidgetPrefs.setLayout(a, items, phone)
+        Diag.log("Scheda trascinata: ${label(a, key)} al posto di ${label(a, target)}")
+    }
 
     /** Indice della scheda visibile piu' vicina nella direzione [dir], o -1. */
     private fun neighbour(items: List<Pair<String, Boolean>>, i: Int, dir: Int): Int {
