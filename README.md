@@ -311,6 +311,18 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Sull'auto, in Modifica, «＋ Aggiungi» nella barra in basso rimette una scheda tolta,
           che torna in fondo.
         - Non ancora provato sul telefono ne' sull'auto.
+      - **Scheda Navigazione** (`NavInfo.kt`, id `navinfo`; `nav` sono le Destinazioni).
+        Mostra la prossima manovra di Google Maps mentre si naviga: freccia, distanza, via e
+        arrivo previsto.
+        - I dati vengono dalla notifica di navigazione di Maps, letta da `MediaListener`:
+          serve l'accesso alle notifiche, lo stesso della scheda Musica. Maps mette la
+          distanza nel titolo («210 m»), la via nel testo e «3 min · 1,3 km · Arrivo 16:50»
+          nel sottotesto; la freccia e' la large icon, colorata di bianco.
+        - Senza navigazione: «Nessuna navigazione» e il suggerimento di partire da una delle
+          Destinazioni rapide. Un tocco apre Maps nel riquadro (sull'auto) o sul telefono.
+        - Provato il 21/12 sul telefono e sul Desktop Head Unit: navigazione verso Casa da
+          Destinazioni, Maps in orizzontale nel riquadro, scheda aggiornata a ogni manovra,
+          tocco che riapre Maps, scheda vuota dopo la chiusura.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
