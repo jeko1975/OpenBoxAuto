@@ -82,6 +82,13 @@ open class CarDashboardActivity : Activity() {
         }
     }
 
+    // Scelte cambiate dal centro widget sul telefono: si ridisegna subito, anche se il
+    // cruscotto e' gia' aperto sull'auto. Riferimento forte: SharedPreferences lo tiene debole.
+    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.KEY_ORDER ||
+            key?.startsWith(WidgetPrefs.KEY_SIZE) == true) handler.post { build() }
+    }
+
     private val locationListener = LocationListener { loc ->
         lastLocation = loc
         speedValue?.text = if (loc.hasSpeed()) "${(loc.speed * 3.6f).toInt()}" else "--"
@@ -103,6 +110,18 @@ open class CarDashboardActivity : Activity() {
         CarTheme.applyBackground(scroll)
         build()
         Diag.log("Widget auto sul display ${display?.displayId}")
+    }
+
+    override fun onStart() {
+        super.onStart()
+        CarWidgetHost.startListening(this)
+        LauncherPrefs.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener)
+    }
+
+    override fun onStop() {
+        LauncherPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
+        CarWidgetHost.stopListening(this)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -150,6 +169,7 @@ open class CarDashboardActivity : Activity() {
             else -> 1
         }
         val cards = WidgetPrefs.enabled(this).map { w ->
+            if (WidgetPrefs.androidId(w.id) != null) return@map androidCard(w.id, cols, widthDp)
             when (w.id) {
                 "clock" -> clockCard()
                 "weather" -> weatherCard()
@@ -168,21 +188,32 @@ open class CarDashboardActivity : Activity() {
                 setPadding(dp(8), dp(16), dp(8), 0)
             })
         }
-        cards.chunked(cols).forEach { row ->
-            val line = LinearLayout(this)
-            row.forEach { card ->
-                line.addView(card, LinearLayout.LayoutParams(0, dp(CARD_H), 1f).apply {
-                    setMargins(dp(5), dp(5), dp(5), dp(5))
-                })
-            }
-            repeat(cols - row.size) {
-                line.addView(View(this), LinearLayout.LayoutParams(0, dp(CARD_H), 1f).apply {
-                    setMargins(dp(5), dp(5), dp(5), dp(5))
-                })
-            }
-            content.addView(line)
-        }
+        // Griglia: le schede normali occupano una cella, i widget Android grandi anche due
+        // colonne e/o due righe.
+        val grid = CardGrid(this, cols, dp(CARD_H), dp(10)).apply { setPadding(dp(5), dp(5), dp(5), dp(5)) }
+        cards.forEach { grid.addView(it) }
+        content.addView(grid, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         updateClock(); updateMedia(); updatePhone(); showWeather()
+    }
+
+    /** Widget vero di Android ("aw:<id>"), ospitato da CarWidgetHost. */
+    private fun androidCard(key: String, cols: Int, widthDp: Int): View {
+        val id = WidgetPrefs.androidId(key) ?: -1
+        val frame = CarWidgetHost.card(this, id)
+            ?: return card("Widget", MUTED).apply {
+                addView(small().apply { text = "Widget non disponibile: toglilo o riaggiungilo dall'app sul telefono." })
+            }
+        frame.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR, intArrayOf(CARD, CARD_2)
+        ).apply { cornerRadius = dp(18).toFloat() }
+        frame.clipToOutline = true
+        // Larghezza di una colonna in dp: margini della pagina (10+10) e della griglia (5+5),
+        // 10 fra una colonna e l'altra.
+        val colWidthDp = (widthDp - 30 - 10 * (cols - 1)) / cols
+        val (w, h) = CarWidgetHost.span(this, id, cols, colWidthDp, CARD_H)
+        frame.layoutParams = CardGrid.Span(w, h)
+        return frame
     }
 
     private fun card(title: String, accent: Int): LinearLayout = LinearLayout(this).apply {
