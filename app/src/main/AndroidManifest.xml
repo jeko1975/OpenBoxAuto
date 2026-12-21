@@ -24,6 +24,11 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Widget Android sull'auto: i provider devono essere visibili (elenco, anteprime,
+             risorse dei widget). -->
+        <intent>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent>
     </queries>
 
     <application
@@ -41,6 +46,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Centro widget: schede dell'auto e widget Android, si apre da "Widget dell'auto". -->
+        <activity
+            android:name=".WidgetCenterActivity"
+            android:exported="false" />
 
         <activity
             android:name=".StandbyActivity"

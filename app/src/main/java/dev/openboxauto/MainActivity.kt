@@ -87,7 +87,10 @@ class MainActivity : ComponentActivity() {
         }
         val widgets = Button(this).apply {
             text = "Widget dell'auto"
-            setOnClickListener { chooseWidgets() }
+            // Centro widget: schede nostre e widget Android, ordine, accesso alla musica.
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, WidgetCenterActivity::class.java))
+            }
         }
         val widgetsStart = android.widget.CheckBox(this).apply {
             text = "In auto parti dai widget (non dalla griglia delle app)"
@@ -179,28 +182,6 @@ class MainActivity : ComponentActivity() {
             status.text = label
             Diag.log("Collegamento auto: $label")
         }
-    }
-
-    /** Quali widget mostrare sull'auto; da qui si attiva anche il controllo della musica. */
-    private fun chooseWidgets() {
-        val all = WidgetPrefs.all
-        val current = WidgetPrefs.enabled(this).map { it.id }.toSet()
-        val checked = BooleanArray(all.size) { all[it].id in current }
-        val music = if (MediaListener.isEnabled(this)) "Musica: attivo" else "Attiva musica"
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Widget sull'auto")
-            .setMultiChoiceItems(all.map { it.label }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
-            .setPositiveButton("Salva") { _, _ ->
-                WidgetPrefs.setEnabled(this, all.indices.filter { checked[it] }.map { all[it].id })
-                Diag.log("Widget dell'auto: ${checked.count { it }}")
-            }
-            // Leggere la musica in riproduzione richiede l'accesso alle notifiche, che si concede
-            // solo dalle impostazioni di sistema.
-            .setNeutralButton(music) { _, _ ->
-                startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            }
-            .setNegativeButton("Annulla", null)
-            .show()
     }
 
     /** Scelta dei preferiti dal telefono: elenco delle app con le caselle. */
