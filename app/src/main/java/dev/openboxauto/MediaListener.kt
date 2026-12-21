@@ -11,21 +11,28 @@ import android.service.notification.StatusBarNotification
 
 /**
  * Accesso alle notifiche: serve per leggere la musica in riproduzione (MediaSession) e
- * comandarla dal widget, e per la prossima manovra di Google Maps o Waze ([NavInfo]).
+ * comandarla dal widget, per la prossima manovra di Google Maps o Waze ([NavInfo]) e per gli
+ * avvisi dei messaggi sullo schermo dell'auto ([MessageAlerts]).
  * Lo attiva l'utente in Impostazioni → Accesso alle notifiche.
  */
 class MediaListener : NotificationListenerService() {
 
-    // Le notifiche servono solo a NavInfo, che scarta tutto cio' che non e' la navigazione di Maps o Waze.
+    // NavInfo tiene solo la navigazione di Maps o Waze, MessageAlerts solo i messaggi nuovi.
     override fun onListenerConnected() {
         runCatching { NavInfo.rescan(activeNotifications) }.onFailure { Diag.error("lettura notifiche", it) }
     }
 
     override fun onListenerDisconnected() = NavInfo.clear()
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) = NavInfo.onPosted(sbn)
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        NavInfo.onPosted(sbn)
+        MessageAlerts.onPosted(this, sbn)
+    }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) = NavInfo.onRemoved(sbn)
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        NavInfo.onRemoved(sbn)
+        MessageAlerts.onRemoved(sbn)
+    }
 
     companion object {
         fun component(context: Context) = ComponentName(context, MediaListener::class.java)

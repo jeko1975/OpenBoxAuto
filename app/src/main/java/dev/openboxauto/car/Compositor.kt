@@ -111,6 +111,14 @@ class Compositor(context: Context, private val listener: Listener) {
     private var overlayW = 0
     private var overlayH = 0
 
+    // Avviso di un messaggio ([MessageBanner]): bitmap con trasparenza sopra i riquadri.
+    private var bannerTex = 0
+    private var bannerX = 0
+    private var bannerY = 0
+    private var bannerW = 0
+    private var bannerH = 0
+    private var bannerOn = false
+
     // Copertura dei riquadri con un video mentre l'auto si muove: fondo scuro + avviso al centro.
     private val covered = BooleanArray(2)
     private var coverTex = 0
@@ -329,6 +337,28 @@ class Compositor(context: Context, private val listener: Listener) {
             overlayW = bitmap.width
             overlayH = bitmap.height
             bitmap.recycle()
+            requestDraw()
+        }
+    }
+
+    /**
+     * Avviso di un messaggio: [bitmap] disegnata con la trasparenza a ([x], [y]) sopra i
+     * riquadri e sotto la linguetta; null la toglie. Il compositore ne diventa proprietario.
+     */
+    fun setBanner(bitmap: Bitmap?, x: Int, y: Int) {
+        handler.post {
+            if (bitmap == null) {
+                bannerOn = false
+            } else {
+                makeCurrent()
+                bannerTex = uploadTexture(bannerTex, bitmap)
+                bannerX = x
+                bannerY = y
+                bannerW = bitmap.width
+                bannerH = bitmap.height
+                bitmap.recycle()
+                bannerOn = true
+            }
             requestDraw()
         }
     }
@@ -661,6 +691,7 @@ class Compositor(context: Context, private val listener: Listener) {
             fill(fx, surfaceHeight - 3, fw, 3, ACTIVE)
             GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
         }
+        if (bannerOn && bannerTex != 0) drawTexture(bannerTex, bannerX, bannerY, bannerW, bannerH)
         drawOverlay()
         EGL14.eglSwapBuffers(eglDisplay, window)
     }

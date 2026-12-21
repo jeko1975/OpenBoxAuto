@@ -682,6 +682,42 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         .NET); localita' del meteo, rete Wi-Fi e un nome dell'Agenda sfocati prima del commit.
         Le viste si aprono senza toccare il DHU con `DebugVoiceActivity` («apri la
         calcolatrice a destra», «schermo intero», «app», «widget») e `DebugWeatherActivity`.
+      - **Avviso dei messaggi sull'auto** (`MessageAlerts.kt`, `car/MessageBanner.kt`): quando
+        arriva un messaggio sul telefono, una striscia in alto sullo schermo dell'auto (disegnata
+        dal compositore sopra i riquadri, come la barra laterale) con icona dell'app, mittente e
+        prime parole; sparisce da sola dopo 7 s, un tocco apre l'app nel riquadro attivo. In
+        marcia (`MotionMonitor`) solo app e mittente, niente testo.
+        - Fonte: le notifiche che `MediaListener` gia' legge. Conta come messaggio la categoria
+          `msg`, una notifica MessagingStyle, o un'app di messaggi nota (WhatsApp, Telegram,
+          Messaggi, Signal, Messenger, Instagram, Viber, Discord, Slack, Teams, Google Chat...)
+          con categoria vuota o `social`. Escluse le notifiche fisse, i riepiloghi di gruppo,
+          quelle piu' vecchie di 2 minuti, i messaggi scritti dall'utente stesso e i doppioni
+          (stessa notifica aggiornata senza un messaggio nuovo).
+        - Telefono, sezione auto: «Avvisi dei messaggi» (acceso/spento) e «App che avvisano»
+          (elenco delle app note installate e di quelle da cui e' gia' arrivato un messaggio,
+          togliendo la spunta l'app non avvisa piu').
+        - Riservatezza: nel registro solo il pacchetto («Messaggio da com.whatsapp: avviso
+          sull'auto»), mai mittente o testo.
+        - Prova (debug): `am start -n dev.openboxauto/.DebugMessageActivity --es sender "'Mario
+          Rossi'" --es text "'Arrivo tra dieci minuti'"` (`--es pkg` per l'app, default WhatsApp;
+          `--ez enabled false` spegne gli avvisi; `--ez clear_seen true` dimentica le app viste).
+          Messaggio vero: `cmd notification post -S messaging --conversation Mario --message
+          "Mario:Ciao" tag testo` (arriva dalla shell, che non ha una schermata da aprire).
+        - Provato il 22/12 sul Realme e sul DHU: avviso finto e notifiche vere di `cmd
+          notification post`, da fermo (mittente e testo) e a 50 km/h simulati (solo «Nuovo
+          messaggio · app»), in italiano, inglese, francese, tedesco e spagnolo; tocco che apre
+          Messaggi nel riquadro; app esclusa (nessuna striscia, nel registro «app esclusa dagli
+          avvisi»); righe e scelta delle app sul telefono. Nel registro mai mittente o testo.
+        - La striscia sta nell'area visibile di Android Auto (`onVisibleAreaChanged`), non su
+          tutta la superficie: sul DHU, con la scheda della musica di Android Auto a fianco,
+          OpenBoxAuto si vede solo nella colonna di sinistra (22..464 su 800) e la prima
+          versione finiva tagliata sotto la scheda. App non installata: icona dei messaggi.
+        - La prima versione registrava l'ascoltatore in `onCreate`, che parte gia' dentro il
+          costruttore di `SurfaceRenderer` prima che il campo fosse inizializzato: la sessione
+          dell'auto cadeva subito (NullPointerException).
+        - Con `DebugDriveActivity --ei kmh -1` (ritorno al GPS) resta l'ultimo stato finche' il
+          GPS non da' una velocita': al chiuso l'auto resta «in movimento». Per tornare fermi
+          prima `--ei kmh 0`, poi `-1`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

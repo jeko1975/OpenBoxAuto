@@ -92,6 +92,7 @@ class SurfaceRenderer(
         rail.setDock(on)
         val c = compositor ?: return@OnSharedPreferenceChangeListener
         val reserve = dockReserve(on)
+        banner.setReserve(reserve)
         Thread {
             runCatching { c.setReservedRight(reserve) }.onFailure { Diag.error("dock", it) }
             Diag.log(if (on) "Dock acceso: ${reserve}px a destra" else "Dock spento")
@@ -106,7 +107,10 @@ class SurfaceRenderer(
 
     // ---- video in movimento ----
 
-    private val motion = MotionMonitor(carContext) { refreshVideoGuard() }
+    private val motion = MotionMonitor(carContext) {
+        refreshVideoGuard()
+        banner.refresh() // in movimento l'avviso del messaggio perde il testo
+    }
 
     /** Interruttore "Mostra video in movimento" cambiato dal telefono. */
     private val videoListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -240,6 +244,18 @@ class SurfaceRenderer(
         }
     }
 
+    // Avviso dei messaggi: dichiarati prima di init, perche' addObserver chiama onCreate subito
+    // (la sessione e' gia' CREATED) e onCreate registra messageListener.
+    private val banner: MessageBanner = MessageBanner(carContext, { motion.moving }, { pkg -> openApp(pkg) }) { bitmap, x, y ->
+        val c = compositor
+        if (c != null) c.setBanner(bitmap, x, y) else bitmap?.recycle()
+    }
+
+    /** Messaggio nuovo: la striscia compare solo con le app vere (compositore pronto). */
+    private val messageListener: (dev.openboxauto.MessageAlerts.Message) -> Unit = { msg ->
+        if (compositor != null) banner.show(msg)
+    }
+
     init {
         lifecycle.addObserver(this)
     }
@@ -255,6 +271,7 @@ class SurfaceRenderer(
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(videoListener)
         motion.start()
+        dev.openboxauto.MessageAlerts.addListener(messageListener)
         current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
@@ -267,6 +284,8 @@ class SurfaceRenderer(
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(videoListener)
         motion.stop()
+        dev.openboxauto.MessageAlerts.removeListener(messageListener)
+        banner.release()
         guardActive = false
         mainHandler.removeCallbacks(guardTick)
         guardExecutor.shutdown()
@@ -310,6 +329,7 @@ class SurfaceRenderer(
                 c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi), dockReserve(dockOn))
                 rail.setDock(dockOn)
                 rail.setSurface(width, height, dpi)
+                banner.setSurface(width, height, dpi, dockReserve(dockOn))
                 runAutoStart()
                 refreshVideoGuard()
                 onSplitChanged?.invoke() // la barra di Android Auto passa al solo microfono
@@ -587,11 +607,29 @@ class SurfaceRenderer(
         if (c != null) c.setOverlay(bitmap, x) else bitmap.recycle()
     }
 
+    // ---- avviso dei messaggi ----
+
+    /** Tocco sull'avviso: l'app del messaggio nel riquadro attivo. */
+    private fun openApp(pkg: String) {
+        val c = compositor ?: return
+        val component = carContext.packageManager.getLaunchIntentForPackage(pkg)?.component?.flattenToString()
+        if (component == null) {
+            Diag.log("Avviso del messaggio: $pkg non ha una schermata da aprire")
+            return
+        }
+        val id = c.displayId(c.focusedPane)
+        if (id < 0) return
+        LauncherPrefs.addRecent(carContext, component)
+        dev.openboxauto.AutoStartPrefs.recordLaunch(carContext, c.focusedPane, component)
+        launchOn(id, component)
+    }
+
     // ---- gesti ----
 
     override fun onClick(x: Float, y: Float) {
         val c = compositor
         if (c != null && rail.onClick(x, y)) return
+        if (c != null && banner.onClick(x, y)) return
         if (c != null && c.split) {
             if (c.isOnDivider(x)) {
                 c.dividerActive = !c.dividerActive
@@ -643,6 +681,7 @@ class SurfaceRenderer(
     override fun onVisibleAreaChanged(visibleArea: Rect) {
         Diag.log("Area visibile: $visibleArea")
         view?.setVisibleArea(visibleArea, width, height)
+        banner.setVisibleArea(visibleArea)
         anchorY = visibleArea.exactCenterY()
         touch.setAnchor(visibleArea.exactCenterX(), anchorY)
     }

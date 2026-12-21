@@ -215,6 +215,15 @@ class MainActivity : ComponentActivity() {
                 DrivingPrefs.videoInMotion(this),
                 subtitleOn = getString(R.string.setup_video_motion_on)) { DrivingPrefs.setVideoInMotion(this, it) }
         }
+        // Avvisi dei messaggi sull'auto: leggono le notifiche, come la scheda Musica.
+        PhoneUi.switchRow(car, R.drawable.ic_message, PhoneUi.BLUE, getString(R.string.msg_setup_title),
+            getString(R.string.msg_setup_off), MessageAlerts.enabled(this),
+            subtitleOn = getString(if (MediaListener.isEnabled(this)) R.string.msg_setup_on else R.string.msg_setup_no_access)) {
+            MessageAlerts.setEnabled(this, it)
+        }
+        lateinit var msgAppsRow: PhoneUi.Row
+        msgAppsRow = PhoneUi.row(car, R.drawable.ic_apps, PhoneUi.BLUE, getString(R.string.msg_apps_title),
+            messageAppsLabel()) { chooseMessageApps(msgAppsRow) }
         PhoneUi.addSection(page, car)
 
         // ---- telefono ----
@@ -468,6 +477,33 @@ class MainActivity : ComponentActivity() {
     /** Stile della scheda Ora, per l'auto e per la dashboard del telefono. */
     private fun chooseClock(row: PhoneUi.Row) {
         CardSettings.chooseClock(this) { row.subtitle.text = it.label }
+    }
+
+    private fun messageAppsLabel(): String {
+        val n = MessageAlerts.muted(this).size
+        return if (n == 0) getString(R.string.msg_apps_all) else resources.getQuantityString(R.plurals.msg_apps_muted, n, n)
+    }
+
+    /** App di messaggi da cui arrivano gli avvisi sull'auto: tutte accese di base. */
+    private fun chooseMessageApps(row: PhoneUi.Row) {
+        val apps = MessageAlerts.candidates(this)
+        val dialog = AlertDialog.Builder(this).setTitle(getString(R.string.msg_apps_dialog_title))
+        if (apps.isEmpty()) {
+            dialog.setMessage(getString(R.string.msg_apps_none)).setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        val muted = MessageAlerts.muted(this)
+        val checked = BooleanArray(apps.size) { apps[it].first !in muted }
+        dialog.setMultiChoiceItems(apps.map { it.second }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton(getString(R.string.setup_save)) { _, _ ->
+                // Le esclusioni di app non piu' in elenco (disinstallate) restano.
+                val shown = apps.map { it.first }.toSet()
+                MessageAlerts.setMuted(this, muted.filter { it !in shown }.toSet() +
+                    apps.indices.filter { !checked[it] }.map { apps[it].first })
+                row.subtitle.text = messageAppsLabel()
+            }
+            .setNegativeButton(getString(R.string.setup_cancel), null)
+            .show()
     }
 
     private fun chooseRenderScale(row: PhoneUi.Row) {

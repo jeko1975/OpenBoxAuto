@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi dei messaggi sullo schermo dell'auto (MessageAlerts.kt, car/MessageBanner.kt). -->
+<resources>
+    <string name="msg_setup_title">Avvisi dei messaggi</string>
+    <string name="msg_setup_on">Una striscia sullo schermo dell\'auto con mittente e prime parole; in marcia solo app e mittente</string>
+    <string name="msg_setup_off">Spenti: nessun avviso sullo schermo dell\'auto</string>
+    <string name="msg_setup_no_access">Serve l\'accesso alle notifiche</string>
+    <string name="msg_apps_title">App degli avvisi</string>
+    <string name="msg_apps_all">Tutte le app di messaggi</string>
+    <plurals name="msg_apps_muted">
+        <item quantity="one">%1$d app esclusa</item>
+        <item quantity="other">%1$d app escluse</item>
+    </plurals>
+    <string name="msg_apps_dialog_title">Avvisi da queste app</string>
+    <string name="msg_apps_none">Nessuna app di messaggi trovata. Le app che ti mandano un messaggio compaiono qui.</string>
+    <string name="msg_banner_new">Nuovo messaggio</string>
+    <string name="msg_banner_driving">Nuovo messaggio · %1$s</string>
+</resources>

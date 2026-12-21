@@ -59,6 +59,10 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 - **App grid.** All your apps with categories and favourites.
 - **Side rail.** A pull-out rail for split, apps/widgets, edit mode and voice commands.
 - **Voice commands.** "Open YouTube", "split", "widgets"... in all supported languages.
+- **Message alerts.** When a message arrives on the phone (WhatsApp, Telegram, Messages,
+  Signal...), a strip at the top of the car screen shows the app, the sender and the first words
+  for a few seconds; tap it to open the app. While driving it shows only app and sender. It can
+  be switched off, and you choose which apps alert.
 - **Driving safety.** Video apps are hidden while the car is moving (can be changed).
 - **Themes and night mode.** Car backgrounds and scenes, following the car's day/night mode.
   Portrait-only apps get the blurred background instead of black bars.
