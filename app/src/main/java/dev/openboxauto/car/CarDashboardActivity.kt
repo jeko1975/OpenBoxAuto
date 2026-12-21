@@ -749,7 +749,27 @@ open class CarDashboardActivity : Activity() {
         return frame
     }
 
-    private fun card(title: String, accent: Int): LinearLayout = LinearLayout(this).apply {
+    /**
+     * Scheda: titolo in alto e contenuto sotto. Sull'auto, in una scheda piu' alta del suo
+     * contenuto (righe allungate, celle grandi) il contenuto si centra nello spazio sotto il
+     * titolo invece di restare attaccato in alto con il vuoto sotto. Le schede che riempiono
+     * gia' l'altezza (righe con peso: Ora, Musica...) non hanno spazio avanzato e non cambiano.
+     */
+    private inner class CardBox : LinearLayout(this@CarDashboardActivity) {
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            super.onLayout(changed, l, t, r, b)
+            if (phone || childCount < 2) return
+            val last = (childCount - 1 downTo 1).map { getChildAt(it) }
+                .firstOrNull { it.visibility != View.GONE } ?: return
+            val bottom = last.bottom + ((last.layoutParams as? MarginLayoutParams)?.bottomMargin ?: 0)
+            val spare = height - paddingBottom - bottom
+            if (spare < 2) return
+            // super.onLayout rimette ogni volta le viste al loro posto: lo spostamento non si somma.
+            for (i in 1 until childCount) getChildAt(i).offsetTopAndBottom(spare / 2)
+        }
+    }
+
+    private fun card(title: String, accent: Int): LinearLayout = CardBox().apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(10), dp(14), dp(10))
         background = GradientDrawable(
