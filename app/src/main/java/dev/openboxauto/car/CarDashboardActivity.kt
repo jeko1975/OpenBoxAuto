@@ -86,6 +86,8 @@ open class CarDashboardActivity : Activity() {
     private var agendaList: LinearLayout? = null
     private var agendaShown = 0L
     private var status: StatusCard? = null
+    /** Aggiorna la scheda «Parcheggio» (distanza e «da quanto»), se e' sullo schermo. */
+    private var parkingUpdate: (() -> Unit)? = null
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
@@ -384,6 +386,7 @@ open class CarDashboardActivity : Activity() {
             updatePhone()
             updateAgenda()
             status?.update()
+            parkingUpdate?.invoke()
             handler.postDelayed(this, 1000)
         }
     }
@@ -401,13 +404,15 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || (!phone && WidgetPrefs.isCarLayoutKey(k))) handler.post { build() }
+            k == ClockStyle.KEY || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
     }
 
     private val locationListener = LocationListener { loc ->
         lastLocation = loc
+        parkingUpdate?.invoke()
         showSpeed(if (loc.hasSpeed()) (loc.speed * 3.6f).toInt() else null)
         if (Weather.cached() == null) refreshWeather()
     }
@@ -503,7 +508,7 @@ open class CarDashboardActivity : Activity() {
         weatherSky?.stop(); weatherSky = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; parkingUpdate = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
@@ -539,6 +544,7 @@ open class CarDashboardActivity : Activity() {
                 "calendar" -> calendarCard()
                 "nav" -> navCard()
                 "navinfo" -> navInfoCard()
+                "parking" -> parkingCard()
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -1221,6 +1227,79 @@ open class CarDashboardActivity : Activity() {
         openApp(cn.flattenToString())
     }
 
+    // ---- scheda «Parcheggio»: dove e' rimasta l'auto (dev.openboxauto.Parking) ----
+
+    /**
+     * Distanza da qui in grande, indirizzo, da quanto tempo. Il tocco apre Google Maps a piedi
+     * verso l'auto: sul telefono sul telefono, sull'auto nel riquadro della scheda.
+     */
+    private fun parkingCard() = card(getString(R.string.park_card), dev.openboxauto.WidgetCenterActivity.PARK_COLOR).apply {
+        val accent = dev.openboxauto.WidgetCenterActivity.PARK_COLOR
+        val spot = dev.openboxauto.Parking.get(context)
+        val icon = ImageView(context).apply {
+            setImageResource(dev.openboxauto.R.drawable.ic_parking)
+            imageTintList = android.content.res.ColorStateList.valueOf(accent)
+            background = GradientDrawable().apply { setColor(0x33FFA94D); cornerRadius = dp(12).toFloat() }
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        val distance = big(30f).apply {
+            ellipsize = null
+            setAutoSizeTextTypeUniformWithConfiguration(14, 30, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        row.addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
+        row.addView(distance, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(10) })
+        addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        val address = TextView(context).apply {
+            setTextColor(Color.WHITE); textSize = 15f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+        }
+        addView(address, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        val since = small().apply { maxLines = 1 }
+        addView(since)
+        if (spot == null) {
+            distance.text = getString(R.string.park_none)
+            distance.setTextColor(0xB3FFFFFF.toInt())
+            address.visibility = View.GONE
+            since.maxLines = 2
+            since.text = getString(if (hasLocation()) R.string.park_none_hint else R.string.dash_allow_location_phone)
+            return@apply
+        }
+        dev.openboxauto.Parking.ensureAddress(context)
+        address.text = dev.openboxauto.Parking.label(spot)
+        contentDescription = getString(R.string.park_walk)
+        parkingUpdate = {
+            val here = lastLocation
+            val meters = here?.let { dev.openboxauto.Parking.distanceFrom(spot, it) }
+            val d = when {
+                meters == null -> "—"
+                meters < 30f -> getString(R.string.park_here)
+                else -> dev.openboxauto.Parking.distanceText(meters)
+            }
+            val w = dev.openboxauto.Parking.whenText(context, spot)
+            // Ogni secondo dal tick: si riscrive solo se cambia (il testo ridimensionato costa un layout).
+            if (distance.text.toString() != d) distance.text = d
+            if (since.text.toString() != w) since.text = w
+        }
+        parkingUpdate?.invoke()
+        setOnClickListener { walkToCar(spot) }
+    }
+
+    private fun walkToCar(spot: dev.openboxauto.Parking.Spot) {
+        Diag.log("Scheda Parcheggio: a piedi verso l'auto")
+        if (phone) {
+            runCatching { startActivity(dev.openboxauto.Parking.walkIntent(this, spot)) }
+                .onFailure { Diag.error("navigazione verso il parcheggio", it) }
+            return
+        }
+        val service = ShizukuBridge.service ?: return
+        val displayId = display?.displayId ?: return
+        Thread {
+            val out = runCatching { service.start(displayId, dev.openboxauto.Parking.walkAmArgs(this, spot)) }
+                .getOrElse { "errore: ${it.message}" }
+            Diag.log("Parcheggio su $displayId: $out")
+        }.start()
+    }
+
     /** Batteria del telefono ad anello: verde, ambra sotto il 50%, corallo sotto il 20%. */
     private fun phoneCard() = card(getString(R.string.dash_card_phone), 0xFFB59CFF.toInt()).apply {
         phoneBattery = ArcGauge(context, 360f).apply { unitText = getString(R.string.dash_battery) }
@@ -1558,7 +1637,7 @@ open class CarDashboardActivity : Activity() {
         private const val ZOOM_MIN_W_DP = 220
         /** Striscia dei puntini sotto le pagine. */
         private const val PAGE_STRIP_DP = 14
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val SPEED_LOW = 0xFF5EE0A0.toInt()

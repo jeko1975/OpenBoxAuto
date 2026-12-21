@@ -437,6 +437,33 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           --ei every <ms>]` salva in PNG il cruscotto di ogni riquadro in
           `/sdcard/Android/data/dev.openboxauto/files/snap/`: screencap non cattura i display
           virtuali dell'auto.
+      - **Dove ho parcheggiato** (`Parking.kt`, scheda `parking`). Quando l'auto si scollega
+        si salvano la posizione del telefono, l'ora e l'indirizzo (Geocoder, lingua del sistema).
+        - Durante la sessione di Android Auto si seguono GPS e rete: i riquadri sull'auto sono
+          attivita' visibili, quindi l'app e' in primo piano e gli aggiornamenti arrivano. Allo
+          scollegamento si usa l'ultimo fix; se ha piu' di 2 minuti o e' oltre ±50 m se ne cerca
+          uno fresco per 8 s (Android lascia la posizione per qualche secondo dopo l'uscita dal
+          primo piano). Oltre i 15 minuti, senza fix fresco, non si salva nulla.
+        - Due agganci: fine della sessione (`OpenBoxSession`) e `CarConnection` non piu'
+          proiettata (`OpenBoxApp`, anche se OpenBoxAuto non era aperta in auto); il secondo
+          entro un minuto dal primo si ignora.
+        - Scheda «Parcheggio»: distanza da qui in grande, indirizzo, «12 min fa · 18:30». Il
+          tocco apre Google Maps a piedi verso l'auto (`google.navigation:q=lat,lng&mode=w`, o
+          `geo:` senza Maps): sul telefono sul telefono, sull'auto nel riquadro. Di base e'
+          nella dashboard del telefono e non in quella dell'auto (in auto la distanza e' zero).
+          Configura = «Cancella il parcheggio» (o il permesso di posizione, se manca).
+        - Notifica discreta «Posizione dell'auto salvata» con l'indirizzo; il tocco apre la
+          strada a piedi. Da Android 13 serve il permesso delle notifiche, che non chiediamo;
+          ColorOS spegne di serie le notifiche delle app installate da adb (sul Realme vanno
+          accese da Impostazioni → Notifiche), altrimenti il registro dice «notifiche dell'app spente».
+        - Provato il 21/12 sul telefono e sul DHU: salvataggio alla chiusura della sessione (fix di
+          rete di 10 s, ±15 m) con l'indirizzo; scollegamento senza sessione visto da `CarConnection`
+          ma senza posizione (app in background: Android non la da'); scheda sulla dashboard del
+          telefono («Sei qui», indirizzo, «Adesso · 21:21»); tocco che apre Maps a piedi sul
+          telefono e nel riquadro dell'auto. La notifica non si e' vista: notifiche dell'app spente.
+        - Privacy: posizione e indirizzo restano nelle preferenze dell'app; il registro non
+          scrive le coordinate.
+        - Prova senza scollegare (debug): `am start -n dev.openboxauto/.DebugDriveActivity --ez park true`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

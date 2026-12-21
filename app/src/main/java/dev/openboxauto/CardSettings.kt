@@ -21,6 +21,7 @@ import dev.openboxauto.car.ClockStyle
  * Widget Android: la loro schermata di configurazione, se il widget ne ha una.
  * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche;
  * Agenda → permesso del calendario; Meteo e Velocita' → permesso di posizione se manca;
+ * Parcheggio → permesso di posizione se manca, altrimenti cancellare il posto salvato;
  * Preferiti → scelta delle app. Stato e Telefono non hanno impostazioni.
  */
 object CardSettings {
@@ -48,6 +49,11 @@ object CardSettings {
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
             "weather", "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
+            "parking" -> when {
+                !granted(a, Manifest.permission.ACCESS_FINE_LOCATION) -> a.getString(R.string.dash_set_location)
+                Parking.get(a) != null -> a.getString(R.string.park_clear)
+                else -> null
+            }
             else -> null
         }
     }
@@ -75,6 +81,15 @@ object CardSettings {
             "calendar" -> a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
             "weather", "speed" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            "parking" -> if (!granted(a, Manifest.permission.ACCESS_FINE_LOCATION))
+                a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            else AlertDialog.Builder(a)
+                .setTitle(R.string.park_clear)
+                .setMessage(R.string.park_clear_confirm)
+                .setPositiveButton(R.string.park_clear) { _, _ -> Parking.clear(a); onChanged() }
+                .setNegativeButton(R.string.dash_cancel, null)
+                .show()
         }
         return true
     }

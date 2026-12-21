@@ -10,6 +10,7 @@ import android.os.Bundle
  * adb shell am start -n dev.openboxauto/.DebugDriveActivity --ei kmh 0    (fermi)
  * adb shell am start -n dev.openboxauto/.DebugDriveActivity --ei kmh -1   (torna al GPS)
  * --ez video true|false   imposta anche l'interruttore
+ * --ez park true          come se l'auto si fosse appena scollegata (salva il parcheggio)
  */
 class DebugDriveActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,6 +21,7 @@ class DebugDriveActivity : Activity() {
         if (intent.hasExtra("video")) DrivingPrefs.setVideoInMotion(this, intent.getBooleanExtra("video", true))
         // --ez night true/false: come se l'auto passasse a notte/giorno (lo riscrive l'auto al prossimo cambio).
         if (intent.hasExtra("night")) dev.openboxauto.car.CarTheme.setCarNight(this, intent.getBooleanExtra("night", false))
+        if (intent.getBooleanExtra("park", false)) Parking.captureNow(this)
         finish()
     }
 }

@@ -443,20 +443,22 @@ class WidgetCenterActivity : Activity() {
         const val NAV_COLOR = 0xFF7DF07D.toInt()
         /** Scheda «Navigazione» (manovra di Maps): verde acqua, distinta dalle Destinazioni. */
         const val NAVINFO_COLOR = 0xFF3DDBB4.toInt()
+        /** Scheda «Parcheggio»: arancio. */
+        const val PARK_COLOR = 0xFFFFA94D.toInt()
 
         /** Icone e colori delle nostre schede, come i titoli sull'auto. */
         private val ICONS = mapOf(
             "clock" to R.drawable.ic_clock, "weather" to R.drawable.ic_cloud, "media" to R.drawable.ic_music,
             "speed" to R.drawable.ic_speed, "favorites" to R.drawable.ic_star, "phone" to R.drawable.ic_battery,
             "calendar" to R.drawable.ic_event, "nav" to R.drawable.ic_navigation,
-            "navinfo" to R.drawable.ic_turn,
+            "navinfo" to R.drawable.ic_turn, "parking" to R.drawable.ic_parking,
             "status" to R.drawable.ic_list,
         )
         private val COLORS = mapOf(
             "clock" to 0xFF7FB2FF.toInt(), "weather" to 0xFFFFC857.toInt(), "media" to 0xFF5EE0A0.toInt(),
             "speed" to 0xFFFF7A6B.toInt(), "favorites" to 0xFFFF9BD2.toInt(), "phone" to 0xFFB59CFF.toInt(),
             "calendar" to CAL_COLOR, "nav" to NAV_COLOR,
-            "navinfo" to NAVINFO_COLOR,
+            "navinfo" to NAVINFO_COLOR, "parking" to PARK_COLOR,
             "status" to 0xFF4FA3FF.toInt(),
         )
     }

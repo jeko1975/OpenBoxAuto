@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Dove ho parcheggiato»: scheda Parcheggio e notifica (prefisso park_). -->
+<resources>
+    <string name="park_widget">Parking (where I left the car)</string>
+    <string name="park_card">Parking</string>
+    <string name="park_none">No parking saved</string>
+    <string name="park_none_hint">It is saved by itself when you disconnect the car.</string>
+    <string name="park_just_now">Just now</string>
+    <string name="park_here">You are here</string>
+    <string name="park_walk">Tap to walk back to the car</string>
+    <string name="park_marker">My car</string>
+    <string name="park_clear">Clear the parking spot</string>
+    <string name="park_clear_confirm">Forget where the car is parked?</string>
+    <string name="park_channel">Car parked</string>
+    <string name="park_notif_title">Car location saved</string>
+    <string name="park_notif_tap">Tap to walk back</string>
+</resources>

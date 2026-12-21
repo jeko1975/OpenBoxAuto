@@ -30,6 +30,9 @@ independent.
   the car.
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
   navigation card shows the next turn, distance and arrival time, with an animated arrow.
+- **Where did I park.** When the car disconnects, the phone's location is saved with the time
+  and address (it never leaves the phone). The Parking card shows the address, how long ago
+  and how far away; a tap starts Google Maps walking directions back to the car.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data
   from Open-Meteo.

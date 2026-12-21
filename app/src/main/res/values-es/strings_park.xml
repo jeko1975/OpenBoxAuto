@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Dove ho parcheggiato»: scheda Parcheggio e notifica (prefisso park_). -->
+<resources>
+    <string name="park_widget">Aparcamiento (dónde dejé el coche)</string>
+    <string name="park_card">Aparcamiento</string>
+    <string name="park_none">Ningún aparcamiento guardado</string>
+    <string name="park_none_hint">Se guarda solo cuando desconectas el coche.</string>
+    <string name="park_just_now">Ahora mismo</string>
+    <string name="park_here">Estás aquí</string>
+    <string name="park_walk">Toca para volver al coche a pie</string>
+    <string name="park_marker">Mi coche</string>
+    <string name="park_clear">Borrar el aparcamiento</string>
+    <string name="park_clear_confirm">¿Olvidar dónde está aparcado el coche?</string>
+    <string name="park_channel">Coche aparcado</string>
+    <string name="park_notif_title">Ubicación del coche guardada</string>
+    <string name="park_notif_tap">Toca para volver a pie</string>
+</resources>

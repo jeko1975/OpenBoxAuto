@@ -18,6 +18,9 @@ class OpenBoxCarService : CarAppService() {
 }
 
 class OpenBoxSession : Session() {
+    // Segue la posizione durante la sessione e la salva alla fine (scheda «Parcheggio»).
+    init { lifecycle.addObserver(dev.openboxauto.Parking.sessionObserver) }
+
     override fun onCreateScreen(intent: Intent): Screen {
         // Giorno/notte dell'auto (fari, sensore o orario, lo decide l'auto): scurisce lo sfondo.
         CarTheme.setCarNight(carContext, carContext.isDarkMode)

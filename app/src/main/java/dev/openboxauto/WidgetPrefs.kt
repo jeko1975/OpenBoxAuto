@@ -33,6 +33,7 @@ object WidgetPrefs {
         Widget("calendar", R.string.dash_widget_calendar),
         Widget("nav", R.string.dash_widget_nav),
         Widget("navinfo", R.string.dash_widget_navinfo),
+        Widget("parking", R.string.park_widget),
     )
 
     const val KEY_ENABLED = "widgets"
@@ -41,7 +42,13 @@ object WidgetPrefs {
     const val PHONE_PREFIX = "phone_"
 
     /** Schede di partenza della dashboard del telefono: a coppie, le larghe da sole. */
-    private val phoneDefaults = listOf("clock", "weather", "media", "phone", "speed", "favorites", "status")
+    private val phoneDefaults = listOf("clock", "weather", "media", "phone", "speed", "favorites", "status", "parking")
+
+    /**
+     * Schede di partenza dell'auto: tutte, tranne «Parcheggio» (in auto la distanza e' zero;
+     * serve soprattutto sul telefono). Si aggiunge comunque dal centro widget o da «＋ Aggiungi».
+     */
+    private val carDefaults get() = all.map { it.id } - "parking"
 
     private fun keyEnabled(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ENABLED else KEY_ENABLED
     private fun keyOrder(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ORDER else KEY_ORDER
@@ -76,7 +83,7 @@ object WidgetPrefs {
     /** Schede attive nell'ordine scelto. */
     fun enabledIds(context: Context, phone: Boolean = false): List<String> {
         val saved = prefs(context).getString(keyEnabled(phone), null)
-            ?: return if (phone) phoneDefaults else all.map { it.id }
+            ?: return if (phone) phoneDefaults else carDefaults
         return split(saved)
     }
 

@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Solo per copiare lo sfondo del telefono come sfondo dell'auto (WallpaperManager lo chiede). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Notifica discreta «Posizione dell'auto salvata» (Parking.kt); da Android 13 va concessa. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
          riconoscimento vocale di sistema. -->

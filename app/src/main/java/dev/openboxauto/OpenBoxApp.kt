@@ -7,6 +7,8 @@ class OpenBoxApp : Application() {
         super.onCreate()
         instance = this
         ShizukuBridge.init()
+        // «Dove ho parcheggiato»: salva la posizione quando l'auto si scollega.
+        Parking.init(this)
     }
 
     companion object {
