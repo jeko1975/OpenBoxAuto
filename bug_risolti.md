@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-21 — Schermo dell'auto fermo dopo "Indietro" sui widget (commit 7fba16a)
+- **Sintomo**: dopo un "Indietro" dal dock sulla schermata a widget, l'auto restava con
+  l'ultima immagine (orologio fermo), oppure ricompariva un'app vecchia (la Calcolatrice).
+- **Causa**: `CarDashboardActivity` e `CarLauncherActivity` non gestivano Indietro: Android
+  chiudeva la schermata iniziale del riquadro e sul display virtuale non restava nulla di vivo.
+- **Correzione**: Indietro sui widget non fa nulla, come sulla home del telefono; sulla griglia
+  torna ai widget se sono la schermata iniziale. Provato sull'emulatore.
+
 ## 2026-12-21 — Calcolatrice tagliata e "in crash" spostando la barra (commit 5dc40a6)
 - **Sintomo**: con la Calcolatrice in un riquadro, spostando la barra dello schermo diviso
   l'app restava spostata e tagliata; toccandola in basso a destra si chiudeva e riapriva.
