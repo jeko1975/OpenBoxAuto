@@ -106,8 +106,26 @@ open class CarDashboardActivity : Activity() {
      * devono poter sfogliare lo stesso, quindi il gesto va anche al pager. True = consumato.
      */
     private fun swallow(ev: android.view.MotionEvent): Boolean {
-        if (editMode) pager?.handle(ev)
+        if (editMode) {
+            val p = pager
+            if (p != null) p.handle(ev) else scrollInEdit(ev)
+        }
         return true
+    }
+
+    /**
+     * Modifica a scorrimento verticale: le schede coprono tutta la pagina e non ricevono tocchi,
+     * quindi senza questo la pagina non scorreva e le schede in fondo (anche quella appena
+     * rimessa con «＋ Aggiungi») restavano irraggiungibili. Il gesto va solo allo ScrollView,
+     * non alle schede: niente clic sui loro pulsanti.
+     */
+    private fun scrollInEdit(ev: android.view.MotionEvent) {
+        val sv = scrollView ?: return
+        val pos = IntArray(2).also { sv.getLocationOnScreen(it) }
+        val e = android.view.MotionEvent.obtain(ev)
+        e.setLocation(ev.rawX - pos[0], ev.rawY - pos[1])
+        sv.onTouchEvent(e)
+        e.recycle()
     }
 
     /** true nella dashboard del telefono ([PhoneDashboardActivity]): elenco proprio, app normali. */
@@ -256,6 +274,13 @@ open class CarDashboardActivity : Activity() {
 
     private fun cardViewAt(x: Float, y: Float, exclude: View? = null): View? {
         val pos = IntArray(2)
+        // Solo dentro la parte visibile della pagina: una scheda scorsa fuori vista resta "sotto"
+        // la barra di modifica dell'auto e si prendeva i tocchi su «Fine» e «＋ Aggiungi».
+        val sv = scrollView
+        if (sv != null && sv.isAttachedToWindow) {
+            sv.getLocationOnScreen(pos)
+            if (x < pos[0] || y < pos[1] || x >= pos[0] + sv.width || y >= pos[1] + sv.height) return null
+        }
         return cardKeys.keys.firstOrNull { v ->
             v !== exclude && v.isAttachedToWindow && run {
                 v.getLocationOnScreen(pos)
@@ -609,7 +634,15 @@ open class CarDashboardActivity : Activity() {
         // Nella barra e non come scheda in fondo alla griglia: sull'auto le righe riempiono lo
         // schermo, una scheda in piu' le schiaccerebbe (o finirebbe fuori vista); qui si trova sempre.
         bar.addView(chip("＋ Aggiungi") {
-            CardSettings.addHidden(this, phone) { handler.post { build() } }
+            CardSettings.addHidden(this, phone) {
+                handler.post {
+                    // La scheda rimessa va in fondo: la si porta in vista (ultima pagina o fondo
+                    // della pagina), altrimenti con molte schede non si vede che e' tornata.
+                    pagerPage = Int.MAX_VALUE
+                    build()
+                    scrollView?.let { sv -> sv.post { sv.smoothScrollTo(0, content.height) } }
+                }
+            }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(8) })
         bar.addView(TextView(this).apply {
             text = "Tocca una scheda per configurarla, spostarla o toglierla"
