@@ -62,6 +62,9 @@ class ClusterNav(private val carContext: CarContext, lifecycle: Lifecycle) : Def
     /** Ultimo viaggio mandato, per non ripetere lo stesso (Maps riscrive la notifica spesso). */
     private var lastSent: String? = null
 
+    /** Ultima manovra scritta nel registro: una riga per manovra, non per aggiornamento. */
+    private var lastLogged: String? = null
+
     private val listener: () -> Unit = { refresh() }
 
     init {
@@ -130,6 +133,10 @@ class ClusterNav(private val carContext: CarContext, lifecycle: Lifecycle) : Def
 
         val type = ManeuverGuess.fromText(s.street) ?: ManeuverGuess.fromSide(arrow.side) ?: Maneuver.TYPE_UNKNOWN
         val maneuver = Maneuver.Builder(type).apply { arrow.icon?.let { setIcon(it) } }.build()
+        if (s.street != lastLogged) {
+            lastLogged = s.street
+            Diag.log("Quadro strumenti: manovra tipo $type (lato freccia ${arrow.side}) · ${s.street}")
+        }
         val step = Step.Builder(s.street.ifEmpty { s.distance }).setManeuver(maneuver)
             .apply { if (s.street.isNotEmpty()) setRoad(s.street) }.build()
 
@@ -270,7 +277,7 @@ internal object ManeuverGuess {
     private val SLIGHT = rx("""leggermente|slight|légèrement|leicht|ligeramente""")
     private val SHARP = rx("""bruscamente|stretta|sharp|serrez|scharf|cerrada""")
     private val KEEP = rx("""mantieni|tieni|keep|restez|serrez|halten|mantente|mantén|manténgase""")
-    private val STRAIGHT = rx("""dritto|diritto|straight|tout droit|geradeaus|recto|continua|continue|weiter""")
+    private val STRAIGHT = rx("""dritto|diritto|rimani|resta su|straight|stay on|tout droit|restez sur|geradeaus|bleiben sie|recto|sigue por|continua|continue|weiter""")
 
     fun fromText(text: String): Int? {
         if (text.isBlank()) return null
