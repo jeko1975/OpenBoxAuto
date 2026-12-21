@@ -88,6 +88,15 @@ object NavInfo {
         else if (current != null) clear()
     }
 
+    /**
+     * Solo per le prove (DebugNavActivity): finge una manovra (o la toglie con null), per vedere
+     * la scheda senza guidare. La prossima notifica vera di Maps la sostituisce.
+     */
+    fun setForTest(state: State?) {
+        current = state
+        notifyListeners()
+    }
+
     /** Listener staccato: senza notifiche non si sa piu' nulla. */
     fun clear() {
         if (current == null) return

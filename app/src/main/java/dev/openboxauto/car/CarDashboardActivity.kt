@@ -1062,7 +1062,11 @@ open class CarDashboardActivity : Activity() {
      * cosi' build() la ricrea senza lasciare ascoltatori appesi e non servono altri agganci.
      */
     private fun navInfoCard() = card("Navigazione", dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR).apply {
-        val arrow = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        // Freccia animata durante la navigazione (onda e respiro, piu' rapidi a manovra vicina).
+        val arrow = NavArrowView(context).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            ringColor = dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR
+        }
         // La distanza ("300 m") in grande; testi piu' lunghi si rimpiccioliscono invece di troncarsi.
         val distance = big(34f).apply {
             ellipsize = null
@@ -1092,7 +1096,7 @@ open class CarDashboardActivity : Activity() {
         setOnClickListener { openMaps() }
     }
 
-    private fun showNavInfo(arrow: ImageView, distance: TextView, street: TextView, arrival: TextView) {
+    private fun showNavInfo(arrow: NavArrowView, distance: TextView, street: TextView, arrival: TextView) {
         val s = dev.openboxauto.NavInfo.current
         if (s == null) {
             val off = !MediaListener.isEnabled(this)
@@ -1103,11 +1107,14 @@ open class CarDashboardActivity : Activity() {
                 else -> "Avvia Maps da Destinazioni"
             }
             arrival.visibility = View.GONE
+            arrow.active = false
             arrow.setImageResource(dev.openboxauto.R.drawable.ic_turn)
             arrow.imageTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
             return
         }
         distance.text = s.distance.ifEmpty { "—" }
+        arrow.setDistanceText(s.distance)
+        arrow.active = true
         street.text = s.street
         arrival.text = s.arrival
         arrival.visibility = if (s.arrival.isEmpty()) View.GONE else View.VISIBLE
