@@ -10,5 +10,25 @@
         <item name="android:navigationBarColor">@color/obx_bg</item>
         <item name="android:textColorPrimary">#FFFFFFFF</item>
         <item name="android:textColorSecondary">#FF8C96A3</item>
+        <item name="android:alertDialogTheme">@style/Theme.OpenBox.Dialog</item>
+    </style>
+
+    <!--
+      Schermate sull'auto (cruscotto, griglia, attesa): come prima DeviceDefault a schermo
+      intero, ma con i dialoghi nello stile dell'app (il menu delle schede si apre anche li').
+    -->
+    <style name="Theme.OpenBox.Car" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:alertDialogTheme">@style/Theme.OpenBox.Dialog</item>
+    </style>
+
+    <!-- Dialoghi: pannello scuro arrotondato, testo chiaro, accento azzurro. -->
+    <style name="Theme.OpenBox.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/obx_dialog_bg</item>
+        <item name="android:colorAccent">#FF4FA3FF</item>
+        <item name="android:colorBackground">#FF161B22</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="android:textColorSecondary">#FF8C96A3</item>
+        <item name="android:textColorAlertDialogListItem">#FFFFFFFF</item>
+        <item name="android:backgroundDimAmount">0.55</item>
     </style>
 </resources>

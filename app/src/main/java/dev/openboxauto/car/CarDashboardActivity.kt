@@ -46,6 +46,7 @@ open class CarDashboardActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var content: LinearLayout
+    private var carBar: LinearLayout? = null
 
     // Viste aggiornate periodicamente
     private var clockTime: TextView? = null
@@ -215,12 +216,23 @@ open class CarDashboardActivity : Activity() {
         }
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
-            setBackgroundColor(BG)
             fitsSystemWindows = phone
             addView(content)
         }
-        setContentView(scroll)
-        CarTheme.applyBackground(scroll, phone)
+        // Sull'auto le pastiglie (App, Modifica) stanno in una barra in basso, fuori dallo
+        // scorrimento: la fascia alta (88 px su 400 nel DHU) non riceve tocchi per qualche
+        // secondo dopo ogni tocco, mentre Android Auto mostra il suo pulsante del microfono.
+        val root: View = if (phone) scroll else LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(2), dp(10), dp(8))
+            }.also { carBar = it }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)))
+        }
+        root.setBackgroundColor(BG)
+        setContentView(root)
+        CarTheme.applyBackground(root, phone)
         build()
         Diag.log("Widget auto sul display ${display?.displayId}")
     }
@@ -267,31 +279,7 @@ open class CarDashboardActivity : Activity() {
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null
         content.removeAllViews()
 
-        if (phone) phoneHeader() else {
-            // Barra in alto: passaggio alla griglia delle app (a sinistra: a destra c'e' la barra
-            // dei pulsanti di Android Auto).
-            content.addView(LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(6), 0, 0, dp(6))
-                addView(chip("▦  App") { openLauncher() }, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
-                // Modifica: un tocco su una scheda apre il menu (Configura, Togli...).
-                addView(chip(if (editMode) "Fine" else "✎  Modifica") {
-                    editMode = !editMode
-                    Diag.log("Cruscotto: modifica ${if (editMode) "accesa" else "spenta"}")
-                    build()
-                }.apply {
-                    if (editMode) (background as? GradientDrawable)?.setColor(0xFF3D8BFF.toInt())
-                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(8) })
-                if (editMode) addView(TextView(context).apply {
-                    text = "Tocca una scheda per configurarla o toglierla"
-                    setTextColor(0xFFDDE3EA.toInt())
-                    textSize = 13f
-                    setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
-                    setPadding(dp(12), 0, 0, 0)
-                })
-            })
-        }
+        if (phone) phoneHeader() else fillCarBar()
 
         val widthDp = resources.configuration.screenWidthDp
         val cols = when {
@@ -336,14 +324,51 @@ open class CarDashboardActivity : Activity() {
         updateClock(); updateMedia(); updatePhone(); showWeather()
     }
 
+    /** Barra in basso del cruscotto dell'auto: griglia delle app e modalita' Modifica. */
+    private fun fillCarBar() {
+        val bar = carBar ?: return
+        bar.removeAllViews()
+        bar.apply {
+            addView(chip("▦  App") { openLauncher() }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+            // Modifica: un tocco su una scheda apre il menu (Configura, Togli...).
+            addView(chip(if (editMode) "Fine" else "✎  Modifica") {
+                editMode = !editMode
+                Diag.log("Cruscotto: modifica ${if (editMode) "accesa" else "spenta"}")
+                build()
+            }.apply {
+                if (editMode) (background as? GradientDrawable)?.setColor(0xFF3D8BFF.toInt())
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(8) })
+            if (editMode) addView(TextView(context).apply {
+                text = "Tocca una scheda per configurarla o toglierla"
+                setTextColor(0xFFDDE3EA.toInt())
+                textSize = 13f
+                setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
+                setPadding(dp(12), 0, 0, 0)
+            })
+        }
+    }
+
     /** Registra la scheda per il menu; in modifica la contorna con l'accento (con ⚙ se configurabile). */
     private fun markCard(v: View, key: String) {
         cardKeys[v] = key
         if (!editMode) return
         val configurable = CardSettings.settingsLabel(this, key) != null
-        v.foreground = GradientDrawable().apply {
+        val border = GradientDrawable().apply {
             cornerRadius = dp(18).toFloat()
             setStroke(dp(2), if (configurable) 0xFF4FA3FF.toInt() else 0x66FFFFFF, dp(8).toFloat(), dp(5).toFloat())
+        }
+        if (!configurable) { v.foreground = border; return }
+        // Configurabile: anche un bollino azzurro con l'ingranaggio nell'angolo in alto a destra.
+        val dot = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xFF4FA3FF.toInt())
+        }
+        val gear = getDrawable(dev.openboxauto.R.drawable.ic_settings)!!.mutate().apply { setTint(Color.WHITE) }
+        v.foreground = android.graphics.drawable.LayerDrawable(arrayOf(border, dot, gear)).apply {
+            val top = Gravity.TOP or Gravity.END
+            setLayerGravity(1, top); setLayerSize(1, dp(26), dp(26)); setLayerInset(1, 0, dp(8), dp(8), 0)
+            setLayerGravity(2, top); setLayerSize(2, dp(16), dp(16)); setLayerInset(2, 0, dp(13), dp(13), 0)
         }
     }
 

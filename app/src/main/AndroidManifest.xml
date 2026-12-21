@@ -84,7 +84,7 @@
             android:name=".StandbyActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+            android:theme="@style/Theme.OpenBox.Car" />
 
         <!-- Launcher sullo schermo dell'auto: lo avvia il servizio Shizuku sul display virtuale. -->
         <activity
@@ -95,7 +95,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+            android:theme="@style/Theme.OpenBox.Car" />
 
         <!-- Launcher del secondo riquadro (schermo diviso): task proprio, display proprio. -->
         <activity
@@ -106,7 +106,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car2"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+            android:theme="@style/Theme.OpenBox.Car" />
 
         <!-- Widget dell'auto, uno per riquadro, nello stesso task del launcher di quel riquadro:
              singleTask tutti e due, cosi' passare fra widget e app non accumula schermate. -->
@@ -118,7 +118,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+            android:theme="@style/Theme.OpenBox.Car" />
         <activity
             android:name=".car.CarDashboardActivity2"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
@@ -127,7 +127,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car2"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+            android:theme="@style/Theme.OpenBox.Car" />
 
         <!-- Accesso alle notifiche: solo per leggere e comandare la musica dal widget. -->
         <service

@@ -254,6 +254,18 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       pagina di prova con i sei quadrati colorati, che si vedeva a ogni avvio.
     - Agenda: gli impegni di tutto il giorno mostrano solo il giorno ("Ven", "Domani"), non
       piu' "· tutto il giorno" troncato.
+    - **0.14.0**:
+      - Pastiglie «App» e «Modifica» in una barra in basso sul cruscotto dell'auto. Dopo ogni
+        tocco Android Auto mostra per qualche secondo il suo pulsante del microfono in alto a
+        destra. Finche' e' visibile, la fascia alta (88 px su 400 nel DHU, «Area visibile» nel
+        log) non riceve tocchi, e le pastiglie in alto sembravano non rispondere.
+      - In modifica le schede configurabili hanno un bollino azzurro con l'ingranaggio.
+      - Il menu della scheda ha «◀ Sposta prima» e «Sposta dopo ▶»: sull'auto non si
+        trascina, quindi si sposta di un posto alla volta (le schede nascoste non contano).
+      - Dialoghi nello stile dell'app su auto e telefono (`Theme.OpenBox.Dialog`, pannello
+        scuro arrotondato). Le schermate dell'auto usano `Theme.OpenBox.Car`.
+      Provato sull'emulatore: Modifica subito dopo un tocco, Meteo spostato e rimesso a posto.
+      Sul telefono: menu nel nuovo stile.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

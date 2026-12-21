@@ -85,13 +85,18 @@ object CardSettings {
      */
     fun menu(a: Activity, key: String, phone: Boolean, onChanged: () -> Unit, custom: (String) -> Boolean = { false }) {
         val settings = settingsLabel(a, key)
-        val items = listOfNotNull(settings, "Togli da questa dashboard",
+        // Sull'auto non si trascina: le schede si spostano di un posto alla volta.
+        val before = "◀  Sposta prima".takeIf { canMove(a, key, phone, -1) }
+        val after = "Sposta dopo  ▶".takeIf { canMove(a, key, phone, 1) }
+        val items = listOfNotNull(settings, before, after, "Togli da questa dashboard",
             "Scegli e ordina le schede".takeIf { phone })
         AlertDialog.Builder(a)
             .setTitle(label(a, key))
             .setItems(items.toTypedArray()) { _, which ->
                 when (items[which]) {
                     settings -> if (!custom(key)) open(a, key, onChanged)
+                    before -> { move(a, key, phone, -1); onChanged() }
+                    after -> { move(a, key, phone, 1); onChanged() }
                     "Togli da questa dashboard" -> {
                         WidgetPrefs.setLayout(a, WidgetPrefs.layout(a, phone)
                             .map { if (it.first == key) it.first to false else it }, phone)
@@ -104,6 +109,33 @@ object CardSettings {
             }
             .setNegativeButton("Annulla", null)
             .show()
+    }
+
+    // ---- ordine ----
+
+    /** Indice della scheda visibile piu' vicina nella direzione [dir], o -1. */
+    private fun neighbour(items: List<Pair<String, Boolean>>, i: Int, dir: Int): Int {
+        var j = i + dir
+        while (j in items.indices && !items[j].second) j += dir
+        return if (j in items.indices) j else -1
+    }
+
+    private fun canMove(a: Activity, key: String, phone: Boolean, dir: Int): Boolean {
+        val items = WidgetPrefs.layout(a, phone)
+        val i = items.indexOfFirst { it.first == key }
+        return i >= 0 && neighbour(items, i, dir) >= 0
+    }
+
+    /** Scambia il posto con la scheda visibile accanto (le schede nascoste non contano). */
+    fun move(a: Activity, key: String, phone: Boolean, dir: Int) {
+        val items = WidgetPrefs.layout(a, phone).toMutableList()
+        val i = items.indexOfFirst { it.first == key }
+        val j = if (i >= 0) neighbour(items, i, dir) else -1
+        if (j < 0) return
+        // Tolto i, l'indice j resta giusto in tutte e due le direzioni (prima o dopo il vicino).
+        items.add(j, items.removeAt(i))
+        WidgetPrefs.setLayout(a, items, phone)
+        Diag.log("Scheda spostata ${if (dir < 0) "prima" else "dopo"}: ${label(a, key)}")
     }
 
     // ---- orologio ----
