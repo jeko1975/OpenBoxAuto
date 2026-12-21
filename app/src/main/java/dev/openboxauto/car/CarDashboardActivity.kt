@@ -1156,10 +1156,14 @@ open class CarDashboardActivity : Activity() {
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
+                // Larga quanto la cella (al massimo 44 dp): nelle schede strette (4 colonne,
+                // schermo diviso) l'icona si rimpicciolisce invece di coprire le vicine.
                 addView(ImageView(context).apply {
                     setImageDrawable(icon)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(dp(1), 0, dp(1), 0)
                     if (muted) alpha = 0.8f
-                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
                 addView(TextView(context).apply {
                     text = label; setTextColor(if (muted) MUTED else Color.WHITE); textSize = 11f
                     maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
@@ -1178,9 +1182,18 @@ open class CarDashboardActivity : Activity() {
             row.addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(TextView(context).apply {
+                // Tondo di 44 dp, o piu' piccolo se la cella e' piu' stretta (come le icone).
+                val plusView = TextView(context).apply {
                     text = "＋"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; background = plus
-                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+                }
+                addView(android.widget.FrameLayout(context).apply {
+                    addView(plusView, android.widget.FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+                    addOnLayoutChangeListener { v, l, _, r, _, _, _, _, _ ->
+                        val side = minOf(r - l - v.paddingLeft - v.paddingRight, dp(44)).coerceAtLeast(1)
+                        val lp = plusView.layoutParams
+                        if (lp.width != side) v.post { lp.width = side; lp.height = side; plusView.layoutParams = lp }
+                    }
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
                 addView(TextView(context).apply {
                     text = "Scegli"; setTextColor(MUTED); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
                 })

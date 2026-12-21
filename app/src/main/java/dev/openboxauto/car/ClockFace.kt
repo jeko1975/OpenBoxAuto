@@ -121,6 +121,10 @@ class FlipClockView(context: Context) : View(context) {
         val c = Calendar.getInstance()
         val texts = listOf("%02d".format(c.get(Calendar.HOUR_OF_DAY)), "%02d".format(c.get(Calendar.MINUTE)))
         digits.textSize = h * 0.62f
+        // Tessere strette (4 colonne, schermo diviso): le cifre si rimpiccioliscono per starci,
+        // altrimenti debordano e si sovrappongono a quelle dell'altra tessera.
+        val fit = tw * 0.86f / digits.measureText("88").coerceAtLeast(1f)
+        if (fit < 1f) digits.textSize *= fit
         texts.forEachIndexed { i, t ->
             val x = left + i * (tw + gap)
             rect.set(x, 0f, x + tw, h)

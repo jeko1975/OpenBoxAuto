@@ -193,7 +193,8 @@ class WidgetCenterActivity : Activity() {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(6), dp(10), dp(6), dp(10))
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    // «Auto» accanto alle cifre: un po' piu' largo, se no esce «Au…».
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, if (label.length > 1 && compact) 1.6f else 1f).apply {
                     if (i > 0) marginStart = dp(6)
                 })
             }
