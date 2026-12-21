@@ -1211,12 +1211,18 @@ open class CarDashboardActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(small().apply { text = h.label; textSize = 10f; maxLines = 1 })
-                addView(TextView(context).apply {
-                    text = "${Weather.symbol(h.code)} ${h.temperature.toInt()}°"
-                    // Pioggia probabile: temperatura in azzurro.
-                    setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
-                    textSize = 12f
-                    maxLines = 1
+                // Icona animata come quella grande, poi la temperatura.
+                addView(LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(WeatherIconView(context).apply { setWeather(h.code, h.isDay) },
+                        LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(3) })
+                    addView(TextView(context).apply {
+                        text = "${h.temperature.toInt()}°"
+                        // Pioggia probabile: temperatura in azzurro.
+                        setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
+                        textSize = 12f
+                        maxLines = 1
+                    })
                 })
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }

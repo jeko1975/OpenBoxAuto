@@ -34,7 +34,14 @@ object Weather {
     }
 
     /** Previsione di un'ora: "16", temperatura, codice WMO, probabilita' di pioggia (%; -1 = n.d.). */
-    data class Hour(val label: String, val temperature: Double, val code: Int, val rain: Int)
+    data class Hour(
+        val label: String,
+        val temperature: Double,
+        val code: Int,
+        val rain: Int,
+        /** Giorno o notte a quell'ora (per l'icona: sole o luna). */
+        val isDay: Boolean = true,
+    )
 
     private const val HOURS = 4
 
@@ -168,7 +175,7 @@ object Weather {
         return Now(
             f.place, f.current.temperature, f.current.code, today.min, today.max, f.time,
             f.hours.drop(1).take(HOURS).map {
-                Hour(it.time.substring(11, 13).trimStart('0').ifEmpty { "0" }, it.temperature, it.code, it.rain)
+                Hour(it.time.substring(11, 13).trimStart('0').ifEmpty { "0" }, it.temperature, it.code, it.rain, it.isDay)
             },
             f.current.isDay,
         )
@@ -207,7 +214,7 @@ object Weather {
             "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,weather_code,is_day" +
                 "&daily=temperature_2m_max,temperature_2m_min" +
-                "&hourly=temperature_2m,weather_code,precipitation_probability" +
+                "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
                 "&forecast_days=2&timezone=auto"
         )
         return try {
@@ -251,12 +258,13 @@ object Weather {
         val temps = h.getJSONArray("temperature_2m")
         val codes = h.getJSONArray("weather_code")
         val rain = h.optJSONArray("precipitation_probability")
+        val day = h.optJSONArray("is_day")
         val out = mutableListOf<Hour>()
         for (i in 0 until times.length()) {
             val t = times.getString(i)
             if (t <= now) continue
             out += Hour(t.substring(11, 13).trimStart('0').ifEmpty { "0" }, temps.getDouble(i), codes.getInt(i),
-                rain?.optInt(i, -1) ?: -1)
+                rain?.optInt(i, -1) ?: -1, day?.optInt(i, 1) != 0)
             if (out.size == HOURS) break
         }
         return out
