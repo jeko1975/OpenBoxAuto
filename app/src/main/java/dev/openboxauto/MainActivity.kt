@@ -389,63 +389,15 @@ class MainActivity : ComponentActivity() {
 
     /** Nome (solo per "Preferito") e indirizzo di una destinazione rapida; vuoto = tolta. */
     private fun editDestination(id: String, row: PhoneUi.Row) {
-        val current = Destinations.all(this).first { it.id == id }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(this@MainActivity, 20), dp(this@MainActivity, 8), dp(this@MainActivity, 20), 0)
+        CardSettings.editDestination(this, id) { saved ->
+            row.title.text = saved.label
+            row.subtitle.text = saved.address.ifBlank { "Tocca per scrivere l'indirizzo" }
         }
-        val name = android.widget.EditText(this).apply {
-            hint = "Nome (es. Palestra)"
-            setText(current.label)
-            setSingleLine()
-        }
-        if (id == "fav") box.addView(name)
-        val address = android.widget.EditText(this).apply {
-            hint = "Indirizzo, come lo cercheresti su Maps"
-            setText(current.address)
-            setSingleLine()
-        }
-        box.addView(address)
-        android.app.AlertDialog.Builder(this)
-            .setTitle(current.label)
-            .setView(box)
-            .setPositiveButton("Salva") { _, _ ->
-                Destinations.save(this, id, if (id == "fav") name.text.toString() else null, address.text.toString())
-                val saved = Destinations.all(this).first { it.id == id }
-                row.title.text = saved.label
-                row.subtitle.text = saved.address.ifBlank { "Tocca per scrivere l'indirizzo" }
-                Diag.log("Destinazione ${saved.label}: ${if (saved.address.isBlank()) "tolta" else "salvata"}")
-            }
-            .setNeutralButton("Togli") { _, _ ->
-                Destinations.save(this, id, null, "")
-                row.subtitle.text = "Tocca per scrivere l'indirizzo"
-            }
-            .setNegativeButton("Annulla", null)
-            .show()
     }
 
     /** Stile della scheda Ora, per l'auto e per la dashboard del telefono. */
     private fun chooseClock(row: PhoneUi.Row) {
-        val styles = dev.openboxauto.car.ClockStyle.all
-        val current = dev.openboxauto.car.ClockStyle.get(this)
-        AlertDialog.Builder(this)
-            .setTitle("Stile dell'orologio")
-            .setSingleChoiceItems(styles.map { s ->
-                // Nome in chiaro, spiegazione sotto piu' piccola e grigia.
-                android.text.SpannableString("${s.label}\n${s.hint}").apply {
-                    val from = s.label.length + 1
-                    setSpan(android.text.style.ForegroundColorSpan(PhoneUi.MUTED), from, length, 0)
-                    setSpan(android.text.style.RelativeSizeSpan(0.8f), from, length, 0)
-                }
-            }.toTypedArray<CharSequence>(),
-                styles.indexOfFirst { it.id == current }.coerceAtLeast(0)) { d, which ->
-                dev.openboxauto.car.ClockStyle.set(this, styles[which].id)
-                Diag.log("Orologio: ${styles[which].label}")
-                row.subtitle.text = styles[which].label
-                d.dismiss()
-            }
-            .setNegativeButton("Annulla", null)
-            .show()
+        CardSettings.chooseClock(this) { row.subtitle.text = it.label }
     }
 
     private fun chooseZoom(row: PhoneUi.Row) {

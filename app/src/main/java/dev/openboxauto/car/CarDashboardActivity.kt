@@ -25,6 +25,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import dev.openboxauto.CardSettings
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.MediaListener
@@ -88,9 +89,89 @@ open class CarDashboardActivity : Activity() {
     /** true nella dashboard del telefono ([PhoneDashboardActivity]): elenco proprio, app normali. */
     protected open val phone: Boolean get() = false
 
+    // ---- configurazione delle schede ----
+    // Telefono: pressione prolungata su una scheda. Auto: Android Auto passa solo tocchi gia'
+    // finiti (onClick, senza durata), quindi c'e' la modalita' "Modifica": un tocco su una
+    // scheda apre il menu. Il menu e' lo stesso (CardSettings.menu).
+
+    /** Scheda -> chiave in WidgetPrefs ("clock", "aw:12"...), riempita da build(). */
+    private val cardKeys = mutableMapOf<View, String>()
+    private var editMode = false
+    private var pressKey: String? = null
+    private var pressX = 0f
+    private var pressY = 0f
+    private var pressFired = false
+    private val longPress = Runnable {
+        val key = pressKey ?: return@Runnable
+        pressFired = true
+        window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        cancelChildTouches()
+        openCardMenu(key)
+    }
+
+    private fun cardAt(x: Float, y: Float): String? {
+        val pos = IntArray(2)
+        return cardKeys.entries.firstOrNull { (v, _) ->
+            v.isAttachedToWindow && run {
+                v.getLocationOnScreen(pos)
+                x >= pos[0] && y >= pos[1] && x < pos[0] + v.width && y < pos[1] + v.height
+            }
+        }?.value
+    }
+
+    /** Le viste sotto il dito dimenticano il tocco (niente clic dopo il menu). */
+    private fun cancelChildTouches() {
+        val now = android.os.SystemClock.uptimeMillis()
+        val cancel = android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_CANCEL, pressX, pressY, 0)
+        window.superDispatchTouchEvent(cancel)
+        cancel.recycle()
+    }
+
+    private fun openCardMenu(key: String) {
+        // Sull'auto i preferiti si scelgono nella griglia gia' in modifica, non sul telefono.
+        CardSettings.menu(this, key, phone, onChanged = { handler.post { build() } }) { k ->
+            if (!phone && k == "favorites") { editFavorites(); true } else false
+        }
+    }
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (!phone) swipe.onTouch(ev)
+        if (!phone && !editMode) swipe.onTouch(ev)
+        val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                pressFired = false
+                pressX = ev.rawX; pressY = ev.rawY
+                pressKey = cardAt(ev.rawX, ev.rawY)
+                if (pressKey != null && editMode) return true // in modifica le schede non ricevono il tocco
+                if (pressKey != null) handler.postDelayed(longPress,
+                    android.view.ViewConfiguration.getLongPressTimeout().toLong())
+            }
+            android.view.MotionEvent.ACTION_MOVE ->
+                if (kotlin.math.hypot(ev.rawX - pressX, ev.rawY - pressY) > slop) handler.removeCallbacks(longPress)
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPress)
+                if (editMode && pressKey != null) {
+                    val key = pressKey
+                    pressKey = null
+                    if (ev.actionMasked == android.view.MotionEvent.ACTION_UP &&
+                        kotlin.math.hypot(ev.rawX - pressX, ev.rawY - pressY) <= slop * 2 && key != null) openCardMenu(key)
+                    return true
+                }
+            }
+        }
+        if (editMode && pressKey != null) return true
+        if (pressFired) {
+            if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
+                pressFired = false; pressKey = null
+            }
+            return true
+        }
         return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CardSettings.REQ_RECONFIGURE) handler.post { build() }
     }
 
     private val tick = object : Runnable {
@@ -194,6 +275,21 @@ open class CarDashboardActivity : Activity() {
                 setPadding(dp(6), 0, 0, dp(6))
                 addView(chip("▦  App") { openLauncher() }, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+                // Modifica: un tocco su una scheda apre il menu (Configura, Togli...).
+                addView(chip(if (editMode) "Fine" else "✎  Modifica") {
+                    editMode = !editMode
+                    Diag.log("Cruscotto: modifica ${if (editMode) "accesa" else "spenta"}")
+                    build()
+                }.apply {
+                    if (editMode) (background as? GradientDrawable)?.setColor(0xFF3D8BFF.toInt())
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(8) })
+                if (editMode) addView(TextView(context).apply {
+                    text = "Tocca una scheda per configurarla o toglierla"
+                    setTextColor(0xFFDDE3EA.toInt())
+                    textSize = 13f
+                    setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
+                    setPadding(dp(12), 0, 0, 0)
+                })
             })
         }
 
@@ -203,8 +299,9 @@ open class CarDashboardActivity : Activity() {
             widthDp >= 340 -> 2
             else -> 1
         }
+        cardKeys.clear()
         val cards = WidgetPrefs.enabled(this, phone).map { w ->
-            if (WidgetPrefs.androidId(w.id) != null) return@map androidCard(w.id, cols, widthDp)
+            if (WidgetPrefs.androidId(w.id) != null) return@map androidCard(w.id, cols, widthDp).also { markCard(it, w.id) }
             when (w.id) {
                 "clock" -> clockCard()
                 "weather" -> weatherCard()
@@ -218,6 +315,7 @@ open class CarDashboardActivity : Activity() {
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
                 if (phone && cols == 2 && w.id in WIDE_ON_PHONE) v.layoutParams = CardGrid.Span(2, 1)
+                markCard(v, w.id)
             }
         }
         if (cards.isEmpty()) {
@@ -236,6 +334,17 @@ open class CarDashboardActivity : Activity() {
         content.addView(grid, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         updateClock(); updateMedia(); updatePhone(); showWeather()
+    }
+
+    /** Registra la scheda per il menu; in modifica la contorna con l'accento (con ⚙ se configurabile). */
+    private fun markCard(v: View, key: String) {
+        cardKeys[v] = key
+        if (!editMode) return
+        val configurable = CardSettings.settingsLabel(this, key) != null
+        v.foreground = GradientDrawable().apply {
+            cornerRadius = dp(18).toFloat()
+            setStroke(dp(2), if (configurable) 0xFF4FA3FF.toInt() else 0x66FFFFFF, dp(8).toFloat(), dp(5).toFloat())
+        }
     }
 
     /** Intestazione della dashboard del telefono: saluto, data e scorciatoie. */
@@ -261,9 +370,11 @@ open class CarDashboardActivity : Activity() {
                     setAutoSizeTextTypeUniformWithConfiguration(16, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
                 addView(TextView(context).apply {
-                    text = "La tua dashboard"
+                    text = "Tieni premuta una scheda per configurarla"
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END // a capo accanto ai pulsanti
                     setTextColor(0xFFDDE3EA.toInt())
-                    textSize = 14f
+                    textSize = 13f
                     setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
                 })
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))

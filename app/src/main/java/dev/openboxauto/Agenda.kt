@@ -60,7 +60,7 @@ object Agenda {
         }.timeInMillis
     }
 
-    /** "Ora", "15:30", "Domani 9:00", "Gio 10:00", "Oggi · tutto il giorno". */
+    /** "In corso", "15:30", "Domani 9:00", "Gio 10:00"; tutto il giorno: "Oggi", "Domani", "Gio". */
     fun whenLabel(e: Event): String {
         val now = Calendar.getInstance()
         val at = Calendar.getInstance().apply { timeInMillis = e.begin }
@@ -70,7 +70,8 @@ object Agenda {
             1 -> "Domani "
             else -> SimpleDateFormat("EEE ", Locale.ITALY).format(at.time).replaceFirstChar { it.uppercase() }
         }
-        if (e.allDay) return (day.ifEmpty { "Oggi " }).trim() + " · tutto il giorno"
+        // Tutto il giorno: solo il giorno (la colonna e' stretta).
+        if (e.allDay) return day.ifEmpty { "Oggi" }.trim()
         if (e.begin <= System.currentTimeMillis()) return "In corso"
         return day + SimpleDateFormat("H:mm", Locale.ITALY).format(at.time)
     }

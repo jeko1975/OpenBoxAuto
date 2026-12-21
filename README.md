@@ -236,6 +236,24 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       griglia delle app con le sezioni in riquadri scuri e titoli colorati come le schede.
       Provato sull'emulatore: cruscotto, "＋" che apre la modifica, griglia; analogico e
       a palette anche nelle misure dell'auto.
+    - **Configurare le schede (0.13.0)** (`CardSettings.kt`). Sul telefono si tiene premuta
+      una scheda della dashboard; sull'auto si tocca «✎ Modifica» in alto, perche' Android
+      Auto passa solo tocchi gia' finiti e niente pressione prolungata. In modifica le schede
+      hanno un bordo tratteggiato e non aprono le app; un tocco apre il menu.
+      - Il menu offre: Configura (se c'e'), Togli da questa dashboard e, sul telefono,
+        Scegli e ordina le schede.
+      - Cosa configura ogni scheda: widget Android → la loro schermata di configurazione
+        (se il widget ne ha una); Ora → stile; Destinazioni → indirizzi; Preferiti → scelta
+        delle app; Musica, Agenda, Meteo e Velocita' → accesso o permesso, solo se manca.
+      - Le stesse impostazioni sono anche sotto ⚙ nell'elenco Widget del telefono, per auto
+        e telefono.
+      Provato sull'emulatore (Modifica → Ora → stile) e sul telefono (pressione prolungata,
+      elenco con ⚙).
+    - **Pagina d'attesa** (`car/CarStartView.kt`): finche' il servizio Shizuku non e' pronto
+      l'auto mostra lo sfondo scelto, il nome, lo stato e cosa fare. Sostituisce la vecchia
+      pagina di prova con i sei quadrati colorati, che si vedeva a ogni avvio.
+    - Agenda: gli impegni di tutto il giorno mostrano solo il giorno ("Ven", "Domani"), non
+      piu' "· tutto il giorno" troncato.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

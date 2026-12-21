@@ -1,0 +1,181 @@
+package dev.openboxauto
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
+import dev.openboxauto.car.CarWidgetHost
+import dev.openboxauto.car.ClockStyle
+
+/**
+ * Impostazioni di una scheda, aperte tenendola premuta sulla dashboard del telefono o con ⚙
+ * nell'elenco dei widget (per quelle dell'auto: Android Auto non passa la pressione prolungata).
+ *
+ * Widget Android: la loro schermata di configurazione, se il widget ne ha una.
+ * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche;
+ * Agenda → permesso del calendario; Meteo e Velocita' → permesso di posizione se manca;
+ * Preferiti → scelta delle app. Stato e Telefono non hanno impostazioni.
+ */
+object CardSettings {
+
+    /** Richiesta per la riconfigurazione di un widget gia' presente (il risultato non conta). */
+    const val REQ_RECONFIGURE = 0x0C0F
+
+    private fun granted(a: Activity, p: String) = a.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+    fun label(a: Activity, key: String): String {
+        val awId = WidgetPrefs.androidId(key)
+        if (awId != null) return CarWidgetHost.info(a, awId)?.let { CarWidgetHost.describe(a, it) } ?: "Widget Android"
+        return WidgetPrefs.all.firstOrNull { it.id == key }?.label ?: key
+    }
+
+    /** Testo della voce "Configura" (null = nessuna impostazione). */
+    fun settingsLabel(a: Activity, key: String): String? {
+        val awId = WidgetPrefs.androidId(key)
+        if (awId != null) return if (CarWidgetHost.info(a, awId)?.configure != null) "Configura il widget" else null
+        return when (key) {
+            "clock" -> "Stile dell'orologio"
+            "nav" -> "Indirizzi delle destinazioni"
+            "favorites" -> "Scegli le app preferite"
+            "media" -> if (MediaListener.isEnabled(a)) null else "Attiva l'accesso alla musica"
+            "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else "Consenti il calendario"
+            "weather", "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else "Consenti la posizione"
+            else -> null
+        }
+    }
+
+    /** Apre le impostazioni della scheda; false se non ne ha. */
+    fun open(a: Activity, key: String, onChanged: () -> Unit = {}): Boolean {
+        if (settingsLabel(a, key) == null) return false
+        val awId = WidgetPrefs.androidId(key)
+        if (awId != null) {
+            runCatching {
+                CarWidgetHost.host(a).startAppWidgetConfigureActivityForResult(a, awId, 0, REQ_RECONFIGURE, null)
+            }.onFailure {
+                Diag.error("configurazione del widget", it)
+                Toast.makeText(a, "Questo widget non si lascia configurare da fuori", Toast.LENGTH_SHORT).show()
+            }
+            return true
+        }
+        when (key) {
+            "clock" -> chooseClock(a) { onChanged() }
+            "nav" -> chooseDestination(a, onChanged)
+            "favorites" -> a.startActivity(Intent(a, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_CHOOSE_FAVORITES, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            "media" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            "calendar" -> a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
+            "weather", "speed" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+        }
+        return true
+    }
+
+    /**
+     * Menu della pressione prolungata (o della modalita' Modifica sull'auto): Configura (se
+     * c'e'), Togli dalla dashboard e, sul telefono, Scegli e ordina le schede.
+     * [custom] puo' prendersi la configurazione di una scheda (true = fatto).
+     */
+    fun menu(a: Activity, key: String, phone: Boolean, onChanged: () -> Unit, custom: (String) -> Boolean = { false }) {
+        val settings = settingsLabel(a, key)
+        val items = listOfNotNull(settings, "Togli da questa dashboard",
+            "Scegli e ordina le schede".takeIf { phone })
+        AlertDialog.Builder(a)
+            .setTitle(label(a, key))
+            .setItems(items.toTypedArray()) { _, which ->
+                when (items[which]) {
+                    settings -> if (!custom(key)) open(a, key, onChanged)
+                    "Togli da questa dashboard" -> {
+                        WidgetPrefs.setLayout(a, WidgetPrefs.layout(a, phone)
+                            .map { if (it.first == key) it.first to false else it }, phone)
+                        Diag.log("Scheda tolta: ${label(a, key)}")
+                        onChanged()
+                    }
+                    else -> a.startActivity(Intent(a, WidgetCenterActivity::class.java)
+                        .putExtra(WidgetCenterActivity.EXTRA_PHONE, phone))
+                }
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
+
+    // ---- orologio ----
+
+    fun chooseClock(a: Activity, onChosen: (ClockStyle.Style) -> Unit) {
+        val styles = ClockStyle.all
+        val current = ClockStyle.get(a)
+        AlertDialog.Builder(a)
+            .setTitle("Stile dell'orologio")
+            .setSingleChoiceItems(styles.map { s ->
+                // Nome in chiaro, spiegazione sotto piu' piccola e grigia.
+                SpannableString("${s.label}\n${s.hint}").apply {
+                    val from = s.label.length + 1
+                    setSpan(ForegroundColorSpan(PhoneUi.MUTED), from, length, 0)
+                    setSpan(RelativeSizeSpan(0.8f), from, length, 0)
+                }
+            }.toTypedArray<CharSequence>(), styles.indexOfFirst { it.id == current }.coerceAtLeast(0)) { d, which ->
+                ClockStyle.set(a, styles[which].id)
+                Diag.log("Orologio: ${styles[which].label}")
+                onChosen(styles[which])
+                d.dismiss()
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
+
+    // ---- destinazioni ----
+
+    private fun chooseDestination(a: Activity, onChanged: () -> Unit) {
+        val places = Destinations.all(a)
+        AlertDialog.Builder(a)
+            .setTitle("Destinazioni rapide")
+            .setItems(places.map { "${it.label} · ${it.address.ifBlank { "da scrivere" }}" }.toTypedArray()) { _, which ->
+                editDestination(a, places[which].id) { onChanged() }
+            }
+            .setNegativeButton("Chiudi", null)
+            .show()
+    }
+
+    /** Nome (solo per "Preferito") e indirizzo di una destinazione; vuoto = tolta. */
+    fun editDestination(a: Activity, id: String, onSaved: (Destinations.Place) -> Unit) {
+        val current = Destinations.all(a).first { it.id == id }
+        val box = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(PhoneUi.dp(a, 20), PhoneUi.dp(a, 8), PhoneUi.dp(a, 20), 0)
+        }
+        val name = EditText(a).apply {
+            hint = "Nome (es. Palestra)"
+            setText(current.label)
+            setSingleLine()
+        }
+        if (id == "fav") box.addView(name)
+        val address = EditText(a).apply {
+            hint = "Indirizzo, come lo cercheresti su Maps"
+            setText(current.address)
+            setSingleLine()
+        }
+        box.addView(address)
+        fun done() = onSaved(Destinations.all(a).first { it.id == id })
+        AlertDialog.Builder(a)
+            .setTitle(current.label)
+            .setView(box)
+            .setPositiveButton("Salva") { _, _ ->
+                Destinations.save(a, id, if (id == "fav") name.text.toString() else null, address.text.toString())
+                Diag.log("Destinazione ${current.label}: ${if (address.text.isBlank()) "tolta" else "salvata"}")
+                done()
+            }
+            .setNeutralButton("Togli") { _, _ ->
+                Destinations.save(a, id, null, "")
+                done()
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
+}

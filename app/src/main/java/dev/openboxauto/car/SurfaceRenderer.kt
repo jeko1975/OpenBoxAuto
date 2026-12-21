@@ -49,10 +49,10 @@ class SurfaceRenderer(
     private var compositor: Compositor? = null
     private var gesturePane = 0
 
-    // Modalita' prova (senza Shizuku)
+    // Pagina d'attesa (servizio Shizuku non ancora pronto)
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
-    private var view: CarTestView? = null
+    private var view: CarStartView? = null
 
     private var width = 0
     private var height = 0
@@ -396,7 +396,7 @@ class SurfaceRenderer(
     }
 
     fun reset() {
-        view?.reset()
+        // La pagina d'attesa non ha nulla da azzerare.
     }
 
     // `am start` impiega fino a un secondo: fuori dal thread principale, ma in fila, cosi'
@@ -600,7 +600,7 @@ class SurfaceRenderer(
         ev.recycle()
     }
 
-    // ---- pagina di prova (senza Shizuku) ----
+    // ---- pagina d'attesa (servizio Shizuku non ancora pronto) ----
 
     private fun showTestPage(surface: Surface, dpi: Int) {
         try {
@@ -615,7 +615,7 @@ class SurfaceRenderer(
                 android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen
             )
             p.window?.addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
-            val v = CarTestView(p.context, "${width}x$height · $dpi dpi · ${ShizukuBridge.status()}")
+            val v = CarStartView(p.context)
             p.setContentView(v)
             p.show()
             presentation = p

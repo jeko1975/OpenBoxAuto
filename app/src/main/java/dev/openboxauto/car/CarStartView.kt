@@ -1,0 +1,104 @@
+package dev.openboxauto.car
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.view.Gravity
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import dev.openboxauto.R
+import dev.openboxauto.ShizukuBridge
+
+/**
+ * Schermata d'attesa sull'auto finche' il servizio Shizuku non e' pronto (all'avvio della
+ * sessione e dopo un'installazione). Prima c'era una pagina di prova con sei quadrati colorati
+ * e una pallina: si vedeva per un attimo a ogni avvio. Ora: lo sfondo scelto, il nome e lo stato,
+ * con l'indicazione di cosa fare se Shizuku non e' attivo.
+ */
+class CarStartView(context: Context) : FrameLayout(context) {
+
+    private val status = TextView(context)
+    private val hint = TextView(context)
+    private val ticker = object : Runnable {
+        override fun run() {
+            refresh()
+            postDelayed(this, 700)
+        }
+    }
+
+    init {
+        setBackgroundColor(0xFF0B0F14.toInt())
+        CarTheme.applyBackground(this)
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        box.addView(ImageView(context).apply { setImageResource(R.drawable.ic_launcher_foreground) },
+            LinearLayout.LayoutParams(dp(96), dp(96)))
+        box.addView(TextView(context).apply {
+            text = "OpenBoxAuto"
+            setTextColor(Color.WHITE)
+            textSize = 26f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
+        })
+        val row = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(14), 0, 0)
+        }
+        row.addView(ProgressBar(context).apply { isIndeterminate = true }, LinearLayout.LayoutParams(dp(22), dp(22)))
+        status.apply {
+            setTextColor(0xFFDDE3EA.toInt())
+            textSize = 16f
+            setPadding(dp(10), 0, 0, 0)
+            setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
+        }
+        row.addView(status)
+        box.addView(row)
+        hint.apply {
+            setTextColor(0xFFB8C2CC.toInt())
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(8), dp(24), 0)
+            setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
+        }
+        box.addView(hint)
+        addView(box, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        refresh()
+    }
+
+    private fun refresh() {
+        status.text = when {
+            !ShizukuBridge.isRunning() -> "In attesa di Shizuku"
+            !ShizukuBridge.hasPermission() -> "In attesa del permesso di Shizuku"
+            else -> "Avvio in corso…"
+        }
+        hint.text = when {
+            !ShizukuBridge.isRunning() -> "Apri Shizuku sul telefono e avvialo: le app compariranno qui da sole."
+            !ShizukuBridge.hasPermission() -> "Apri OpenBoxAuto sul telefono e consenti Shizuku."
+            else -> ""
+        }
+    }
+
+    /** Tiene il contenuto fuori dalle barre di pulsanti di Android Auto. */
+    fun setVisibleArea(area: Rect, width: Int, height: Int) {
+        setPadding(area.left, area.top, (width - area.right).coerceAtLeast(0),
+            (height - area.bottom).coerceAtLeast(0))
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        post(ticker)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(ticker)
+        super.onDetachedFromWindow()
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}

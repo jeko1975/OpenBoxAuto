@@ -150,6 +150,10 @@ class WidgetCenterActivity : Activity() {
             }
         }
         line.addView(check, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
+        // ⚙ se la scheda ha impostazioni (per l'auto e' l'unico modo: niente pressione prolungata).
+        if (CardSettings.settingsLabel(this, key) != null) {
+            line.addView(PhoneUi.roundButton(this, "⚙", true) { CardSettings.open(this, key) { refresh() } })
+        }
         line.addView(PhoneUi.roundButton(this, "↑", index > 0) { move(items, index, -1) })
         line.addView(PhoneUi.roundButton(this, "↓", index < items.size - 1) { move(items, index, 1) })
         if (index > 0) list.addView(View(this).apply { setBackgroundColor(PhoneUi.DIVIDER) },
@@ -319,6 +323,7 @@ class WidgetCenterActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CardSettings.REQ_RECONFIGURE) { refresh(); return } // widget gia' presente
         if (requestCode != REQ_BIND && requestCode != REQ_CONFIGURE) return
         val id = pendingId.takeIf { it != -1 }
             ?: data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)?.takeIf { it != -1 }
