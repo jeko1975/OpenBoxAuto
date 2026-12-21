@@ -4,4 +4,6 @@
     <string name="nav_app_title">Navigation app</string>
     <string name="nav_app_maps" translatable="false">Google Maps</string>
     <string name="nav_app_waze" translatable="false">Waze</string>
+    <string name="nav_waze_open">Waze is open</string>
+    <string name="nav_waze_no_turns">Waze doesn\'t share its next turn: tap to open it</string>
 </resources>

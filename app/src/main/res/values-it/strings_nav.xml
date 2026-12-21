@@ -2,4 +2,6 @@
 <!-- Scelta del navigatore per Destinazioni e scheda «Navigazione» (Navigators.kt). -->
 <resources>
     <string name="nav_app_title">Navigatore</string>
+    <string name="nav_waze_open">Waze aperto</string>
+    <string name="nav_waze_no_turns">Waze non condivide la prossima svolta: tocca per aprirlo</string>
 </resources>

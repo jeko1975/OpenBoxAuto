@@ -40,6 +40,22 @@ object NavInfo {
     var current: State? = null
         private set
 
+    /**
+     * Waze e' aperto (ha la sua notifica fissa). Waze non mette la manovra nella notifica
+     * (provato il 21/12/2026: solo "Running. Tap to open." anche mentre naviga), quindi la
+     * scheda puo' solo dire che e' aperto e aprirlo al tocco.
+     */
+    @Volatile
+    var wazeOpen = false
+        private set
+
+    private fun setWazeOpen(open: Boolean) {
+        if (wazeOpen == open) return
+        wazeOpen = open
+        Diag.log("Waze ${if (open) "aperto" else "chiuso"}")
+        notifyListeners()
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableListOf<() -> Unit>()
 
@@ -95,6 +111,7 @@ object NavInfo {
     }
 
     fun onPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == WAZE && sbn.isOngoing) setWazeOpen(true)
         if (!isNavigation(sbn)) {
             // La stessa notifica fissa che smette di navigare (Waze all'arrivo resta "in esecuzione").
             if (current?.key == sbn.key) {
@@ -127,6 +144,7 @@ object NavInfo {
     }
 
     fun onRemoved(sbn: StatusBarNotification) {
+        if (sbn.packageName == WAZE && sbn.isOngoing) setWazeOpen(false)
         if (current?.key != sbn.key) return
         Diag.log("Navigazione finita")
         current = null
@@ -135,6 +153,7 @@ object NavInfo {
 
     /** All'aggancio del listener: la navigazione gia' in corso, se c'e'. */
     fun rescan(active: Array<StatusBarNotification>?) {
+        setWazeOpen(active?.any { it.packageName == WAZE && it.isOngoing } == true)
         val nav = active?.firstOrNull { isNavigation(it) }
         if (nav != null) onPosted(nav)
         else if (current != null) clear()
@@ -151,6 +170,7 @@ object NavInfo {
 
     /** Listener staccato: senza notifiche non si sa piu' nulla. */
     fun clear() {
+        setWazeOpen(false)
         if (current == null) return
         current = null
         notifyListeners()

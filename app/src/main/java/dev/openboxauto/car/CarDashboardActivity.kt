@@ -1100,9 +1100,16 @@ open class CarDashboardActivity : Activity() {
         val s = dev.openboxauto.NavInfo.current
         if (s == null) {
             val off = !MediaListener.isEnabled(this)
-            distance.text = getString(if (off) R.string.dash_nav_notif_off else R.string.dash_nav_none)
+            // Waze aperto: la manovra non la da' (vedi NavInfo.wazeOpen), si dice solo che c'e'.
+            val waze = !off && dev.openboxauto.NavInfo.wazeOpen
+            distance.text = getString(when {
+                off -> R.string.dash_nav_notif_off
+                waze -> R.string.nav_waze_open
+                else -> R.string.dash_nav_none
+            })
             street.text = getString(when {
                 off -> R.string.dash_nav_enable_notif
+                waze -> R.string.nav_waze_no_turns
                 phone -> R.string.dash_nav_start_phone
                 else -> R.string.dash_nav_start_car
             })
@@ -1137,7 +1144,8 @@ open class CarDashboardActivity : Activity() {
     /** Apre il navigatore: sull'auto nel riquadro della scheda, sul telefono sul telefono. */
     private fun openNavigator() {
         // Quello che sta navigando (Maps o Waze), altrimenti il navigatore preferito.
-        val cn = dev.openboxauto.Navigators.launchComponent(this, dev.openboxauto.NavInfo.current?.pkg)
+        val nav = dev.openboxauto.NavInfo
+        val cn = dev.openboxauto.Navigators.launchComponent(this, nav.current?.pkg ?: nav.WAZE.takeIf { nav.wazeOpen })
             ?: run { Diag.log("Scheda Navigazione: navigatore non installato"); return }
         Diag.log("Scheda Navigazione: apro ${cn.packageName}")
         openApp(cn.flattenToString())
