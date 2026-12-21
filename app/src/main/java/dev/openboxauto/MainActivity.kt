@@ -49,10 +49,11 @@ class MainActivity : ComponentActivity() {
     private fun missing(): List<Todo> {
         val out = mutableListOf<Todo>()
         fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        // Stesse verifiche della configurazione guidata (SetupChecks).
         // Shizuku fermo (dopo ogni riavvio, senza root): la guida; attivo ma non collegato: il permesso.
-        if (!ShizukuBridge.isRunning()) out += Todo("shizuku_down", R.drawable.ic_link, getString(R.string.shizuku_todo_down_title),
+        if (!SetupChecks.shizukuRunning()) out += Todo("shizuku_down", R.drawable.ic_link, getString(R.string.shizuku_todo_down_title),
             getString(R.string.shizuku_todo_down_why)) { fixShizuku() }
-        else if (ShizukuBridge.service == null) out += Todo("shizuku", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title),
+        else if (!SetupChecks.serviceReady()) out += Todo("shizuku", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title),
             getString(R.string.setup_todo_shizuku_why)) { fixShizuku() }
         // Senza notifiche l'avviso "Shizuku e' fermo" dopo un riavvio non si vede (ColorOS le spegne spesso).
         if (!ShizukuWatch.notificationsAllowed(this)) out += Todo("notif", R.drawable.ic_event,
@@ -61,22 +62,20 @@ class MainActivity : ComponentActivity() {
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5)
             else startActivity(ShizukuWatch.notificationSettingsIntent(this))
         }
-        if (!granted(android.Manifest.permission.ACCESS_FINE_LOCATION)) out += Todo("pos", R.drawable.ic_car,
+        if (!SetupChecks.location(this)) out += Todo("pos", R.drawable.ic_car,
             getString(R.string.setup_todo_location_title), getString(R.string.setup_todo_location_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
                 android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
         }
-        if (!granted(android.Manifest.permission.RECORD_AUDIO)) out += Todo("mic", R.drawable.ic_mic,
+        if (!SetupChecks.microphone(this)) out += Todo("mic", R.drawable.ic_mic,
             getString(R.string.setup_todo_mic_title), getString(R.string.setup_todo_mic_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 3)
         }
-        val calendarOn = WidgetPrefs.enabledIds(this, false).contains("calendar") ||
-            WidgetPrefs.enabledIds(this, true).contains("calendar")
-        if (calendarOn && !granted(android.Manifest.permission.READ_CALENDAR)) out += Todo("cal", R.drawable.ic_event,
+        if (SetupChecks.calendarCardOn(this) && !SetupChecks.calendar(this)) out += Todo("cal", R.drawable.ic_event,
             getString(R.string.setup_todo_calendar_title), getString(R.string.setup_todo_calendar_why)) {
             requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 4)
         }
-        if (!MediaListener.isEnabled(this)) out += Todo("music", R.drawable.ic_music,
+        if (!SetupChecks.notifications(this)) out += Todo("music", R.drawable.ic_music,
             getString(R.string.setup_todo_music_title), getString(R.string.setup_todo_music_why)) {
             startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
@@ -121,6 +120,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Prima apertura: configurazione guidata, che chiede anche i permessi.
+        val firstRun = SetupGuideActivity.shouldShow(this)
         debugExtras(intent)
         askFavoritesIfRequested(intent)
         page = LinearLayout(this).apply {
@@ -143,7 +144,8 @@ class MainActivity : ComponentActivity() {
             android.Manifest.permission.ACCESS_COARSE_LOCATION,
         ).plus(if (android.os.Build.VERSION.SDK_INT >= 33) listOf(android.Manifest.permission.POST_NOTIFICATIONS) else emptyList())
             .filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
-        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
+        if (firstRun) startActivity(Intent(this, SetupGuideActivity::class.java))
+        else if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
 
         CarConnection(this).type.observe(this) { type ->
             val label = when (type) {
@@ -257,6 +259,8 @@ class MainActivity : ComponentActivity() {
 
         // ---- diagnosi ----
         val diag = PhoneUi.section(this, getString(R.string.setup_section_diagnostics))
+        PhoneUi.row(diag, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.guide_reopen_title),
+            getString(R.string.guide_reopen_sub)) { startActivity(Intent(this, SetupGuideActivity::class.java)) }
         shizukuRow = PhoneUi.row(diag, R.drawable.ic_link, PhoneUi.GREEN, "Shizuku", ShizukuBridge.status()) {
             fixShizuku()
         }
@@ -419,9 +423,16 @@ class MainActivity : ComponentActivity() {
      * Solo build di debug, per le prove da adb:
      *   --es debug_dest "home=Piazza del Duomo, Milano"   (vuoto dopo "=" la toglie)
      *   --es debug_widgets "calendar,nav"                 (le aggiunge ad auto e telefono)
+     *   --ez debug_guide true                             (configurazione guidata come la prima volta)
      */
     private fun debugExtras(i: Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
+        if (i.getBooleanExtra("debug_guide", false)) {
+            i.removeExtra("debug_guide")
+            SetupGuideActivity.setDone(this, false)
+            Diag.log("Debug: configurazione guidata come alla prima apertura")
+            startActivity(Intent(this, SetupGuideActivity::class.java))
+        }
         i.getStringExtra("debug_dest")?.split("=", limit = 2)?.takeIf { it.size == 2 }
             ?.let { (id, addr) -> Destinations.save(this, id, null, addr) }
         i.getStringExtra("debug_clock")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }

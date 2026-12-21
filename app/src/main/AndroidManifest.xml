@@ -66,6 +66,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Configurazione guidata: si apre da sola alla prima apertura, poi da Diagnosi. -->
+        <activity
+            android:name=".SetupGuideActivity"
+            android:exported="false" />
+
         <!-- Dashboard del telefono: seconda icona sulla home, "OpenBox Dashboard". -->
         <activity
             android:name=".car.PhoneDashboardActivity"

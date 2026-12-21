@@ -126,6 +126,19 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     }
 
     /**
+     * `settings put global` per le sole opzioni sviluppatore consigliate dalla configurazione
+     * guidata: la shell le puo' scrivere, l'app no.
+     */
+    override fun putGlobalSetting(key: String, value: String): Boolean {
+        if (key !in ALLOWED_GLOBAL || !value.matches(Regex("""\d{1,2}"""))) return false
+        val p = ProcessBuilder("settings", "put", "global", key, value).redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText().trim()
+        val ok = p.waitFor() == 0
+        Log.i(TAG, "settings put global $key $value: ${if (ok) "fatto" else out}")
+        return ok
+    }
+
+    /**
      * Per ogni display il primo task visibile di `am stack list` (le pile sono in ordine dalla
      * piu' alta): righe "displayId pacchetto".
      */
@@ -221,6 +234,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     companion object {
         private const val TAG = "OpenBoxService"
+        private val ALLOWED_GLOBAL = setOf("stay_on_while_plugged_in", "force_resizable_activities")
         private const val NAME = "OpenBoxAuto-car"
         private const val SHELL_PACKAGE = "com.android.shell"
         private const val INJECT_ASYNC = 0

@@ -33,4 +33,8 @@ interface IOpenBoxService {
 
     // App in primo piano su ogni display: righe "displayId pacchetto" (da `am stack list`).
     String topPackages() = 11;
+
+    // Configurazione guidata: scrive un'impostazione globale fra quelle ammesse
+    // (stay_on_while_plugged_in, force_resizable_activities). False se non ammessa o fallita.
+    boolean putGlobalSetting(String key, String value) = 12;
 }
