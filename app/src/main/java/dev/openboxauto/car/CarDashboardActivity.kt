@@ -88,6 +88,7 @@ open class CarDashboardActivity : Activity() {
     private var status: StatusCard? = null
     /** Aggiorna la scheda «Parcheggio» (distanza e «da quanto»), se e' sullo schermo. */
     private var parkingUpdate: (() -> Unit)? = null
+    private var trip: TripCard? = null
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
@@ -387,6 +388,7 @@ open class CarDashboardActivity : Activity() {
             updateAgenda()
             status?.update()
             parkingUpdate?.invoke()
+            trip?.update()
             handler.postDelayed(this, 1000)
         }
     }
@@ -508,7 +510,7 @@ open class CarDashboardActivity : Activity() {
         weatherSky?.stop(); weatherSky = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; parkingUpdate = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; parkingUpdate = null; trip = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
@@ -539,6 +541,8 @@ open class CarDashboardActivity : Activity() {
                 "weather" -> weatherCard()
                 "media" -> mediaCard()
                 "speed" -> speedCard()
+                "trip" -> TripCard(card(getString(R.string.dash_card_trip), dev.openboxauto.WidgetCenterActivity.TRIP_COLOR),
+                    { small() }, { big(it) }).also { trip = it }.view
                 "favorites" -> favoritesCard()
                 "status" -> StatusCard(card(getString(R.string.dash_card_status), StatusCard.ACCENT)) { small() }.also { status = it }.view
                 "calendar" -> calendarCard()

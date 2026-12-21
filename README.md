@@ -28,6 +28,9 @@ independent.
   or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
   Configure, reorder, remove and add cards from the phone (drag and drop) or directly from
   the car.
+- **Trip card.** Since the car was connected: distance (filtered GPS), driving and total time,
+  average and top speed; after disconnecting it shows the last trip. Kilometres or miles
+  depending on the region. Uses the GPS the app already listens to, no extra one.
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
   navigation card shows the next turn, distance and arrival time, with an animated arrow.
 - **Where did I park.** When the car disconnects, the phone's location is saved with the time

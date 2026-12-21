@@ -27,6 +27,7 @@ object WidgetPrefs {
         Widget("weather", R.string.dash_widget_weather),
         Widget("media", R.string.dash_widget_media),
         Widget("speed", R.string.dash_widget_speed),
+        Widget("trip", R.string.dash_widget_trip),
         Widget("favorites", R.string.dash_widget_favorites),
         Widget("phone", R.string.dash_widget_phone),
         Widget("status", R.string.dash_widget_status),

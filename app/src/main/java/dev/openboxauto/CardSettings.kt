@@ -48,7 +48,7 @@ object CardSettings {
             "media" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
-            "weather", "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
+            "weather", "speed", "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
             "parking" -> when {
                 !granted(a, Manifest.permission.ACCESS_FINE_LOCATION) -> a.getString(R.string.dash_set_location)
                 Parking.get(a) != null -> a.getString(R.string.park_clear)
@@ -79,7 +79,7 @@ object CardSettings {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             "media", "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "calendar" -> a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
-            "weather", "speed" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+            "weather", "speed", "trip" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
             "parking" -> if (!granted(a, Manifest.permission.ACCESS_FINE_LOCATION))
                 a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,

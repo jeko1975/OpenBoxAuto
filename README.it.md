@@ -507,6 +507,23 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           adb col percorso vero, stato «Tutto pronto» e notifica tolta quando Shizuku torna,
           pagina d'attesa. Il vero riavvio del telefono non e' stato provato (Shizuku serve alle
           altre prove).
+      - **Scheda Viaggio** (`Trip.kt`, `car/TripCard.kt`, id `trip`): dal collegamento
+        dell'auto, chilometri, tempo di guida (solo in movimento, con l'isteresi di
+        `MotionMonitor`) e totale, velocita' media in movimento e massima.
+        - Nessun GPS in piu': lo alimenta `MotionMonitor`, che ascolta gia' il GPS per tutta la
+          sessione. Chilometri = somma delle distanze fra posizioni buone: scartate quelle con
+          precisione oltre 25 m e i salti (oltre ~250 km/h fra due posizioni; tre di fila
+          concordi spostano il punto di partenza), da fermi il tremolio non conta, passi minimi
+          di 8 m. La massima vale solo se confermata da due posizioni vicine.
+        - Riparte a ogni sessione dell'auto; si salva ogni minuto e alla fine (`trip_last`),
+          quindi dopo lo scollegamento la scheda dice «Ultimo viaggio» con gli orari.
+        - Larga (da 300 dp) chilometri a sinistra e righe a destra; stretta in colonna, e le
+          righe che non stanno nelle celle basse si tralasciano. Miglia e mph con la regione
+          US, GB, LR, MM.
+        - Prova in debug: `DebugDriveActivity --ei kmh 60 --ez route true` finge un percorso
+          (una posizione al secondo in curva larga, ogni 20 una imprecisa, ogni 30 un salto di
+          3 km: nel registro «Viaggio finito: … posizioni scartate N»); `--ei kmh -1 --ez route
+          false` torna al GPS.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -14,12 +14,17 @@ import android.os.SystemClock
 import dev.openboxauto.Diag
 import dev.openboxauto.DrivingPrefs
 import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.Trip
 
 /**
  * Auto in movimento o ferma, dalla velocita' del GPS del telefono (Android Auto non da' la
  * velocita' alle app non approvate). Con isteresi, per non lampeggiare ai semafori:
  * in movimento da [MOVING_KMH], ferma solo dopo [STOP_MS] sotto [STOPPED_KMH].
  * Senza segnale (gallerie) resta l'ultimo stato.
+ *
+ * Vive quanto la sessione dell'auto e alimenta anche il viaggio ([Trip]): stesso GPS, nessun
+ * altro ascoltatore. In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
+ * simulata, con qualche posizione imprecisa e qualche salto per provare i filtri del viaggio.
  */
 class MotionMonitor(private val context: Context, private val onChange: (Boolean) -> Unit) {
 
@@ -34,6 +39,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         override fun onLocationChanged(location: Location) {
             if (DrivingPrefs.simulatedKmh(context) >= 0) return
             if (location.hasSpeed()) update(location.speed * 3.6f)
+            Trip.onLocation(context, location)
         }
         @Deprecated("Deprecated in Java")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -42,13 +48,14 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     }
 
     private val simListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == DrivingPrefs.KEY_SIM_KMH) applySimulation()
+        if (key == DrivingPrefs.KEY_SIM_KMH || key == DrivingPrefs.KEY_SIM_ROUTE) applySimulation()
     }
 
     @SuppressLint("MissingPermission")
     fun start() {
         if (running) return
         running = true
+        Trip.start(context)
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
         if (applySimulation()) return
         val granted = context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -68,16 +75,54 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         running = false
         LauncherPrefs.prefs(context).unregisterOnSharedPreferenceChangeListener(simListener)
         runCatching { context.getSystemService(LocationManager::class.java).removeUpdates(listener) }
+        handler.removeCallbacks(routeTick)
+        Trip.stop(context)
     }
 
     /** Velocita' finta delle prove; true se attiva. */
     private fun applySimulation(): Boolean {
         val kmh = DrivingPrefs.simulatedKmh(context)
+        handler.removeCallbacks(routeTick)
         if (kmh < 0) return false
-        Diag.log("Movimento simulato: $kmh km/h")
+        val route = DrivingPrefs.simulatedRoute(context)
+        Diag.log("Movimento simulato: $kmh km/h${if (route) ", con percorso finto" else ""}")
         slowSince = 0L
         set(kmh >= MOVING_KMH) // in prova niente attesa per fermarsi
+        if (route) handler.post(routeTick)
         return true
+    }
+
+    // ---- percorso finto (solo prove) ----
+
+    private var routeLat = 45.4642
+    private var routeLon = 9.1900
+    private var routeHeading = 0.0
+    private var routeN = 0
+
+    /** Una posizione al secondo, in curva larga (3 gradi al secondo). */
+    private val routeTick = object : Runnable {
+        override fun run() {
+            val kmh = DrivingPrefs.simulatedKmh(context)
+            if (!running || kmh < 0 || !DrivingPrefs.simulatedRoute(context)) return
+            val mps = kmh / 3.6
+            routeHeading += 3.0
+            val rad = Math.toRadians(routeHeading)
+            routeLat += mps * Math.cos(rad) / 111_320.0
+            routeLon += mps * Math.sin(rad) / (111_320.0 * Math.cos(Math.toRadians(routeLat)))
+            routeN++
+            val fix = Location(LocationManager.GPS_PROVIDER).apply {
+                latitude = routeLat; longitude = routeLon
+                accuracy = 6f; speed = mps.toFloat()
+                time = System.currentTimeMillis()
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                when {
+                    routeN % 30 == 0 -> latitude += 0.03 // salto di ~3 km: da scartare
+                    routeN % 20 == 0 -> accuracy = 80f   // posizione imprecisa: da scartare
+                }
+            }
+            Trip.onLocation(context, fix)
+            handler.postDelayed(this, 1000L)
+        }
     }
 
     private fun update(kmh: Float) {
@@ -95,6 +140,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     private fun set(value: Boolean) {
         if (value == moving) return
         moving = value
+        Trip.setMoving(value)
         Diag.log(if (value) "Auto in movimento" else "Auto ferma")
         handler.post { onChange(value) }
     }

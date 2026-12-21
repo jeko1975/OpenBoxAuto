@@ -1,0 +1,183 @@
+package dev.openboxauto.car
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.format.DateUtils
+import android.text.style.RelativeSizeSpan
+import android.util.TypedValue
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import dev.openboxauto.R
+import dev.openboxauto.Trip
+import java.util.Locale
+
+/**
+ * Scheda «Viaggio»: chilometri grandi, poi guida, totale, media e massima ([Trip]).
+ *
+ * Riceve la scheda gia' costruita dal cruscotto (titolo e colori come le altre) e le fabbriche
+ * dei testi, come [StatusCard]. Il cruscotto chiama [update] ogni secondo.
+ *
+ * Si adatta alla cella: larga (da [WIDE_DP]) i chilometri stanno a sinistra e le righe a
+ * destra; stretta tutto in colonna, e le righe che non ci stanno (celle basse) si tralasciano
+ * dall'ultima, invece di uscire dalla scheda. Nelle celle grandi la ingrandisce CardGrid.
+ */
+class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> TextView) {
+
+    private val context: Context = view.context
+    private val title = view.getChildAt(0) as? TextView
+    private val body = Body(context)
+    private val distance = big(30f).apply {
+        ellipsize = null
+        setAutoSizeTextTypeUniformWithConfiguration(14, 30, 1, TypedValue.COMPLEX_UNIT_SP)
+    }
+    private val sub = row().apply { maxLines = 1; textSize = 12f }
+    private val values = mutableListOf<TextView>()
+    private val rows = listOf(R.string.trip_driving, R.string.trip_total, R.string.trip_avg, R.string.trip_max).map { label ->
+        LinearLayout(context).apply {
+            addView(row().apply { text = context.getString(label); maxLines = 1 },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(context).apply {
+                setTextColor(Color.WHITE); textSize = 13f; maxLines = 1
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(6), 0, 0, 0)
+            }.also { values.add(it) })
+        }
+    }
+
+    init {
+        body.addView(distance)
+        body.addView(sub)
+        rows.forEach { body.addView(it) }
+        view.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        update()
+    }
+
+    private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
+
+    fun update() {
+        val s = Trip.snapshot(context)
+        title?.text = context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last)
+            .uppercase(Locale.getDefault())
+        body.empty = s == null
+        if (s == null) {
+            distance.text = context.getString(R.string.trip_none)
+            sub.text = context.getString(R.string.trip_none_hint)
+            sub.maxLines = 2
+            return
+        }
+        sub.maxLines = 1
+        val miles = Trip.miles()
+        distance.text = withUnit(number(if (miles) s.meters / 1609.344 else s.meters / 1000.0), if (miles) "mi" else "km")
+        sub.text = when {
+            s.active -> context.getString(R.string.trip_since, time(s.startWall))
+            else -> DateUtils.formatDateRange(context, s.startWall, s.endWall, DateUtils.FORMAT_SHOW_TIME or
+                (if (DateUtils.isToday(s.endWall)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_NO_YEAR))
+        }
+        values[0].text = duration(s.drivingMs)
+        values[1].text = duration(s.totalMs)
+        values[2].text = speed(s.avgKmh, miles)
+        values[3].text = speed(s.maxKmh.takeIf { it > 0f }, miles)
+    }
+
+    private fun time(ms: Long) = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(ms))
+
+    private fun number(v: Double): String =
+        if (v < 100) String.format(Locale.getDefault(), "%.1f", v) else String.format(Locale.getDefault(), "%d", v.toLong())
+
+    /** "12,4 km" con l'unita' piu' piccola. */
+    private fun withUnit(n: String, unit: String): CharSequence =
+        SpannableString("$n $unit").apply { setSpan(RelativeSizeSpan(0.5f), n.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+
+    private fun duration(ms: Long): String {
+        val min = (ms / 60_000L).toInt()
+        return if (min < 60) context.getString(R.string.trip_min, min) else context.getString(R.string.trip_hm, min / 60, min % 60)
+    }
+
+    private fun speed(kmh: Float?, miles: Boolean): String {
+        kmh ?: return "—"
+        return if (miles) "${(kmh / 1.609344f).toInt()} mph" else "${kmh.toInt()} km/h"
+    }
+
+    /**
+     * Impaginazione del contenuto (figli: chilometri, sottotitolo, righe). Le viste che non ci
+     * stanno restano a misura zero: niente cambi di visibilita' durante la misura, che
+     * richiederebbero un'altra impaginazione a ogni passaggio.
+     */
+    private inner class Body(context: Context) : ViewGroup(context) {
+        var empty = false
+            set(v) { if (field != v) { field = v; requestLayout() } }
+        private var wide = false
+        private val shown = BooleanArray(6)
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val w = MeasureSpec.getSize(widthMeasureSpec)
+            val hMode = MeasureSpec.getMode(heightMeasureSpec)
+            val h = if (hMode == MeasureSpec.UNSPECIFIED) Int.MAX_VALUE else MeasureSpec.getSize(heightMeasureSpec)
+            wide = !empty && w >= dp(WIDE_DP)
+            val gap = dp(12)
+            val colW = if (wide) (w - gap) / 2 else w
+            fun exact(v: Int) = MeasureSpec.makeMeasureSpec(v, MeasureSpec.EXACTLY)
+            val wrap = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            distance.measure(exact(colW), exact(dp(if (empty) 28 else 36)))
+            sub.measure(exact(colW), wrap)
+            rows.forEach { it.measure(exact(colW), wrap) }
+            shown.fill(false)
+            shown[0] = true
+            var used: Int
+            if (wide) {
+                shown[1] = distance.measuredHeight + sub.measuredHeight <= h
+                var right = 0
+                rows.forEachIndexed { i, r -> if (right + r.measuredHeight <= h) { right += r.measuredHeight; shown[2 + i] = true } }
+                used = maxOf(distance.measuredHeight + if (shown[1]) sub.measuredHeight else 0, right)
+            } else {
+                used = distance.measuredHeight
+                if (empty) {
+                    shown[1] = used + sub.measuredHeight <= h
+                    if (shown[1]) used += sub.measuredHeight
+                } else {
+                    var all = true
+                    rows.forEachIndexed { i, r ->
+                        if (all && used + r.measuredHeight <= h) { used += r.measuredHeight; shown[2 + i] = true } else all = false
+                    }
+                    // Il sottotitolo (orari) solo se ci sono gia' tutte le righe.
+                    shown[1] = all && used + sub.measuredHeight <= h
+                    if (shown[1]) used += sub.measuredHeight
+                }
+            }
+            setMeasuredDimension(w, if (hMode == MeasureSpec.EXACTLY) h else used)
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val h = b - t
+            val views = listOf<View>(distance, sub) + rows
+            fun place(v: View, x: Int, y: Int) = v.layout(x, y, x + v.measuredWidth, y + v.measuredHeight)
+            views.forEachIndexed { i, v -> if (!shown[i]) v.layout(0, 0, 0, 0) }
+            if (wide) {
+                val gap = dp(12)
+                val leftH = distance.measuredHeight + if (shown[1]) sub.measuredHeight else 0
+                var y = (h - leftH) / 2
+                place(distance, 0, y); y += distance.measuredHeight
+                if (shown[1]) place(sub, 0, y)
+                val rightH = rows.indices.filter { shown[2 + it] }.sumOf { rows[it].measuredHeight }
+                y = (h - rightH) / 2
+                val x = distance.measuredWidth + gap
+                rows.forEachIndexed { i, row -> if (shown[2 + i]) { place(row, x, y); y += row.measuredHeight } }
+            } else {
+                val order = if (empty) listOf(0, 1) else listOf(0, 2, 3, 4, 5, 1)
+                val used = order.filter { shown[it] }.sumOf { views[it].measuredHeight }
+                var y = ((h - used) / 2).coerceAtLeast(0)
+                for (i in order) if (shown[i]) { place(views[i], 0, y); y += views[i].measuredHeight }
+            }
+        }
+    }
+
+    companion object {
+        /** Da questa larghezza (dp) chilometri a sinistra e righe a destra. */
+        const val WIDE_DP = 300
+    }
+}

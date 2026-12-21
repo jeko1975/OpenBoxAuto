@@ -22,6 +22,9 @@ object DrivingPrefs {
     /** Solo prove: velocita' finta in km/h (DebugDriveActivity); -1 = GPS vero. */
     const val KEY_SIM_KMH = "drive_sim_kmh"
 
+    /** Solo prove: con la velocita' finta anche un percorso finto per il viaggio (DebugDriveActivity). */
+    const val KEY_SIM_ROUTE = "drive_sim_route"
+
     fun videoInMotion(context: Context): Boolean =
         SWITCH_AVAILABLE && LauncherPrefs.prefs(context).getBoolean(KEY, true)
 
@@ -31,6 +34,8 @@ object DrivingPrefs {
     }
 
     fun simulatedKmh(context: Context): Int = LauncherPrefs.prefs(context).getInt(KEY_SIM_KMH, -1)
+
+    fun simulatedRoute(context: Context): Boolean = LauncherPrefs.prefs(context).getBoolean(KEY_SIM_ROUTE, false)
 
     /** App video note (oltre a quelle che si dichiarano "video" nel manifest). */
     private val VIDEO_PACKAGES = setOf(

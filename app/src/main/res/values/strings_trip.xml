@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scheda Viaggio del cruscotto (Trip.kt, car/TripCard.kt). -->
+<resources>
+    <string name="dash_widget_trip">Trip (since the car was connected)</string>
+    <string name="dash_card_trip">Trip</string>
+    <string name="dash_card_trip_last">Last trip</string>
+    <string name="trip_driving">Driving</string>
+    <string name="trip_total">Total</string>
+    <string name="trip_avg">Average</string>
+    <string name="trip_max">Top speed</string>
+    <string name="trip_since">since %1$s</string>
+    <string name="trip_none">No trips yet</string>
+    <string name="trip_none_hint">Recorded while the phone is connected to the car</string>
+    <string name="trip_min" translatable="false">%1$d min</string>
+    <string name="trip_hm" translatable="false">%1$d h %2$02d</string>
+</resources>
