@@ -1,6 +1,6 @@
 package dev.openboxauto.car
 
-import android.animation.ValueAnimator
+import android.animation.TimeAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -9,7 +9,6 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
@@ -21,55 +20,70 @@ import kotlin.math.sin
  * scendono, fulmine che lampeggia, nebbia che scorre.
  *
  * Disegnata nel codice e non con le emoji: quelle di ColorOS non si animano e alcune (nebbia)
- * sono riquadri grigi. Si muove per [ANIM_MS] quando compare (ingresso nel cruscotto) e quando
- * cambia il tempo, poi rallenta e si ferma, come lo sfondo della schermata Meteo: un movimento
- * continuo sul cruscotto distrarrebbe alla guida e terrebbe occupata la codifica video
- * dello schermo dell'auto.
+ * sono riquadri grigi. Si muove sempre, su richiesta, ma solo mentre la finestra e' visibile:
+ * con un'app aperta sopra il cruscotto l'animazione si ferma e non ridisegna per niente.
  */
 class WeatherIconView(context: Context) : View(context) {
 
     private var code = -1
     private var isDay = true
 
-    /** Tempo "virtuale" in secondi: [TRAVEL] e' l'immagine ferma. */
-    private var t = TRAVEL
-    private var animator: ValueAnimator? = null
+    /** Tempo in secondi da quando l'animazione e' partita. */
+    private var t = 0f
+    private var animator: TimeAnimator? = null
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val path = Path()
     private val rect = RectF()
 
-    /** Tempo da mostrare (codice WMO); se cambia, si anima di nuovo. */
+    /** Tempo da mostrare (codice WMO). */
     fun setWeather(code: Int, isDay: Boolean) {
         if (code == this.code && isDay == this.isDay) return
-        val first = this.code == -1
         this.code = code
         this.isDay = isDay
-        if (!first || isAttachedToWindow) play() else invalidate()
+        invalidate()
+        updateAnimation()
     }
 
-    /** Qualche secondo di movimento che rallenta fino a fermarsi. */
-    fun play() {
-        animator?.cancel()
-        t = 0f
-        animator = ValueAnimator.ofFloat(0f, TRAVEL).apply {
-            duration = ANIM_MS
-            interpolator = DecelerateInterpolator(0.6f)
-            addUpdateListener { t = it.animatedValue as Float; invalidate() }
-            start()
+    /** Si anima solo se c'e' un tempo da mostrare e la finestra si vede. */
+    private fun updateAnimation() {
+        val run = code >= 0 && isAttachedToWindow && windowVisibility == VISIBLE
+        if (run && animator == null) {
+            animator = TimeAnimator().apply {
+                // Il tempo riparte da dove era: niente salti quando la schermata torna visibile.
+                val from = t
+                var drawn = -FRAME_MS
+                setTimeListener { _, total, _ ->
+                    // 30 fotogrammi al secondo bastano per un'icona piccola e dimezzano il lavoro
+                    // di disegno e di codifica video per l'auto rispetto ai 60 dello schermo.
+                    if (total - drawn < FRAME_MS) return@setTimeListener
+                    drawn = total
+                    // Avvolto su un'ora: i float restano precisi anche dopo giorni di cruscotto.
+                    t = (from + total / 1000f) % 3600f
+                    invalidate()
+                }
+                start()
+            }
+        } else if (!run) {
+            animator?.cancel()
+            animator = null
         }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (code >= 0) play()
+        updateAnimation()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        updateAnimation()
     }
 
     override fun onDetachedFromWindow() {
         animator?.cancel()
         animator = null
-        t = TRAVEL
         super.onDetachedFromWindow()
     }
 
@@ -223,9 +237,8 @@ class WeatherIconView(context: Context) : View(context) {
     }
 
     companion object {
-        /** Durata reale del movimento e tempo virtuale percorso (rallenta fino a fermarsi). */
-        private const val ANIM_MS = 15_000L
-        private const val TRAVEL = 12f
+        /** Un fotogramma ogni 33 ms: circa 30 al secondo. */
+        private const val FRAME_MS = 33L
 
         private const val SUN = 0xFFFFC94A.toInt()
         private const val MOON = 0xFFE8EEF8.toInt()

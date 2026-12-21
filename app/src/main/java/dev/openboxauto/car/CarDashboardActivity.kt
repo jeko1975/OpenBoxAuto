@@ -693,7 +693,7 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun weatherCard() = card("Meteo", 0xFFFFC857.toInt()).apply {
-        // Icona animata (si muove per 15 secondi all'ingresso) accanto alla temperatura.
+        // Icona animata (sempre in movimento mentre il cruscotto si vede) accanto alla temperatura.
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             weatherIcon = WeatherIconView(context).also {
