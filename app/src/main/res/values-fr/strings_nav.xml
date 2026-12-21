@@ -3,5 +3,5 @@
 <resources>
     <string name="nav_app_title">Application de navigation</string>
     <string name="nav_waze_open">Waze est ouvert</string>
-    <string name="nav_waze_no_turns">Waze ne partage pas le prochain virage : touchez pour l\'ouvrir</string>
+    <string name="nav_waze_no_turns">Touchez pour l\'ouvrir. Waze ne partage pas ses virages</string>
 </resources>

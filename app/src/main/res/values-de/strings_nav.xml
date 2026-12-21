@@ -3,5 +3,5 @@
 <resources>
     <string name="nav_app_title">Navigations-App</string>
     <string name="nav_waze_open">Waze ist geöffnet</string>
-    <string name="nav_waze_no_turns">Waze teilt die nächste Abbiegung nicht: zum Öffnen tippen</string>
+    <string name="nav_waze_no_turns">Zum Öffnen tippen. Waze teilt keine Abbiegungen</string>
 </resources>

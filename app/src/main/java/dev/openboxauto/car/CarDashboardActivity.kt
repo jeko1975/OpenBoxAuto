@@ -1085,6 +1085,12 @@ open class CarDashboardActivity : Activity() {
             addView(street)
         }
         row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        // Scheda stretta (schermo diviso, piu' colonne): freccia piu' piccola, piu' spazio al testo.
+        row.addOnLayoutChangeListener { v, l, _, r, _, _, _, _, _ ->
+            val size = if (r - l < dp(230)) dp(40) else dp(64)
+            val lp = arrow.layoutParams
+            if (lp.width != size) v.post { lp.width = size; lp.height = size; arrow.layoutParams = lp }
+        }
         addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(arrival)
         val update: () -> Unit = { showNavInfo(arrow, distance, street, arrival) }
