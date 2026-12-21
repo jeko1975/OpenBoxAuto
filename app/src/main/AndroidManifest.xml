@@ -129,6 +129,28 @@
             android:taskAffinity="dev.openboxauto.car2"
             android:theme="@style/Theme.OpenBox.Car" />
 
+        <!-- Meteo a tutto schermo dell'auto (il Meteo di ColorOS e' solo verticale), uno per
+             riquadro, nel task del cruscotto di quel riquadro: si apre sopra i widget e
+             Indietro ci torna. Esportata perche' la apre il servizio Shizuku con am start. -->
+        <activity
+            android:name=".car.CarWeatherActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car"
+            android:theme="@style/Theme.OpenBox.Car" />
+        <activity
+            android:name=".car.CarWeatherActivity2"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car2"
+            android:theme="@style/Theme.OpenBox.Car" />
+
         <!-- Accesso alle notifiche: solo per leggere e comandare la musica dal widget. -->
         <service
             android:name=".MediaListener"

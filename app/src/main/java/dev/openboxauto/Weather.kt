@@ -11,6 +11,10 @@ import java.util.Locale
 /**
  * Meteo da Open-Meteo (gratuito, senza chiave). Si invia solo la posizione arrotondata a
  * ~1 km (due decimali). Il risultato resta in memoria 15 minuti.
+ *
+ * Due livelli: [fetch]/[Now] per la scheda del cruscotto (poche cose, una richiesta piccola) e
+ * [forecast]/[Forecast] per la schermata Meteo dell'auto (ore, 7 giorni, vento, aria), che
+ * passa da [source] e quindi puo' cambiare sorgente.
  */
 object Weather {
 
@@ -38,6 +42,146 @@ object Weather {
     private const val MAX_AGE_MS = 15 * 60 * 1000L
 
     fun cached(): Now? = cache
+
+    // ---- previsioni complete (schermata Meteo dell'auto) ----
+
+    /** Previsioni complete da una [WeatherSource]. */
+    data class Forecast(
+        val place: String?,
+        /** Nome della sorgente, mostrato sulla schermata. */
+        val source: String,
+        val time: Long,
+        val current: Current,
+        /** Dall'ora in corso (etichetta "Ora") in avanti. */
+        val hours: List<HourItem>,
+        /** Da oggi (etichetta "Oggi"), di solito 7. */
+        val days: List<Day>,
+        /** Qualita' dell'aria, se la sorgente la da'. */
+        val air: Air?,
+    )
+
+    data class Current(
+        val temperature: Double,
+        val feelsLike: Double,
+        val code: Int,
+        val isDay: Boolean,
+        /** Umidita' relativa in %, -1 = n.d. */
+        val humidity: Int,
+        val windKmh: Double,
+        val gustKmh: Double,
+        /** Da dove soffia, in gradi (0 = nord); -1 = n.d. */
+        val windDirection: Int,
+        /** Ora locale del posto, "2026-12-21T15:15". */
+        val localTime: String,
+    )
+
+    /** Un'ora: "15" (o "Ora"), temperatura, codice WMO, pioggia (% e mm). */
+    data class HourItem(
+        val time: String,
+        val label: String,
+        val temperature: Double,
+        val code: Int,
+        /** Probabilita' di pioggia in %, -1 = n.d. */
+        val rain: Int,
+        val precipitation: Double,
+        val isDay: Boolean,
+    )
+
+    data class Day(
+        val date: String,
+        val label: String,
+        val code: Int,
+        val min: Double,
+        val max: Double,
+        val rain: Int,
+        val precipitation: Double,
+        /** "7:42", ora locale del posto. */
+        val sunrise: String?,
+        val sunset: String?,
+        val uv: Double?,
+    )
+
+    /** Indice europeo della qualita' dell'aria (EAQI) e PM2.5 in µg/m³. */
+    data class Air(val europeanAqi: Int, val pm25: Double?) {
+        val label: String get() = when {
+            europeanAqi <= 20 -> "Buona"
+            europeanAqi <= 40 -> "Discreta"
+            europeanAqi <= 60 -> "Moderata"
+            europeanAqi <= 80 -> "Scadente"
+            europeanAqi <= 100 -> "Molto scadente"
+            else -> "Pessima"
+        }
+    }
+
+    /** Sorgente delle previsioni complete: si cambia qui (per esempio Google con una chiave). */
+    @Volatile
+    var source: WeatherSource = OpenMeteoSource
+
+    @Volatile
+    private var forecastCache: Forecast? = null
+
+    fun cachedForecast(): Forecast? = forecastCache
+
+    /**
+     * Previsioni complete, bloccante: da chiamare fuori dal thread principale. Con [force] si
+     * ignora la copia in memoria (tocco sulla schermata). In caso d'errore resta l'ultima
+     * copia, anche vecchia: meglio di uno schermo vuoto in galleria.
+     */
+    fun forecast(context: Context, location: Location, force: Boolean = false): Forecast? {
+        if (!force) forecastCache?.let { if (System.currentTimeMillis() - it.time < MAX_AGE_MS) return it }
+        return try {
+            val f = source.forecast(location.latitude, location.longitude)
+                .copy(place = placeName(context, location))
+            forecastCache = f
+            // La scheda del cruscotto usa gli stessi dati: niente seconda richiesta.
+            cache = nowFrom(f)
+            Diag.log("Meteo (${f.source}): ${f.current.temperature}° codice ${f.current.code}, " +
+                "${f.hours.size} ore, ${f.days.size} giorni, aria ${f.air?.europeanAqi ?: "n.d."}")
+            f
+        } catch (t: Throwable) {
+            Diag.error("previsioni meteo", t)
+            forecastCache
+        }
+    }
+
+    private fun placeName(context: Context, location: Location): String? = runCatching {
+        @Suppress("DEPRECATION")
+        Geocoder(context, Locale.ITALY).getFromLocation(location.latitude, location.longitude, 1)
+            ?.firstOrNull()?.let { it.locality ?: it.subAdminArea }
+    }.getOrNull()
+
+    /** La scheda del cruscotto mostra le ore dopo quella in corso. */
+    private fun nowFrom(f: Forecast): Now? {
+        val today = f.days.firstOrNull() ?: return null
+        return Now(
+            f.place, f.current.temperature, f.current.code, today.min, today.max, f.time,
+            f.hours.drop(1).take(HOURS).map {
+                Hour(it.time.substring(11, 13).trimStart('0').ifEmpty { "0" }, it.temperature, it.code, it.rain)
+            },
+        )
+    }
+
+    /** Emoji a colori per la schermata grande, con la luna di notte. */
+    fun emoji(code: Int, isDay: Boolean = true): String = when (code) {
+        0 -> if (isDay) "☀️" else "🌙"
+        1 -> if (isDay) "🌤️" else "🌙"
+        2 -> if (isDay) "⛅" else "☁️"
+        3 -> "☁️"
+        45, 48 -> "🌫️"
+        51, 53, 55, 56, 57 -> "🌦️"
+        61, 63, 65, 66, 67 -> "🌧️"
+        80, 81, 82 -> if (isDay) "🌦️" else "🌧️"
+        71, 73, 75, 77, 85, 86 -> "🌨️"
+        95, 96, 99 -> "⛈️"
+        else -> "·"
+    }
+
+    /** Direzione da cui soffia il vento, in italiano: "N", "NE"... "NO". */
+    fun windName(degrees: Int): String {
+        if (degrees < 0) return ""
+        val names = arrayOf("N", "NE", "E", "SE", "S", "SO", "O", "NO")
+        return names[((degrees % 360) + 22) / 45 % 8]
+    }
 
     /** Bloccante: da chiamare fuori dal thread principale. */
     fun fetch(context: Context, location: Location): Now? {
