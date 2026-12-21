@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Risoluzione dei display dei riquadri (RenderScale.kt). -->
+<resources>
+    <string name="render_title">Resolución de los paneles</string>
+    <string name="render_1">Normal (más ligera)</string>
+    <string name="render_2">Doble</string>
+    <string name="render_3">Triple (apps de ColorOS en proporción)</string>
+</resources>

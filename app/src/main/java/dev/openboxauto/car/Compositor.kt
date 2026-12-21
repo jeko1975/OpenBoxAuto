@@ -100,7 +100,7 @@ class Compositor(context: Context, private val listener: Listener) {
      * densita' sono moltiplicati per [k]; il disegno sullo schermo dell'auto non cambia,
      * perche' la texture si stende sul rettangolo del riquadro qualunque sia la sua misura.
      */
-    private val k = RenderScale.factor(context)
+    @Volatile private var k = RenderScale.factor(context)
 
     // Livello della linguetta dei comandi
     private var overlayProgram = 0
@@ -199,6 +199,17 @@ class Compositor(context: Context, private val listener: Listener) {
             }
         }
         drawNow()
+    }
+
+    /** Nuova risoluzione dei display ([RenderScale]): buffer e display dei riquadri si rifanno. */
+    fun setScale(factor: Int) = runSync {
+        if (factor == k) return@runSync
+        k = factor
+        for (p in panes) {
+            p.surfaceTexture.setDefaultBufferSize(p.bufferWidth * k, surfaceHeight * k)
+            if (p.displayId >= 0) resizeDisplay(p)
+        }
+        requestDraw()
     }
 
     /** Nuova densita' dei display (zoom): le app si ridisegnano alla stessa risoluzione. */

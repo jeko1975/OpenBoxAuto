@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Risoluzione dei display dei riquadri (RenderScale.kt). -->
+<resources>
+    <string name="render_title">Auflösung der Bereiche</string>
+    <string name="render_1">Normal (sparsamer)</string>
+    <string name="render_2">Doppelt</string>
+    <string name="render_3">Dreifach (ColorOS-Apps im richtigen Maßstab)</string>
+</resources>

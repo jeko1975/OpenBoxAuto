@@ -175,6 +175,12 @@ class MainActivity : ComponentActivity() {
             ZoomPrefs.label(ZoomPrefs.percent(this)))
         zoomRow.view.isClickable = true
         zoomRow.view.setOnClickListener { chooseZoom(zoomRow) }
+        // Risoluzione dei riquadri: tripla di base, piu' bassa per alleggerire il telefono.
+        lateinit var renderRow: PhoneUi.Row
+        renderRow = PhoneUi.row(car, R.drawable.ic_fullscreen, PhoneUi.LAVENDER, getString(R.string.render_title),
+            dev.openboxauto.car.RenderScale.label(this, dev.openboxauto.car.RenderScale.factor(this))) {
+            chooseRenderScale(renderRow)
+        }
         dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, getString(R.string.setup_dock_title), dockLabel()) { chooseDock() }
         if (DrivingPrefs.SWITCH_AVAILABLE) {
             PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, getString(R.string.setup_video_motion_title),
@@ -409,6 +415,22 @@ class MainActivity : ComponentActivity() {
     /** Stile della scheda Ora, per l'auto e per la dashboard del telefono. */
     private fun chooseClock(row: PhoneUi.Row) {
         CardSettings.chooseClock(this) { row.subtitle.text = it.label }
+    }
+
+    private fun chooseRenderScale(row: PhoneUi.Row) {
+        val rs = dev.openboxauto.car.RenderScale
+        val choices = rs.choices
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.render_title))
+            .setSingleChoiceItems(choices.map { rs.label(this, it) }.toTypedArray(),
+                choices.indexOf(rs.factor(this)).coerceAtLeast(0)) { d, which ->
+                rs.set(this, choices[which])
+                Diag.log("Risoluzione dei riquadri scelta: x${choices[which]}")
+                row.subtitle.text = rs.label(this, choices[which])
+                d.dismiss()
+            }
+            .setNegativeButton(getString(R.string.setup_cancel), null)
+            .show()
     }
 
     private fun chooseZoom(row: PhoneUi.Row) {

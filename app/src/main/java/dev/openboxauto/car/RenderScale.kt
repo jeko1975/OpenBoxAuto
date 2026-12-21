@@ -2,6 +2,7 @@ package dev.openboxauto.car
 
 import android.content.Context
 import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.R
 
 /**
  * Risoluzione dei display dei riquadri rispetto allo schermo dell'auto: con [factor] 3 un
@@ -13,7 +14,8 @@ import dev.openboxauto.LauncherPrefs
  * misure del telefono (480 dpi), e su un display a 120 dpi escono 3 volte piu' grandi. A 360
  * dpi la differenza scende a 4/3. Costa piu' lavoro alla GPU (9 volte i pixel dei riquadri).
  *
- * Si legge alla creazione del compositore: cambiarla vale dal collegamento successivo.
+ * Si sceglie sul telefono (riga «Risoluzione dei riquadri») e vale subito: il compositore
+ * ridimensiona buffer e display dei riquadri aperti.
  */
 object RenderScale {
 
@@ -24,4 +26,16 @@ object RenderScale {
         LauncherPrefs.prefs(context).getInt(KEY, DEFAULT).coerceIn(1, 3)
 
     private const val DEFAULT = 3
+
+    val choices = listOf(1, 2, 3)
+
+    fun set(context: Context, factor: Int) {
+        LauncherPrefs.prefs(context).edit().putInt(KEY, factor.coerceIn(1, 3)).apply()
+    }
+
+    fun label(context: Context, factor: Int): String = context.getString(when (factor) {
+        1 -> R.string.render_1
+        2 -> R.string.render_2
+        else -> R.string.render_3
+    })
 }

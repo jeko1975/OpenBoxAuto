@@ -74,6 +74,17 @@ class SurfaceRenderer(
         }.start()
     }
 
+    /** Risoluzione dei riquadri cambiata dal telefono: si applica subito ([RenderScale]). */
+    private val scaleListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != RenderScale.KEY) return@OnSharedPreferenceChangeListener
+        val c = compositor ?: return@OnSharedPreferenceChangeListener
+        val k = RenderScale.factor(carContext)
+        Thread {
+            runCatching { c.setScale(k) }.onFailure { Diag.error("risoluzione dei riquadri", it) }
+            Diag.log("Risoluzione dei riquadri: x$k")
+        }.start()
+    }
+
     /** Dock acceso o spento dal telefono: si applica subito, ridimensionando i riquadri. */
     private val dockListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key != DockPrefs.KEY) return@OnSharedPreferenceChangeListener
@@ -240,6 +251,7 @@ class SurfaceRenderer(
         ShizukuBridge.addListener(serviceListener)
         CarPaneState.addListener(paneListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
+        LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(scaleListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(videoListener)
         motion.start()
@@ -251,6 +263,7 @@ class SurfaceRenderer(
         ShizukuBridge.removeListener(serviceListener)
         CarPaneState.removeListener(paneListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
+        LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(scaleListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(dockListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(videoListener)
         motion.stop()
