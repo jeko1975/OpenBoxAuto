@@ -375,8 +375,8 @@ class SetupGuideActivity : ComponentActivity() {
         content.removeAllViews()
         content.addView(heroCard(s))
 
-        val checked = s.items.mapNotNull { it.ok }
-        if (step < STEPS - 1 && checked.isNotEmpty() && checked.all { it }) {
+        // "Tutto fatto" solo se ogni voce si e' potuta verificare (Android Auto non si verifica del tutto).
+        if (step < STEPS - 1 && s.items.all { it.ok == true }) {
             content.addView(TextView(this).apply {
                 text = getString(R.string.guide_all_done)
                 setTextColor(0xFF7DF0C8.toInt())
