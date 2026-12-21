@@ -81,6 +81,10 @@ class MainActivity : ComponentActivity() {
                 override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
             }
         }
+        val favorites = Button(this).apply {
+            text = "Preferiti del launcher dell'auto"
+            setOnClickListener { chooseFavorites() }
+        }
         // Pannello del telefono (serve il servizio Shizuku)
         val panelOff = Button(this).apply {
             text = "Spegni il pannello del telefono"
@@ -113,6 +117,7 @@ class MainActivity : ComponentActivity() {
             addView(authorize)
             addView(aiTitle)
             addView(aiSpinner)
+            addView(favorites)
             addView(panelOff)
             addView(panelAuto)
             addView(panelHint)
@@ -133,6 +138,35 @@ class MainActivity : ComponentActivity() {
             status.text = label
             Diag.log("Collegamento auto: $label")
         }
+    }
+
+    /** Scelta dei preferiti dal telefono: elenco delle app con le caselle. */
+    private fun chooseFavorites() {
+        val pm = packageManager
+        val apps = pm.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+        )
+            .filter { it.activityInfo.packageName != packageName }
+            .map { "${it.activityInfo.packageName}/${it.activityInfo.name}" to it.loadLabel(pm).toString() }
+            .sortedBy { it.second.lowercase() }
+        val current = LauncherPrefs.favorites(this)
+        val checked = BooleanArray(apps.size) { apps[it].first in current }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Preferiti sull'auto")
+            .setMultiChoiceItems(apps.map { it.second }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton("Salva") { _, _ ->
+                // Si tiene l'ordine dei preferiti gia' scelti, i nuovi vanno in fondo.
+                val chosen = apps.indices.filter { checked[it] }.map { apps[it].first }
+                val ordered = current.filter { it in chosen } + chosen.filter { it !in current }
+                LauncherPrefs.setFavorites(this, ordered)
+                Diag.log("Preferiti dell'auto: ${ordered.size}")
+            }
+            .setNeutralButton("Svuota recenti") { _, _ ->
+                LauncherPrefs.clearRecents(this)
+                Diag.log("Recenti dell'auto svuotati")
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
     }
 
     override fun onResume() {

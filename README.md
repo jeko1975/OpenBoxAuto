@@ -78,7 +78,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    resta sveglio e le app sull'auto continuano. Pulsante nell'app e opzione "spegni quando
    l'auto e' collegata"; si riaccende col tasto di accensione premuto due volte, scollegando
    l'auto o chiudendo il servizio.
-   Da fare: recenti, preferiti nel launcher.
+5. **Preferiti e recenti (0.5.0)**: il launcher dell'auto ha tre sezioni, Preferiti, Recenti
+   (ultime app aperte, una riga) e Tutte le app (`LauncherPrefs.kt`). Android Auto non passa la
+   pressione prolungata: i preferiti si modificano con "★ Modifica preferiti" (tocco = aggiungi
+   o togli, poi "Fine") oppure dall'app sul telefono, dove si svuotano anche i recenti.
+   Il pulsante sta a sinistra perche' in alto a destra compare la barra di Android Auto.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

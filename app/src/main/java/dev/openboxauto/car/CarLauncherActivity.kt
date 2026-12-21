@@ -1,67 +1,266 @@
 package dev.openboxauto.car
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
-import android.content.pm.ResolveInfo
+import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.widget.GridView
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.BaseAdapter
 import dev.openboxauto.AiAssistants
 import dev.openboxauto.Diag
+import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.ShizukuBridge
 
 /**
- * Launcher sullo schermo dell'auto: la griglia delle app del telefono.
- * Il servizio Shizuku lo avvia sul display dell'auto; toccando un'app, la chiede al servizio,
+ * Launcher sullo schermo dell'auto, in tre sezioni: Preferiti, Recenti, Tutte le app.
+ * Il servizio Shizuku lo avvia sul display del riquadro; toccando un'app, la chiede al servizio,
  * che la avvia sullo stesso display (un'app normale non potrebbe avviarne altre li').
+ *
+ * Android Auto passa solo tocchi singoli (niente pressione prolungata), quindi i preferiti si
+ * modificano con il pulsante "Modifica preferiti": finche' e' attivo, toccare un'app la
+ * aggiunge o la toglie. Si possono scegliere anche dall'app sul telefono.
  */
 open class CarLauncherActivity : Activity() {
 
-    private lateinit var apps: List<ResolveInfo>
+    private class App(val component: String, val label: String, val icon: Drawable)
+
+    private lateinit var apps: List<App>
+    private lateinit var byComponent: Map<String, App>
+    private lateinit var content: LinearLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var editButton: TextView
+    private var editing = false
+
+    private val density get() = resources.displayMetrics.density
+    private fun dp(v: Int) = (v * density).toInt()
+
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        runOnUiThread { rebuild() }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loadApps()
+
+        editButton = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setPadding(dp(14), 0, dp(14), 0)
+            setOnClickListener {
+                editing = !editing
+                rebuild()
+            }
+        }
+        // Il pulsante sta a sinistra: in alto a destra compare la barra di Android Auto.
+        val header = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(4))
+            addView(editButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+        }
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), 0, dp(8), dp(12))
+        }
+        scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(content)
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF101418.toInt())
+            addView(header)
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        setContentView(root)
+        rebuild()
+        Diag.log("Launcher auto sul display ${display?.displayId}: ${apps.size} app")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        LauncherPrefs.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener)
+        rebuild()
+    }
+
+    override fun onPause() {
+        LauncherPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onPause()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Il display e' stato ridimensionato (barra spostata): si ricalcolano le colonne.
+        rebuild()
+    }
+
+    private fun loadApps() {
         val pm = packageManager
         apps = pm.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
         )
             .filter { it.activityInfo.packageName != packageName }
-            .sortedBy { it.loadLabel(pm).toString().lowercase() }
+            .map {
+                App(
+                    "${it.activityInfo.packageName}/${it.activityInfo.name}",
+                    it.loadLabel(pm).toString(),
+                    it.loadIcon(pm),
+                )
+            }
+            .sortedBy { it.label.lowercase() }
+        byComponent = apps.associateBy { it.component }
+    }
 
-        val density = resources.displayMetrics.density
-        val cell = (110 * density).toInt()
-        val grid = GridView(this).apply {
-            setBackgroundColor(0xFF101418.toInt())
-            numColumns = GridView.AUTO_FIT
-            columnWidth = cell
-            stretchMode = GridView.STRETCH_COLUMN_WIDTH
-            verticalSpacing = (8 * density).toInt()
-            setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), 0)
-            adapter = AppAdapter()
-            setOnItemClickListener { _, _, pos, _ -> open(apps[pos]) }
+    // ---- costruzione delle sezioni ----
+
+    private fun rebuild() {
+        if (!::content.isInitialized) return
+        editButton.text = if (editing) "Fine" else "★ Modifica preferiti"
+        editButton.background = GradientDrawable().apply {
+            setColor(if (editing) 0xFF3D8BFF.toInt() else 0xFF2A2F36.toInt())
+            cornerRadius = dp(18).toFloat()
         }
-        // L'assistente AI si apre dal microfono nella barra di Android Auto (in alto):
-        // niente pulsante qui, la griglia usa tutto lo spazio.
-        setContentView(grid)
-        Diag.log("Launcher auto sul display ${display?.displayId}: ${apps.size} app")
+
+        val columns = (resources.configuration.screenWidthDp - 16) / CELL_DP
+        val cols = columns.coerceAtLeast(2)
+        // Si resta dove si era (toccando i preferiti la lista si ricostruisce).
+        val keepY = scroll.scrollY
+        scroll.post { scroll.scrollTo(0, keepY) }
+        content.removeAllViews()
+
+        val favorites = LauncherPrefs.favorites(this).mapNotNull { byComponent[it] }
+        val recents = LauncherPrefs.recents(this).mapNotNull { byComponent[it] }
+            .filter { it !in favorites }.take(cols)
+
+        section("Preferiti")
+        if (favorites.isEmpty()) {
+            hint(
+                if (editing) "Tocca le app qui sotto per aggiungerle ai preferiti."
+                else "Nessun preferito: tocca \"★ Modifica preferiti\" e poi le app."
+            )
+        } else {
+            grid(favorites, cols)
+            if (editing) hint("Tocca un'app per aggiungerla o toglierla, poi \"Fine\".")
+        }
+
+        if (recents.isNotEmpty() && !editing) {
+            section("Recenti")
+            grid(recents, cols)
+        }
+
+        section("Tutte le app")
+        grid(apps, cols)
+    }
+
+    private fun section(title: String) {
+        content.addView(TextView(this).apply {
+            text = title
+            setTextColor(0xFF9AA4B0.toInt())
+            textSize = 14f
+            setPadding(dp(8), dp(12), 0, dp(4))
+        })
+    }
+
+    private fun hint(text: String) {
+        content.addView(TextView(this).apply {
+            this.text = text
+            setTextColor(0xFF6F7883.toInt())
+            textSize = 13f
+            setPadding(dp(8), dp(2), dp(8), dp(6))
+        })
+    }
+
+    private fun grid(list: List<App>, cols: Int) {
+        list.chunked(cols).forEach { rowApps ->
+            val row = LinearLayout(this)
+            rowApps.forEach { row.addView(cell(it), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
+            repeat(cols - rowApps.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+            content.addView(row)
+        }
+    }
+
+    private fun cell(app: App): View {
+        val favorite = editing && LauncherPrefs.isFavorite(this, app.component)
+        val iconBox = FrameLayout(this).apply {
+            addView(ImageView(context).apply { setImageDrawable(app.icon) },
+                FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER))
+            if (favorite) {
+                addView(TextView(context).apply {
+                    text = "★"
+                    setTextColor(0xFFFFC83D.toInt())
+                    textSize = 18f
+                }, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.END))
+            }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(6), 0, dp(6))
+            alpha = if (editing && !favorite) 0.75f else 1f
+            addView(iconBox, LinearLayout.LayoutParams(dp(64), dp(56)))
+            addView(TextView(context).apply {
+                text = app.label
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            setOnClickListener { onApp(app) }
+        }
+    }
+
+    private fun onApp(app: App) {
+        if (editing) {
+            val now = LauncherPrefs.toggleFavorite(this, app.component)
+            Diag.log("${app.label} ${if (now) "aggiunta ai" else "tolta dai"} preferiti")
+            return
+        }
+        open(app.component)
+    }
+
+    private fun open(component: String) {
+        val service = ShizukuBridge.service
+        val displayId = display?.displayId ?: return
+        if (service == null) {
+            Diag.log("Servizio Shizuku non pronto: non posso aprire $component")
+            return
+        }
+        LauncherPrefs.addRecent(this, component)
+        Thread {
+            val out = runCatching { service.launch(displayId, component) }
+                .getOrElse { "errore: ${it.message}" }
+            Diag.log("Apro $component su $displayId: $out")
+        }.start()
     }
 
     companion object {
+        /** Larghezza di una cella della griglia, in dp. */
+        private const val CELL_DP = 96
+
         /** Un launcher per riquadro: task separati, cosi' ognuno resta sul proprio display. */
         fun component(pane: Int): String =
             if (pane == 0) "dev.openboxauto/.car.CarLauncherActivity"
             else "dev.openboxauto/.car.CarLauncherActivity2"
 
         /** Apre l'assistente AI scelto sul display indicato. */
-        fun openAssistant(context: android.content.Context, displayId: Int) {
+        fun openAssistant(context: Context, displayId: Int) {
             val service = ShizukuBridge.service
             if (service == null) {
                 Diag.log("Servizio Shizuku non pronto: non posso aprire l'assistente")
@@ -75,56 +274,7 @@ open class CarLauncherActivity : Activity() {
             }.start()
         }
     }
-
-    private fun open(info: ResolveInfo) {
-        val component = "${info.activityInfo.packageName}/${info.activityInfo.name}"
-        val service = ShizukuBridge.service
-        val displayId = display?.displayId ?: return
-        if (service == null) {
-            Diag.log("Servizio Shizuku non pronto: non posso aprire $component")
-            return
-        }
-        Thread {
-            val out = runCatching { service.launch(displayId, component) }
-                .getOrElse { "errore: ${it.message}" }
-            Diag.log("Apro $component su $displayId: $out")
-        }.start()
-    }
-
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        super.onConfigurationChanged(newConfig)
-        // Il display e' stato ridimensionato (barra spostata): la griglia ricalcola le colonne.
-        window.decorView.requestLayout()
-    }
-
-    private inner class AppAdapter : BaseAdapter() {
-        override fun getCount() = apps.size
-        override fun getItem(position: Int) = apps[position]
-        override fun getItemId(position: Int) = position.toLong()
-
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-            val density = resources.displayMetrics.density
-            val item = (convertView as? LinearLayout) ?: LinearLayout(this@CarLauncherActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
-                addView(ImageView(context), LinearLayout.LayoutParams(
-                    (56 * density).toInt(), (56 * density).toInt()))
-                addView(TextView(context).apply {
-                    setTextColor(Color.WHITE)
-                    textSize = 14f
-                    gravity = Gravity.CENTER
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                })
-            }
-            val info = apps[position]
-            (item.getChildAt(0) as ImageView).setImageDrawable(info.loadIcon(packageManager))
-            (item.getChildAt(1) as TextView).text = info.loadLabel(packageManager)
-            return item
-        }
-    }
 }
 
-/** Launcher del secondo riquadro: stessa griglia, task e affinita' diversi. */
+/** Launcher del secondo riquadro: stesse sezioni, task e affinita' diversi. */
 class CarLauncherActivity2 : CarLauncherActivity()
