@@ -414,6 +414,29 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         scarica e non installa nulla da solo). Finche' il repository e' privato GitHub risponde
         404 e la riga dice «Nessuna release disponibile per ora»: funzionera' quando il
         repository sara' pubblico e avra' una release.
+      - **Cielo animato dietro la scheda Meteo** (`SkyView.kt`): la scheda del cruscotto ha
+        come sfondo lo stesso cielo della schermata Meteo a tutto schermo (pioggia, neve,
+        nuvole, raggi, stelle, lampi, nebbia), secondo il tempo e il giorno/notte dei dati, con
+        il velo notturno dell'auto. Un solo disegno (`SkyPainter`) per la schermata (`SkyView`)
+        e per la scheda (`SkyDrawable`): nella scheda meno particelle, velo scuro uniforme e
+        piu' scuro in basso dove stanno le ore, sole e fulmine piu' tenui e nell'angolo, ombra
+        sui testi; senza dati resta il fondo scuro delle altre schede.
+        - Si muove circa 6 secondi all'apparire del cruscotto e quando cambiano il tempo o il
+          giorno/notte, poi resta fermo: un fondo sempre in movimento distrae chi guida e ogni
+          fotogramma cambiato va ricodificato nel video verso l'auto (le icone piccole restano
+          animate come prima). 30 fotogrammi al secondo e solo a finestra visibile; il
+          movimento si calcola dall'istante d'inizio, cosi' una scheda ricostruita a meta'
+          prosegue senza salti.
+        - Il disegno segue la misura della scheda: stretta, larga, ingrandita nelle celle
+          grandi (`CardGrid`) e sul telefono.
+        - Provato sul DHU (pioggia, sereno, temporale, nebbia, notte, con
+          `DebugWeatherActivity --ei code <WMO>`) e sul telefono (scheda stretta a due
+          colonne). Non provati a vista: schermo diviso dell'auto, celle 2x2 e velo notturno
+          acceso (stesso velo della schermata Meteo).
+        - Debug: `adb shell am start -n dev.openboxauto/.DebugSnapActivity [--ei frames <n>
+          --ei every <ms>]` salva in PNG il cruscotto di ogni riquadro in
+          `/sdcard/Android/data/dev.openboxauto/files/snap/`: screencap non cattura i display
+          virtuali dell'auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
