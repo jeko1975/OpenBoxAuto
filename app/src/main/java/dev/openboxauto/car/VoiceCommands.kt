@@ -17,7 +17,7 @@ import java.text.Normalizer
  * Il riconoscimento e' quello di sistema (Google), in italiano. Frasi capite:
  * - "apri YouTube", "avvia Maps", "YouTube a destra", "apri Chrome a sinistra"
  * - "dividi" / "schermo diviso", "schermo intero" / "unisci"
- * - "home" / "menu", "indietro"
+ * - "home" / "menu", "indietro", "widget" / "cruscotto", "app"
  * - "spegni lo schermo del telefono", "accendi lo schermo del telefono"
  * - "assistente" / "Gemini" / qualsiasi altra frase: si apre l'assistente AI scelto.
  *
@@ -30,6 +30,8 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
         fun openApp(pane: Int?, component: String, label: String)
         fun setSplit(on: Boolean)
         fun home()
+        fun widgets()
+        fun apps()
         fun back()
         fun phonePanel(on: Boolean)
         fun assistant()
@@ -119,6 +121,12 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
             }
             t in setOf("home", "menu", "launcher", "torna al menu", "torna alla home") -> {
                 actions.home(); return true
+            }
+            t.matches(Regex("((apri|mostra) )?(i )?(widget|cruscotto|schermata widget)")) -> {
+                actions.widgets(); return true
+            }
+            t.matches(Regex("((apri|mostra) )?(le |tutte le )?app")) -> {
+                actions.apps(); return true
             }
             t in setOf("indietro", "torna indietro") -> {
                 actions.back(); return true

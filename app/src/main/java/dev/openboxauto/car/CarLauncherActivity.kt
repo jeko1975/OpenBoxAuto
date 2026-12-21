@@ -63,10 +63,24 @@ open class CarLauncherActivity : Activity() {
                 rebuild()
             }
         }
-        // Il pulsante sta a sinistra: in alto a destra compare la barra di Android Auto.
+        val widgetsButton = TextView(this).apply {
+            text = "◫  Widget"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setPadding(dp(14), 0, dp(14), 0)
+            background = GradientDrawable().apply {
+                setColor(0xFF2A2F36.toInt())
+                cornerRadius = dp(18).toFloat()
+            }
+            setOnClickListener { openWidgets() }
+        }
+        // I pulsanti stanno a sinistra: in alto a destra compare la barra di Android Auto.
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(4))
+            addView(widgetsButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)).apply { marginEnd = dp(8) })
             addView(editButton, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
         }
@@ -248,6 +262,14 @@ open class CarLauncherActivity : Activity() {
                 .getOrElse { "errore: ${it.message}" }
             Diag.log("Apro $component su $displayId: $out")
         }.start()
+    }
+
+    /** Passa ai widget dello stesso riquadro (non entra nei recenti). */
+    private fun openWidgets() {
+        val service = ShizukuBridge.service ?: return
+        val displayId = display?.displayId ?: return
+        val comp = CarDashboardActivity.component(if (this is CarLauncherActivity2) 1 else 0)
+        Thread { runCatching { service.launch(displayId, comp) } }.start()
     }
 
     companion object {

@@ -22,6 +22,7 @@ import androidx.car.app.CarToast
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.PhonePanel
+import dev.openboxauto.WidgetPrefs
 import dev.openboxauto.ShizukuBridge
 
 /**
@@ -74,7 +75,7 @@ class SurfaceRenderer(
             return try {
                 val id = service.createDisplay(surface, width, height, dpi)
                 Diag.log("Riquadro ${pane + 1}: display $id ${width}x$height")
-                launchOn(id, CarLauncherActivity.component(pane))
+                launchOn(id, homeComponent(pane))
                 id
             } catch (t: Throwable) {
                 Diag.error("creazione del display del riquadro ${pane + 1}", t)
@@ -199,12 +200,24 @@ class SurfaceRenderer(
         onSplitChanged?.invoke()
     }
 
-    /** Riporta il launcher in primo piano nel riquadro attivo. */
+    /** Schermata iniziale di un riquadro: i widget o la griglia delle app (scelta sul telefono). */
+    private fun homeComponent(pane: Int): String =
+        if (WidgetPrefs.startWithWidgets(carContext)) CarDashboardActivity.component(pane)
+        else CarLauncherActivity.component(pane)
+
+    /** Riporta la schermata iniziale in primo piano nel riquadro attivo. */
     fun goHome() {
         val c = compositor ?: return
         val pane = c.focusedPane
         val id = c.displayId(pane)
-        if (id >= 0) launchOn(id, CarLauncherActivity.component(pane))
+        if (id >= 0) launchOn(id, homeComponent(pane))
+    }
+
+    private fun showOnFocused(component: (Int) -> String) {
+        val c = compositor ?: return
+        val pane = c.focusedPane
+        val id = c.displayId(pane)
+        if (id >= 0) launchOn(id, component(pane))
     }
 
     /** Apre l'assistente AI scelto nel riquadro attivo. */
@@ -257,6 +270,8 @@ class SurfaceRenderer(
             if (isSplit != on) toggleSplit()
         }
         override fun home() = goHome()
+        override fun widgets() = showOnFocused { CarDashboardActivity.component(it) }
+        override fun apps() = showOnFocused { CarLauncherActivity.component(it) }
         override fun back() = this@SurfaceRenderer.back()
         override fun phonePanel(on: Boolean) = PhonePanel.set(on)
         override fun assistant() = openAssistant()
@@ -388,7 +403,11 @@ class SurfaceRenderer(
         }
         presentation = null
         view = null
-        virtualDisplay?.release()
+        // Prima si stacca la superficie, cosi' il compositore puo' agganciarla subito dopo.
+        virtualDisplay?.let { vd ->
+            runCatching { vd.surface = null }
+            vd.release()
+        }
         virtualDisplay = null
     }
 }

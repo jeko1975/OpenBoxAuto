@@ -6,9 +6,13 @@
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Il launcher dell'auto elenca le app del telefono. -->
     <!-- Comandi vocali dal microfono di OpenBoxAuto. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Widget dell'auto: meteo (Open-Meteo, posizione arrotondata) e velocita' dal GPS. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
          riconoscimento vocale di sistema. -->
@@ -65,6 +69,38 @@
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car2"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <!-- Widget dell'auto, uno per riquadro, nello stesso task del launcher di quel riquadro:
+             singleTask tutti e due, cosi' passare fra widget e app non accumula schermate. -->
+        <activity
+            android:name=".car.CarDashboardActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+        <activity
+            android:name=".car.CarDashboardActivity2"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car2"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <!-- Accesso alle notifiche: solo per leggere e comandare la musica dal widget. -->
+        <service
+            android:name=".MediaListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- Shizuku consegna qui il proprio binder all'app. -->
         <provider

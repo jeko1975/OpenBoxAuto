@@ -95,6 +95,20 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    `adb shell am start -n dev.openboxauto/.DebugVoiceActivity --es text "'apri la bussola a destra'"`.
    Provati cosi' il 21/12/2026: apri a destra (con divisione), indietro, schermo intero, home,
    frase libera all'assistente. Il riconoscimento della voce vera e' ancora da provare.
+7. **Schermata a widget (0.7.0)**: in stile Ottocast P3 Pro, schede con ora e data, meteo,
+   musica in riproduzione con i comandi, velocita' dal GPS, app preferite e batteria del
+   telefono (`car/CarDashboardActivity.kt`). In auto si parte dai widget (si puo' scegliere la
+   griglia delle app dall'app sul telefono); "App" e "Widget" in alto a sinistra passano
+   dall'una all'altra, e Home riporta alla schermata iniziale scelta. Anche a voce: "widget",
+   "app". Le colonne seguono la larghezza del riquadro: 3 a schermo intero, 2 a meta'.
+   - Meteo: Open-Meteo, gratuito e senza chiave; si invia solo la posizione arrotondata a
+     ~1 km, ogni 15 minuti al massimo (`Weather.kt`).
+   - Meteo e velocita' chiedono la posizione; la musica chiede l'accesso alle notifiche
+     (`MediaListener.kt`), da attivare in Impostazioni con "Widget dell'auto" → "Attiva musica".
+   - Quali schede mostrare: "Widget dell'auto" nell'app sul telefono (`WidgetPrefs.kt`).
+   Correzione: se il servizio Shizuku partiva dopo la superficie dell'auto, la pagina di prova
+   teneva occupata la superficie e lo schermo restava fermo (EGL_BAD_ALLOC). Ora la pagina di
+   prova la stacca prima di chiudersi e il compositore riprova l'aggancio per un secondo.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

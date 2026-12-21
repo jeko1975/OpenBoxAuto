@@ -94,7 +94,21 @@ class Compositor(private val listener: Listener) {
     /** Nuova superficie di Android Auto. Crea il primo riquadro se non c'e'. */
     fun attach(surface: Surface, width: Int, height: Int, dpi: Int) = runSync {
         detachWindow()
-        window = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, surface, intArrayOf(EGL14.EGL_NONE), 0)
+        // Se prima c'era la pagina di prova, il suo display virtuale si stacca dalla superficie
+        // con un po' di ritardo: fino ad allora EGL risponde EGL_BAD_ALLOC ("already connected").
+        var w = EGL14.EGL_NO_SURFACE
+        for (attempt in 1..20) {
+            w = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, surface, intArrayOf(EGL14.EGL_NONE), 0)
+            if (w != EGL14.EGL_NO_SURFACE) {
+                if (attempt > 1) Diag.log("Superficie dell'auto agganciata al tentativo $attempt")
+                break
+            }
+            Thread.sleep(50)
+        }
+        if (w == EGL14.EGL_NO_SURFACE) {
+            throw IllegalStateException("superficie dell'auto occupata (EGL 0x${Integer.toHexString(EGL14.eglGetError())})")
+        }
+        window = w
         surfaceWidth = width
         surfaceHeight = height
         this.dpi = dpi

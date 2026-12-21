@@ -1,0 +1,448 @@
+package dev.openboxauto.car
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.media.MediaMetadata
+import android.media.session.PlaybackState
+import android.os.BatteryManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import dev.openboxauto.Diag
+import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.MediaListener
+import dev.openboxauto.ShizukuBridge
+import dev.openboxauto.Weather
+import dev.openboxauto.WidgetPrefs
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Schermata a widget per lo schermo dell'auto: schede con ora, meteo, musica, velocita',
+ * app preferite e stato del telefono. Quali schede mostrare si sceglie nell'app del telefono.
+ * Le colonne si adattano alla larghezza del riquadro (1-3), quindi sta bene anche accanto
+ * a un'app nello schermo diviso.
+ */
+open class CarDashboardActivity : Activity() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var content: LinearLayout
+
+    // Viste aggiornate periodicamente
+    private var clockTime: TextView? = null
+    private var clockDate: TextView? = null
+    private var weatherMain: TextView? = null
+    private var weatherSub: TextView? = null
+    private var mediaTitle: TextView? = null
+    private var mediaArtist: TextView? = null
+    private var mediaArt: ImageView? = null
+    private var mediaPlay: TextView? = null
+    private var speedValue: TextView? = null
+    private var phoneBattery: TextView? = null
+
+    private var lastLocation: Location? = null
+    private var locationManager: LocationManager? = null
+
+    private val density get() = resources.displayMetrics.density
+    private fun dp(v: Int) = (v * density).toInt()
+
+    private val tick = object : Runnable {
+        override fun run() {
+            updateClock()
+            updateMedia()
+            updatePhone()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    private val weatherTick = object : Runnable {
+        override fun run() {
+            refreshWeather()
+            handler.postDelayed(this, 10 * 60 * 1000L)
+        }
+    }
+
+    private val locationListener = LocationListener { loc ->
+        lastLocation = loc
+        speedValue?.text = if (loc.hasSpeed()) "${(loc.speed * 3.6f).toInt()}" else "--"
+        if (Weather.cached() == null) refreshWeather()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(10))
+        }
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(BG)
+            addView(content)
+        }
+        setContentView(scroll)
+        build()
+        Diag.log("Widget auto sul display ${display?.displayId}")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        build()
+        handler.post(tick)
+        handler.post(weatherTick)
+        startLocation()
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(tick)
+        handler.removeCallbacks(weatherTick)
+        locationManager?.removeUpdates(locationListener)
+        super.onPause()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        build()
+    }
+
+    // ---- costruzione ----
+
+    private fun build() {
+        if (!::content.isInitialized) return
+        clockTime = null; clockDate = null; weatherMain = null; weatherSub = null
+        mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
+        speedValue = null; phoneBattery = null
+        content.removeAllViews()
+
+        // Barra in alto: passaggio alla griglia delle app (a sinistra: a destra c'e' la barra
+        // dei pulsanti di Android Auto).
+        content.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), 0, 0, dp(6))
+            addView(chip("▦  App") { openLauncher() }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+        })
+
+        val widthDp = resources.configuration.screenWidthDp
+        val cols = when {
+            widthDp >= 700 -> 3
+            widthDp >= 340 -> 2
+            else -> 1
+        }
+        val cards = WidgetPrefs.enabled(this).map { w ->
+            when (w.id) {
+                "clock" -> clockCard()
+                "weather" -> weatherCard()
+                "media" -> mediaCard()
+                "speed" -> speedCard()
+                "favorites" -> favoritesCard()
+                else -> phoneCard()
+            }
+        }
+        if (cards.isEmpty()) {
+            content.addView(TextView(this).apply {
+                text = "Nessun widget: sceglili nell'app OpenBoxAuto sul telefono."
+                setTextColor(MUTED)
+                textSize = 15f
+                setPadding(dp(8), dp(16), dp(8), 0)
+            })
+        }
+        cards.chunked(cols).forEach { row ->
+            val line = LinearLayout(this)
+            row.forEach { card ->
+                line.addView(card, LinearLayout.LayoutParams(0, dp(CARD_H), 1f).apply {
+                    setMargins(dp(5), dp(5), dp(5), dp(5))
+                })
+            }
+            repeat(cols - row.size) {
+                line.addView(View(this), LinearLayout.LayoutParams(0, dp(CARD_H), 1f).apply {
+                    setMargins(dp(5), dp(5), dp(5), dp(5))
+                })
+            }
+            content.addView(line)
+        }
+        updateClock(); updateMedia(); updatePhone(); showWeather()
+    }
+
+    private fun card(title: String, accent: Int): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(14), dp(10), dp(14), dp(10))
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR, intArrayOf(CARD, CARD_2)
+        ).apply { cornerRadius = dp(18).toFloat() }
+        addView(TextView(context).apply {
+            text = title.uppercase()
+            setTextColor(accent)
+            textSize = 11f
+            letterSpacing = 0.12f
+            typeface = Typeface.DEFAULT_BOLD
+        })
+    }
+
+    private fun big(size: Float, color: Int = Color.WHITE) = TextView(this).apply {
+        textSize = size
+        setTextColor(color)
+        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+    }
+
+    private fun small(color: Int = MUTED) = TextView(this).apply {
+        textSize = 13f
+        setTextColor(color)
+        maxLines = 2
+        ellipsize = TextUtils.TruncateAt.END
+    }
+
+    private fun chip(text: String, onClick: () -> Unit) = TextView(this).apply {
+        this.text = text
+        setTextColor(Color.WHITE)
+        textSize = 15f
+        gravity = Gravity.CENTER
+        setPadding(dp(14), 0, dp(14), 0)
+        background = GradientDrawable().apply {
+            setColor(0xFF2A2F36.toInt())
+            cornerRadius = dp(18).toFloat()
+        }
+        setOnClickListener { onClick() }
+    }
+
+    private fun clockCard() = card("Ora", 0xFF7FB2FF.toInt()).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        clockTime = big(46f).also { addView(it) }
+        clockDate = small().also { addView(it) }
+    }
+
+    private fun weatherCard() = card("Meteo", 0xFFFFC857.toInt()).apply {
+        weatherMain = big(38f).also { addView(it) }
+        weatherSub = small().also { addView(it) }
+    }
+
+    private fun mediaCard() = card("Musica", 0xFF5EE0A0.toInt()).apply {
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        mediaArt = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply { setColor(0xFF2A2F36.toInt()); cornerRadius = dp(10).toFloat() }
+            clipToOutline = true
+        }
+        row.addView(mediaArt, LinearLayout.LayoutParams(dp(56), dp(56)))
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        mediaTitle = TextView(context).apply {
+            setTextColor(Color.WHITE); textSize = 15f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+        }.also { texts.addView(it) }
+        mediaArtist = small().also { it.maxLines = 1; texts.addView(it) }
+        row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        val controls = LinearLayout(context).apply { gravity = Gravity.CENTER }
+        fun ctl(label: String, action: () -> Unit) = TextView(context).apply {
+            text = label; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setOnClickListener { action() }
+        }
+        controls.addView(ctl("⏮") { media { it.transportControls.skipToPrevious() } },
+            LinearLayout.LayoutParams(0, dp(40), 1f))
+        mediaPlay = ctl("⏯") {
+            media {
+                if (it.playbackState?.state == PlaybackState.STATE_PLAYING) it.transportControls.pause()
+                else it.transportControls.play()
+            }
+        }
+        controls.addView(mediaPlay, LinearLayout.LayoutParams(0, dp(40), 1f))
+        controls.addView(ctl("⏭") { media { it.transportControls.skipToNext() } },
+            LinearLayout.LayoutParams(0, dp(40), 1f))
+        addView(controls)
+    }
+
+    private fun speedCard() = card("Velocità", 0xFFFF7A6B.toInt()).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        val row = LinearLayout(context).apply { gravity = Gravity.BOTTOM }
+        speedValue = big(52f).apply { text = "--" }.also { row.addView(it) }
+        row.addView(small().apply { text = "  km/h"; textSize = 16f })
+        addView(row)
+        if (!hasLocation()) addView(small().apply { text = "Concedi la posizione nell'app sul telefono" })
+    }
+
+    private fun phoneCard() = card("Telefono", 0xFFB59CFF.toInt()).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        phoneBattery = big(40f).also { addView(it) }
+        addView(small().apply { text = "batteria" })
+    }
+
+    private fun favoritesCard() = card("Preferiti", 0xFFFF9BD2.toInt()).apply {
+        val pm = packageManager
+        val favs = LauncherPrefs.favorites(context).take(4)
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        if (favs.isEmpty()) {
+            addView(small().apply { text = "Nessun preferito: sceglili nella griglia delle app (★)." })
+        }
+        favs.forEach { comp ->
+            val cn = android.content.ComponentName.unflattenFromString(comp) ?: return@forEach
+            val info = runCatching { pm.getActivityInfo(cn, 0) }.getOrNull() ?: return@forEach
+            val cell = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(ImageView(context).apply { setImageDrawable(info.loadIcon(pm)) },
+                    LinearLayout.LayoutParams(dp(44), dp(44)))
+                addView(TextView(context).apply {
+                    text = info.loadLabel(pm); setTextColor(Color.WHITE); textSize = 11f
+                    maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
+                })
+                setOnClickListener { openApp(comp) }
+            }
+            row.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            topMargin = dp(8)
+        })
+    }
+
+    // ---- aggiornamenti ----
+
+    private fun updateClock() {
+        val now = Date()
+        clockTime?.text = SimpleDateFormat("HH:mm", Locale.ITALY).format(now)
+        clockDate?.text = SimpleDateFormat("EEEE d MMMM", Locale.ITALY).format(now)
+            .replaceFirstChar { it.uppercase() }
+    }
+
+    private fun updatePhone() {
+        val tv = phoneBattery ?: return
+        val b = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
+        val level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        val plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        val pct = if (level >= 0) level * 100 / scale else -1
+        tv.text = if (pct < 0) "--" else "$pct%" + if (plugged) " ⚡" else ""
+    }
+
+    private fun updateMedia() {
+        val title = mediaTitle ?: return
+        if (!MediaListener.isEnabled(this)) {
+            title.text = "Musica non collegata"
+            mediaArtist?.text = "Attivala dal telefono"
+            mediaArt?.setImageDrawable(null)
+            return
+        }
+        val c = MediaListener.activeController(this)
+        val md = c?.metadata
+        if (c == null || md == null) {
+            title.text = "Niente in riproduzione"
+            mediaArtist?.text = ""
+            mediaArt?.setImageDrawable(null)
+            return
+        }
+        title.text = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "—"
+        mediaArtist?.text = md.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
+        val art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        if (art != null) mediaArt?.setImageBitmap(art)
+        else mediaArt?.setImageDrawable(runCatching { packageManager.getApplicationIcon(c.packageName) }.getOrNull())
+        mediaPlay?.text = if (c.playbackState?.state == PlaybackState.STATE_PLAYING) "⏸" else "▶"
+    }
+
+    private fun media(action: (android.media.session.MediaController) -> Unit) {
+        val c = MediaListener.activeController(this) ?: return
+        runCatching { action(c) }.onFailure { Diag.error("comando musica", it) }
+        handler.postDelayed({ updateMedia() }, 300)
+    }
+
+    private fun showWeather() {
+        val w = Weather.cached()
+        val main = weatherMain ?: return
+        if (w == null) {
+            main.text = "--°"
+            weatherSub?.text = if (hasLocation()) "In attesa della posizione…" else "Concedi la posizione nell'app sul telefono"
+            return
+        }
+        main.text = "${Weather.symbol(w.code)} ${w.temperature.toInt()}°"
+        weatherSub?.text = listOfNotNull(
+            w.place, w.description, "min ${w.min.toInt()}° max ${w.max.toInt()}°"
+        ).joinToString(" · ")
+    }
+
+    private fun refreshWeather() {
+        val loc = lastLocation ?: bestLastKnown() ?: run { showWeather(); return }
+        Thread {
+            Weather.fetch(applicationContext, loc)
+            runOnUiThread { showWeather() }
+        }.start()
+    }
+
+    private fun hasLocation() =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("MissingPermission")
+    private fun bestLastKnown(): Location? {
+        if (!hasLocation()) return null
+        val lm = getSystemService(LocationManager::class.java) ?: return null
+        return lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startLocation() {
+        if (!hasLocation()) return
+        val lm = getSystemService(LocationManager::class.java) ?: return
+        locationManager = lm
+        lastLocation = lastLocation ?: bestLastKnown()
+        for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+            if (runCatching { lm.isProviderEnabled(provider) }.getOrDefault(false)) {
+                runCatching { lm.requestLocationUpdates(provider, 1000L, 0f, locationListener, Looper.getMainLooper()) }
+            }
+        }
+    }
+
+    // ---- navigazione ----
+
+    private fun openApp(component: String) {
+        val service = ShizukuBridge.service ?: return
+        val displayId = display?.displayId ?: return
+        LauncherPrefs.addRecent(this, component)
+        Thread { runCatching { service.launch(displayId, component) } }.start()
+    }
+
+    private fun openLauncher() {
+        val service = ShizukuBridge.service ?: return
+        val displayId = display?.displayId ?: return
+        val comp = if (this is CarDashboardActivity2) CarLauncherActivity.component(1)
+        else CarLauncherActivity.component(0)
+        Thread { runCatching { service.launch(displayId, comp) } }.start()
+    }
+
+    companion object {
+        private const val CARD_H = 150
+        private const val BG = 0xFF0B0E12.toInt()
+        private const val CARD = 0xFF1A1F27.toInt()
+        private const val CARD_2 = 0xFF141820.toInt()
+        private const val MUTED = 0xFF8C96A3.toInt()
+
+        /** Un cruscotto per riquadro, nello stesso task del launcher di quel riquadro. */
+        fun component(pane: Int): String =
+            if (pane == 0) "dev.openboxauto/.car.CarDashboardActivity"
+            else "dev.openboxauto/.car.CarDashboardActivity2"
+    }
+}
+
+/** Widget del secondo riquadro: task e affinita' del secondo launcher. */
+class CarDashboardActivity2 : CarDashboardActivity()

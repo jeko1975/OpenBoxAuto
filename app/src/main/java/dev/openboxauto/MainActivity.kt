@@ -85,6 +85,15 @@ class MainActivity : ComponentActivity() {
             text = "Preferiti del launcher dell'auto"
             setOnClickListener { chooseFavorites() }
         }
+        val widgets = Button(this).apply {
+            text = "Widget dell'auto"
+            setOnClickListener { chooseWidgets() }
+        }
+        val widgetsStart = android.widget.CheckBox(this).apply {
+            text = "In auto parti dai widget (non dalla griglia delle app)"
+            isChecked = WidgetPrefs.startWithWidgets(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> WidgetPrefs.setStartWithWidgets(this@MainActivity, on) }
+        }
         // Pannello del telefono (serve il servizio Shizuku)
         val panelOff = Button(this).apply {
             text = "Spegni il pannello del telefono"
@@ -118,6 +127,8 @@ class MainActivity : ComponentActivity() {
             addView(aiTitle)
             addView(aiSpinner)
             addView(favorites)
+            addView(widgets)
+            addView(widgetsStart)
             addView(panelOff)
             addView(panelAuto)
             addView(panelHint)
@@ -129,12 +140,13 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
 
-        // Comandi vocali dal microfono di OpenBoxAuto sull'auto.
-        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 1)
-        }
+        // Microfono: comandi vocali. Posizione: meteo e velocita' nei widget dell'auto.
+        val missing = listOf(
+            android.Manifest.permission.RECORD_AUDIO,
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+        ).filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
 
         CarConnection(this).type.observe(this) { type ->
             val label = when (type) {
@@ -145,6 +157,28 @@ class MainActivity : ComponentActivity() {
             status.text = label
             Diag.log("Collegamento auto: $label")
         }
+    }
+
+    /** Quali widget mostrare sull'auto; da qui si attiva anche il controllo della musica. */
+    private fun chooseWidgets() {
+        val all = WidgetPrefs.all
+        val current = WidgetPrefs.enabled(this).map { it.id }.toSet()
+        val checked = BooleanArray(all.size) { all[it].id in current }
+        val music = if (MediaListener.isEnabled(this)) "Musica: attivo" else "Attiva musica"
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Widget sull'auto")
+            .setMultiChoiceItems(all.map { it.label }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton("Salva") { _, _ ->
+                WidgetPrefs.setEnabled(this, all.indices.filter { checked[it] }.map { all[it].id })
+                Diag.log("Widget dell'auto: ${checked.count { it }}")
+            }
+            // Leggere la musica in riproduzione richiede l'accesso alle notifiche, che si concede
+            // solo dalle impostazioni di sistema.
+            .setNeutralButton(music) { _, _ ->
+                startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
     }
 
     /** Scelta dei preferiti dal telefono: elenco delle app con le caselle. */
