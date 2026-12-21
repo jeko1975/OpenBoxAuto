@@ -229,6 +229,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       telefono; le cifre si rimpiccioliscono nelle schede strette. Prova in debug:
       `am start -n dev.openboxauto/.MainActivity --es debug_clock analog`.
       Provati tutti sulla dashboard del telefono.
+    - **Ultimi ritocchi (0.12.0)**: scheda Stato con icone (Wi-Fi, Bluetooth, rete, GPS,
+      memoria) tinte secondo lo stato; scheda Preferiti sempre piena (preferiti, poi recenti
+      in grigio, poi "＋ Scegli": sull'auto apre la griglia gia' in modifica, extra
+      `edit_favorites`; sul telefono la scelta dei preferiti, extra `choose_favorites`);
+      griglia delle app con le sezioni in riquadri scuri e titoli colorati come le schede.
+      Provato sull'emulatore: cruscotto, "＋" che apre la modifica, griglia; analogico e
+      a palette anche nelle misure dell'auto.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

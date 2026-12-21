@@ -604,26 +604,48 @@ open class CarDashboardActivity : Activity() {
 
     private fun favoritesCard() = card("Preferiti", 0xFFFF9BD2.toInt()).apply {
         val pm = packageManager
-        val favs = LauncherPrefs.favorites(context).take(4)
+        // Posti fissi: i preferiti, poi (se avanzano) le app recenti in grigio, e un "+" per sceglierne.
+        val slots = if (phone) 5 else 4
+        fun valid(c: String) = android.content.ComponentName.unflattenFromString(c)
+            ?.let { runCatching { pm.getActivityInfo(it, 0) }.getOrNull() } != null
+        val favs = LauncherPrefs.favorites(context).filter(::valid).take(slots)
+        val recents = if (favs.size < slots) LauncherPrefs.recents(context).filter { it !in favs && valid(it) }
+            .take(slots - 1 - favs.size) else emptyList()
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        if (favs.isEmpty()) {
-            addView(small().apply { text = "Nessun preferito: sceglili nella griglia delle app (★)." })
-        }
-        favs.forEach { comp ->
-            val cn = android.content.ComponentName.unflattenFromString(comp) ?: return@forEach
-            val info = runCatching { pm.getActivityInfo(cn, 0) }.getOrNull() ?: return@forEach
-            val cell = LinearLayout(context).apply {
+        fun cell(icon: android.graphics.drawable.Drawable?, label: CharSequence, muted: Boolean, onClick: () -> Unit) =
+            LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(ImageView(context).apply { setImageDrawable(info.loadIcon(pm)) },
-                    LinearLayout.LayoutParams(dp(44), dp(44)))
+                addView(ImageView(context).apply {
+                    setImageDrawable(icon)
+                    if (muted) alpha = 0.8f
+                }, LinearLayout.LayoutParams(dp(44), dp(44)))
                 addView(TextView(context).apply {
-                    text = info.loadLabel(pm); setTextColor(Color.WHITE); textSize = 11f
+                    text = label; setTextColor(if (muted) MUTED else Color.WHITE); textSize = 11f
                     maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
                 })
-                setOnClickListener { openApp(comp) }
+                setOnClickListener { onClick() }
             }
-            row.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        (favs.map { it to false } + recents.map { it to true }).forEach { (comp, recent) ->
+            val info = pm.getActivityInfo(android.content.ComponentName.unflattenFromString(comp)!!, 0)
+            row.addView(cell(info.loadIcon(pm), info.loadLabel(pm), recent) { openApp(comp) },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        if (favs.size < slots) {
+            val plus = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL; setColor(0x1FFFFFFF); setStroke(dp(1), 0x40FFFFFF)
+            }
+            row.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(TextView(context).apply {
+                    text = "＋"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; background = plus
+                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+                addView(TextView(context).apply {
+                    text = "Scegli"; setTextColor(MUTED); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
+                })
+                setOnClickListener { editFavorites() }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
             topMargin = dp(8)
@@ -848,6 +870,23 @@ open class CarDashboardActivity : Activity() {
         @Suppress("DEPRECATION")
         if (phone) super.onBackPressed()
         else Diag.log("Indietro sui widget: resta sulla schermata iniziale")
+    }
+
+    /** "+" della scheda Preferiti: sull'auto la griglia gia' in modifica, sul telefono la scelta. */
+    private fun editFavorites() {
+        if (phone) {
+            startActivity(Intent(this, dev.openboxauto.MainActivity::class.java)
+                .putExtra(dev.openboxauto.MainActivity.EXTRA_CHOOSE_FAVORITES, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            return
+        }
+        val service = ShizukuBridge.service ?: return
+        val displayId = display?.displayId ?: return
+        val comp = CarLauncherActivity.component(if (this is CarDashboardActivity2) 1 else 0)
+        Thread {
+            runCatching { service.start(displayId, listOf("-n", comp, "--ez", CarLauncherActivity.EXTRA_EDIT, "true")) }
+                .onFailure { Diag.error("modifica preferiti", it) }
+        }.start()
     }
 
     private fun openLauncher() {

@@ -129,8 +129,21 @@ open class CarLauncherActivity : Activity() {
         }
         setContentView(root)
         CarTheme.applyBackground(root)
+        editing = intent.getBooleanExtra(EXTRA_EDIT, false)
         rebuild()
         Diag.log("Launcher auto sul display ${display?.displayId}: ${apps.size} app")
+    }
+
+    /** Gia' aperta (singleTask): "+" della scheda Preferiti la mette in modifica. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_EDIT, false)) {
+            editing = true
+            filter = AppCategories.Cat.ALL
+            scroll.scrollTo(0, 0)
+            rebuild()
+        }
     }
 
     override fun onResume() {
@@ -184,6 +197,7 @@ open class CarLauncherActivity : Activity() {
         val keepY = scroll.scrollY
         scroll.post { scroll.scrollTo(0, keepY) }
         content.removeAllViews()
+        panel = null
         buildChips()
 
         if (filter != AppCategories.Cat.ALL && !editing) {
@@ -246,18 +260,33 @@ open class CarLauncherActivity : Activity() {
     /** Ombra scura sotto il testo: si legge anche sugli sfondi chiari e colorati. */
     private fun readable(t: TextView) = t.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xE6000000.toInt())
 
+    /** Riquadro della sezione in corso: titolo, suggerimenti e griglia ci finiscono dentro. */
+    private var panel: LinearLayout? = null
+
+    /** Nuova sezione in un riquadro scuro arrotondato, titolo come quelli delle schede. */
     private fun section(title: String) {
-        content.addView(TextView(this).apply {
-            text = title
-            setTextColor(0xFFDDE3EA.toInt())
-            readable(this)
-            textSize = 14f
-            setPadding(dp(8), dp(12), 0, dp(4))
+        val p = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(6), dp(8), dp(6), dp(6))
+            background = GradientDrawable().apply { setColor(0xD9161B22.toInt()); cornerRadius = dp(18).toFloat() }
+        }
+        content.addView(p, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        panel = p
+        p.addView(TextView(this).apply {
+            text = title.uppercase()
+            setTextColor(CarTheme.titleColor(context, SECTION_COLORS[title] ?: 0xFFDDE3EA.toInt()))
+            textSize = 11f
+            letterSpacing = 0.12f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(dp(8), 0, 0, dp(4))
         })
     }
 
+    private fun target(): LinearLayout = panel ?: content
+
     private fun hint(text: String) {
-        content.addView(TextView(this).apply {
+        target().addView(TextView(this).apply {
             this.text = text
             setTextColor(0xFFB8C0CA.toInt())
             readable(this)
@@ -273,7 +302,7 @@ open class CarLauncherActivity : Activity() {
             repeat(cols - rowApps.size) {
                 row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
             }
-            content.addView(row)
+            target().addView(row)
         }
     }
 
@@ -362,6 +391,16 @@ open class CarLauncherActivity : Activity() {
     companion object {
         /** Larghezza di una cella della griglia, in dp. */
         private const val CELL_DP = 96
+
+        /** Colori dei titoli delle sezioni (come le schede: Preferiti rosa, ecc.). */
+        private val SECTION_COLORS = mapOf(
+            "Preferiti" to 0xFFFF9BD2.toInt(), "Recenti" to 0xFF7FB2FF.toInt(), "Tutte le app" to 0xFF4FD6E0.toInt(),
+            "Navigazione" to 0xFF7DF07D.toInt(), "Musica" to 0xFF5EE0A0.toInt(), "Video" to 0xFFFF7A6B.toInt(),
+            "Comunicazione" to 0xFF6FD3FF.toInt(), "Altro" to 0xFFB59CFF.toInt(),
+        )
+
+        /** Extra booleano: aprire la griglia gia' in modifica dei preferiti. */
+        const val EXTRA_EDIT = "edit_favorites"
 
         /** Un launcher per riquadro: task separati, cosi' ognuno resta sul proprio display. */
         fun component(pane: Int): String =

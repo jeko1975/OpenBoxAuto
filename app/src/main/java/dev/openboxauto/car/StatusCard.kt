@@ -21,6 +21,8 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.view.Gravity
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
@@ -41,21 +43,32 @@ import java.util.Locale
 class StatusCard(val view: LinearLayout, row: () -> TextView) {
 
     private val context: Context = view.context
-    private val wifi = line(row)
-    private val bluetooth = line(row)
-    private val network = line(row)
-    private val gps = line(row)
-    private val memory = line(row)
+    private val icons = mutableMapOf<TextView, ImageView>()
+    private val wifi = line(row, dev.openboxauto.R.drawable.ic_wifi)
+    private val bluetooth = line(row, dev.openboxauto.R.drawable.ic_bluetooth)
+    private val network = line(row, dev.openboxauto.R.drawable.ic_signal)
+    private val gps = line(row, dev.openboxauto.R.drawable.ic_gps)
+    private val memory = line(row, dev.openboxauto.R.drawable.ic_memory)
     private var last = 0L
 
     init {
         update()
     }
 
-    private fun line(row: () -> TextView): TextView = row().apply {
-        maxLines = 1
-        setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, 0)
-    }.also { view.addView(it) }
+    /** Riga: icona tinta secondo lo stato, poi "Nome  valore". */
+    private fun line(row: () -> TextView, icon: Int): TextView {
+        val d = context.resources.displayMetrics.density
+        val tv = row().apply { maxLines = 1 }
+        val iv = ImageView(context).apply { setImageResource(icon) }
+        view.addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (2 * d).toInt(), 0, 0)
+            addView(iv, LinearLayout.LayoutParams((14 * d).toInt(), (14 * d).toInt()).apply { marginEnd = (6 * d).toInt() })
+            addView(tv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        icons[tv] = iv
+        return tv
+    }
 
     /** Rilegge lo stato; leggero, si puo' chiamare a ogni tick. */
     fun update() {
@@ -172,10 +185,10 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         return if (g >= 10) String.format(Locale.ITALY, "%.0f GB", g) else String.format(Locale.ITALY, "%.1f GB", g)
     }
 
-    /** "● Nome  valore": pallino colorato per lo stato, nome in bianco, valore nel grigio della riga. */
+    /** Icona colorata per lo stato, nome in bianco, valore nel grigio della riga. */
     private fun set(tv: TextView, state: Int, label: String, value: String) {
+        icons[tv]?.imageTintList = android.content.res.ColorStateList.valueOf(state)
         val s = SpannableStringBuilder()
-        s.append("● ", ForegroundColorSpan(state), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         val start = s.length
         s.append(label)
         s.setSpan(ForegroundColorSpan(Color.WHITE), start, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -224,6 +237,6 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         private const val EVERY_MS = 3000L
         private const val ON = 0xFF5EE0A0.toInt()
         private const val PARTIAL = 0xFFFFC857.toInt()
-        private const val OFF = 0xFF5A626D.toInt()
+        private const val OFF = 0xFF6A737E.toInt()
     }
 }

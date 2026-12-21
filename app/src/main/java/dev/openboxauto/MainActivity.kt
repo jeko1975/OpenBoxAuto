@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         debugExtras(intent)
+        askFavoritesIfRequested(intent)
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(this@MainActivity, 16), dp(this@MainActivity, 12), dp(this@MainActivity, 16), dp(this@MainActivity, 32))
@@ -354,6 +355,19 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         debugExtras(intent)
+        askFavoritesIfRequested(intent)
+    }
+
+    /** Dal "+" della scheda Preferiti sulla dashboard del telefono: apre subito la scelta. */
+    private fun askFavoritesIfRequested(i: Intent?) {
+        if (i?.getBooleanExtra(EXTRA_CHOOSE_FAVORITES, false) == true) {
+            i.removeExtra(EXTRA_CHOOSE_FAVORITES)
+            window.decorView.post { chooseFavorites() }
+        }
+    }
+
+    companion object {
+        const val EXTRA_CHOOSE_FAVORITES = "choose_favorites"
     }
 
     /**
