@@ -476,6 +476,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Notifica riprovata il 22/12 con le notifiche dell'app accese: compare tra le «Notifiche
           silenziose» con l'icona P, «Posizione dell'auto salvata», l'indirizzo e «Tocca per
           tornarci a piedi»; il tocco apre Maps a piedi verso l'auto e la notifica sparisce.
+        - Scheda sul cruscotto del DHU provata il 22/12: in fondo, sotto Destinazioni, con «Sei
+          qui», l'indirizzo e «3 min fa · 01:39» (parcheggio salvato da solo alla chiusura di una
+          sessione precedente); il tocco apre Maps a piedi nel riquadro dell'auto.
         - Privacy: posizione e indirizzo restano nelle preferenze dell'app; il registro non
           scrive le coordinate.
         - Prova senza scollegare (debug): `am start -n dev.openboxauto/.DebugDriveActivity --ez park true`.
