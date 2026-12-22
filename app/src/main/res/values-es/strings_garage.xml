@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: le auto dell'utente, targa, scadenze, auto in uso. -->
+<resources>
+    <string name="garage_title">Garaje</string>
+    <string name="garage_hint">Tus coches con matrícula y vencimientos. El coche en uso aporta marca y modelo a la búsqueda de códigos de avería y su adaptador a la tarjeta OBD; si el adaptador lee el VIN de otro coche del garaje, se cambia a ese coche solo.</string>
+    <string name="garage_row_empty">Añade tus coches, con matrícula y vencimientos</string>
+    <string name="garage_section_current">Coche en uso</string>
+    <string name="garage_switch_sub">Toca para cambiar de coche</string>
+    <string name="garage_section_cars">Tus coches</string>
+    <string name="garage_section_due">Vencimientos próximos</string>
+    <string name="garage_add">Añadir un coche</string>
+    <string name="garage_unnamed">Coche sin nombre</string>
+    <string name="garage_in_use">En uso</string>
+    <string name="garage_use">Usar este coche</string>
+    <string name="garage_now_using">Ahora en uso: %s</string>
+    <string name="garage_open">Abrir el garaje</string>
+    <string name="garage_name">Nombre</string>
+    <string name="garage_name_hint">Por ejemplo «Coche familiar»</string>
+    <string name="garage_plate">Matrícula</string>
+    <string name="garage_not_set">Sin indicar</string>
+    <string name="garage_obd">Adaptador OBD</string>
+    <string name="garage_obd_none">El elegido en la tarjeta OBD</string>
+    <string name="garage_obd_hint">Se elige en la tarjeta OBD con este coche en uso</string>
+    <string name="garage_section_deadlines">Vencimientos</string>
+    <string name="garage_tax">Impuesto de circulación</string>
+    <string name="garage_insurance">Seguro</string>
+    <string name="garage_inspection">ITV</string>
+    <string name="garage_service">Revisión del taller</string>
+    <string name="garage_deadlines_hint">Los vencimientos de los próximos 30 días y los pasados aparecen arriba en el garaje y en la página principal.</string>
+    <string name="garage_clear">Quitar</string>
+    <string name="garage_save">Guardar</string>
+    <string name="garage_remove">Quitar del garaje</string>
+    <string name="garage_remove_confirm">¿Quitar «%s» del garaje? Se borran su matrícula, VIN y vencimientos.</string>
+    <string name="garage_vin_invalid">Un VIN tiene 17 letras y cifras (sin I, O ni Q)</string>
+    <string name="garage_vin_hint">Lo lee el adaptador OBD o se copia del permiso de circulación</string>
+    <string name="garage_due_today">%s, vence hoy</string>
+    <plurals name="garage_due_in">
+        <item quantity="one">%1$s, dentro de %2$d día</item>
+        <item quantity="many">%1$s, dentro de %2$d días</item>
+        <item quantity="other">%1$s, dentro de %2$d días</item>
+    </plurals>
+    <plurals name="garage_overdue">
+        <item quantity="one">%1$s, vencido hace %2$d día</item>
+        <item quantity="many">%1$s, vencido hace %2$d días</item>
+        <item quantity="other">%1$s, vencido hace %2$d días</item>
+    </plurals>
+</resources>

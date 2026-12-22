@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private var dockRow: PhoneUi.Row? = null
     private var serviceRow: PhoneUi.Row? = null
     private var autoStartRow: PhoneUi.Row? = null
+    private var garageRow: PhoneUi.Row? = null
     private var carConnected = false
     /** Sezione Backup: salva e ripristina le impostazioni; dopo un ripristino la pagina si ricostruisce. */
     private val backup = BackupUi(this) { build() }
@@ -185,6 +186,10 @@ class MainActivity : ComponentActivity() {
         PhoneUi.row(car, R.drawable.ic_obd, dev.openboxauto.obd.ObdUi.ACCENT, getString(R.string.obd_settings_title),
             getString(R.string.obd_settings_row)) {
             startActivity(Intent(this, ObdSettingsActivity::class.java))
+        }
+        garageRow = PhoneUi.row(car, R.drawable.ic_car, PhoneUi.GREEN, getString(R.string.garage_title),
+            GarageUi.mainSubtitle(this)) {
+            startActivity(Intent(this, GarageActivity::class.java))
         }
         lateinit var clockRow: PhoneUi.Row
         clockRow = PhoneUi.row(car, R.drawable.ic_clock, PhoneUi.BLUE, getString(R.string.setup_clock_title),
@@ -664,6 +669,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (UpdateCheck.due(this)) checkUpdates(manual = false)
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)
+        garageRow?.subtitle?.text = GarageUi.mainSubtitle(this)
         handler.post(refresh)
     }
 

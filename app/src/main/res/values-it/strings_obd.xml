@@ -74,4 +74,25 @@
     <string name="obd_details_open">Valori e codici di errore</string>
     <string name="obd_todo_title">Consenti il Bluetooth per la scheda OBD</string>
     <string name="obd_todo_why">Serve per collegarsi all\'adattatore OBD</string>
+    <string name="obd_vehicle">Auto: %s</string>
+    <string name="obd_section_car">Auto</string>
+    <string name="obd_make_title">Marca</string>
+    <string name="obd_model_title">Modello</string>
+    <string name="obd_year_title">Anno</string>
+    <string name="obd_vin_title">Numero di telaio (VIN)</string>
+    <string name="obd_not_chosen">Non scelto</string>
+    <string name="obd_from_vin">Dal telaio: %s</string>
+    <string name="obd_car_hint">L\'auto in uso si sceglie nel garage. Marca e modello si aggiungono quando cerchi un codice di errore: i codici del costruttore cambiano da marca a marca. Se non li scegli si usano quelli letti dal telaio, che resta sul telefono.</string>
+    <string name="obd_search_hint">Cerca…</string>
+    <string name="obd_use_typed">Usa «%s»</string>
+    <string name="obd_year_unknown">Non so</string>
+    <string name="obd_models_loading">Cerco i modelli in rete…</string>
+    <string name="obd_vin_use">Usa marca e anno</string>
+    <string name="obd_vin_make">Costruttore: %s</string>
+    <string name="obd_vin_country">Paese: %s</string>
+    <string name="obd_vin_year">Anno del modello: %d (probabile)</string>
+    <string name="obd_unknown_make">non riconosciuto</string>
+    <string name="obd_make_none">Nessuna (usa il telaio)</string>
+    <string name="obd_model_none">Nessuno</string>
+    <string name="obd_car_none">Nessuna: aggiungila nel garage, o si crea quando l\'adattatore legge il telaio</string>
 </resources>

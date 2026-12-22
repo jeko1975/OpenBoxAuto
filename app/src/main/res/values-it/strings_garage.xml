@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: le auto dell'utente, targa, scadenze, auto in uso. -->
+<resources>
+    <string name="garage_title">Garage</string>
+    <string name="garage_hint">Le tue auto con targa e scadenze. L\'auto in uso dà marca e modello alla ricerca dei codici di errore e il suo adattatore alla scheda OBD; se l\'adattatore legge il telaio di un\'altra auto del garage, si passa a quella da sola.</string>
+    <string name="garage_row_empty">Aggiungi le tue auto, con targa e scadenze</string>
+    <string name="garage_section_current">Auto in uso</string>
+    <string name="garage_switch_sub">Tocca per cambiare auto</string>
+    <string name="garage_section_cars">Le tue auto</string>
+    <string name="garage_section_due">Scadenze vicine</string>
+    <string name="garage_add">Aggiungi un\'auto</string>
+    <string name="garage_unnamed">Auto senza nome</string>
+    <string name="garage_in_use">In uso</string>
+    <string name="garage_use">Usa quest\'auto</string>
+    <string name="garage_now_using">Ora in uso: %s</string>
+    <string name="garage_open">Apri il garage</string>
+    <string name="garage_name">Nome</string>
+    <string name="garage_name_hint">Per esempio «Auto di casa»</string>
+    <string name="garage_plate">Targa</string>
+    <string name="garage_not_set">Non indicata</string>
+    <string name="garage_obd">Adattatore OBD</string>
+    <string name="garage_obd_none">Quello scelto nella scheda OBD</string>
+    <string name="garage_obd_hint">Si sceglie nella scheda OBD con quest\'auto in uso</string>
+    <string name="garage_section_deadlines">Scadenze</string>
+    <string name="garage_tax">Bollo</string>
+    <string name="garage_insurance">Assicurazione</string>
+    <string name="garage_inspection">Revisione</string>
+    <string name="garage_service">Tagliando</string>
+    <string name="garage_deadlines_hint">Le scadenze entro 30 giorni e quelle passate compaiono in cima al garage e nella pagina principale.</string>
+    <string name="garage_clear">Togli</string>
+    <string name="garage_save">Salva</string>
+    <string name="garage_remove">Togli dal garage</string>
+    <string name="garage_remove_confirm">Togliere «%s» dal garage? Targa, telaio e scadenze di quest\'auto si cancellano.</string>
+    <string name="garage_vin_invalid">Il telaio ha 17 lettere e cifre (niente I, O e Q)</string>
+    <string name="garage_vin_hint">Lo legge l\'adattatore OBD o lo copi dal libretto</string>
+    <string name="garage_due_today">%s, scade oggi</string>
+    <plurals name="garage_due_in">
+        <item quantity="one">%1$s, fra %2$d giorno</item>
+        <item quantity="many">%1$s, fra %2$d giorni</item>
+        <item quantity="other">%1$s, fra %2$d giorni</item>
+    </plurals>
+    <plurals name="garage_overdue">
+        <item quantity="one">%1$s, scaduta da %2$d giorno</item>
+        <item quantity="many">%1$s, scaduta da %2$d giorni</item>
+        <item quantity="other">%1$s, scaduta da %2$d giorni</item>
+    </plurals>
+</resources>

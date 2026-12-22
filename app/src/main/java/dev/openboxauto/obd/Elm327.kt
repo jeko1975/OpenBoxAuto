@@ -7,8 +7,8 @@ import java.io.IOException
  * Protocollo dell'ELM327 (testo ASCII, comandi chiusi da CR, risposta chiusa dal prompt '>').
  *
  * SOLA LETTURA: ogni comando passa da [ReadOnly.check], che lascia passare solo i comandi AT
- * di impostazione dell'adattatore elencati e le richieste "01xx" (dati correnti) e "03"
- * (codici memorizzati). Nessun altro mode puo' partire: in particolare il 04 (cancella i
+ * di impostazione dell'adattatore elencati e le richieste "01xx" (dati correnti), "03"
+ * (codici memorizzati) e "0902" (numero di telaio, mode 09 = informazioni sul veicolo). Nessun altro mode puo' partire: in particolare il 04 (cancella i
  * codici e azzera i monitor) e i mode che scrivono nella centralina non sono nel codice.
  */
 class Elm327(private val transport: ObdTransport) {
@@ -94,6 +94,27 @@ class Elm327(private val transport: ObdTransport) {
         return out.distinct()
     }
 
+    /**
+     * Numero di telaio (VIN, mode 09 PID 02): 17 caratteri ASCII. CAN: "014", "0: 49 02 01 ...",
+     * "1: ...", "2: ..."; altri protocolli: cinque righe "49 02 <n> <4 byte>", i primi tre a 00.
+     * Null se l'auto non lo da' (molte prima del 2005, alcune anche dopo).
+     */
+    fun vin(): String? {
+        val lines = send("0902", 5000)
+        if (lines.any { it.startsWith("NODATA") || it.startsWith("UNABLETOCONNECT") }) return null
+        val hex = StringBuilder()
+        for (raw in lines) {
+            if (!HEX_OR_FRAME.matches(raw)) continue
+            if (raw.length <= 3 && !raw.contains(':')) continue // lunghezza del messaggio multi-frame
+            var h = raw.substringAfter(':')
+            if (h.startsWith("4902")) h = h.substring(minOf(6, h.length)) // 49 02 e numero d'ordine
+            hex.append(h)
+        }
+        val text = hexBytes(hex.toString()).filter { it in 0x30..0x39 || it in 0x41..0x5A }
+            .joinToString("") { it.toChar().toString() }
+        return VIN.find(text)?.value
+    }
+
     // ---- basso livello ----
 
     /** Risposte "41 <pid> <dati>" alla richiesta del mode 01: solo i byte di dati, una per centralina. */
@@ -150,11 +171,13 @@ class Elm327(private val transport: ObdTransport) {
      */
     object ReadOnly {
         private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "ATDPN")
+        /** Mode 09 solo per il numero di telaio: legge e basta. */
+        private const val VIN_REQUEST = "0902"
         private val MODE01 = Regex("01[0-9A-F]{2}")
 
         fun allowed(cmd: String): Boolean {
             val c = cmd.replace(" ", "").uppercase()
-            return c in AT || MODE01.matches(c) || c == "03"
+            return c in AT || MODE01.matches(c) || c == "03" || c == VIN_REQUEST
         }
 
         fun check(cmd: String) {
@@ -164,6 +187,8 @@ class Elm327(private val transport: ObdTransport) {
 
     companion object {
         private val HEX = Regex("[0-9A-F]+")
+        /** 17 caratteri, senza I, O e Q (esclusi dallo standard per non confonderli con 1 e 0). */
+        private val VIN = Regex("[A-HJ-NPR-Z0-9]{17}")
         private val HEX_OR_FRAME = Regex("([0-9A-F]:)?[0-9A-F]+")
 
         private fun hexBytes(s: String): List<Int> =

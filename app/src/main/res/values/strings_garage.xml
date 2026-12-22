@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: le auto dell'utente, targa, scadenze, auto in uso. -->
+<resources>
+    <string name="garage_title">Garage</string>
+    <string name="garage_hint">Your cars with number plate and due dates. The car in use gives make and model to the trouble-code search and its adapter to the OBD card; if the adapter reads the VIN of another car in the garage, it switches to that car by itself.</string>
+    <string name="garage_row_empty">Add your cars, with number plate and due dates</string>
+    <string name="garage_section_current">Car in use</string>
+    <string name="garage_switch_sub">Tap to switch car</string>
+    <string name="garage_section_cars">Your cars</string>
+    <string name="garage_section_due">Coming up</string>
+    <string name="garage_add">Add a car</string>
+    <string name="garage_unnamed">Unnamed car</string>
+    <string name="garage_in_use">In use</string>
+    <string name="garage_use">Use this car</string>
+    <string name="garage_now_using">Now in use: %s</string>
+    <string name="garage_open">Open the garage</string>
+    <string name="garage_name">Name</string>
+    <string name="garage_name_hint">For example “Family car”</string>
+    <string name="garage_plate">Number plate</string>
+    <string name="garage_not_set">Not set</string>
+    <string name="garage_obd">OBD adapter</string>
+    <string name="garage_obd_none">The one chosen in the OBD card</string>
+    <string name="garage_obd_hint">It is chosen in the OBD card while this car is in use</string>
+    <string name="garage_section_deadlines">Due dates</string>
+    <string name="garage_tax">Road tax</string>
+    <string name="garage_insurance">Insurance</string>
+    <string name="garage_inspection">Roadworthiness test</string>
+    <string name="garage_service">Service</string>
+    <string name="garage_deadlines_hint">Due dates within 30 days and past ones are shown at the top of the garage and on the main page.</string>
+    <string name="garage_clear">Remove</string>
+    <string name="garage_save">Save</string>
+    <string name="garage_remove">Remove from the garage</string>
+    <string name="garage_remove_confirm">Remove “%s” from the garage? Its number plate, VIN and due dates are deleted.</string>
+    <string name="garage_vin_invalid">A VIN has 17 letters and digits (no I, O or Q)</string>
+    <string name="garage_vin_hint">Read by the OBD adapter or copied from the registration document</string>
+    <string name="garage_due_today">%s, due today</string>
+    <plurals name="garage_due_in">
+        <item quantity="one">%1$s, in %2$d day</item>
+        <item quantity="other">%1$s, in %2$d days</item>
+    </plurals>
+    <plurals name="garage_overdue">
+        <item quantity="one">%1$s, %2$d day overdue</item>
+        <item quantity="other">%1$s, %2$d days overdue</item>
+    </plurals>
+</resources>

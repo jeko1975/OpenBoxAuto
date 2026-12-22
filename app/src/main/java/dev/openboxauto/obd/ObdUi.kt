@@ -116,6 +116,7 @@ object ObdUi {
             s.adapter.takeIf { it.isNotEmpty() }?.let { tr(R.string.obd_adapter, it) },
             s.protocol.takeIf { it.isNotEmpty() }?.let { tr(R.string.obd_protocol, it) },
         ).takeIf { it.isNotEmpty() }?.let { box.addView(text(it.joinToString(" · "), OFF, 12f)) }
+        ObdVehicle.describe(a).takeIf { it.isNotEmpty() }?.let { box.addView(text(tr(R.string.obd_vehicle, it), OFF, 12f)) }
 
         heading(tr(R.string.obd_details_values))
         val sup = s.supported
@@ -141,14 +142,38 @@ object ObdUi {
             s.dtcFailed -> box.addView(text(tr(R.string.obd_dtc_failed), BAD, 14f))
             codes == null -> box.addView(text(tr(R.string.obd_dtc_wait), OFF, 14f))
             codes.isEmpty() -> box.addView(text(tr(R.string.obd_dtc_none), OK, 15f))
-            else -> codes.forEach { c ->
-                box.addView(text(c, WAIT, 18f, true).apply {
-                    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                    setPadding(0, dp(2), 0, dp(2))
-                })
+            else -> {
+                codes.forEach { c ->
+                    box.addView(LinearLayout(a).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(0, dp(4), 0, dp(4))
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener { searchCode(a, c) }
+                        addView(text(c, WAIT, 18f, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) })
+                        ObdDtcInfo.describe(c)?.let { addView(text(it, Color.WHITE, 13f)) }
+                    })
+                }
+                box.addView(text(tr(R.string.obd_dtc_tap), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })
             }
         }
         box.addView(text(tr(R.string.obd_read_only), OFF, 12f).apply { setPadding(0, dp(12), 0, 0) })
+    }
+
+    /**
+     * Cerca il codice in rete con marca e modello (i codici del costruttore cambiano da marca a
+     * marca). Il telaio non va nella ricerca.
+     */
+    private fun searchCode(a: Activity, code: String) {
+        val query = listOf(code, ObdVehicle.effectiveMake(a), ObdVehicle.model(a)).filter { it.isNotEmpty() }.joinToString(" ")
+        Diag.log("OBD: ricerca in rete del codice $code")
+        val web = android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
+            .putExtra(android.app.SearchManager.QUERY, query)
+        val ok = runCatching { a.startActivity(web) }.isSuccess || runCatching {
+            a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(query))))
+        }.isSuccess
+        if (!ok) Toast.makeText(a, query, Toast.LENGTH_LONG).show()
     }
 
     // ---- scelta dei valori della scheda ----

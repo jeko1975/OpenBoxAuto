@@ -64,7 +64,10 @@ object Backup {
         ),
     )
     private val STATE_PREFIXES = mapOf(
-        LauncherPrefs.PREFS to listOf(Parking.KEY_PREFIX), // dove e' parcheggiata l'auto
+        LauncherPrefs.PREFS to listOf(
+            Parking.KEY_PREFIX, // dove e' parcheggiata l'auto
+            dev.openboxauto.obd.ObdVehicle.MODELS_PREFIX, // modelli scaricati da vPIC: si richiedono
+        ),
     )
 
     private fun isState(file: String, key: String) =

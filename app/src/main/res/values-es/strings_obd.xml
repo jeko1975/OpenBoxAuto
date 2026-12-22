@@ -74,4 +74,25 @@
     <string name="obd_details_open">Valores y códigos de avería</string>
     <string name="obd_todo_title">Permitir Bluetooth para la tarjeta OBD</string>
     <string name="obd_todo_why">Necesario para conectar con el adaptador OBD</string>
+    <string name="obd_vehicle">Coche: %s</string>
+    <string name="obd_section_car">Coche</string>
+    <string name="obd_make_title">Marca</string>
+    <string name="obd_model_title">Modelo</string>
+    <string name="obd_year_title">Año</string>
+    <string name="obd_vin_title">Número de bastidor (VIN)</string>
+    <string name="obd_not_chosen">Sin elegir</string>
+    <string name="obd_from_vin">Según el VIN: %s</string>
+    <string name="obd_car_hint">El coche en uso se elige en el garaje. Su marca y modelo se añaden al buscar un código de avería: los códigos del fabricante cambian según la marca. Si no los eliges, se usan los leídos del VIN, que se queda en el teléfono.</string>
+    <string name="obd_search_hint">Buscar…</string>
+    <string name="obd_use_typed">Usar «%s»</string>
+    <string name="obd_year_unknown">No lo sé</string>
+    <string name="obd_models_loading">Buscando modelos en internet…</string>
+    <string name="obd_vin_use">Usar marca y año</string>
+    <string name="obd_vin_make">Fabricante: %s</string>
+    <string name="obd_vin_country">País: %s</string>
+    <string name="obd_vin_year">Año del modelo: %d (probable)</string>
+    <string name="obd_unknown_make">no reconocido</string>
+    <string name="obd_make_none">Ninguna (usar el VIN)</string>
+    <string name="obd_model_none">Ninguno</string>
+    <string name="obd_car_none">Ninguno: añádelo en el garaje, o se crea cuando el adaptador lee el VIN</string>
 </resources>

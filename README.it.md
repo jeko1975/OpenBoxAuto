@@ -691,7 +691,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           (P0133, P0420). `am start -n dev.openboxauto/.DebugObdActivity --es source sim --ez card
           true`; `--es pids "0C,0D,05"` per un'auto che da' meno valori, `--ez dtc false` senza
           codici, `--es values "0D,0C,05,42"`, `--es source none --ez card false` per tornare
-          com'era, `--ez settings true` apre la configurazione. Nella build di debug il
+          com'era, `--ez settings true` apre la configurazione, `--ez garage true` il garage. Nella build di debug il
           simulatore e' anche nella scelta dell'adattatore.
         - Provato il 21/12 col simulatore sul Realme e sul DHU, in italiano: scheda sul cruscotto
           dell'auto e del telefono (4 valori in 2x2, 3 in una riga con l'auto che da' meno PID),
@@ -710,6 +710,52 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           (nel registro: «OBD: collegato a ... PID: ...»), formato dei codici di errore, la
           ricollegata dopo aver spento e riacceso il quadro, il consumo della batteria dell'auto
           con l'adattatore sempre inserito (molti ELM327 non si spengono da soli).
+        - **Codici di errore spiegati** (`obd/ObdDtcInfo.kt`, `strings_obd_dtc.xml`): sotto ogni
+          codice una riga sul suo significato. I generici (P0, P2, P34+, B0/C0/U0, B3/C3/U3) sono
+          standard SAE J2012 / ISO 15031-6: 65 dei piu' comuni descritti nelle 5 lingue, schemi
+          per mancate accensioni (P0301-P0312), iniettori (P0201-P0212) e sonde lambda
+          (P0130-P0167, banco e sensore), per gli altri la famiglia dalla terza cifra (miscela,
+          accensione, emissioni, cambio, rete...). Quelli del costruttore (P1, P30-P33, B1/B2,
+          C1/C2, U1/U2) cambiano da marca a marca e un elenco pubblico non c'e': si dice che sono
+          del costruttore. Un tocco sul codice lo cerca in rete (`ACTION_WEB_SEARCH`, se no
+          Google nel browser) con marca e modello dell'auto in uso, mai il telaio.
+        - **Telaio** (mode 09 PID 02, aggiunto alla lista bianca di `Elm327.ReadOnly`, sola
+          lettura come il resto): letto una volta per collegamento, anche CAN multi-frame.
+          `obd/ObdVehicle.kt` (`Vin`) lo decodifica senza rete: costruttore dal WMI (primi 3
+          caratteri, i piu' diffusi d'Europa, Asia e America, Geely `L6T`), paese dal primo
+          carattere, anno del modello dal decimo solo per USA, Canada, Messico, Cina, Corea e
+          Giappone (in Europa non e' obbligatorio). Nel registro solo costruttore, paese e anno.
+          Il simulatore risponde `L6T000000S0000001` (Geely 2025).
+        - **Garage** (`Garage.kt`, `GarageActivity.kt`, `GarageCarActivity.kt`,
+          `strings_garage.xml`; riga «Garage» in Schermo dell'auto e «Auto in uso» nella
+          configurazione OBD): le auto dell'utente in un JSON nelle preferenze (`garage_cars`,
+          entra nel backup), una in uso (`garage_current`). Per auto: nome, targa, marca e
+          modello da elenchi con ricerca (`obd/ObdPicker.kt`: casella sopra la lista, per parte
+          del nome, «Usa "…"» per scriverli a mano), anno, telaio (dall'adattatore o copiato dal
+          libretto, controllato: 17 caratteri senza I, O, Q; «Usa marca e anno» del telaio),
+          adattatore OBD (quello scelto nella configurazione con l'auto in uso) e scadenze
+          (bollo, assicurazione, revisione, tagliando; `DatePickerDialog`, «Togli» le cancella).
+          Le scadenze passate o entro 30 giorni sono in cima al garage (ambra, rosse se passate)
+          e nella riga della pagina principale. Cambio d'auto: «Auto in uso» nel garage (con
+          piu' di un'auto) o «Usa quest'auto» nella sua pagina; se l'auto ha un adattatore suo
+          la scheda OBD passa a quello. Telaio letto dall'adattatore: se e' di un'altra auto del
+          garage si passa a quella, se l'auto in uso non ne ha e' il suo, se no (garage vuoto o
+          telaio diverso) si aggiunge un'auto nuova con marca e anno del telaio e la si usa.
+          Marche: ~130 di tutto il mondo; modelli scritti nel codice per le marche nuove in
+          Europa (cinesi soprattutto: Geely con Starray, BYD, MG, Leapmotor, Omoda, DR, EVO...),
+          per le altre chiesti una volta a vPIC (NHTSA, gratuito, senza chiave: si manda solo il
+          nome della marca) e tenuti in `obd_models_<marca>` (fuori dal backup): delle risposte
+          si tengono solo le voci della marca esatta, e per le marche scritte nel codice vPIC
+          non si interroga (per Geely ha moto e «1 series...»). La prima versione teneva marca,
+          modello, anno e telaio in chiavi sole (`obd_make`...): diventano la prima auto.
+        - Provato il 22/12 col simulatore sul Realme, in italiano: telaio letto e decodificato
+          (Geely, Cina, 2025), auto spostata dalle chiavi vecchie al garage, ricerca della marca
+          («gee» → Geely) e dei modelli (Starray), targa, bollo «fra 9 giorni» in cima al garage
+          e nella pagina principale, seconda auto, cambio a mano, ritorno automatico alla Geely
+          leggendo il telaio, rimozione; dettagli con «Auto: Geely Starray 2025» e le descrizioni
+          di P0133 e P0420; tocco sul codice: si apre la scelta fra Google e Chrome. Non provati:
+          le altre 4 lingue, la ricerca dei modelli su vPIC per una marca non scritta nel codice,
+          un telaio vero.
       - **Schermate nel README** (`docs/screenshots/`): cruscotto, schermo diviso, meteo e
         griglia catturati dalla finestra del DHU (area client 800x480, `CopyFromScreen` di
         .NET); localita' del meteo, rete Wi-Fi e un nome dell'Agenda sfocati prima del commit.

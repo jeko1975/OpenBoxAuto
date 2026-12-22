@@ -146,6 +146,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".GarageActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".GarageCarActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".StandbyActivity"
             android:excludeFromRecents="true"
             android:exported="false"

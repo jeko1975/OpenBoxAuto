@@ -17,6 +17,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es pids "0C,0D,05"           PID che l'auto finta dice di avere (i mancanti spariscono)
  * --ez dtc false                 auto finta senza codici di errore e con la spia spenta
  * --ez settings true             apre la configurazione OBD (non e' esportata)
+ * --ez garage true               apre il garage (non e' esportato)
  */
 class DebugObdActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +46,7 @@ class DebugObdActivity : Activity() {
             else -> if (i.hasExtra("pids") || i.hasExtra("dtc")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
         }
         if (i.getBooleanExtra("settings", false)) startActivity(android.content.Intent(this, ObdSettingsActivity::class.java))
+        if (i.getBooleanExtra("garage", false)) startActivity(android.content.Intent(this, GarageActivity::class.java))
         finish()
     }
 }

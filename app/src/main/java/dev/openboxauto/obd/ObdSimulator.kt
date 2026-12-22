@@ -76,6 +76,7 @@ class SimulatorTransport : ObdTransport {
             cmd == "ATDPN" -> reply("${prefix}A6")
             cmd.startsWith("AT") -> reply("${prefix}OK")
             cmd == "03" -> reply(prefix + dtcAnswer())
+            cmd == "0902" -> reply(prefix + vinAnswer())
             cmd.length == 4 && cmd.startsWith("01") -> {
                 val pid = cmd.substring(2).toIntOrNull(16)
                 val first = !searched
@@ -87,6 +88,13 @@ class SimulatorTransport : ObdTransport {
             }
             else -> reply("$prefix?")
         }
+    }
+
+    /** Telaio finto (WMI di Geely, anno 2025 = "S"), in tre frame CAN come un adattatore vero. */
+    private fun vinAnswer(): String {
+        val hex = VIN.toByteArray(Charsets.US_ASCII).joinToString("") { "%02X".format(it) }
+        return listOf("014", "0:490201" + hex.substring(0, 6), "1:" + hex.substring(6, 20), "2:" + hex.substring(20))
+            .joinToString("\r") { fmt(it) }
     }
 
     /** Con gli spazi accesi (prima di ATS0) i byte escono separati, come sull'adattatore vero. */
@@ -131,6 +139,9 @@ class SimulatorTransport : ObdTransport {
     private fun dtcAnswer(): String = if (!withDtcs) fmt("4300") else fmt("4302013304 20".replace(" ", ""))
 
     companion object {
+        /** Telaio dell'auto finta: costruttore Geely (L6T), anno del modello 2025 (S), il resto a zero. */
+        const val VIN = "L6T000000S0000001"
+
         /** PID che l'auto finta dice di avere (DebugObdActivity --es pids). */
         @Volatile
         var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x2F, 0x42)

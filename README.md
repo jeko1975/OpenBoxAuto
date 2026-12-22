@@ -59,6 +59,12 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   the adapter (paired, or found by a Bluetooth LE search) and 2-4 values on the phone; it
   connects while the car is connected, for the speed, and otherwise only while the card is on
   screen.
+  Generic trouble codes come with a short description in 5 languages; a tap searches a code
+  online with the car's make and model. The VIN is read (read-only) and decoded offline.
+- **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
+  adapter and due dates (road tax, insurance, roadworthiness test, service). Due dates within
+  30 days are shown in the garage and on the main page. Switch the car in use with a tap, or
+  automatically when the OBD adapter reads another car's VIN.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data
   from Open-Meteo.

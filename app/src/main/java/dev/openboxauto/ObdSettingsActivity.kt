@@ -17,6 +17,7 @@ import dev.openboxauto.obd.ObdBluetooth
 import dev.openboxauto.obd.ObdPrefs
 import dev.openboxauto.obd.ObdSource
 import dev.openboxauto.obd.ObdUi
+import dev.openboxauto.obd.ObdVehicle
 
 /**
  * Configurazione della scheda OBD sul telefono: adattatore (fra i dispositivi Bluetooth
@@ -29,6 +30,7 @@ class ObdSettingsActivity : Activity() {
     private var deviceRow: PhoneUi.Row? = null
     private var valuesRow: PhoneUi.Row? = null
     private var statusRow: PhoneUi.Row? = null
+    private var carRow: PhoneUi.Row? = null
     private val update: () -> Unit = { showStatus() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,6 +84,20 @@ class ObdSettingsActivity : Activity() {
         }
         PhoneUi.addSection(page, card)
 
+        // ---- auto: per i codici di errore del costruttore ----
+        val car = PhoneUi.section(this, getString(R.string.obd_section_car))
+        carRow = PhoneUi.row(car, R.drawable.ic_car, PhoneUi.GREEN, getString(R.string.garage_section_current), "") {
+            startActivity(Intent(this, GarageActivity::class.java))
+        }
+        PhoneUi.addSection(page, car)
+        page.addView(TextView(this).apply {
+            text = getString(R.string.obd_car_hint)
+            textSize = 12f
+            setTextColor(PhoneUi.MUTED)
+            setPadding(dp(this@ObdSettingsActivity, 4), dp(this@ObdSettingsActivity, 6), dp(this@ObdSettingsActivity, 4), 0)
+        })
+        showCar()
+
         // ---- stato ----
         val state = PhoneUi.section(this, getString(R.string.obd_section_status))
         statusRow = PhoneUi.row(state, R.drawable.ic_signal, ObdUi.OFF, "", null)
@@ -94,6 +110,7 @@ class ObdSettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         deviceRow?.subtitle?.text = deviceLabel()
+        showCar()
         Obd.addListener(update)
         Obd.acquire(TAG)
         showStatus()
@@ -116,6 +133,7 @@ class ObdSettingsActivity : Activity() {
     }
 
     private fun showStatus() {
+        showCar() // il telaio arriva col collegamento
         val row = statusRow ?: return
         val s = Obd.state
         val (text, color) = ObdUi.status(s)
@@ -128,6 +146,20 @@ class ObdSettingsActivity : Activity() {
         ).joinToString("\n")
         row.subtitle.text = sub
         row.subtitle.visibility = if (sub.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+    }
+
+    // ---- auto ----
+
+    /** Auto in uso del garage: da li' marca e modello per la ricerca dei codici. */
+    private fun showCar() {
+        val row = carRow ?: return
+        val car = Garage.current(this)
+        row.title.text = car?.title(this) ?: getString(R.string.garage_section_current)
+        val sub = if (car == null) getString(R.string.obd_car_none)
+            else listOfNotNull(ObdVehicle.describe(this).takeIf { it.isNotEmpty() && it != car.title(this) },
+                car.plate.ifBlank { null }, car.vin.ifBlank { null }).joinToString(" · ").ifEmpty { getString(R.string.garage_open) }
+        row.subtitle.text = sub
+        row.subtitle.visibility = android.view.View.VISIBLE
     }
 
     /** Accende o spegne la scheda OBD sul cruscotto dell'auto (in fondo, se nuova). */
@@ -174,6 +206,7 @@ class ObdSettingsActivity : Activity() {
 
     private fun choose(source: ObdSource, name: String) {
         ObdPrefs.setSource(this, source, name)
+        Garage.onObdSourceChosen(this, source, name)
         Diag.log("OBD: adattatore scelto ${source.key.ifEmpty { "nessuno" }} $name")
         deviceRow?.subtitle?.text = deviceLabel()
     }

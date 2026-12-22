@@ -74,4 +74,25 @@
     <string name="obd_details_open">Werte und Fehlercodes</string>
     <string name="obd_todo_title">Bluetooth für die OBD-Karte erlauben</string>
     <string name="obd_todo_why">Nötig für die Verbindung zum OBD-Adapter</string>
+    <string name="obd_vehicle">Auto: %s</string>
+    <string name="obd_section_car">Auto</string>
+    <string name="obd_make_title">Marke</string>
+    <string name="obd_model_title">Modell</string>
+    <string name="obd_year_title">Baujahr</string>
+    <string name="obd_vin_title">Fahrgestellnummer (VIN)</string>
+    <string name="obd_not_chosen">Nicht gewählt</string>
+    <string name="obd_from_vin">Laut VIN: %s</string>
+    <string name="obd_car_hint">Das aktive Auto wird in der Garage gewählt. Marke und Modell werden bei der Suche nach einem Fehlercode ergänzt: Herstellercodes bedeuten je nach Marke etwas anderes. Ohne Auswahl gelten die aus der VIN gelesenen Werte. Die VIN bleibt auf dem Telefon.</string>
+    <string name="obd_search_hint">Suchen…</string>
+    <string name="obd_use_typed">„%s“ verwenden</string>
+    <string name="obd_year_unknown">Weiß nicht</string>
+    <string name="obd_models_loading">Modelle werden online gesucht…</string>
+    <string name="obd_vin_use">Marke und Baujahr übernehmen</string>
+    <string name="obd_vin_make">Hersteller: %s</string>
+    <string name="obd_vin_country">Land: %s</string>
+    <string name="obd_vin_year">Modelljahr: %d (wahrscheinlich)</string>
+    <string name="obd_unknown_make">nicht erkannt</string>
+    <string name="obd_make_none">Keine (VIN verwenden)</string>
+    <string name="obd_model_none">Keines</string>
+    <string name="obd_car_none">Keines: in der Garage hinzufügen oder es entsteht, wenn der Adapter die VIN liest</string>
 </resources>

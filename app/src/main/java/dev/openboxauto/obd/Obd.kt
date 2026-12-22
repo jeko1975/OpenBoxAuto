@@ -200,6 +200,7 @@ object Obd {
                 }
                 Diag.log("OBD: collegato a $name (${elm.version}, protocollo ${elm.protocol}), PID: " +
                     supported.filter { ObdPid.of(it) != null }.joinToString(" ") { "%02X".format(it) })
+                readVin(context, elm)
                 var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported)
                 publish(gen, s)
                 backoff = 2000L
@@ -247,6 +248,22 @@ object Obd {
                 synchronized(lock) { if (transport === t) transport = null }
             }
         }
+    }
+
+    /**
+     * Numero di telaio (mode 09, sola lettura), una volta per collegamento: serve a riconoscere
+     * marca e anno se non li si e' scelti. Nel registro solo costruttore e anno, non il telaio.
+     */
+    private fun readVin(context: android.content.Context, elm: Elm327) {
+        val vin = try { elm.vin() } catch (e: Elm327.NoCarException) { null } catch (e: java.io.IOException) {
+            Diag.log("OBD: telaio non letto: ${e.message}")
+            null
+        } ?: return
+        if (vin != ObdVehicle.vin(context)) {
+            val d = Vin.decode(vin)
+            Diag.log("OBD: telaio letto: costruttore ${d?.make ?: vin.take(3)}, paese ${d?.country ?: "?"}, anno ${d?.year ?: "?"}")
+        }
+        dev.openboxauto.Garage.onVinRead(context, vin)
     }
 
     /** Spia (PID 01, se c'e') e codici memorizzati (mode 03). Mai il mode 04: non si cancella nulla. */

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: le auto dell'utente, targa, scadenze, auto in uso. -->
+<resources>
+    <string name="garage_title">Garage</string>
+    <string name="garage_hint">Deine Autos mit Kennzeichen und Fristen. Das aktive Auto liefert Marke und Modell für die Fehlercode-Suche und seinen Adapter für die OBD-Karte; liest der Adapter die VIN eines anderen Autos in der Garage, wird automatisch zu diesem gewechselt.</string>
+    <string name="garage_row_empty">Füge deine Autos mit Kennzeichen und Fristen hinzu</string>
+    <string name="garage_section_current">Aktives Auto</string>
+    <string name="garage_switch_sub">Tippen, um das Auto zu wechseln</string>
+    <string name="garage_section_cars">Deine Autos</string>
+    <string name="garage_section_due">Fällige Fristen</string>
+    <string name="garage_add">Auto hinzufügen</string>
+    <string name="garage_unnamed">Auto ohne Namen</string>
+    <string name="garage_in_use">Aktiv</string>
+    <string name="garage_use">Dieses Auto verwenden</string>
+    <string name="garage_now_using">Jetzt aktiv: %s</string>
+    <string name="garage_open">Garage öffnen</string>
+    <string name="garage_name">Name</string>
+    <string name="garage_name_hint">Zum Beispiel „Familienauto“</string>
+    <string name="garage_plate">Kennzeichen</string>
+    <string name="garage_not_set">Nicht angegeben</string>
+    <string name="garage_obd">OBD-Adapter</string>
+    <string name="garage_obd_none">Der in der OBD-Karte gewählte</string>
+    <string name="garage_obd_hint">Er wird in der OBD-Karte gewählt, während dieses Auto aktiv ist</string>
+    <string name="garage_section_deadlines">Fristen</string>
+    <string name="garage_tax">Kfz-Steuer</string>
+    <string name="garage_insurance">Versicherung</string>
+    <string name="garage_inspection">Hauptuntersuchung (TÜV)</string>
+    <string name="garage_service">Inspektion</string>
+    <string name="garage_deadlines_hint">Fristen in den nächsten 30 Tagen und abgelaufene erscheinen oben in der Garage und auf der Hauptseite.</string>
+    <string name="garage_clear">Entfernen</string>
+    <string name="garage_save">Speichern</string>
+    <string name="garage_remove">Aus der Garage entfernen</string>
+    <string name="garage_remove_confirm">„%s“ aus der Garage entfernen? Kennzeichen, VIN und Fristen werden gelöscht.</string>
+    <string name="garage_vin_invalid">Eine VIN hat 17 Buchstaben und Ziffern (ohne I, O und Q)</string>
+    <string name="garage_vin_hint">Liest der OBD-Adapter, oder aus dem Fahrzeugschein abschreiben</string>
+    <string name="garage_due_today">%s, heute fällig</string>
+    <plurals name="garage_due_in">
+        <item quantity="one">%1$s, in %2$d Tag</item>
+        <item quantity="other">%1$s, in %2$d Tagen</item>
+    </plurals>
+    <plurals name="garage_overdue">
+        <item quantity="one">%1$s, seit %2$d Tag abgelaufen</item>
+        <item quantity="other">%1$s, seit %2$d Tagen abgelaufen</item>
+    </plurals>
+</resources>

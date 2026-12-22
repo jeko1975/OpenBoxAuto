@@ -79,4 +79,25 @@
     <string name="obd_details_open">Values and trouble codes</string>
     <string name="obd_todo_title">Allow Bluetooth for the OBD card</string>
     <string name="obd_todo_why">Needed to connect to the OBD adapter</string>
+    <string name="obd_vehicle">Car: %s</string>
+    <string name="obd_section_car">Car</string>
+    <string name="obd_make_title">Make</string>
+    <string name="obd_model_title">Model</string>
+    <string name="obd_year_title">Year</string>
+    <string name="obd_vin_title">Vehicle identification number (VIN)</string>
+    <string name="obd_not_chosen">Not chosen</string>
+    <string name="obd_from_vin">From the VIN: %s</string>
+    <string name="obd_car_hint">The car in use is chosen in the garage. Its make and model are added when you search for a trouble code: manufacturer codes mean different things on each make. If you don\'t choose them, the ones read from the VIN are used. The VIN stays on the phone.</string>
+    <string name="obd_search_hint">Search…</string>
+    <string name="obd_use_typed">Use “%s”</string>
+    <string name="obd_year_unknown">Don\'t know</string>
+    <string name="obd_models_loading">Looking up models online…</string>
+    <string name="obd_vin_use">Use make and year</string>
+    <string name="obd_vin_make">Manufacturer: %s</string>
+    <string name="obd_vin_country">Country: %s</string>
+    <string name="obd_vin_year">Model year: %d (probable)</string>
+    <string name="obd_unknown_make">not recognised</string>
+    <string name="obd_make_none">None (use the VIN)</string>
+    <string name="obd_model_none">None</string>
+    <string name="obd_car_none">None: add it in the garage, or it is created when the adapter reads the VIN</string>
 </resources>
