@@ -5,12 +5,14 @@ lati: la prima e' per Android Auto (la superficie resta agganciata a un processo
 seconda per AOSP (SurfaceFlinger va in abort invece di rifiutare il display). Analisi e prove
 del 22/12/2026: `bug_risolti.md` (commit 1d9149c) e `car/SurfaceProbe.kt`.
 
-Dove inviarle (le fa l'utente col proprio account Google):
-- la 1 su Google Issue Tracker, componente di Android Auto / Car App Library
-  (https://issuetracker.google.com, «Android Auto» o «Car App Library»);
-- la 2 su Android Public Tracker, componente Framework > Graphics (SurfaceFlinger).
+Inviate il 22/12/2026 dal Pixel 7:
+- la 1 col modulo «Invia feedback» di Android Auto (Guida e feedback), versione breve del
+  testo qui sotto, come «Utente Google» (il modulo non fa scegliere l'account), senza log di
+  sistema ne' screenshot;
+- la 2 su Android Public Tracker, componente Graphics:
+  https://issuetracker.google.com/issues/599477313 (testo qui sotto, senza allegati).
 
-Prima di inviare: allegare `adb logcat -b crash` e, se lo chiedono, un bug report
+Se Google chiede altro: `adb logcat -b crash` e, solo se serve, un bug report
 (`adb bugreport`), che contiene dati personali del telefono: guardarlo prima di caricarlo.
 
 ---
