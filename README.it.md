@@ -1122,6 +1122,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         dichiara app calendario e il tocco dava il selettore di sistema, che sul riquadro si
         chiudeva subito. Ora si sceglie l'app da soli: la predefinita, Google Calendar, poi la
         prima delle altre (`calendarComponent()` in `CarDashboardActivity.kt`).
+      - **Preferiti senza app recenti**: la scheda e le barre mostrano solo le app scelte, piu' il
+        «+» se avanzano posti. Prima i posti liberi si riempivano con le app recenti in grigio, e
+        nella barra laterale (molti posti) comparivano app mai scelte, come il Calendario aperto
+        dall'Agenda. Provato sul DHU col Pixel: barra a sinistra con i cinque preferiti e «Scegli».
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

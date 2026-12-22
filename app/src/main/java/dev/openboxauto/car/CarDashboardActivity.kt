@@ -1605,8 +1605,8 @@ open class CarDashboardActivity : Activity() {
      * Scheda Preferiti della misura [size] ([FavoritesSize]) su [cells] celle affiancate e [rows]
      * una sopra l'altra (una riga di app per cella). Posti
      * fissi nella scheda di sempre (4 per cella sull'auto, 5 sul telefono); nelle barre e nelle
-     * schede larghe del telefono quanti ne stanno ([FavoritesStrip]). Prima i preferiti, poi (se
-     * avanzano posti) le app recenti in grigio, e un "+" per sceglierne.
+     * schede larghe del telefono quanti ne stanno ([FavoritesStrip]). Solo i preferiti, e un "+"
+     * per sceglierne se avanzano posti.
      */
     private fun favoritesCard(size: String, cells: Int, rows: Int) = card(getString(R.string.dash_card_favorites), 0xFFFF9BD2.toInt()).apply {
         val pm = packageManager
@@ -1629,8 +1629,9 @@ open class CarDashboardActivity : Activity() {
         fun valid(c: String) = android.content.ComponentName.unflattenFromString(c)
             ?.let { runCatching { pm.getActivityInfo(it, 0) }.getOrNull() } != null
         val favs = LauncherPrefs.favorites(context).filter(::valid).take(slots)
-        val recents = if (favs.size < slots) LauncherPrefs.recents(context).filter { it !in favs && valid(it) }
-            .take(slots - 1 - favs.size) else emptyList()
+        // Solo i preferiti scelti: prima i posti avanzati si riempivano con le app recenti in
+        // grigio, e nelle barre (molti posti) comparivano app mai scelte, come il Calendario.
+        val recents = emptyList<String>()
         // Posto minimo di un'app: sul telefono un po' meno, cosi' la scheda larga ne tiene 5 come prima.
         val strip = FavoritesStrip(context, vertical, fixed, dp(if (vertical) 70 else if (phone) 64 else 72), lines = if (bar) 1 else rows)
         // Stile delle app ([FavoritesStyle]): il classico e' la cella di sempre, gli altri li disegna FavoriteCellView.
