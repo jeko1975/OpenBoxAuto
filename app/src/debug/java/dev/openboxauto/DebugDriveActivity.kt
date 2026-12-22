@@ -32,6 +32,8 @@ import android.os.Bundle
  * --es destinations_style buttons|list|round|signs|hero   stile della scheda Destinazioni
  * --es layout_mode scroll|pages   cruscotto dell'auto a scorrimento o a pagine
  * --ez large_panes true|false   «Riquadri grandi» (vale subito, come dalle impostazioni)
+ * --es car_widgets "clock,media,favorites"   schede accese sull'auto, nell'ordine (per le
+ *                         schermate senza dati personali; annotare prima l'elenco vero per rimetterlo)
  * --es clock_style digital|seconds|analog|minimal|flip|rings|stacked|segment|neon   stile della scheda Ora
  *                         (senza portare in primo piano le impostazioni sul telefono)
  */
@@ -64,6 +66,7 @@ class DebugDriveActivity : Activity() {
         intent.getStringExtra("favorites_style")?.let { dev.openboxauto.car.FavoritesStyle.set(this, it) }
         intent.getStringExtra("destinations_style")?.let { dev.openboxauto.car.DestinationsStyle.set(this, it) }
         intent.getStringExtra("layout_mode")?.let { WidgetPrefs.setCarMode(this, it) }
+        intent.getStringExtra("car_widgets")?.let { WidgetPrefs.setEnabled(this, it.split(",").map { id -> id.trim() }.filter { id -> id.isNotEmpty() }) }
         if (intent.hasExtra("large_panes")) dev.openboxauto.car.RenderScale.setLarge(this, intent.getBooleanExtra("large_panes", false))
         finish()
     }

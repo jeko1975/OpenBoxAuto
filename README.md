@@ -28,6 +28,8 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 | ![Full-screen weather](docs/screenshots/weather.png) | ![App grid with favourites and categories](docs/screenshots/app-grid.png) |
 | **Card styles** (Large panes, demo data) | **Message alert** |
 | ![Dashboard with neon clock, LED speedometer, odometer trip, gauges, countdown agenda and parking radar](docs/screenshots/card-styles.png) | ![Message alert strip over the dashboard](docs/screenshots/message-alert.png) |
+| **Favorites as a left bar** | **Favorites 3x vertical** |
+| ![Dashboard with the Favorites card as a vertical bar on the left and the other cards beside it](docs/screenshots/favorites-bar-left.png) | ![Dashboard with the Favorites card three cells tall, 12 apps in three rows](docs/screenshots/favorites-3x-vertical.png) |
 | **OBD dashboard, classic** | **OBD dashboard, digital** |
 | ![Full-screen OBD dashboard with rev counter and speedometer](docs/screenshots/obd-dashboard.png) | ![Digital OBD dashboard](docs/screenshots/obd-digital.png) |
 | **OBD values, trouble codes and functions** | |
@@ -38,6 +40,12 @@ The OBD screens use the built-in ELM327 simulator. On the phone:
 | Phone app | Card styles |
 |---|---|
 | <img src="docs/screenshots/phone-app.png" alt="Phone app main page" width="300"> | <img src="docs/screenshots/phone-styles.png" alt="Choosing the clock style" width="300"> |
+
+The nine sizes of the Favorites card (left to right, top to bottom): 1x, 2x and 3x wide;
+2x and 3x tall, left bar; right bar, top bar and bottom bar. Demo data, without the cards that
+show personal data.
+
+![The nine sizes of the Favorites card on the car dashboard](docs/screenshots/favorites-sizes.png)
 
 ## Features
 

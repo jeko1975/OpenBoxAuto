@@ -25,6 +25,8 @@ Dal Desktop Head Unit di Google (800x480), telefono in italiano; dati personali 
 | ![Meteo a tutto schermo](docs/screenshots/weather.png) | ![Griglia delle app con preferiti e categorie](docs/screenshots/app-grid.png) |
 | **Stili delle schede** (riquadri grandi, dati di prova) | **Avviso dei messaggi** |
 | ![Cruscotto con orologio neon, tachimetro LED, contachilometri, indicatori, agenda e radar del parcheggio](docs/screenshots/card-styles.png) | ![Striscia dell'avviso di un messaggio sopra il cruscotto](docs/screenshots/message-alert.png) |
+| **Preferiti come barra a sinistra** | **Preferiti 3x verticale** |
+| ![Cruscotto con la scheda Preferiti come barra verticale a sinistra e le altre schede accanto](docs/screenshots/favorites-bar-left.png) | ![Cruscotto con la scheda Preferiti alta tre celle, 12 app su tre righe](docs/screenshots/favorites-3x-vertical.png) |
 | **Cruscotto OBD, classico** | **Cruscotto OBD, digitale** |
 | ![Cruscotto OBD a tutto schermo con contagiri e tachimetro](docs/screenshots/obd-dashboard.png) | ![Cruscotto OBD digitale](docs/screenshots/obd-digital.png) |
 | **Valori, codici di errore e funzioni OBD** | |
@@ -35,6 +37,12 @@ Le schermate OBD usano il simulatore ELM327 integrato. Sul telefono:
 | App sul telefono | Stili delle schede |
 |---|---|
 | <img src="docs/screenshots/phone-app.png" alt="Pagina principale dell'app sul telefono" width="300"> | <img src="docs/screenshots/phone-styles.png" alt="Scelta dello stile dell'orologio" width="300"> |
+
+Le nove misure della scheda Preferiti (da sinistra a destra, dall'alto): 1x, 2x e 3x orizzontali;
+2x e 3x verticali, barra a sinistra; barra a destra, sopra e sotto. Dati di prova, senza le
+schede con dati personali.
+
+![Le nove misure della scheda Preferiti sul cruscotto dell'auto](docs/screenshots/favorites-sizes.png)
 
 ## Cosa deve fare
 
