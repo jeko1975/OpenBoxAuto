@@ -1,5 +1,23 @@
 # Bug risolti
 
+## 2026-12-22 — Android 12+: nessuna app vista nei riquadri (commit e879130)
+- **Sintomo**: sul Pixel (Android 17) `topPackages()` restituiva un elenco vuoto: la
+  copertura dei video con l'auto in movimento non poteva riconoscere le app nei riquadri.
+- **Causa**: il servizio cercava in `am stack list` le righe «Stack id=… displayId=…», che da
+  Android 12 si chiamano «RootTask id=…».
+- **Correzione**: la regex riconosce tutte e due le forme. Verificato sul Pixel: il riavvio
+  delle app tornate sul telefono, che usa lo stesso elenco, ha riconosciuto eWeLink nel
+  riquadro.
+
+## 2026-12-22 — eWeLink impaginata come su un monitor dopo l'auto (commit e879130)
+- **Sintomo**: eWeLink aperta in un riquadro dell'auto e poi sul telefono restava con
+  elementi enormi e tagliati, anche se Android le passava le misure del telefono.
+- **Causa**: l'app misura lo schermo solo all'avvio del processo (1200x600 dp nel riquadro
+  coi riquadri grandi).
+- **Correzione**: nuova impostazione «Riavvia al ritorno sul telefono» (`car/PhoneReturn.kt`):
+  le app scelte si chiudono e si riaprono appena passano sul telefono, e si chiudono a fine
+  sessione. Provato sul Pixel 7 con eWeLink.
+
 ## 2026-12-22 — Android 17: riquadro nero dopo un cambio di densità (commit 9105777)
 - **Sintomo**: spegnendo «Riquadri grandi» il riquadro diventava nero e ogni app aperta
   (Waze, Meteo) restava ferma; `dumpsys window displays` mostrava sul display del riquadro
