@@ -473,6 +473,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           ma senza posizione (app in background: Android non la da'); scheda sulla dashboard del
           telefono («Sei qui», indirizzo, «Adesso · 21:21»); tocco che apre Maps a piedi sul
           telefono e nel riquadro dell'auto. La notifica non si e' vista: notifiche dell'app spente.
+        - Notifica riprovata il 22/12 con le notifiche dell'app accese: compare tra le «Notifiche
+          silenziose» con l'icona P, «Posizione dell'auto salvata», l'indirizzo e «Tocca per
+          tornarci a piedi»; il tocco apre Maps a piedi verso l'auto e la notifica sparisce.
         - Privacy: posizione e indirizzo restano nelle preferenze dell'app; il registro non
           scrive le coordinate.
         - Prova senza scollegare (debug): `am start -n dev.openboxauto/.DebugDriveActivity --ez park true`.
