@@ -191,6 +191,10 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   panes* setting lowers the pane density until its short side reaches 600 dp, where Android
   ignores portrait locks: those apps then fill the pane in landscape, but everything looks a
   third smaller.
+- Some apps (eWeLink, for one) measure the screen only when they start: opened in a car pane
+  and then on the phone, they keep the car's layout (huge, cut-off elements) until they are
+  closed and reopened. Pick them under *Restart when back on the phone*: OpenBoxAuto then
+  restarts them as soon as they move to the phone, and closes them when the car disconnects.
 - Waze does not share its turn-by-turn instructions with other apps: with Waze the navigation
   card only says that Waze is open, and a tap brings it back.
 - The next turn on the instrument cluster is tested on the Desktop Head Unit only. There, Android

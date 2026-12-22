@@ -8,4 +8,7 @@
     <string name="render_large_title">Paneles grandes</string>
     <string name="render_large_off">Desactivado: las apps solo verticales mantienen bandas laterales</string>
     <string name="render_large_on">Activado: las apps solo verticales llenan el panel en horizontal, todo se ve un tercio más pequeño</string>
+    <string name="phone_return_title">Reiniciar al volver al teléfono</string>
+    <string name="phone_return_none">Ninguna: las apps que en el teléfono conservan el diseño del coche hay que cerrarlas y volver a abrirlas</string>
+    <string name="phone_return_some">Se reinician al pasar del coche al teléfono: %1$s</string>
 </resources>

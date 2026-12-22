@@ -8,4 +8,7 @@
     <string name="render_large_title">Große Bereiche</string>
     <string name="render_large_off">Aus: Apps nur im Hochformat behalten seitliche Balken</string>
     <string name="render_large_on">An: Apps nur im Hochformat füllen den Bereich im Querformat, alles wirkt ein Drittel kleiner</string>
+    <string name="phone_return_title">Neu starten bei Rückkehr aufs Handy</string>
+    <string name="phone_return_none">Keine: Apps, die auf dem Handy das Auto-Layout behalten, muss man schließen und neu öffnen</string>
+    <string name="phone_return_some">Neu gestartet, wenn sie vom Auto aufs Handy wechseln: %1$s</string>
 </resources>

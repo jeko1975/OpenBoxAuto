@@ -143,6 +143,16 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         return out
     }
 
+    /** `am force-stop`: l'app riparte da zero all'apertura successiva ([dev.openboxauto.car.PhoneReturn]). */
+    override fun forceStop(packageName: String): Boolean {
+        if (!packageName.matches(Regex("""[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+"""))) return false
+        val p = ProcessBuilder("am", "force-stop", packageName).redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText().trim()
+        val ok = p.waitFor() == 0
+        Log.i(TAG, "am force-stop $packageName: ${if (ok) "fatto" else out}")
+        return ok
+    }
+
     /**
      * `settings put global` per le sole opzioni sviluppatore consigliate dalla configurazione
      * guidata: la shell le puo' scrivere, l'app no.
@@ -166,7 +176,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         p.waitFor()
         val top = linkedMapOf<Int, String>()
         var display = -1
-        val stackRe = Regex("""^Stack id=\d+ .*displayId=(\d+)""")
+        // Android 11: «Stack id=»; da Android 12 «RootTask id=» (sul Pixel l'elenco restava vuoto).
+        val stackRe = Regex("""^(?:Stack|RootTask) id=\d+ .*displayId=(\d+)""")
         val taskRe = Regex("""^\s+taskId=\d+: ([^/\s]+)/\S+ .*visible=true""")
         for (line in lines) {
             stackRe.find(line)?.let { display = it.groupValues[1].toInt(); return@let }

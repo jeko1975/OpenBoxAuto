@@ -8,4 +8,7 @@
     <string name="render_large_title">Riquadri grandi</string>
     <string name="render_large_off">Spento: le app solo verticali restano con le bande ai lati</string>
     <string name="render_large_on">Acceso: le app solo verticali riempiono il riquadro in orizzontale, ma tutto si vede un terzo più piccolo</string>
+    <string name="phone_return_title">Riavvia al ritorno sul telefono</string>
+    <string name="phone_return_none">Nessuna: le app che sul telefono restano impaginate come in auto vanno chiuse e riaperte</string>
+    <string name="phone_return_some">Riavviate quando passano dall\'auto al telefono: %1$s</string>
 </resources>

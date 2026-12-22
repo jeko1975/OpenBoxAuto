@@ -129,6 +129,12 @@ class SurfaceRenderer(
         if (key == dev.openboxauto.DrivingPrefs.KEY) mainHandler.post { refreshVideoGuard() }
     }
 
+    /** App che tornano dall'auto al telefono: riavvio di quelle scelte ([PhoneReturn]). */
+    private val phoneReturn = PhoneReturn(carContext) {
+        val c = compositor
+        if (c == null) emptyList() else (0 until c.paneCount()).map { c.displayId(it) }
+    }
+
     private val guardExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var guardMessageSent = false
     private var guardActive = false
@@ -301,6 +307,7 @@ class SurfaceRenderer(
         guardActive = false
         mainHandler.removeCallbacks(guardTick)
         guardExecutor.shutdown()
+        phoneReturn.stop()
         voice.release()
         rail.release()
         launcher.shutdown()
@@ -345,6 +352,7 @@ class SurfaceRenderer(
                 banner.setSurface(width, height, dpi, dockReserve(dockOn))
                 runAutoStart()
                 refreshVideoGuard()
+                phoneReturn.start()
                 onSplitChanged?.invoke() // la barra di Android Auto passa al solo microfono
                 if (!panelAutoDone) {
                     panelAutoDone = true

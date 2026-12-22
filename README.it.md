@@ -1118,6 +1118,18 @@ app, Maps in un riquadro, schermo diviso e tocchi funzionano. Differenze da Andr
   pannello di lato come sui tablet; calcola il percorso e lo mostra sulla cartina. Al chiuso,
   senza GPS, durante la guida mostra solo l'elenco delle svolte: la cartina di guida va
   provata in auto.
+- **App che tornano dall'auto al telefono** (impostazioni → «Riavvia al ritorno sul
+  telefono», `car/PhoneReturn.kt`): alcune app misurano lo schermo solo all'avvio del
+  processo. eWeLink aperta in un riquadro (1200x600 dp coi riquadri grandi) e poi sul
+  telefono restava impaginata come su un monitor, con elementi enormi e tagliati, anche se
+  Android le passava le misure giuste; si sistemava solo chiudendola. Per le app scelte (di
+  base nessuna) OpenBoxAuto guarda ogni 2 s quali app sono nei riquadri: se una passata
+  dall'auto compare sul telefono la chiude (`am force-stop`, nuovo metodo `forceStop` del
+  servizio) e la riapre li'; a fine sessione chiude quelle passate dall'auto che non sono sul
+  telefono. Provato il 22/12 sul Pixel con eWeLink: riavviata in meno di 2 s, poi normale.
+- `topPackages()` (app in primo piano su ogni display, usato anche per coprire i video in
+  movimento) cercava le righe «Stack id=» di `am stack list`; da Android 12 sono «RootTask
+  id=» e sul Pixel l'elenco restava vuoto. Ora le riconosce tutte e due.
 
 Impostazioni usate sul Pixel: *Forza attivita' ridimensionabili* acceso, *Disattiva timeout
 autorizzazione adb* acceso (`adb_allowed_connection_time=0`), *Mantieni attivo durante la

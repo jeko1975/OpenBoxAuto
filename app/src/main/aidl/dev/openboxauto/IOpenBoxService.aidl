@@ -44,4 +44,7 @@ interface IOpenBoxService {
     // Widget dell'auto: invia la PendingIntent (il binder IIntentSender) come shell, con le
     // opzioni (display di lancio) verificate sull'uid della shell. Vedi CarWidgetHost.
     void sendIntentSender(IBinder target, in Intent fillIn, String resolvedType, in Bundle options) = 13;
+
+    // `am force-stop` di un'app (riavvio delle app che tornano dall'auto al telefono).
+    boolean forceStop(String packageName) = 14;
 }

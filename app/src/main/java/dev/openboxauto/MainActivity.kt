@@ -233,6 +233,10 @@ class MainActivity : ComponentActivity() {
                 dev.openboxauto.car.RenderScale.setLarge(this, it)
             }
         }
+        // App che dall'auto tornano sul telefono con le misure sbagliate: riavvio (PhoneReturn).
+        lateinit var returnRow: PhoneUi.Row
+        returnRow = PhoneUi.row(car, R.drawable.ic_phone, PhoneUi.LAVENDER, getString(R.string.phone_return_title),
+            phoneReturnLabel()) { choosePhoneReturn(returnRow) }
         dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, getString(R.string.setup_dock_title), dockLabel()) { chooseDock() }
         if (DrivingPrefs.SWITCH_AVAILABLE) {
             PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, getString(R.string.setup_video_motion_title),
@@ -597,6 +601,33 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Scelta dei preferiti dal telefono: elenco delle app con le caselle. */
+    private fun phoneReturnLabel(): String {
+        val chosen = dev.openboxauto.car.PhoneReturn.chosen(this)
+        if (chosen.isEmpty()) return getString(R.string.phone_return_none)
+        val names = dev.openboxauto.car.PhoneReturn.launcherApps(this).filter { it.first in chosen }.map { it.second }
+        return getString(R.string.phone_return_some, names.ifEmpty { chosen.toList() }.joinToString(", "))
+    }
+
+    /** Scelta delle app da riavviare quando tornano dall'auto al telefono. */
+    private fun choosePhoneReturn(row: PhoneUi.Row) {
+        val apps = dev.openboxauto.car.PhoneReturn.launcherApps(this)
+        val current = dev.openboxauto.car.PhoneReturn.chosen(this)
+        val checked = BooleanArray(apps.size) { apps[it].first in current }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.phone_return_title))
+            .setMultiChoiceItems(apps.map { it.second }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton(getString(R.string.setup_save)) { _, _ ->
+                // Si tengono anche le app scelte che ora non hanno un'icona (disinstallate o nascoste).
+                val shown = apps.map { it.first }.toSet()
+                val chosen = apps.indices.filter { checked[it] }.map { apps[it].first } + current.filter { it !in shown }
+                dev.openboxauto.car.PhoneReturn.setChosen(this, chosen)
+                row.subtitle.text = phoneReturnLabel()
+                Diag.log("App da riavviare al ritorno sul telefono: ${chosen.size}")
+            }
+            .setNegativeButton(getString(R.string.setup_cancel), null)
+            .show()
+    }
+
     private fun chooseFavorites() {
         val pm = packageManager
         val apps = pm.queryIntentActivities(
