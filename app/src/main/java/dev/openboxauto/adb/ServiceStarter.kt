@@ -94,8 +94,20 @@ object ServiceStarter {
         }
     }
 
+    /**
+     * Da Android 17 le app leggono sempre 0 per opzioni sviluppatore, debug USB e Debug wireless,
+     * anche quando sono accesi (provato sul Pixel 7 il 22/12/2026: `settings get` dalla shell da'
+     * 1, l'app 0). Li' l'interruttore non dice nulla.
+     */
+    val debugSettingsHidden: Boolean get() = Build.VERSION.SDK_INT >= 37
+
+    /**
+     * Debug wireless acceso. Con i valori nascosti ([debugSettingsHidden]) lo si riconosce dalla
+     * porta che annuncia con mDNS: bloccante fino a 3 s, solo fuori dal thread principale.
+     */
     fun wirelessDebuggingOn(context: Context): Boolean =
-        Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) == 1
+        if (debugSettingsHidden) AdbMdns.findPort(context, AdbMdns.CONNECT, 3_000) != null
+        else Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) == 1
 
     fun canWriteSecureSettings(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED

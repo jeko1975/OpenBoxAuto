@@ -16,6 +16,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import dev.openboxauto.IOpenBoxService
+import java.lang.reflect.Method
 import kotlin.system.exitProcess
 
 /**
@@ -57,13 +58,21 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     override fun destroy() {
         Log.i(TAG, "destroy")
-        // Mai lasciare il telefono con il pannello spento quando il servizio si chiude.
-        if (panelOff) setPhonePanel(true)
-        synchronized(displays) {
-            displays.values.forEach { runCatching { it.release() } }
-            displays.clear()
-        }
+        releaseAll("servizio chiuso")
         exitProcess(0)
+    }
+
+    /**
+     * Chiude tutti i display e riaccende il pannello del telefono. [ShellMain] la chiama appena
+     * muore l'app: i display restavano vivi senza piu' nessuno che ricevesse le loro immagini (e
+     * con le app sopra ancora in esecuzione); l'app, quando rinasce, ne crea di nuovi.
+     */
+    fun releaseAll(reason: String) {
+        // Mai lasciare il telefono con il pannello spento quando l'app o il servizio si chiudono.
+        if (panelOff) setPhonePanel(true)
+        val all = synchronized(displays) { displays.values.toList().also { displays.clear() } }
+        all.forEach { runCatching { it.release() } }
+        if (all.isNotEmpty()) Log.i(TAG, "${all.size} display rilasciati ($reason)")
     }
 
     override fun exit() = destroy()
@@ -219,16 +228,26 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     private fun inject(ev: InputEvent, displayId: Int) {
         setDisplayId.invoke(ev, displayId)
-        injectInputEvent.invoke(inputManager, ev, INJECT_ASYNC)
+        val (target, method) = injector
+        method.invoke(target, ev, INJECT_ASYNC)
     }
 
-    private val inputManager: Any by lazy {
-        InputManager::class.java.getDeclaredMethod("getInstance").invoke(null)!!
-    }
-    private val injectInputEvent by lazy {
-        InputManager::class.java.getMethod(
-            "injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType
-        )
+    /**
+     * Chi inietta gli eventi: InputManager.getInstance() fino ad Android 16; su Android 17 non
+     * c'e' piu' (NoSuchMethodException, tocchi persi sul Pixel 7 il 22/12/2026) e si usa
+     * InputManagerGlobal, che esiste da Android 14 (come fa scrcpy).
+     */
+    private val injector: Pair<Any, Method> by lazy {
+        runCatching {
+            val im = InputManager::class.java.getDeclaredMethod("getInstance").invoke(null)!!
+            im to InputManager::class.java.getMethod(
+                "injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+        }.getOrElse {
+            val global = Class.forName("android.hardware.input.InputManagerGlobal")
+            Log.i(TAG, "InputManager.getInstance non c'e' (${it.javaClass.simpleName}): uso InputManagerGlobal")
+            global.getMethod("getInstance").invoke(null)!! to global.getMethod(
+                "injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+        }
     }
     private val setDisplayId by lazy {
         InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)

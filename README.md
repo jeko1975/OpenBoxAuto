@@ -99,7 +99,8 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 
 ## Requirements
 
-- Android 11 or later (only Android 11 tested so far), with the developer options on.
+- Android 11 or later, with the developer options on. Tested on Android 11 (Realme X2 Pro) and,
+  on the Desktop Head Unit, on Android 17 (Pixel 7).
 - A Wi-Fi network to pair and to start the service after a phone restart: any network will do,
   even another phone's hotspot, and no internet is needed. Once started, the service keeps
   running without Wi-Fi until the next restart. The first time on each Wi-Fi network (each
@@ -185,6 +186,10 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   right and hides by itself.
 - The OBD card supports classic Bluetooth (SPP) and Bluetooth LE ELM327 adapters, not Wi-Fi
   ones yet; it has been tested with the built-in simulator, not yet with a real adapter.
+- **Android 17:** if OpenBoxAuto's process is killed while it is projecting (force stop, an
+  APK update, a crash), SurfaceFlinger aborts and the phone's interface restarts ("You can't
+  generate an SkSurface for a read-only texture"). Disconnecting the car normally is fine.
+  Under investigation.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
 - The update check reads the GitHub Releases API, which only works once the repository is
   public and has a release; until then it reports that no release is available.

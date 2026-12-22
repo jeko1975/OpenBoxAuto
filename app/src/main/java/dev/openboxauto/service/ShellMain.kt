@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Binder
 import android.os.Build
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.Looper
 import android.os.Process
@@ -12,6 +13,7 @@ import android.util.Log
 import dev.openboxauto.BuildConfig
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import kotlin.system.exitProcess
 
 /**
  * Processo privilegiato di OpenBoxAuto senza Shizuku. Lo lancia l'app stessa dalla shell di adb
@@ -93,8 +95,16 @@ object ShellMain {
                         token.linkToDeath({ dead.countDown() }, 0)
                         dead.await()
                         Log.i(TAG, "l'app si e' chiusa: aspetto che si riapra")
+                        service.releaseAll("app chiusa")
                     }
                 } catch (t: Throwable) {
+                    // Il sistema si e' riavviato senza spegnere il telefono (system_server
+                    // nuovo): l'ActivityManager che conosciamo e' morto e i nostri display con
+                    // lui. Restare vivi non serve a nulla: l'app ci rilancia.
+                    if (t is DeadObjectException || t.cause is DeadObjectException) {
+                        Log.i(TAG, "il sistema si e' riavviato: esco")
+                        exitProcess(0)
+                    }
                     val msg = "${t.javaClass.simpleName}: ${t.message ?: t.cause?.message}"
                     if (msg != lastError) Log.w(TAG, "consegna del binder non riuscita: $msg", t)
                     lastError = msg

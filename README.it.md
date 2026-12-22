@@ -1002,6 +1002,25 @@ Dal 22/12 senza Shizuku (la vecchia procedura e' nella storia di git).
    quelle bloccate in verticale restano con le bande nere ai lati se il riquadro e' largo.
    Effetto anche sul telefono: tutte le app si possono mettere in schermo diviso.
 
+## Pixel e Android 17
+
+Provato il 22/12/2026 su un Pixel 7 (Android 17, SDK 37) con il DHU: cruscotto, griglia delle
+app, Maps in un riquadro, schermo diviso e tocchi funzionano. Differenze da Android 11:
+- le app leggono sempre 0 per opzioni sviluppatore, debug USB e Debug wireless anche quando
+  sono accesi (dalla shell si leggono 1). La guida considera le opzioni sviluppatore attive se
+  il servizio e' collegato, e il Debug wireless si riconosce dalla porta annunciata con mDNS
+  (`ServiceStarter.debugSettingsHidden`);
+- `InputManager.getInstance()` non esiste piu': i tocchi passano da `InputManagerGlobal`
+  (senza, nessun tocco arrivava ai riquadri);
+- **problema aperto**: se il processo dell'app muore mentre proietta (arresto forzato,
+  aggiornamento dell'APK, crash) SurfaceFlinger si ferma con «You can't generate an SkSurface
+  for a read-only texture» e l'interfaccia del telefono si riavvia. Succede anche con i display
+  del servizio gia' chiusi; la disconnessione normale dell'auto non lo provoca.
+
+Impostazioni usate sul Pixel: *Forza attivita' ridimensionabili* acceso, *Disattiva timeout
+autorizzazione adb* acceso (`adb_allowed_connection_time=0`), *Mantieni attivo durante la
+ricarica* gia' acceso; in Android Auto modalita' sviluppatore e *Origini sconosciute*.
+
 ## Installare e provare in auto (prototipo 1)
 
 1. Sul telefono: Android Auto → Impostazioni → tocca piu' volte "Versione" per attivare le opzioni

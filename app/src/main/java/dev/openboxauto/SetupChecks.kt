@@ -50,8 +50,13 @@ object SetupChecks {
             WidgetPrefs.enabledIds(context, true).contains("calendar")
 
     // ---- opzioni sviluppatore ----
+    /**
+     * Da Android 17 l'app legge sempre 0 ([dev.openboxauto.adb.ServiceStarter.debugSettingsHidden]):
+     * li' vale come prova il servizio collegato, che senza opzioni sviluppatore non partirebbe.
+     */
     fun developerOptions(context: Context) =
-        Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
+        Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0 ||
+            serviceReady()
 
     fun stayAwake(context: Context) =
         Settings.Global.getInt(context.contentResolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, 0) != 0
