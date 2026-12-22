@@ -350,8 +350,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       puntino sotto le app recenti). Il colore di ogni app e' la media dei pixel saturi della
       sua icona. Al tocco l'app si schiaccia e rimbalza. Si adattano alle celle e alle barre:
       dove l'altezza non basta il nome si toglie.
+    - **Stili della scheda Destinazioni** (`car/DestinationsStyle.kt`, impostazioni → Destinazioni
+      rapide → Stile, oppure Configura sulla scheda → ultima voce): Pulsanti (quelli di sempre),
+      Elenco (icona, nome e indirizzo su una riga), Tondi (grandi pulsanti rotondi), Cartelli
+      (cartelli stradali verdi con la freccia che accenna ad avanzare) e In evidenza (la prima
+      destinazione grande con l'indirizzo, le altre piccole accanto o sotto). Al tocco la
+      destinazione si schiaccia e la navigazione parte come prima.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --es favorites_style bubbles --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --es favorites_style bubbles --es destinations_style signs --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

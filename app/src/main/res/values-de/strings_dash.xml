@@ -133,4 +133,6 @@
     <string name="fav_size_bottom">Waagerechte Leiste unten</string>
     <string name="fav_size_bottom_hint">So breit wie das Dashboard, Apps nebeneinander; die anderen Karten darüber</string>
     <string name="dash_set_favorites_style">Stil der Favoritenkarte</string>
+    <string name="dash_set_destinations_style">Stil der Zielkarte</string>
+    <string name="dash_set_destinations_card">Adressen und Stil</string>
 </resources>

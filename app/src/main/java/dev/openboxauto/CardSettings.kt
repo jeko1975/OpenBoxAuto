@@ -55,7 +55,7 @@ object CardSettings {
         return when (key) {
             "clock" -> a.getString(R.string.dash_set_clock_style)
             "phone" -> a.getString(R.string.dash_set_battery_style)
-            "nav" -> a.getString(R.string.dash_set_destinations)
+            "nav" -> a.getString(R.string.dash_set_destinations_card)
             "favorites" -> a.getString(R.string.dash_set_favorites_card)
             "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_style else R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
@@ -402,11 +402,24 @@ object CardSettings {
         val places = Destinations.all(a)
         AlertDialog.Builder(a)
             .setTitle(R.string.dash_widget_nav)
-            .setItems(places.map { "${it.label} · ${it.address.ifBlank { a.getString(R.string.dash_dest_unset) }}" }.toTypedArray()) { _, which ->
-                editDestination(a, places[which].id) { onChanged() }
+            .setItems((places.map { "${it.label} · ${it.address.ifBlank { a.getString(R.string.dash_dest_unset) }}" } +
+                "${a.getString(R.string.dash_set_destinations_style)}: ${dev.openboxauto.car.DestinationsStyle.label(a)}").toTypedArray()) { _, which ->
+                if (which < places.size) editDestination(a, places[which].id) { onChanged() }
+                else chooseDestinationsStyle(a) { onChanged() }
             }
             .setNegativeButton(R.string.dash_close, null)
             .show()
+    }
+
+    /** Stile della scheda Destinazioni (auto e dashboard del telefono). */
+    fun chooseDestinationsStyle(a: Activity, onChosen: (dev.openboxauto.car.DestinationsStyle.Style) -> Unit) {
+        val styles = dev.openboxauto.car.DestinationsStyle.all
+        chooseStyle(a, R.string.dash_set_destinations_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == dev.openboxauto.car.DestinationsStyle.get(a) }) { which ->
+            dev.openboxauto.car.DestinationsStyle.set(a, styles[which].id)
+            Diag.log("Stile Destinazioni: ${styles[which].label}")
+            onChosen(styles[which])
+        }
     }
 
     /** Nome (solo per "Preferito") e indirizzo di una destinazione; vuoto = tolta. */

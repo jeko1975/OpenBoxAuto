@@ -177,6 +177,16 @@
     <string name="info_fav_tiles_hint">A tile shaded in the icon\'s colour, icon and name</string>
     <string name="info_fav_dock">Dock</string>
     <string name="info_fav_dock_hint">Icons on a shelf with their reflection, a dot under recent apps</string>
+    <string name="info_dest_buttons">Buttons</string>
+    <string name="info_dest_buttons_hint">One button per destination, as always</string>
+    <string name="info_dest_list">List</string>
+    <string name="info_dest_list_hint">Icon, name and address on a row</string>
+    <string name="info_dest_round">Round</string>
+    <string name="info_dest_round_hint">Large round buttons, name below</string>
+    <string name="info_dest_signs">Road signs</string>
+    <string name="info_dest_signs_hint">Green road signs with an arrow that nudges forward</string>
+    <string name="info_dest_hero">Highlight</string>
+    <string name="info_dest_hero_hint">The first one large with its address, the others small beside it</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

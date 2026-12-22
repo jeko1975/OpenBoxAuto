@@ -133,4 +133,6 @@
     <string name="fav_size_bottom">Barre horizontale en bas</string>
     <string name="fav_size_bottom_hint">Large comme le tableau de bord, applis en ligne ; les autres cartes dessus</string>
     <string name="dash_set_favorites_style">Style de la carte Favoris</string>
+    <string name="dash_set_destinations_style">Style de la carte Destinations</string>
+    <string name="dash_set_destinations_card">Adresses et style</string>
 </resources>

@@ -177,6 +177,16 @@
     <string name="info_fav_tiles_hint">Eine Kachel in der Farbe des Symbols, Symbol und Name</string>
     <string name="info_fav_dock">Dock</string>
     <string name="info_fav_dock_hint">Symbole auf einer Ablage mit Spiegelung, ein Punkt unter zuletzt genutzten Apps</string>
+    <string name="info_dest_buttons">Tasten</string>
+    <string name="info_dest_buttons_hint">Eine Taste pro Ziel, wie immer</string>
+    <string name="info_dest_list">Liste</string>
+    <string name="info_dest_list_hint">Symbol, Name und Adresse in einer Zeile</string>
+    <string name="info_dest_round">Rund</string>
+    <string name="info_dest_round_hint">Große runde Tasten, Name darunter</string>
+    <string name="info_dest_signs">Verkehrsschilder</string>
+    <string name="info_dest_signs_hint">Grüne Wegweiser mit einem Pfeil, der nach vorn zuckt</string>
+    <string name="info_dest_hero">Hervorgehoben</string>
+    <string name="info_dest_hero_hint">Das erste groß mit Adresse, die anderen klein daneben</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

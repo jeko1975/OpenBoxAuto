@@ -133,4 +133,6 @@
     <string name="fav_size_bottom">Barra horizontal abajo</string>
     <string name="fav_size_bottom_hint">Ancha como el panel, apps en fila; las demás tarjetas encima</string>
     <string name="dash_set_favorites_style">Estilo de la tarjeta Favoritos</string>
+    <string name="dash_set_destinations_style">Estilo de la tarjeta Destinos</string>
+    <string name="dash_set_destinations_card">Direcciones y estilo</string>
 </resources>

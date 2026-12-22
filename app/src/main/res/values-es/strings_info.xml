@@ -177,6 +177,16 @@
     <string name="info_fav_tiles_hint">Un recuadro degradado en el color del icono, icono y nombre</string>
     <string name="info_fav_dock">Dock</string>
     <string name="info_fav_dock_hint">Iconos sobre un estante con su reflejo, un punto bajo las apps recientes</string>
+    <string name="info_dest_buttons">Botones</string>
+    <string name="info_dest_buttons_hint">Un botón por destino, como siempre</string>
+    <string name="info_dest_list">Lista</string>
+    <string name="info_dest_list_hint">Icono, nombre y dirección en una fila</string>
+    <string name="info_dest_round">Redondos</string>
+    <string name="info_dest_round_hint">Grandes botones redondos, nombre debajo</string>
+    <string name="info_dest_signs">Señales</string>
+    <string name="info_dest_signs_hint">Señales de tráfico verdes con una flecha que avanza un poco</string>
+    <string name="info_dest_hero">Destacado</string>
+    <string name="info_dest_hero_hint">El primero grande con la dirección, los demás pequeños al lado</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

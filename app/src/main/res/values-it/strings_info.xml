@@ -177,6 +177,16 @@
     <string name="info_fav_tiles_hint">Un riquadro sfumato nel colore dell\'icona, icona e nome</string>
     <string name="info_fav_dock">Dock</string>
     <string name="info_fav_dock_hint">Icone su una mensola col riflesso, un puntino sotto le app recenti</string>
+    <string name="info_dest_buttons">Pulsanti</string>
+    <string name="info_dest_buttons_hint">Un pulsante per destinazione, come sempre</string>
+    <string name="info_dest_list">Elenco</string>
+    <string name="info_dest_list_hint">Icona, nome e indirizzo su una riga</string>
+    <string name="info_dest_round">Tondi</string>
+    <string name="info_dest_round_hint">Grandi pulsanti rotondi, nome sotto</string>
+    <string name="info_dest_signs">Cartelli</string>
+    <string name="info_dest_signs_hint">Cartelli stradali verdi con la freccia che accenna ad avanzare</string>
+    <string name="info_dest_hero">In evidenza</string>
+    <string name="info_dest_hero_hint">La prima grande con l\'indirizzo, le altre piccole accanto</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>
