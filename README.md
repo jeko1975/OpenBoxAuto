@@ -57,6 +57,9 @@ The OBD screens use the built-in ELM327 simulator. On the phone:
   or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
   Configure, reorder, remove and add cards from the phone (drag and drop) or directly from
   the car.
+- **Favorites card sizes.** One cell, two or three cells side by side or stacked, or a bar
+  along the left, right, top or bottom edge of the dashboard (as tall or as wide as the
+  screen, with as many apps as fit); the other cards use the space that is left.
 - **Card styles.** Clock: digital, with seconds, analog, minimal, flip, rings, stacked, red
   LED display, neon. Phone battery: ring,
   liquid, horizontal battery, vertical bar, segments, big number, always animated while

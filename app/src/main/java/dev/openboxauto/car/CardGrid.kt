@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
  * Con [fixedRows] > 0 l'altezza disponibile si divide sempre in quel numero di righe (scelta
  * dell'utente: le righe in piu' si vedono scorrendo, o finiscono nella pagina dopo).
  * Una scheda occupa 1 cella, ma i widget Android grandi possono prenderne 2 in larghezza
- * e/o 2 in altezza ([Span]). Le schede seguono l'ordine scelto sul telefono, riga per riga:
+ * e/o 2 in altezza, e la scheda Preferiti fino a 3 in larghezza o in altezza ([Span]). Le schede seguono l'ordine scelto sul telefono, riga per riga:
  * ognuna va nel primo posto libero dopo la precedente, quindi accanto a una scheda alta le
  * successive riempiono anche la seconda riga.
  *
@@ -108,7 +108,7 @@ class CardGrid(
         val children = (0 until childCount).map { getChildAt(it) }.filter { it.visibility != View.GONE }
         // Righe fisse: niente pagine qui (in scorrimento si va oltre, le pagine le divide il
         // cruscotto), ma con 1 riga sola una scheda alta 2 si abbassa come in [arrange].
-        val maxH = if (fixedRows > 0) fixedRows else 2
+        val maxH = if (fixedRows > 0) fixedRows else MAX_ROW_SPAN
         val cells = arrange(children.map { (it.layoutParams as Span).let { lp -> lp.colSpan to lp.rowSpan.coerceAtMost(maxH) } }, cols)
         children.forEachIndexed { i, child ->
             val lp = child.layoutParams as Span
@@ -119,6 +119,9 @@ class CardGrid(
     }
 
     companion object {
+        /** Righe al massimo di una scheda (i Preferiti 3x verticali; i widget Android ne chiedono 2). */
+        const val MAX_ROW_SPAN = 3
+
         /**
          * Posti delle schede, nell'ordine: ognuna nel primo posto libero dopo la precedente.
          * Con [pageRows] > 0 le schede vanno a pagine di quelle righe: una scheda che non sta
@@ -134,7 +137,7 @@ class CardGrid(
             var c = 0
             for ((colSpan, rowSpan) in spans) {
                 val w = colSpan.coerceIn(1, cols)
-                val h = rowSpan.coerceIn(1, if (pageRows > 0) minOf(2, pageRows) else 2)
+                val h = rowSpan.coerceIn(1, if (pageRows > 0) minOf(MAX_ROW_SPAN, pageRows) else MAX_ROW_SPAN)
                 while (true) {
                     if (c + w > cols) { r++; c = 0; continue }
                     if (pageRows > 0 && r + h > pageRows) {

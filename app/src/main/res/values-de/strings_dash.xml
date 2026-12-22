@@ -111,4 +111,25 @@
     <string name="dash_nothing_playing">Keine Wiedergabe</string>
     <string name="dash_start_music">Musik in einer App starten</string>
     <string name="dash_waiting_location">Warte auf Standort…</string>
+    <!-- Misura della scheda Preferiti (FavoritesSize) -->
+    <string name="dash_set_favorites_card">Lieblings-Apps und Größe</string>
+    <string name="fav_size_title">Größe der Karte Favoriten</string>
+    <string name="fav_size_1x">1x · ein Feld</string>
+    <string name="fav_size_1x_hint">Wie die anderen Karten, 4 Apps</string>
+    <string name="fav_size_2x">2x waagerecht · zwei Felder</string>
+    <string name="fav_size_2x_hint">So breit wie zwei Karten nebeneinander, 8 Apps</string>
+    <string name="fav_size_3x">3x waagerecht · drei Felder</string>
+    <string name="fav_size_3x_hint">So breit wie drei Karten nebeneinander, 12 Apps</string>
+    <string name="fav_size_2xv">2x senkrecht · zwei Felder</string>
+    <string name="fav_size_2xv_hint">So hoch wie zwei Karten übereinander, 8 Apps in zwei Reihen</string>
+    <string name="fav_size_3xv">3x senkrecht · drei Felder</string>
+    <string name="fav_size_3xv_hint">So hoch wie drei Karten übereinander, 12 Apps in drei Reihen</string>
+    <string name="fav_size_left">Senkrechte Leiste links</string>
+    <string name="fav_size_left_hint">So hoch wie das Dashboard, Apps untereinander; die anderen Karten rechts</string>
+    <string name="fav_size_right">Senkrechte Leiste rechts</string>
+    <string name="fav_size_right_hint">So hoch wie das Dashboard, Apps untereinander; die anderen Karten links</string>
+    <string name="fav_size_top">Waagerechte Leiste oben</string>
+    <string name="fav_size_top_hint">So breit wie das Dashboard, Apps nebeneinander; die anderen Karten darunter</string>
+    <string name="fav_size_bottom">Waagerechte Leiste unten</string>
+    <string name="fav_size_bottom_hint">So breit wie das Dashboard, Apps nebeneinander; die anderen Karten darüber</string>
 </resources>

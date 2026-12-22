@@ -1060,7 +1060,23 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Garage**: le auto con targa, marca, modello, telaio e scadenze (bollo, assicurazione,
         revisione, tagliando), con promemoria sul telefono a 30, 7 e 1 giorno.
       - **Cruscotto dell'auto**: righe intere, niente schede tagliate in fondo.
-    - **Dopo la 0.20.0** (in corso):
+    - **0.21.0** (in corso, dopo la 0.20.0):
+      - **Misure della scheda Preferiti** (`car/FavoritesSize.kt`): 1x (come prima, 4 app),
+        2x e 3x orizzontali (celle affiancate, 8 e 12 app), 2x e 3x verticali (celle una sopra
+        l'altra, una riga di 4 app per cella), barra verticale a sinistra o a destra (alta quanto
+        il cruscotto, app in colonna) e barra orizzontale sopra o sotto (larga quanto il
+        cruscotto, app in riga). Le barre stanno fuori dalla griglia e non scorrono: la griglia
+        delle altre schede si stringe accanto, e nelle barre le app sono quante ne stanno
+        (`FavoritesStrip`), quindi di piu' con «Riquadri grandi». Le celle non superano colonne e
+        righe scelte; nello schermo diviso troppo stretto la barra torna una scheda della
+        griglia. Sulla dashboard del telefono le barre diventano la scheda larga, in cima o in
+        fondo. Si sceglie da Configura sulla scheda (auto e telefono) o dalla riga «Misura della
+        scheda Preferiti» nelle impostazioni. Prove: `am start -n
+        dev.openboxauto/.DebugDriveActivity --es favorites_size 1x|2x|3x|2xv|3xv|left|right|top|bottom`,
+        e `--es layout_mode scroll|pages`, `--ez large_panes true|false`. Provato sul DHU col
+        Pixel 7 il 22/12: tutte le misure, con «Riquadri grandi» acceso e spento, a pagine (una
+        3x verticale scende alle righe della pagina) e con lo schermo diviso; sul telefono la
+        barra in alto va in cima come scheda larga.
       - **Indietro in alto**: dentro un'app (non i widget ne' la griglia) il pulsante della
         barra di Android Auto in alto a destra diventa «Indietro», con la freccia e la scritta, e
         manda Back all'app del riquadro attivo (`MainScreen.kt`, `focusedShowsApp` in

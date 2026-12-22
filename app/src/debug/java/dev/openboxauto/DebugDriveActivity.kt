@@ -27,6 +27,9 @@ import android.os.Bundle
  * --es park_lat 41.90 --es park_lng 12.49   sposta il posto salvato dell'auto (per vedere frecce
  *                         e distanze; annotare prima i valori veri per rimetterli)
  * --es status_style list|tiles|quick|gauges|lights   stile della scheda Stato
+ * --es favorites_size 1x|2x|3x|2xv|3xv|left|right|top|bottom   misura della scheda Preferiti
+ * --es layout_mode scroll|pages   cruscotto dell'auto a scorrimento o a pagine
+ * --ez large_panes true|false   «Riquadri grandi» (vale subito, come dalle impostazioni)
  * --es clock_style digital|seconds|analog|minimal|flip|rings|stacked|segment|neon   stile della scheda Ora
  *                         (senza portare in primo piano le impostazioni sul telefono)
  */
@@ -55,6 +58,9 @@ class DebugDriveActivity : Activity() {
         intent.getStringExtra("status_style")?.let { dev.openboxauto.car.StatusStyle.set(this, it) }
         intent.getStringExtra("parking_style")?.let { dev.openboxauto.car.ParkingStyle.set(this, it) }
         intent.getStringExtra("agenda_style")?.let { dev.openboxauto.car.AgendaStyle.set(this, it) }
+        intent.getStringExtra("favorites_size")?.let { dev.openboxauto.car.FavoritesSize.set(this, it) }
+        intent.getStringExtra("layout_mode")?.let { WidgetPrefs.setCarMode(this, it) }
+        if (intent.hasExtra("large_panes")) dev.openboxauto.car.RenderScale.setLarge(this, intent.getBooleanExtra("large_panes", false))
         finish()
     }
 }

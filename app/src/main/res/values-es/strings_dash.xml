@@ -111,4 +111,25 @@
     <string name="dash_nothing_playing">Nada en reproducción</string>
     <string name="dash_start_music">Pon música desde una app</string>
     <string name="dash_waiting_location">Esperando la ubicación…</string>
+    <!-- Misura della scheda Preferiti (FavoritesSize) -->
+    <string name="dash_set_favorites_card">Apps favoritas y tamaño</string>
+    <string name="fav_size_title">Tamaño de la tarjeta Favoritos</string>
+    <string name="fav_size_1x">1x · una celda</string>
+    <string name="fav_size_1x_hint">Como las demás tarjetas, 4 apps</string>
+    <string name="fav_size_2x">2x horizontal · dos celdas</string>
+    <string name="fav_size_2x_hint">Ancha como dos tarjetas juntas, 8 apps</string>
+    <string name="fav_size_3x">3x horizontal · tres celdas</string>
+    <string name="fav_size_3x_hint">Ancha como tres tarjetas juntas, 12 apps</string>
+    <string name="fav_size_2xv">2x vertical · dos celdas</string>
+    <string name="fav_size_2xv_hint">Alta como dos tarjetas una encima de otra, 8 apps en dos filas</string>
+    <string name="fav_size_3xv">3x vertical · tres celdas</string>
+    <string name="fav_size_3xv_hint">Alta como tres tarjetas una encima de otra, 12 apps en tres filas</string>
+    <string name="fav_size_left">Barra vertical a la izquierda</string>
+    <string name="fav_size_left_hint">Alta como el panel, apps en columna; las demás tarjetas a la derecha</string>
+    <string name="fav_size_right">Barra vertical a la derecha</string>
+    <string name="fav_size_right_hint">Alta como el panel, apps en columna; las demás tarjetas a la izquierda</string>
+    <string name="fav_size_top">Barra horizontal arriba</string>
+    <string name="fav_size_top_hint">Ancha como el panel, apps en fila; las demás tarjetas debajo</string>
+    <string name="fav_size_bottom">Barra horizontal abajo</string>
+    <string name="fav_size_bottom_hint">Ancha como el panel, apps en fila; las demás tarjetas encima</string>
 </resources>

@@ -49,6 +49,11 @@ open class CarDashboardActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var content: LinearLayout
     private var carBar: LinearLayout? = null
+    /** Auto: finestra intera (riquadro + barra di modifica) e la parte sopra la barra di modifica. */
+    private var carRoot: View? = null
+    private var carBody: LinearLayout? = null
+    /** Scheda Preferiti come barra sul bordo del cruscotto ([FavoritesSize]), fuori dalla griglia. */
+    private var favBar: View? = null
     private var scrollView: ScrollView? = null
     /** Griglia delle schede sull'auto in scorrimento (null a pagine e sul telefono): passo delle righe. */
     private var carGrid: CardGrid? = null
@@ -303,13 +308,15 @@ open class CarDashboardActivity : Activity() {
         val pos = IntArray(2)
         // Solo dentro la parte visibile della pagina: una scheda scorsa fuori vista resta "sotto"
         // la barra di modifica dell'auto e si prendeva i tocchi su «Fine» e «＋ Aggiungi».
+        // La barra dei Preferiti sta fuori dallo scorrimento: vale sempre.
         val sv = scrollView
+        var inScroll = true
         if (sv != null && sv.isAttachedToWindow) {
             sv.getLocationOnScreen(pos)
-            if (x < pos[0] || y < pos[1] || x >= pos[0] + sv.width || y >= pos[1] + sv.height) return null
+            inScroll = !(x < pos[0] || y < pos[1] || x >= pos[0] + sv.width || y >= pos[1] + sv.height)
         }
         return cardKeys.keys.firstOrNull { v ->
-            v !== exclude && v.isAttachedToWindow && run {
+            v !== exclude && v.isAttachedToWindow && (inScroll || v === favBar) && run {
                 v.getLocationOnScreen(pos)
                 x >= pos[0] && y >= pos[1] && x < pos[0] + v.width * v.scaleX && y < pos[1] + v.height * v.scaleY
             }
@@ -325,10 +332,13 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun openCardMenu(key: String) {
-        // Sull'auto i preferiti si scelgono nella griglia gia' in modifica, non sul telefono.
+        // Sull'auto i preferiti si scelgono nella griglia gia' in modifica, non sul telefono
+        // (la misura della scheda invece qui, come sul telefono).
         CardSettings.menu(this, key, phone, onChanged = { handler.post { build() } }) { k ->
             when {
-                !phone && k == "favorites" -> { editFavorites(); true }
+                !phone && k == "favorites" -> {
+                    CardSettings.favoritesMenu(this, onApps = { editFavorites() }, onChanged = { handler.post { build() } }); true
+                }
                 // Sull'auto si scelgono solo i valori; l'adattatore si sceglie sul telefono.
                 !phone && k == "obd" -> { dev.openboxauto.obd.ObdUi.chooseValues(this) { handler.post { build() } }; true }
                 else -> false
@@ -433,7 +443,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -477,14 +487,20 @@ open class CarDashboardActivity : Activity() {
         // Android Auto e nella linguetta, Modifica nella linguetta. Solo in modifica compare una
         // barra in basso (spiegazione e «Fine»): in basso perche' la fascia alta non riceve
         // tocchi per qualche secondo dopo ogni tocco, mentre Android Auto mostra la sua barra.
+        // Sopra la barra di modifica il corpo: le schede che scorrono e, se la scheda Preferiti e'
+        // una barra, la barra accanto (fuori dallo scorrimento: resta ferma, alta o larga quanto
+        // il cruscotto).
         val root: View = if (phone) scroll else LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(LinearLayout(context).apply {
+                addView(scroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            }.also { carBody = it }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(2), dp(10), dp(8))
             }.also { carBar = it }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)))
         }
+        if (!phone) carRoot = root
         root.setBackgroundColor(BG)
         setContentView(root)
         CarTheme.applyBackground(root, phone)
@@ -554,7 +570,16 @@ open class CarDashboardActivity : Activity() {
 
         if (phone) phoneHeader() else fillCarBar()
 
-        val widthDp = resources.configuration.screenWidthDp
+        // Preferiti come barra sul bordo (solo auto, se c'e' posto): la griglia si stringe accanto.
+        val favSize = FavoritesSize.get(this)
+        val enabled = WidgetPrefs.enabled(this, phone)
+        val screenWidthDp = resources.configuration.screenWidthDp
+        val barSide = favSize.takeIf { !phone && FavoritesSize.isBar(it) && enabled.any { w -> w.id == "favorites" } }
+            ?.takeIf { if (FavoritesSize.isVertical(it)) screenWidthDp - FAV_BAR_W_DP - 10 >= MIN_COL_DP + 30
+                else usableHeightDp(it) >= MIN_ROW_DP }
+        // Con la barra a sinistra o a destra la griglia ha la larghezza che resta (la barra, il suo
+        // margine sul bordo e lo spazio fino alle schede, contati come i margini della pagina).
+        val widthDp = if (barSide != null && FavoritesSize.isVertical(barSide)) screenWidthDp - FAV_BAR_W_DP - 10 else screenWidthDp
         val autoCols = when {
             widthDp >= 700 -> 3
             widthDp >= 340 -> 2
@@ -570,9 +595,24 @@ open class CarDashboardActivity : Activity() {
         // A pagine servono sempre le righe per pagina: automatiche = quante schede alte CARD_H
         // stanno nell'altezza del riquadro (come si vedrebbero senza scorrere).
         val rows = if (paged && wantRows == 0) autoRows() else wantRows
-        val cellHDp = if (rows > 0) ((usableHeightDp() - 10 * (rows - 1)) / rows).coerceAtLeast(MIN_ROW_DP) else CARD_H
+        val cellHDp = if (rows > 0) ((usableHeightDp(barSide) - 10 * (rows - 1)) / rows).coerceAtLeast(MIN_ROW_DP) else CARD_H
         cardKeys.clear()
-        val cards = WidgetPrefs.enabled(this, phone).map { w ->
+        // Celle affiancate della scheda Preferiti: sull'auto 1-3 (non piu' delle colonne); sul
+        // telefono le barre diventano la scheda larga quanto la pagina, in cima o in fondo.
+        val favCells = when {
+            phone && FavoritesSize.isBar(favSize) -> cols
+            phone && cols == 2 -> 2
+            else -> minOf(FavoritesSize.span(favSize), cols)
+        }
+        // Celle una sopra l'altra (2x e 3x verticali): non piu' delle righe scelte; sul telefono
+        // una sola riga (la pagina scorre: la scheda larga basta).
+        val favRows = if (phone) 1 else minOf(FavoritesSize.rowSpan(favSize), if (rows > 0) rows else CardGrid.MAX_ROW_SPAN)
+        val ordered = if (!phone || !FavoritesSize.isBar(favSize)) enabled else {
+            val (fav, rest) = enabled.partition { it.id == "favorites" }
+            if (favSize == "top") fav + rest else if (favSize == "bottom") rest + fav else enabled
+        }
+        val bar = barSide?.let { favoritesCard(it, 1, 1).also { v -> markCard(v, "favorites") } }
+        val cards = ordered.filter { barSide == null || it.id != "favorites" }.map { w ->
             if (WidgetPrefs.androidId(w.id) != null) return@map androidCard(w.id, cols, widthDp, cellHDp).also { markCard(it, w.id) }
             when (w.id) {
                 "clock" -> clockCard()
@@ -581,7 +621,7 @@ open class CarDashboardActivity : Activity() {
                 "speed" -> speedCard()
                 "trip" -> TripCard(card(getString(R.string.dash_card_trip), dev.openboxauto.WidgetCenterActivity.TRIP_COLOR),
                     { small() }, { big(it) }, TripStyle.get(this)).also { trip = it }.view
-                "favorites" -> favoritesCard()
+                "favorites" -> favoritesCard(favSize, favCells, favRows)
                 "status" -> StatusCard(card(getString(R.string.dash_card_status), StatusCard.ACCENT), { small() }, StatusStyle.get(this)).also { status = it }.view
                 "calendar" -> calendarCard()
                 "nav" -> navCard()
@@ -592,10 +632,12 @@ open class CarDashboardActivity : Activity() {
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
                 if (phone && cols == 2 && w.id in WIDE_ON_PHONE) v.layoutParams = CardGrid.Span(2, 1)
+                if (w.id == "favorites" && (favCells > 1 || favRows > 1)) v.layoutParams = CardGrid.Span(favCells, favRows)
                 markCard(v, w.id)
             }
         }
-        if (cards.isEmpty()) {
+        if (!phone) placeFavoritesBar(bar, barSide)
+        if (cards.isEmpty() && bar == null) {
             content.addView(TextView(this).apply {
                 text = getString(if (phone) R.string.dash_empty_phone else R.string.dash_empty_car)
                 setTextColor(MUTED)
@@ -603,7 +645,8 @@ open class CarDashboardActivity : Activity() {
                 setPadding(dp(8), dp(16), dp(8), 0)
             })
         }
-        val layout = "${if (paged) "pagine" else "scorrimento"}, colonne $cols, righe ${if (rows == 0) "auto" else rows}"
+        val layout = "${if (paged) "pagine" else "scorrimento"}, colonne $cols, righe ${if (rows == 0) "auto" else rows}, " +
+            "preferiti ${if (barSide == null && FavoritesSize.isBar(favSize)) "$favSize (nella griglia: non c'e' posto)" else favSize}"
         if (!phone && layout != loggedLayout) {
             loggedLayout = layout
             Diag.log("Cruscotto: $layout (riquadro largo $widthDp dp)")
@@ -641,11 +684,42 @@ open class CarDashboardActivity : Activity() {
      * Altezza per le righe, in dp, prima che le viste siano misurate (il numero di pagine si
      * decide in build()): finestra del riquadro meno i margini, la barra di modifica e i puntini.
      */
-    private fun usableHeightDp(): Int {
+    private fun usableHeightDp(favBarSide: String? = null): Int {
         // La finestra intera (riquadro + barra di modifica): la barra compare o sparisce dopo.
-        val root = (scrollView?.parent as? View)?.height?.takeIf { it > 0 }?.let { (it / density).toInt() }
+        val root = (carRoot ?: scrollView?.parent as? View)?.height?.takeIf { it > 0 }?.let { (it / density).toInt() }
             ?: resources.configuration.screenHeightDp
-        return root - (if (editMode) 46 else 0) - 18 - 10 - PAGE_STRIP_DP
+        // Barra dei Preferiti in alto o in basso: la sua altezza e lo spazio fino alle schede.
+        val favBar = if (favBarSide == "top" || favBarSide == "bottom") FAV_BAR_H_DP + 10 else 0
+        return root - (if (editMode) 46 else 0) - 18 - 10 - PAGE_STRIP_DP - favBar
+    }
+
+    /**
+     * Mette la barra dei Preferiti ([bar], null = nessuna) sul lato [side] del corpo del
+     * cruscotto, e i margini in modo che fra la barra e le schede ci sia lo spazio che c'e' fra
+     * una scheda e l'altra, e fra la barra e il bordo quello delle schede.
+     */
+    private fun placeFavoritesBar(bar: View?, side: String?) {
+        val body = carBody ?: return
+        val sv = scrollView ?: return
+        favBar?.let { body.removeView(it) }
+        favBar = bar
+        val vertical = side == "left" || side == "right"
+        body.orientation = if (bar != null && !vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        sv.layoutParams = if (body.orientation == LinearLayout.VERTICAL)
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        else LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+        // Di base: pagina 10 ai lati (+5 della griglia), 8 sopra e 10 sotto.
+        content.setPadding(dp(if (side == "left") 5 else 10), 0, dp(if (side == "right") 5 else 10), 0)
+        sv.setPadding(0, dp(if (side == "top") 5 else 8), 0, dp(if (side == "bottom") 5 else 10))
+        if (bar == null) return
+        val lp = if (vertical) LinearLayout.LayoutParams(dp(FAV_BAR_W_DP), LinearLayout.LayoutParams.MATCH_PARENT).apply {
+            topMargin = dp(13); bottomMargin = dp(15)
+            if (side == "left") marginStart = dp(15) else marginEnd = dp(15)
+        } else LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(FAV_BAR_H_DP)).apply {
+            marginStart = dp(15); marginEnd = dp(15)
+            if (side == "top") topMargin = dp(13) else bottomMargin = dp(15)
+        }
+        if (side == "left" || side == "top") body.addView(bar, 0, lp) else body.addView(bar, lp)
     }
 
     /**
@@ -1501,20 +1575,42 @@ open class CarDashboardActivity : Activity() {
         phoneBatterySub = small().apply { gravity = Gravity.CENTER; maxLines = 1 }.also { addView(it) }
     }
 
-    private fun favoritesCard() = card(getString(R.string.dash_card_favorites), 0xFFFF9BD2.toInt()).apply {
+    /**
+     * Scheda Preferiti della misura [size] ([FavoritesSize]) su [cells] celle affiancate e [rows]
+     * una sopra l'altra (una riga di app per cella). Posti
+     * fissi nella scheda di sempre (4 per cella sull'auto, 5 sul telefono); nelle barre e nelle
+     * schede larghe del telefono quanti ne stanno ([FavoritesStrip]). Prima i preferiti, poi (se
+     * avanzano posti) le app recenti in grigio, e un "+" per sceglierne.
+     */
+    private fun favoritesCard(size: String, cells: Int, rows: Int) = card(getString(R.string.dash_card_favorites), 0xFFFF9BD2.toInt()).apply {
         val pm = packageManager
-        // Posti fissi: i preferiti, poi (se avanzano) le app recenti in grigio, e un "+" per sceglierne.
-        val slots = if (phone) 5 else 4
+        val bar = !phone && FavoritesSize.isBar(size)
+        val vertical = bar && FavoritesSize.isVertical(size)
+        val fixed = when {
+            bar -> 0
+            phone -> if (size == "1x") 5 else 0
+            else -> 4 * cells * rows
+        }
+        val slots = if (fixed > 0) fixed else FAV_MAX_SLOTS
+        if (bar) {
+            // Barra: margini piu' stretti; nella verticale il titolo sta nella larghezza della barra.
+            if (vertical) setPadding(dp(8), dp(10), dp(8), dp(10)) else setPadding(dp(14), dp(8), dp(14), dp(6))
+            (getChildAt(0) as? TextView)?.apply {
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                if (vertical) gravity = Gravity.CENTER_HORIZONTAL
+            }
+        }
         fun valid(c: String) = android.content.ComponentName.unflattenFromString(c)
             ?.let { runCatching { pm.getActivityInfo(it, 0) }.getOrNull() } != null
         val favs = LauncherPrefs.favorites(context).filter(::valid).take(slots)
         val recents = if (favs.size < slots) LauncherPrefs.recents(context).filter { it !in favs && valid(it) }
             .take(slots - 1 - favs.size) else emptyList()
-        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        // Posto minimo di un'app: sul telefono un po' meno, cosi' la scheda larga ne tiene 5 come prima.
+        val strip = FavoritesStrip(context, vertical, fixed, dp(if (vertical) 70 else if (phone) 64 else 72), lines = if (bar) 1 else rows)
         fun cell(icon: android.graphics.drawable.Drawable?, label: CharSequence, muted: Boolean, onClick: () -> Unit) =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
+                gravity = Gravity.CENTER
                 // Larga quanto la cella (al massimo 44 dp): nelle schede strette (4 colonne,
                 // schermo diviso) l'icona si rimpicciolisce invece di coprire le vicine.
                 addView(ImageView(context).apply {
@@ -1531,16 +1627,16 @@ open class CarDashboardActivity : Activity() {
             }
         (favs.map { it to false } + recents.map { it to true }).forEach { (comp, recent) ->
             val info = pm.getActivityInfo(android.content.ComponentName.unflattenFromString(comp)!!, 0)
-            row.addView(cell(info.loadIcon(pm), info.loadLabel(pm), recent) { openApp(comp) },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            strip.add(cell(info.loadIcon(pm), info.loadLabel(pm), recent) { openApp(comp) },
+                if (recent) FavoritesStrip.Kind.RECENT else FavoritesStrip.Kind.FAVORITE)
         }
         if (favs.size < slots) {
             val plus = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL; setColor(0x1FFFFFFF); setStroke(dp(1), 0x40FFFFFF)
             }
-            row.addView(LinearLayout(context).apply {
+            strip.add(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
+                gravity = Gravity.CENTER
                 // Tondo di 44 dp, o piu' piccolo se la cella e' piu' stretta (come le icone).
                 val plusView = TextView(context).apply {
                     text = "＋"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; background = plus
@@ -1557,10 +1653,10 @@ open class CarDashboardActivity : Activity() {
                     text = getString(R.string.dash_choose); setTextColor(MUTED); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
                 })
                 setOnClickListener { editFavorites() }
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }, FavoritesStrip.Kind.PLUS)
         }
-        addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-            topMargin = dp(8)
+        addView(strip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            topMargin = dp(if (bar) 4 else 8)
         })
     }
 
@@ -1869,6 +1965,11 @@ open class CarDashboardActivity : Activity() {
         private const val ZOOM_MIN_W_DP = 220
         /** Striscia dei puntini sotto le pagine. */
         private const val PAGE_STRIP_DP = 14
+        /** Barra dei Preferiti: larghezza di quella verticale, altezza di quella orizzontale. */
+        private const val FAV_BAR_W_DP = 96
+        private const val FAV_BAR_H_DP = 96
+        /** Posti al massimo nelle barre e nelle schede che si adattano (quanti ne stanno). */
+        private const val FAV_MAX_SLOTS = 16
         private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90

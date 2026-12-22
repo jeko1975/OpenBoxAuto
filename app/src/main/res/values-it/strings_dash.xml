@@ -111,4 +111,25 @@
     <string name="dash_nothing_playing">Niente in riproduzione</string>
     <string name="dash_start_music">Avvia la musica da un\'app</string>
     <string name="dash_waiting_location">In attesa della posizione…</string>
+    <!-- Misura della scheda Preferiti (FavoritesSize) -->
+    <string name="dash_set_favorites_card">App preferite e misura</string>
+    <string name="fav_size_title">Misura della scheda Preferiti</string>
+    <string name="fav_size_1x">1x · una cella</string>
+    <string name="fav_size_1x_hint">Come le altre schede, 4 app</string>
+    <string name="fav_size_2x">2x orizzontale · due celle</string>
+    <string name="fav_size_2x_hint">Larga come due schede affiancate, 8 app</string>
+    <string name="fav_size_3x">3x orizzontale · tre celle</string>
+    <string name="fav_size_3x_hint">Larga come tre schede affiancate, 12 app</string>
+    <string name="fav_size_2xv">2x verticale · due celle</string>
+    <string name="fav_size_2xv_hint">Alta come due schede una sopra l\'altra, 8 app su due righe</string>
+    <string name="fav_size_3xv">3x verticale · tre celle</string>
+    <string name="fav_size_3xv_hint">Alta come tre schede una sopra l\'altra, 12 app su tre righe</string>
+    <string name="fav_size_left">Barra verticale a sinistra</string>
+    <string name="fav_size_left_hint">Alta quanto il cruscotto, app in colonna; le altre schede a destra</string>
+    <string name="fav_size_right">Barra verticale a destra</string>
+    <string name="fav_size_right_hint">Alta quanto il cruscotto, app in colonna; le altre schede a sinistra</string>
+    <string name="fav_size_top">Barra orizzontale sopra</string>
+    <string name="fav_size_top_hint">Larga quanto il cruscotto, app in riga; le altre schede sotto</string>
+    <string name="fav_size_bottom">Barra orizzontale sotto</string>
+    <string name="fav_size_bottom_hint">Larga quanto il cruscotto, app in riga; le altre schede sopra</string>
 </resources>

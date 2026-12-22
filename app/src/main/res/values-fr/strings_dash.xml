@@ -111,4 +111,25 @@
     <string name="dash_nothing_playing">Rien en lecture</string>
     <string name="dash_start_music">Lancez la musique depuis une app</string>
     <string name="dash_waiting_location">En attente de la position…</string>
+    <!-- Misura della scheda Preferiti (FavoritesSize) -->
+    <string name="dash_set_favorites_card">Applis favorites et taille</string>
+    <string name="fav_size_title">Taille de la carte Favoris</string>
+    <string name="fav_size_1x">1x · une case</string>
+    <string name="fav_size_1x_hint">Comme les autres cartes, 4 applis</string>
+    <string name="fav_size_2x">2x horizontal · deux cases</string>
+    <string name="fav_size_2x_hint">Large comme deux cartes côte à côte, 8 applis</string>
+    <string name="fav_size_3x">3x horizontal · trois cases</string>
+    <string name="fav_size_3x_hint">Large comme trois cartes côte à côte, 12 applis</string>
+    <string name="fav_size_2xv">2x vertical · deux cases</string>
+    <string name="fav_size_2xv_hint">Haute comme deux cartes l\'une sur l\'autre, 8 applis sur deux lignes</string>
+    <string name="fav_size_3xv">3x vertical · trois cases</string>
+    <string name="fav_size_3xv_hint">Haute comme trois cartes l\'une sur l\'autre, 12 applis sur trois lignes</string>
+    <string name="fav_size_left">Barre verticale à gauche</string>
+    <string name="fav_size_left_hint">Haute comme le tableau de bord, applis en colonne ; les autres cartes à droite</string>
+    <string name="fav_size_right">Barre verticale à droite</string>
+    <string name="fav_size_right_hint">Haute comme le tableau de bord, applis en colonne ; les autres cartes à gauche</string>
+    <string name="fav_size_top">Barre horizontale en haut</string>
+    <string name="fav_size_top_hint">Large comme le tableau de bord, applis en ligne ; les autres cartes dessous</string>
+    <string name="fav_size_bottom">Barre horizontale en bas</string>
+    <string name="fav_size_bottom_hint">Large comme le tableau de bord, applis en ligne ; les autres cartes dessus</string>
 </resources>

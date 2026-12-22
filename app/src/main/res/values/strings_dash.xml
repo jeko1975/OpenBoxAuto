@@ -111,4 +111,25 @@
     <string name="dash_nothing_playing">Nothing playing</string>
     <string name="dash_start_music">Start music from an app</string>
     <string name="dash_waiting_location">Waiting for location…</string>
+    <!-- Misura della scheda Preferiti (FavoritesSize) -->
+    <string name="dash_set_favorites_card">Favorite apps and size</string>
+    <string name="fav_size_title">Favorites card size</string>
+    <string name="fav_size_1x">1x · one cell</string>
+    <string name="fav_size_1x_hint">Like the other cards, 4 apps</string>
+    <string name="fav_size_2x">2x horizontal · two cells</string>
+    <string name="fav_size_2x_hint">As wide as two cards side by side, 8 apps</string>
+    <string name="fav_size_3x">3x horizontal · three cells</string>
+    <string name="fav_size_3x_hint">As wide as three cards side by side, 12 apps</string>
+    <string name="fav_size_2xv">2xv · two cells, stacked</string>
+    <string name="fav_size_2xv_hint">As tall as two cards, 8 apps in two rows</string>
+    <string name="fav_size_3xv">3xv · three cells, stacked</string>
+    <string name="fav_size_3xv_hint">As tall as three cards, 12 apps in three rows</string>
+    <string name="fav_size_left">Vertical bar, left</string>
+    <string name="fav_size_left_hint">As tall as the dashboard, apps in a column; the other cards on the right</string>
+    <string name="fav_size_right">Vertical bar, right</string>
+    <string name="fav_size_right_hint">As tall as the dashboard, apps in a column; the other cards on the left</string>
+    <string name="fav_size_top">Horizontal bar, top</string>
+    <string name="fav_size_top_hint">As wide as the dashboard, apps in a row; the other cards below</string>
+    <string name="fav_size_bottom">Horizontal bar, bottom</string>
+    <string name="fav_size_bottom_hint">As wide as the dashboard, apps in a row; the other cards above</string>
 </resources>

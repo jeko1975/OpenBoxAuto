@@ -15,6 +15,7 @@ import dev.openboxauto.car.CarWidgetHost
 import dev.openboxauto.car.BatteryStyle
 import dev.openboxauto.car.AgendaStyle
 import dev.openboxauto.car.ClockStyle
+import dev.openboxauto.car.FavoritesSize
 import dev.openboxauto.car.MediaStyle
 import dev.openboxauto.car.ParkingStyle
 import dev.openboxauto.car.StatusStyle
@@ -32,7 +33,7 @@ import dev.openboxauto.car.WeatherStyle
  * Agenda → permesso del calendario se manca, altrimenti stile; Meteo, Velocita' e Viaggio →
  * permesso di posizione se manca, altrimenti stile della scheda;
  * Parcheggio → permesso di posizione se manca, altrimenti stile (e, col posto salvato, cancellarlo);
- * Preferiti → scelta delle app; Telefono → stile della batteria; Stato → stile.
+ * Preferiti → scelta delle app o della misura; Telefono → stile della batteria; Stato → stile.
  */
 object CardSettings {
 
@@ -55,7 +56,7 @@ object CardSettings {
             "clock" -> a.getString(R.string.dash_set_clock_style)
             "phone" -> a.getString(R.string.dash_set_battery_style)
             "nav" -> a.getString(R.string.dash_set_destinations)
-            "favorites" -> a.getString(R.string.dash_set_favorites)
+            "favorites" -> a.getString(R.string.dash_set_favorites_card)
             "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_style else R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
             "calendar" -> a.getString(if (granted(a, Manifest.permission.READ_CALENDAR)) R.string.dash_set_agenda_style else R.string.dash_set_calendar)
@@ -87,9 +88,11 @@ object CardSettings {
             "clock" -> chooseClock(a) { onChanged() }
             "phone" -> chooseBattery(a) { onChanged() }
             "nav" -> chooseDestination(a, onChanged)
-            "favorites" -> a.startActivity(Intent(a, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_CHOOSE_FAVORITES, true)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            "favorites" -> favoritesMenu(a, onApps = {
+                a.startActivity(Intent(a, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_CHOOSE_FAVORITES, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }, onChanged = onChanged)
             "media" -> if (MediaListener.isEnabled(a)) chooseMedia(a) { onChanged() }
             else a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -330,6 +333,32 @@ object CardSettings {
             MediaStyle.set(a, styles[which].id)
             Diag.log("Musica: ${styles[which].label}")
             onChosen(styles[which])
+        }
+    }
+
+    /**
+     * Configura della scheda Preferiti: le app (con [onApps]: sull'auto la griglia in modifica,
+     * sul telefono l'elenco) o la misura della scheda.
+     */
+    fun favoritesMenu(a: Activity, onApps: () -> Unit, onChanged: () -> Unit) {
+        AlertDialog.Builder(a)
+            .setTitle(R.string.dash_card_favorites)
+            .setItems(arrayOf(a.getString(R.string.dash_set_favorites),
+                "${a.getString(R.string.fav_size_title)}: ${FavoritesSize.label(a)}")) { _, which ->
+                if (which == 0) onApps() else chooseFavoritesSize(a) { onChanged() }
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Misura della scheda Preferiti: 1-3 celle o barra su un bordo (auto e dashboard del telefono). */
+    fun chooseFavoritesSize(a: Activity, onChosen: (FavoritesSize.Size) -> Unit) {
+        val sizes = FavoritesSize.all
+        chooseStyle(a, R.string.fav_size_title, sizes.map { it.label to it.hint },
+            sizes.indexOfFirst { it.id == FavoritesSize.get(a) }) { which ->
+            FavoritesSize.set(a, sizes[which].id)
+            Diag.log("Preferiti: ${sizes[which].label}")
+            onChosen(sizes[which])
         }
     }
 
