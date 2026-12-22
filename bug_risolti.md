@@ -1,5 +1,17 @@
 # Bug risolti
 
+## 2026-12-22 — Nessuna tastiera nei campi di testo sull'auto (commit 67df4cc)
+- **Sintomo**: sul cruscotto dell'auto, toccando un campo (indirizzi di Casa e Lavoro dalle
+  Destinazioni) il cursore compariva ma nessuna tastiera.
+- **Causa**: i display virtuali dei riquadri avevano la politica della tastiera di serie,
+  che la manda al display del telefono (spento o bloccato in auto); spostata sul display
+  dell'auto, col telefono bloccato Android la nascondeva perche' il cruscotto non era
+  dichiarato visibile sopra il blocco.
+- **Correzione**: il servizio imposta `setDisplayImePolicy(display, LOCAL)` per ogni display
+  dei riquadri (via `ServiceManager`, non `WindowManagerGlobal`, che su Android 17 fallisce),
+  e il cruscotto dell'auto chiama `setShowWhenLocked(true)`. Provato sul DHU col Pixel 7
+  bloccato: Gboard sull'auto, lettere scritte nel campo, dettatura col tasto microfono.
+
 ## 2026-12-22 — Cruscotto sull'auto nero dopo lo spegnimento dello schermo (commit 5aad6d1)
 - **Sintomo**: sul Pixel 7 col PIN e «Resta attivo» spento, 15 s dopo lo spegnimento dello
   schermo del telefono il DHU diventava nero sopra la barra di Android Auto, anche dopo
