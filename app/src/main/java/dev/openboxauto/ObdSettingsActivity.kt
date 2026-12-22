@@ -82,6 +82,11 @@ class ObdSettingsActivity : Activity() {
             ObdUi.valuesLabel(this)) {
             ObdUi.chooseValues(this) { valuesRow?.subtitle?.text = ObdUi.valuesLabel(this) }
         }
+        var styleRow: PhoneUi.Row? = null
+        styleRow = PhoneUi.row(card, R.drawable.ic_speed, PhoneUi.BLUE, getString(R.string.obd_dash_style_title),
+            dev.openboxauto.obd.ObdDashStyle.style(this).label) {
+            ObdUi.chooseDashStyle(this) { st -> styleRow?.subtitle?.text = st.label }
+        }
         PhoneUi.addSection(page, card)
 
         // ---- auto: per i codici di errore del costruttore ----

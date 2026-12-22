@@ -38,7 +38,7 @@
     <string name="obd_dtc_wait">Werden gelesen, sobald der Adapter verbunden ist</string>
     <string name="obd_dtc_failed">Codes konnten nicht gelesen werden</string>
     <string name="obd_dtc_reread">Neu lesen</string>
-    <string name="obd_read_only">Nur lesen: OpenBoxAuto löscht nie Codes und schreibt nichts ins Auto.</string>
+    <string name="obd_read_only">Hier nur lesen: Codes löscht man auf der zweiten Seite des OBD-Cockpits im Auto, bei stehendem Auto.</string>
     <string name="obd_adapter">Adapter: %1$s</string>
     <string name="obd_protocol">Protokoll %1$s</string>
     <string name="obd_close">Schließen</string>

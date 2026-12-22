@@ -17,6 +17,7 @@
     <string name="obd_unit_celsius" translatable="false">°C</string>
     <string name="obd_unit_percent" translatable="false">%</string>
     <string name="obd_unit_volt" translatable="false">V</string>
+    <string name="obd_unit_kpa" translatable="false">kPa</string>
     <string name="obd_status_idle">Not connected</string>
     <string name="obd_status_not_set">No adapter chosen</string>
     <string name="obd_status_no_permission">Bluetooth permission needed</string>
@@ -43,7 +44,7 @@
     <string name="obd_dtc_wait">Read once the adapter is connected</string>
     <string name="obd_dtc_failed">Couldn\'t read the codes</string>
     <string name="obd_dtc_reread">Read again</string>
-    <string name="obd_read_only">Read only: OpenBoxAuto never clears codes and never writes to the car.</string>
+    <string name="obd_read_only">Here read only: codes can be cleared from the second page of the OBD dashboard in the car, with the car stopped.</string>
     <string name="obd_adapter">Adapter: %1$s</string>
     <string name="obd_protocol">Protocol %1$s</string>
     <string name="obd_close">Close</string>

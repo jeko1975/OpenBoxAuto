@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cruscotto OBD a tutto schermo sull'auto (CarObdActivity) e cancellazione dei codici. -->
+<resources>
+    <string name="obd_dash_style_title">Car dashboard style</string>
+    <string name="obd_dash_classic">Classic</string>
+    <string name="obd_dash_classic_hint">Two round dials with needles, white on black</string>
+    <string name="obd_dash_sport">Sport</string>
+    <string name="obd_dash_sport_hint">Large central rev counter with digital speed, red accents</string>
+    <string name="obd_dash_digital">Digital</string>
+    <string name="obd_dash_digital_hint">Modern electronic cluster: big speed and an LED rev arc</string>
+    <string name="obd_dash_retro">Retro</string>
+    <string name="obd_dash_retro_hint">Cream dials with black numbers and red needles</string>
+    <string name="obd_dash_eighties">Eighties</string>
+    <string name="obd_dash_eighties_hint">LED bar graphs, segment digits and a running light bar</string>
+    <string name="obd_dash_night">Night</string>
+    <string name="obd_dash_night_hint">Only the essentials, dimmed green</string>
+    <string name="obd_dash_rpm_scale">×1000 rpm</string>
+    <string name="obd_dash_swipe">Swipe left for faults and functions</string>
+    <string name="obd_dash_tap_style">Tap: style %1$s</string>
+    <string name="obd_dash_faults">Engine faults</string>
+    <string name="obd_dash_functions">Functions</string>
+    <string name="obd_dash_style_row">Dashboard style: %1$s</string>
+    <string name="obd_dash_back">Back to the widgets</string>
+    <string name="obd_dtc_clear">Clear trouble codes</string>
+    <string name="obd_dtc_clear_hint">Only with the car stopped and the engine off or idling. The codes are saved in the log first.</string>
+    <string name="obd_dtc_clear_title">Clear the trouble codes?</string>
+    <string name="obd_dtc_clear_msg">The engine light goes off, but the car also resets its emissions self-tests: until you have driven for a few days the roadworthiness test may fail. If the fault is still there, the code comes back. Clearing does not repair anything.</string>
+    <string name="obd_dtc_clear_confirm_title">Clear them now?</string>
+    <string name="obd_dtc_clear_confirm_msg">Codes: %1$s. This cannot be undone.</string>
+    <string name="obd_dtc_clear_go">Clear</string>
+    <string name="obd_continue">Continue</string>
+    <string name="obd_dtc_clear_need_stop">Only with the car stopped and the engine off or idling</string>
+    <string name="obd_dtc_clearing">Clearing…</string>
+    <string name="obd_dtc_cleared">Codes cleared: the engine light goes off. If the fault is still there, the code comes back.</string>
+    <string name="obd_dtc_clear_refused">Not cleared: the car is moving or the engine is above idle</string>
+    <string name="obd_dtc_clear_failed">The car did not accept the clearing</string>
+    <string name="obd_pid_throttle">Throttle</string>
+    <string name="obd_pid_map">Intake pressure</string>
+    <string name="obd_pid_oil">Oil temperature</string>
+    <string name="obd_pid_ambient">Outside temperature</string>
+</resources>

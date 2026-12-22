@@ -25,7 +25,11 @@ enum class ObdPid(
     LOAD(0x04, R.string.obd_pid_load, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
     FUEL(0x2F, R.string.obd_pid_fuel, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
     VOLTAGE(0x42, R.string.obd_pid_voltage, R.string.obd_unit_volt, 2, 1, { (it[0] * 256 + it[1]) / 1000.0 }),
-    INTAKE(0x0F, R.string.obd_pid_intake, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 });
+    INTAKE(0x0F, R.string.obd_pid_intake, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 }),
+    THROTTLE(0x11, R.string.obd_pid_throttle, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    MAP(0x0B, R.string.obd_pid_map, R.string.obd_unit_kpa, 1, 0, { it[0].toDouble() }),
+    OIL(0x5C, R.string.obd_pid_oil, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 }),
+    AMBIENT(0x46, R.string.obd_pid_ambient, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 });
 
     val label: String get() = tr(labelRes)
     val unit: String get() = tr(unitRes)
@@ -39,6 +43,12 @@ enum class ObdPid(
     companion object {
         fun of(pid: Int): ObdPid? = entries.firstOrNull { it.pid == pid }
         fun ofHex(hex: String): ObdPid? = hex.trim().toIntOrNull(16)?.let { of(it) }
+
+        /**
+         * Valori che cambiano in fretta: col cruscotto a tutto schermo si leggono a ogni giro,
+         * gli altri (temperature, carburante, tensione) uno ogni [Obd] SLOW_EVERY giri.
+         */
+        val FAST: Set<ObdPid> get() = setOf(SPEED, RPM, LOAD, THROTTLE, MAP)
 
         /** PID 01: spia del motore (MIL) e numero di codici memorizzati; non e' un valore della scheda. */
         const val MONITOR_STATUS = 0x01

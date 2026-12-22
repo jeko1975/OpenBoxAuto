@@ -53,8 +53,12 @@ object Obd {
         val dtcs: List<String>? = null,
         val dtcReading: Boolean = false,
         val dtcFailed: Boolean = false,
+        /** Cancellazione dei codici chiesta dal cruscotto a tutto schermo. */
+        val clear: Clear = Clear.NONE,
         val error: String = "",
     )
+
+    enum class Clear { NONE, RUNNING, DONE, REFUSED, FAILED }
 
     @Volatile
     var state = State()
@@ -62,6 +66,12 @@ object Obd {
 
     private const val GRACE_MS = 30_000L
     private const val PERIOD_MS = 1000L
+    /** Col cruscotto a tutto schermo: un giro dopo l'altro, con una pausa breve. */
+    private const val LIVE_PERIOD_MS = 120L
+    /** Col cruscotto: i valori lenti (temperature, carburante) una volta ogni tanti giri. */
+    private const val SLOW_EVERY = 6
+    /** Giri oltre i quali il motore non e' al minimo: niente cancellazione dei codici. */
+    private const val CLEAR_MAX_RPM = 1100.0
 
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableListOf<() -> Unit>()
@@ -69,6 +79,8 @@ object Obd {
     private val users = mutableMapOf<String, Boolean>()
     /** Valori che qualcuno vuole oltre a quelli della scheda (la velocita' per il movimento). */
     private val extras = mutableMapOf<String, Set<ObdPid>>()
+    /** Chi mostra le lancette: vuole i valori veloci il piu' spesso possibile. */
+    private val live = mutableSetOf<String>()
     /** Quando si e' letta l'ultima volta la velocita' (elapsedRealtime). */
     @Volatile private var speedAt = 0L
     /** Velocita' piu' vecchia di cosi': adattatore muto, non vale piu'. */
@@ -78,6 +90,7 @@ object Obd {
     @Volatile private var worker: Thread? = null
     @Volatile private var transport: ObdTransport? = null
     @Volatile private var dtcRequested = false
+    @Volatile private var clearRequested = false
     @Volatile private var sourceKey = ""
 
     fun addListener(l: () -> Unit) = synchronized(listeners) { listeners += l }
@@ -85,11 +98,12 @@ object Obd {
 
     /**
      * [tag] mostra i dati; [all] = tutti i valori supportati, non solo quelli della scheda;
-     * [pids] = valori che servono a [tag] anche se la scheda non li mostra.
+     * [pids] = valori che servono a [tag] anche se la scheda non li mostra; [fast] = lancette:
+     * i valori veloci ([ObdPid.FAST]) a ogni giro, senza la pausa di un secondo.
      */
-    fun acquire(tag: String, all: Boolean = false, pids: Set<ObdPid> = emptySet()) {
+    fun acquire(tag: String, all: Boolean = false, pids: Set<ObdPid> = emptySet(), fast: Boolean = false) {
         main.removeCallbacks(stopLater)
-        synchronized(users) { users[tag] = all; extras[tag] = pids }
+        synchronized(users) { users[tag] = all; extras[tag] = pids; if (fast) live += tag else live -= tag }
         synchronized(lock) {
             if (worker == null) start()
             lock.notifyAll() // dai dettagli: tutti i valori subito
@@ -97,7 +111,7 @@ object Obd {
     }
 
     fun release(tag: String) {
-        val empty = synchronized(users) { users.remove(tag); extras.remove(tag); users.isEmpty() }
+        val empty = synchronized(users) { users.remove(tag); extras.remove(tag); live.remove(tag); users.isEmpty() }
         if (empty) {
             main.removeCallbacks(stopLater)
             main.postDelayed(stopLater, GRACE_MS)
@@ -105,6 +119,8 @@ object Obd {
     }
 
     private val wantsAll: Boolean get() = synchronized(users) { users.values.any { it } }
+
+    private val wantsFast: Boolean get() = synchronized(users) { live.isNotEmpty() }
 
     private val extraPids: Set<ObdPid> get() = synchronized(users) { extras.values.flatten().toSet() }
 
@@ -127,6 +143,21 @@ object Obd {
     fun requestDtcs() {
         dtcRequested = true
         publish(state.copy(dtcReading = true, dtcFailed = false))
+        synchronized(lock) { lock.notifyAll() }
+    }
+
+    /**
+     * Cancella codici e spia (mode 04) al prossimo giro: solo dal pulsante del cruscotto, dopo
+     * la doppia conferma. Il worker rilegge velocita' e giri e rifiuta se l'auto si muove o il
+     * motore e' su di giri; prima di cancellare scrive i codici nel registro.
+     */
+    fun requestClear() {
+        if (state.status != Status.CONNECTED) {
+            publish(state.copy(clear = Clear.FAILED))
+            return
+        }
+        clearRequested = true
+        publish(state.copy(clear = Clear.RUNNING))
         synchronized(lock) { lock.notifyAll() }
     }
 
@@ -205,24 +236,33 @@ object Obd {
                 publish(gen, s)
                 backoff = 2000L
                 if (wantsAll) dtcRequested = true
+                clearRequested = false
+                var round = 0
                 while (alive(gen) && ObdPrefs.source(context).key == sourceKey) {
                     val t0 = SystemClock.elapsedRealtime()
+                    if (clearRequested) {
+                        s = clearDtcs(elm, s)
+                        publish(gen, s)
+                    }
                     if (dtcRequested) {
                         dtcRequested = false
                         s = readDtcs(elm, s)
                         publish(gen, s)
                     }
+                    val fast = wantsFast
+                    val slowRound = round++ % SLOW_EVERY == 0
                     val wanted = if (wantsAll) ObdPid.entries else (ObdPrefs.values(context) + extraPids).distinct()
                     val values = s.values.toMutableMap()
                     for (p in wanted) {
                         if (p.pid !in supported || !alive(gen)) continue
+                        if (fast && !slowRound && p !in ObdPid.FAST && p.pid in values) continue
                         val v = elm.read(p)
                         if (v == null) values.remove(p.pid) else values[p.pid] = v
                         if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
                     }
                     s = state.copy(values = values).takeIf { it.status == Status.CONNECTED } ?: s.copy(values = values)
                     publish(gen, s)
-                    nap(gen, PERIOD_MS - (SystemClock.elapsedRealtime() - t0))
+                    nap(gen, if (fast) LIVE_PERIOD_MS else PERIOD_MS - (SystemClock.elapsedRealtime() - t0))
                 }
             } catch (e: InterruptedException) {
                 return
@@ -266,7 +306,32 @@ object Obd {
         dev.openboxauto.Garage.onVinRead(context, vin)
     }
 
-    /** Spia (PID 01, se c'e') e codici memorizzati (mode 03). Mai il mode 04: non si cancella nulla. */
+    /**
+     * Cancellazione dei codici (mode 04), con i controlli rifatti qui sui valori appena letti:
+     * velocita' 0 e motore spento o al minimo, se no niente. I codici di prima vanno nel registro.
+     */
+    private fun clearDtcs(elm: Elm327, s: State): State {
+        clearRequested = false
+        val speed = elm.read(ObdPid.SPEED)
+        val rpm = if (s.supported?.contains(ObdPid.RPM.pid) == true) elm.read(ObdPid.RPM) else null
+        if (speed == null || speed > 0.0 || (rpm != null && rpm > CLEAR_MAX_RPM)) {
+            Diag.log("OBD: cancellazione dei codici rifiutata (velocita' ${speed?.toInt() ?: "?"}, giri ${rpm?.toInt() ?: "?"})")
+            return state.copy(clear = Clear.REFUSED)
+        }
+        Diag.log("OBD: cancellazione dei codici; prima: ${s.dtcs?.joinToString(" ")?.ifEmpty { "nessuno" } ?: "non letti"}, spia ${s.mil ?: "?"}")
+        val ok = try {
+            elm.clearDtcs()
+        } catch (e: Elm327.NoCarException) {
+            throw e
+        } catch (e: java.io.IOException) {
+            Diag.log("OBD: cancellazione non riuscita: ${e.message}")
+            false
+        }
+        Diag.log(if (ok) "OBD: codici cancellati" else "OBD: l'auto non ha accettato la cancellazione")
+        return readDtcs(elm, state).copy(clear = if (ok) Clear.DONE else Clear.FAILED)
+    }
+
+    /** Spia (PID 01, se c'e') e codici memorizzati (mode 03). */
     private fun readDtcs(elm: Elm327, s: State): State = try {
         val mil = if (s.supported?.contains(ObdPid.MONITOR_STATUS) == true) elm.monitorStatus()?.first else null
         val codes = elm.readDtcs()

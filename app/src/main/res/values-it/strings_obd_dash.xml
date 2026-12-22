@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cruscotto OBD a tutto schermo sull'auto (CarObdActivity) e cancellazione dei codici. -->
+<resources>
+    <string name="obd_dash_style_title">Stile del cruscotto sull\'auto</string>
+    <string name="obd_dash_classic">Classico</string>
+    <string name="obd_dash_classic_hint">Due quadranti rotondi con le lancette, bianco su nero</string>
+    <string name="obd_dash_sport">Sportivo</string>
+    <string name="obd_dash_sport_hint">Contagiri grande al centro con la velocità in cifre, rosso</string>
+    <string name="obd_dash_digital">Digitale</string>
+    <string name="obd_dash_digital_hint">Quadro elettronico moderno: velocità grande e arco di LED per i giri</string>
+    <string name="obd_dash_retro">Retrò</string>
+    <string name="obd_dash_retro_hint">Quadranti color crema con numeri neri e lancette rosse</string>
+    <string name="obd_dash_eighties">Anni \'80</string>
+    <string name="obd_dash_eighties_hint">Barre a LED, cifre a segmenti e una fascia luminosa che scorre</string>
+    <string name="obd_dash_night">Notte</string>
+    <string name="obd_dash_night_hint">Solo l\'essenziale, verde attenuato</string>
+    <string name="obd_dash_rpm_scale">×1000 giri/min</string>
+    <string name="obd_dash_swipe">Scorri a sinistra per anomalie e funzioni</string>
+    <string name="obd_dash_tap_style">Tocco: stile %1$s</string>
+    <string name="obd_dash_faults">Anomalie motore</string>
+    <string name="obd_dash_functions">Funzioni</string>
+    <string name="obd_dash_style_row">Stile del cruscotto: %1$s</string>
+    <string name="obd_dash_back">Torna ai widget</string>
+    <string name="obd_dtc_clear">Cancella i codici di errore</string>
+    <string name="obd_dtc_clear_hint">Solo ad auto ferma, con il motore spento o al minimo. Prima i codici vengono salvati nel registro.</string>
+    <string name="obd_dtc_clear_title">Cancellare i codici di errore?</string>
+    <string name="obd_dtc_clear_msg">La spia si spegne, ma l\'auto azzera anche i suoi test delle emissioni: finché non hai guidato qualche giorno la revisione può non passare. Se il guasto c\'è ancora, il codice torna. Cancellare non ripara nulla.</string>
+    <string name="obd_dtc_clear_confirm_title">Li cancello adesso?</string>
+    <string name="obd_dtc_clear_confirm_msg">Codici: %1$s. Non si può annullare.</string>
+    <string name="obd_dtc_clear_go">Cancella</string>
+    <string name="obd_continue">Continua</string>
+    <string name="obd_dtc_clear_need_stop">Solo ad auto ferma, con il motore spento o al minimo</string>
+    <string name="obd_dtc_clearing">Cancellazione in corso…</string>
+    <string name="obd_dtc_cleared">Codici cancellati: la spia si spegne. Se il guasto c\'è ancora, il codice torna.</string>
+    <string name="obd_dtc_clear_refused">Non cancellati: l\'auto si muove o il motore è su di giri</string>
+    <string name="obd_dtc_clear_failed">L\'auto non ha accettato la cancellazione</string>
+    <string name="obd_pid_throttle">Acceleratore</string>
+    <string name="obd_pid_map">Pressione collettore</string>
+    <string name="obd_pid_oil">Temperatura olio</string>
+    <string name="obd_pid_ambient">Temperatura esterna</string>
+</resources>

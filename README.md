@@ -63,12 +63,17 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   and how far away; a tap starts Google Maps walking directions back to the car.
 - **OBD card.** Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
   stored trouble codes from an ELM327 adapter, classic Bluetooth or Bluetooth LE (such as
-  Veepeak OBDCheck BLE+), read only: OpenBoxAuto never clears codes or writes to the car. Choose
+  Veepeak OBDCheck BLE+). Choose
   the adapter (paired, or found by a Bluetooth LE search) and 2-4 values on the phone; it
   connects while the car is connected, for the speed, and otherwise only while the card is on
   screen.
   Generic trouble codes come with a short description in 5 languages; a tap searches a code
   online with the car's make and model. The VIN is read (read-only) and decoded offline.
+  In the car a tap opens a full-screen OBD dashboard with animated gauges and warning lights in
+  six styles (classic, sport, digital, retro, eighties, night); swipe for all values, the engine
+  faults and the functions. Trouble codes can be cleared there (mode 04) only with the car
+  stopped and the engine off or idling, after two confirmations; nothing else is ever written
+  to the car.
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
   adapter and due dates (road tax, insurance, roadworthiness test, service). Due dates within
   30 days are shown in the garage and on the main page, and a phone notification reminds you

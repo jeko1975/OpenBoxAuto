@@ -800,6 +800,40 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           tolta o spostata toglie la sua notifica. Provato il 22/12 sul Realme: bollo a domani →
           notifica subito, il lavoro forzato (`cmd jobscheduler run -f dev.openboxauto 7310`) non
           la ripete, il tocco apre l'auto.
+        - **Cruscotto OBD a tutto schermo** (`car/CarObdActivity.kt`, `CarObdActivity2` per il
+          secondo riquadro, come il meteo): sull'auto il tocco sulla scheda OBD lo apre nel suo
+          riquadro (sul telefono restano i dettagli in finestra). Due pagine, scorrendo:
+          1. cruscotto disegnato a mano (`car/ObdClusterView.kt`) con velocita', giri, liquido,
+             carburante e carico animati (l'indice insegue il valore letto) e il giro di prova
+             delle lancette all'apertura; spie motore (codici), batteria (< 11,8 V), liquido
+             (>= 112 °C) e carburante (<= 10%); gli altri valori in cifre e l'ora. Un tocco passa
+             allo stile dopo. Stili (`obd/ObdDashStyle.kt`, chiave `obd_dash_style`, scelta anche
+             sul telefono nella configurazione OBD e dalla seconda pagina): Classico, Sportivo,
+             Digitale, Retro', Anni '80 (barre a LED, cifre a sette segmenti, fascia luminosa che
+             scorre piu' veloce coi giri: disegno nostro, non la copia di un cruscotto di film o
+             serie), Notte.
+          2. tutti i valori, spia e codici con la descrizione, e le funzioni: rileggere i codici,
+             **cancellarli**, scegliere lo stile, tornare ai widget.
+          Scorrendo verso destra dalla prima pagina o con Indietro si torna ai widget.
+        - Lettura veloce: col cruscotto aperto `Obd.acquire(..., fast = true)` legge velocita',
+          giri, carico, acceleratore e pressione del collettore (`ObdPid.FAST`) a ogni giro, con
+          120 ms di pausa; gli altri valori uno ogni 6 giri. Nuovi PID: acceleratore 11,
+          pressione del collettore 0B, olio 5C, temperatura esterna 46.
+        - **Cancellazione dei codici (mode 04)**, chiesta dall'utente il 22/12 con protezioni:
+          il pulsante c'e' solo con l'adattatore collegato e codici o spia accesa; prima del
+          dialogo serve velocita' 0 e giri <= 1100 (motore spento o al minimo), poi la
+          spiegazione delle conseguenze (spia spenta, test delle emissioni azzerati: la revisione
+          puo' non passare per qualche giorno, il guasto torna se c'e') e una seconda conferma
+          con l'elenco dei codici. Il worker (`Obd.clearDtcs`) rilegge velocita' e giri e rifiuta
+          se non vanno, scrive nel registro i codici di prima, manda `04` con
+          `Elm327.clearDtcs()` (unico comando fuori da `Elm327.ReadOnly`, che resta chiusa per
+          tutto il resto) e rilegge i codici. Esito nella pagina (`Obd.Clear`). Nel simulatore il
+          mode 04 cancella fino al prossimo collegamento; `--ez parked true` (DebugObdActivity)
+          tiene l'auto finta ferma al minimo, e il giro di guida ha 15 s di sosta.
+        - Provato il 22/12 col simulatore sul Realme in orizzontale: i sei stili, il cambio col
+          tocco, la seconda pagina; cancellazione rifiutata a 52 km/h (dal worker) e a 113 km/h
+          (dal pulsante), riuscita da fermi: «prima: P0133 P0420, spia true», «codici
+          cancellati», poi nessun codice e spia spenta.
         - Provato il 22/12 col simulatore sul Realme, in italiano: telaio letto e decodificato
           (Geely, Cina, 2025), auto spostata dalle chiavi vecchie al garage, ricerca della marca
           («gee» → Geely) e dei modelli (Starray), targa, bollo «fra 9 giorni» in cima al garage

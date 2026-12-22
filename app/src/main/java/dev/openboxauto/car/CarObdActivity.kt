@@ -1,0 +1,366 @@
+package dev.openboxauto.car
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.SystemClock
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import dev.openboxauto.Diag
+import dev.openboxauto.R
+import dev.openboxauto.ServiceBridge
+import dev.openboxauto.obd.Obd
+import dev.openboxauto.obd.ObdDashStyle
+import dev.openboxauto.obd.ObdDtcInfo
+import dev.openboxauto.obd.ObdPid
+import dev.openboxauto.obd.ObdUi
+import dev.openboxauto.obd.ObdVehicle
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+
+/**
+ * Cruscotto OBD a tutto schermo sull'auto, aperto dal tocco sulla scheda OBD.
+ *
+ * Due pagine, scorrendo in orizzontale:
+ * 1. il cruscotto ([ObdClusterView]) con lancette, spie e valori, nello stile scelto; un tocco
+ *    passa allo stile dopo;
+ * 2. tutti i valori, le anomalie del motore (spia e codici con la descrizione) e le funzioni:
+ *    rileggere i codici, cancellarli (solo ad auto ferma e motore spento o al minimo, con doppia
+ *    conferma; li ricontrolla anche [Obd] prima di mandare il mode 04), scegliere lo stile.
+ *
+ * Dalla prima pagina, scorrendo verso destra o con Indietro si torna ai widget. Come il meteo a
+ * tutto schermo c'e' una variante per riquadro ([CarObdActivity2]), nel task del suo cruscotto.
+ */
+open class CarObdActivity : Activity() {
+
+    private lateinit var root: FrameLayout
+    private lateinit var cluster: ObdClusterView
+    private lateinit var details: FrameLayout
+    private lateinit var dots: LinearLayout
+    private var page = 0
+    private val tag = "cruscotto@${System.identityHashCode(this)}"
+    private val update: () -> Unit = { refresh() }
+
+    private val pane: Int get() = if (this is CarObdActivity2) 1 else 0
+    private val density get() = resources.displayMetrics.density
+    /** Scala dei testi della seconda pagina, dall'altezza (1 = 400 dp). */
+    private var scale = 1f
+    private fun px(v: Float) = (v * density * scale).roundToInt()
+
+    private val swipe by lazy {
+        PaneSwipe(CarDashboardActivity.SWIPE_DP * density,
+            onLeft = { if (page == 0) showPage(1) },
+            onRight = { if (page == 1) showPage(0) else close("scorrimento") })
+    }
+    private var downX = 0f
+    private var downY = 0f
+    private var downAt = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        root = FrameLayout(this)
+        root.setBackgroundColor(Color.BLACK)
+        cluster = ObdClusterView(this)
+        details = FrameLayout(this).apply { setBackgroundColor(0xFF0B0E12.toInt()) }
+        dots = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        root.addView(cluster, FrameLayout.LayoutParams(-1, -1))
+        root.addView(details, FrameLayout.LayoutParams(-1, -1))
+        root.addView(dots, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        setContentView(root)
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob ->
+            if (r - l != or_ - ol || b - t != ob - ot) root.post { layoutPages() }
+        }
+        Diag.log("Cruscotto OBD sul display ${CarPaneState.displayIdOf(this)} (riquadro $pane)")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cluster.style = ObdDashStyle.get(this)
+        Obd.addListener(update)
+        Obd.acquire(tag, all = true, fast = true)
+        if (Obd.state.status == Obd.Status.CONNECTED) Obd.requestDtcs()
+        cluster.selfTest()
+        root.post { layoutPages() }
+    }
+
+    override fun onPause() {
+        Obd.removeListener(update)
+        Obd.release(tag)
+        super.onPause()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        swipe.onTouch(ev)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; downAt = SystemClock.uptimeMillis() }
+            MotionEvent.ACTION_UP -> if (page == 0) {
+                // Tocco breve e fermo sul cruscotto: stile dopo.
+                val slop = ViewConfiguration.get(this).scaledTouchSlop * 2
+                if (hypot(ev.x - downX, ev.y - downY) <= slop && SystemClock.uptimeMillis() - downAt < 800) {
+                    val s = ObdDashStyle.next(this)
+                    Diag.log("Cruscotto OBD: stile ${s.id}")
+                    cluster.style = s.id
+                    cluster.flash(s.label)
+                }
+            }
+        }
+        return if (page == 0) true else super.dispatchTouchEvent(ev)
+    }
+
+    @Deprecated("Activity.onBackPressed")
+    override fun onBackPressed() {
+        if (page == 1) showPage(0) else close("Indietro")
+    }
+
+    /** Torna ai widget del riquadro (vedi CarWeatherActivity.close). */
+    private fun close(why: String) {
+        Diag.log("Cruscotto OBD: chiudo ($why)")
+        if (isTaskRoot) {
+            val service = ServiceBridge.service
+            val displayId = CarPaneState.displayIdOf(this)
+            if (service != null && displayId >= 0) {
+                val comp = CarDashboardActivity.component(pane)
+                Thread { runCatching { service.launch(displayId, comp) }.onFailure { Diag.error("ritorno ai widget", it) } }.start()
+            }
+        }
+        finish()
+    }
+
+    // ---- pagine ----
+
+    private fun layoutPages() {
+        val h = root.height / density
+        if (h <= 0) return
+        scale = (h / 400f).coerceIn(0.8f, 1.6f)
+        detailsKey = ""
+        details.translationX = if (page == 1) 0f else root.width.toFloat()
+        cluster.translationX = if (page == 1) -root.width.toFloat() else 0f
+        refresh()
+    }
+
+    private fun showPage(p: Int) {
+        if (p == page) return
+        page = p
+        Diag.log("Cruscotto OBD: pagina ${p + 1}")
+        val w = root.width.toFloat()
+        cluster.animate().translationX(if (p == 1) -w else 0f).setDuration(220).start()
+        details.animate().translationX(if (p == 1) 0f else w).setDuration(220).start()
+        drawDots()
+    }
+
+    private fun drawDots() {
+        dots.removeAllViews()
+        dots.setPadding(0, 0, 0, px(8f))
+        for (k in 0..1) {
+            dots.addView(View(this).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(if (k == page) Color.WHITE else 0x66FFFFFF)
+                }
+            }, LinearLayout.LayoutParams(px(7f), px(7f)).apply { marginStart = px(4f); marginEnd = px(4f) })
+        }
+    }
+
+    private fun refresh() {
+        val s = Obd.state
+        val msg = when (s.status) {
+            Obd.Status.CONNECTED -> null
+            Obd.Status.NOT_SET -> getString(R.string.obd_hint_choose_phone)
+            Obd.Status.NO_PERMISSION -> getString(R.string.obd_hint_permission)
+            else -> ObdUi.status(s).first
+        }
+        cluster.update(s, msg)
+        fillDetails(s)
+        drawDots()
+    }
+
+    // ---- seconda pagina ----
+
+    /** Cosa c'e' nella seconda pagina: si ricostruisce solo se cambia, se no si aggiornano i valori. */
+    private var detailsKey = ""
+    private val valueViews = mutableMapOf<ObdPid, TextView>()
+
+    private fun fillDetails(s: Obd.State) {
+        val key = listOf(s.status, s.supported, s.dtcs, s.mil, s.dtcReading, s.dtcFailed, s.clear,
+            ObdDashStyle.get(this), root.width, root.height).joinToString("|")
+        if (key == detailsKey) {
+            for ((p, tv) in valueViews) tv.text = "${ObdUi.valueText(s, p)} ${p.unit}"
+            return
+        }
+        detailsKey = key
+        valueViews.clear()
+        details.removeAllViews()
+        val wide = root.width > root.height * 1.25f
+        val left = column()
+        val right = column()
+        fillValues(left, s)
+        fillFaults(right, s)
+        if (wide) {
+            val row = LinearLayout(this).apply { setPadding(px(10f), px(6f), px(10f), px(22f)) }
+            row.addView(ScrollView(this).apply { addView(left) }, LinearLayout.LayoutParams(0, -1, 1f))
+            row.addView(ScrollView(this).apply { addView(right) }, LinearLayout.LayoutParams(0, -1, 1.15f))
+            details.addView(row, FrameLayout.LayoutParams(-1, -1))
+        } else {
+            val both = column().apply { addView(left); addView(right) }
+            details.addView(ScrollView(this).apply {
+                setPadding(px(6f), px(6f), px(6f), px(22f))
+                addView(both)
+            }, FrameLayout.LayoutParams(-1, -1))
+        }
+    }
+
+    private fun column() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(px(12f), px(6f), px(12f), px(6f))
+    }
+
+    private fun label(t: String, color: Int = Color.WHITE, size: Float = 16f, bold: Boolean = false) = TextView(this).apply {
+        text = t
+        setTextColor(color)
+        textSize = size * scale
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    private fun heading(box: LinearLayout, t: String) = box.addView(label(t.uppercase(), ObdUi.ACCENT, 12f, true).apply {
+        letterSpacing = 0.1f
+        setPadding(0, px(12f), 0, px(4f))
+    })
+
+    private fun fillValues(box: LinearLayout, s: Obd.State) {
+        val (statusText, statusColor) = ObdUi.status(s)
+        box.addView(label("●  $statusText", statusColor, 16f).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+        ObdVehicle.describe(this).takeIf { it.isNotEmpty() }?.let { box.addView(label(getString(R.string.obd_vehicle, it), ObdUi.OFF, 13f)) }
+        heading(box, getString(R.string.obd_details_values))
+        val sup = s.supported
+        if (sup == null) {
+            box.addView(label(getString(R.string.obd_values_wait), ObdUi.OFF, 15f))
+            return
+        }
+        for (p in ObdPid.entries.filter { it.pid in sup }) {
+            val v = label("${ObdUi.valueText(s, p)} ${p.unit}", Color.WHITE, 18f).apply { gravity = Gravity.END }
+            valueViews[p] = v
+            box.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, px(3f), 0, px(3f))
+                addView(label(p.label, ObdUi.OFF, 15f), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(v)
+            })
+        }
+    }
+
+    private fun fillFaults(box: LinearLayout, s: Obd.State) {
+        heading(box, getString(R.string.obd_dash_faults))
+        s.mil?.let {
+            box.addView(label("${getString(R.string.obd_mil)}: ${getString(if (it) R.string.obd_mil_on else R.string.obd_mil_off)}",
+                if (it) ObdUi.WAIT else ObdUi.OK, 16f))
+        }
+        val codes = s.dtcs
+        val connected = s.status == Obd.Status.CONNECTED
+        when {
+            s.dtcReading && connected -> box.addView(label(getString(R.string.obd_dtc_reading), ObdUi.OFF, 15f))
+            !connected && codes == null -> box.addView(label(getString(R.string.obd_dtc_wait), ObdUi.OFF, 15f))
+            s.dtcFailed -> box.addView(label(getString(R.string.obd_dtc_failed), ObdUi.BAD, 15f))
+            codes == null -> box.addView(label(getString(R.string.obd_dtc_wait), ObdUi.OFF, 15f))
+            codes.isEmpty() -> box.addView(label(getString(R.string.obd_dtc_none), ObdUi.OK, 16f))
+            else -> codes.forEach { c ->
+                box.addView(label(c, ObdUi.WAIT, 20f, true).apply {
+                    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                    setPadding(0, px(6f), 0, 0)
+                })
+                ObdDtcInfo.describe(c)?.let { box.addView(label(it, Color.WHITE, 14f)) }
+            }
+        }
+
+        heading(box, getString(R.string.obd_dash_functions))
+        if (connected) box.addView(button(getString(R.string.obd_dtc_reread), 0xFF2A3340.toInt()) {
+            Diag.log("Cruscotto OBD: rilettura dei codici")
+            Obd.requestDtcs()
+        })
+        if (connected && (!codes.isNullOrEmpty() || s.mil == true)) {
+            box.addView(button(getString(R.string.obd_dtc_clear), 0xFF5A2621.toInt()) { askClear() })
+            box.addView(label(getString(R.string.obd_dtc_clear_hint), ObdUi.OFF, 12f).apply { setPadding(0, px(2f), 0, px(4f)) })
+        }
+        clearText(s)?.let { (t, color) -> box.addView(label(t, color, 15f).apply { setPadding(0, px(4f), 0, px(4f)) }) }
+        box.addView(button(getString(R.string.obd_dash_style_row, ObdDashStyle.style(this).label), 0xFF2A3340.toInt()) {
+            ObdUi.chooseDashStyle(this) { st ->
+                cluster.style = st.id
+                detailsKey = ""
+                refresh()
+            }
+        })
+        box.addView(button(getString(R.string.obd_dash_back), 0xFF2A3340.toInt()) { close("pulsante") })
+    }
+
+    private fun clearText(s: Obd.State): Pair<String, Int>? = when (s.clear) {
+        Obd.Clear.NONE -> null
+        Obd.Clear.RUNNING -> getString(R.string.obd_dtc_clearing) to ObdUi.WAIT
+        Obd.Clear.DONE -> getString(R.string.obd_dtc_cleared) to ObdUi.OK
+        Obd.Clear.REFUSED -> getString(R.string.obd_dtc_clear_refused) to ObdUi.BAD
+        Obd.Clear.FAILED -> getString(R.string.obd_dtc_clear_failed) to ObdUi.BAD
+    }
+
+    private fun button(t: String, bg: Int, onClick: () -> Unit) = TextView(this).apply {
+        text = t
+        setTextColor(Color.WHITE)
+        textSize = 16f * scale
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(px(14f), px(10f), px(14f), px(10f))
+        background = GradientDrawable().apply { setColor(bg); cornerRadius = px(10f).toFloat() }
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6f) }
+    }
+
+    /**
+     * Cancellazione dei codici: prima il controllo su velocita' e giri, poi la spiegazione delle
+     * conseguenze, poi la conferma con i codici. [Obd] rifa' il controllo sui valori del momento.
+     */
+    private fun askClear() {
+        val s = Obd.state
+        val speed = s.values[ObdPid.SPEED.pid]
+        val rpm = s.values[ObdPid.RPM.pid]
+        if (speed == null || speed > 0.0 || (rpm != null && rpm > 1100.0)) {
+            Diag.log("Cruscotto OBD: cancellazione non permessa (velocita' ${speed?.toInt() ?: "?"}, giri ${rpm?.toInt() ?: "?"})")
+            android.widget.Toast.makeText(this, R.string.obd_dtc_clear_need_stop, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.obd_dtc_clear_title)
+            .setMessage(R.string.obd_dtc_clear_msg)
+            .setNegativeButton(R.string.obd_cancel, null)
+            .setPositiveButton(R.string.obd_continue) { _, _ ->
+                val list = s.dtcs?.joinToString(", ")?.ifEmpty { null } ?: "—"
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.obd_dtc_clear_confirm_title)
+                    .setMessage(getString(R.string.obd_dtc_clear_confirm_msg, list))
+                    .setNegativeButton(R.string.obd_cancel, null)
+                    .setPositiveButton(R.string.obd_dtc_clear_go) { _, _ ->
+                        Diag.log("Cruscotto OBD: cancellazione dei codici confermata")
+                        Obd.requestClear()
+                    }
+                    .show()
+            }
+            .show()
+    }
+
+    companion object {
+        /** Un cruscotto OBD per riquadro, nello stesso task del cruscotto dei widget di quel riquadro. */
+        fun component(pane: Int): String =
+            if (pane == 0) "dev.openboxauto/.car.CarObdActivity"
+            else "dev.openboxauto/.car.CarObdActivity2"
+    }
+}
+
+/** Cruscotto OBD del secondo riquadro: task e affinita' del secondo cruscotto. */
+class CarObdActivity2 : CarObdActivity()

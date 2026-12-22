@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cruscotto OBD a tutto schermo sull'auto (CarObdActivity) e cancellazione dei codici. -->
+<resources>
+    <string name="obd_dash_style_title">Estilo del cuadro en el coche</string>
+    <string name="obd_dash_classic">Clásico</string>
+    <string name="obd_dash_classic_hint">Dos esferas redondas con agujas, blanco sobre negro</string>
+    <string name="obd_dash_sport">Deportivo</string>
+    <string name="obd_dash_sport_hint">Cuentarrevoluciones grande en el centro con la velocidad en cifras, rojo</string>
+    <string name="obd_dash_digital">Digital</string>
+    <string name="obd_dash_digital_hint">Cuadro electrónico moderno: velocidad grande y arco de LED para las revoluciones</string>
+    <string name="obd_dash_retro">Retro</string>
+    <string name="obd_dash_retro_hint">Esferas color crema con números negros y agujas rojas</string>
+    <string name="obd_dash_eighties">Años 80</string>
+    <string name="obd_dash_eighties_hint">Barras de LED, cifras de segmentos y una franja de luz que corre</string>
+    <string name="obd_dash_night">Noche</string>
+    <string name="obd_dash_night_hint">Solo lo esencial, verde atenuado</string>
+    <string name="obd_dash_rpm_scale">×1000 rpm</string>
+    <string name="obd_dash_swipe">Desliza a la izquierda: averías y funciones</string>
+    <string name="obd_dash_tap_style">Toque: estilo %1$s</string>
+    <string name="obd_dash_faults">Averías del motor</string>
+    <string name="obd_dash_functions">Funciones</string>
+    <string name="obd_dash_style_row">Estilo del cuadro: %1$s</string>
+    <string name="obd_dash_back">Volver a los widgets</string>
+    <string name="obd_dtc_clear">Borrar los códigos de avería</string>
+    <string name="obd_dtc_clear_hint">Solo con el coche parado y el motor apagado o al ralentí. Antes los códigos se guardan en el registro.</string>
+    <string name="obd_dtc_clear_title">¿Borrar los códigos de avería?</string>
+    <string name="obd_dtc_clear_msg">El testigo se apaga, pero el coche también reinicia sus autodiagnósticos de emisiones: hasta que hayas conducido unos días la ITV puede no pasar. Si la avería sigue, el código vuelve. Borrar no repara nada.</string>
+    <string name="obd_dtc_clear_confirm_title">¿Los borro ahora?</string>
+    <string name="obd_dtc_clear_confirm_msg">Códigos: %1$s. No se puede deshacer.</string>
+    <string name="obd_dtc_clear_go">Borrar</string>
+    <string name="obd_continue">Continuar</string>
+    <string name="obd_dtc_clear_need_stop">Solo con el coche parado y el motor apagado o al ralentí</string>
+    <string name="obd_dtc_clearing">Borrando…</string>
+    <string name="obd_dtc_cleared">Códigos borrados: el testigo se apaga. Si la avería sigue, el código vuelve.</string>
+    <string name="obd_dtc_clear_refused">No borrados: el coche se mueve o el motor está por encima del ralentí</string>
+    <string name="obd_dtc_clear_failed">El coche no ha aceptado el borrado</string>
+    <string name="obd_pid_throttle">Acelerador</string>
+    <string name="obd_pid_map">Presión de admisión</string>
+    <string name="obd_pid_oil">Temperatura del aceite</string>
+    <string name="obd_pid_ambient">Temperatura exterior</string>
+</resources>

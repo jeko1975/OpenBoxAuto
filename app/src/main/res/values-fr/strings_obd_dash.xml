@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cruscotto OBD a tutto schermo sull'auto (CarObdActivity) e cancellazione dei codici. -->
+<resources>
+    <string name="obd_dash_style_title">Style du tableau de bord</string>
+    <string name="obd_dash_classic">Classique</string>
+    <string name="obd_dash_classic_hint">Deux cadrans ronds à aiguilles, blanc sur noir</string>
+    <string name="obd_dash_sport">Sport</string>
+    <string name="obd_dash_sport_hint">Grand compte-tours central avec la vitesse en chiffres, rouge</string>
+    <string name="obd_dash_digital">Numérique</string>
+    <string name="obd_dash_digital_hint">Combiné électronique moderne : grande vitesse et arc de LED pour le régime</string>
+    <string name="obd_dash_retro">Rétro</string>
+    <string name="obd_dash_retro_hint">Cadrans crème, chiffres noirs et aiguilles rouges</string>
+    <string name="obd_dash_eighties">Années 80</string>
+    <string name="obd_dash_eighties_hint">Barres de LED, chiffres à segments et bande lumineuse qui défile</string>
+    <string name="obd_dash_night">Nuit</string>
+    <string name="obd_dash_night_hint">L\'essentiel seulement, vert atténué</string>
+    <string name="obd_dash_rpm_scale">×1000 tr/min</string>
+    <string name="obd_dash_swipe">Balayez vers la gauche : défauts et fonctions</string>
+    <string name="obd_dash_tap_style">Toucher : style %1$s</string>
+    <string name="obd_dash_faults">Défauts moteur</string>
+    <string name="obd_dash_functions">Fonctions</string>
+    <string name="obd_dash_style_row">Style du tableau de bord : %1$s</string>
+    <string name="obd_dash_back">Retour aux widgets</string>
+    <string name="obd_dtc_clear">Effacer les codes défaut</string>
+    <string name="obd_dtc_clear_hint">Uniquement à l\'arrêt, moteur coupé ou au ralenti. Les codes sont d\'abord enregistrés dans le journal.</string>
+    <string name="obd_dtc_clear_title">Effacer les codes défaut ?</string>
+    <string name="obd_dtc_clear_msg">Le voyant s\'éteint, mais la voiture remet aussi à zéro ses autotests antipollution : tant que vous n\'avez pas roulé quelques jours, le contrôle technique peut échouer. Si le défaut est toujours là, le code revient. Effacer ne répare rien.</string>
+    <string name="obd_dtc_clear_confirm_title">Les effacer maintenant ?</string>
+    <string name="obd_dtc_clear_confirm_msg">Codes : %1$s. Impossible d\'annuler.</string>
+    <string name="obd_dtc_clear_go">Effacer</string>
+    <string name="obd_continue">Continuer</string>
+    <string name="obd_dtc_clear_need_stop">Uniquement à l\'arrêt, moteur coupé ou au ralenti</string>
+    <string name="obd_dtc_clearing">Effacement…</string>
+    <string name="obd_dtc_cleared">Codes effacés : le voyant s\'éteint. Si le défaut est toujours là, le code revient.</string>
+    <string name="obd_dtc_clear_refused">Non effacés : la voiture roule ou le moteur n\'est pas au ralenti</string>
+    <string name="obd_dtc_clear_failed">La voiture n\'a pas accepté l\'effacement</string>
+    <string name="obd_pid_throttle">Accélérateur</string>
+    <string name="obd_pid_map">Pression d\'admission</string>
+    <string name="obd_pid_oil">Température d\'huile</string>
+    <string name="obd_pid_ambient">Température extérieure</string>
+</resources>

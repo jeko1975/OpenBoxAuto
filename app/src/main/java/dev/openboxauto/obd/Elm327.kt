@@ -132,6 +132,18 @@ class Elm327(private val transport: ObdTransport) {
      */
     fun send(cmd: String, timeoutMs: Long): List<String> {
         ReadOnly.check(cmd)
+        return exchange(cmd, timeoutMs)
+    }
+
+    /**
+     * Cancella i codici di errore e spegne la spia (mode 04): l'unico comando che cambia qualcosa
+     * nell'auto, fuori dalla lista di [ReadOnly]. Lo chiama solo [Obd] dopo il pulsante con la
+     * doppia conferma, rileggendo prima velocita' (0) e giri (motore spento o al minimo).
+     * True se l'auto conferma ("44").
+     */
+    fun clearDtcs(): Boolean = exchange(CLEAR_DTCS, 5000).any { it.startsWith("44") }
+
+    private fun exchange(cmd: String, timeoutMs: Long): List<String> {
         val input = transport.input
         val output = transport.output
         // Avanzi di una risposta precedente (arrivata dopo un timeout) farebbero confusione.
@@ -165,9 +177,10 @@ class Elm327(private val transport: ObdTransport) {
     class NoCarException : IOException("l'auto non risponde")
 
     /**
-     * Elenco chiuso dei comandi che possono partire verso l'adattatore. Qualsiasi altro comando
-     * (mode 04 che cancella i codici, mode 08/2E/2F/31/3B che scrivono o comandano attuatori,
-     * AT che riprogrammano l'adattatore...) solleva un'eccezione prima di essere inviato.
+     * Elenco chiuso dei comandi che possono partire verso l'adattatore con [send]. Qualsiasi
+     * altro comando (mode 04 che cancella i codici, mode 08/2E/2F/31/3B che scrivono o comandano
+     * attuatori, AT che riprogrammano l'adattatore...) solleva un'eccezione prima di essere
+     * inviato. Il mode 04 parte solo da [clearDtcs].
      */
     object ReadOnly {
         private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "ATDPN")
@@ -186,6 +199,7 @@ class Elm327(private val transport: ObdTransport) {
     }
 
     companion object {
+        private const val CLEAR_DTCS = "04"
         private val HEX = Regex("[0-9A-F]+")
         /** 17 caratteri, senza I, O e Q (esclusi dallo standard per non confonderli con 1 e 0). */
         private val VIN = Regex("[A-HJ-NPR-Z0-9]{17}")

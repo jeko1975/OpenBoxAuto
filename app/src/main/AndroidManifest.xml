@@ -220,6 +220,25 @@
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car"
             android:theme="@style/Theme.OpenBox.Car" />
+        <!-- Cruscotto OBD a tutto schermo, uno per riquadro come il meteo. -->
+        <activity
+            android:name=".car.CarObdActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car"
+            android:theme="@style/Theme.OpenBox.Car" />
+        <activity
+            android:name=".car.CarObdActivity2"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car2"
+            android:theme="@style/Theme.OpenBox.Car" />
         <activity
             android:name=".car.CarWeatherActivity2"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"

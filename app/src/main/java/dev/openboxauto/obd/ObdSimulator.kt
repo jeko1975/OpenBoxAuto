@@ -14,8 +14,9 @@ import kotlin.math.sin
  * come uno vero (eco finche' non arriva ATE0, "SEARCHING..." alla prima richiesta, prompt '>',
  * risposte CAN senza spazi dopo ATS0), cosi' passa dallo stesso [Elm327] dell'adattatore vero.
  *
- * Valori: un giro di guida di 90 secondi (velocita' e giri che salgono e scendono), motore che
- * si scalda in due minuti, carburante che cala piano. Due codici memorizzati, spia accesa.
+ * Valori: 15 secondi fermi al minimo e un giro di guida di 90 (velocita' e giri che salgono e
+ * scendono), motore e olio che si scaldano in due minuti, carburante che cala piano. Due codici
+ * memorizzati, spia accesa; il mode 04 li cancella fino al prossimo collegamento.
  * Con [supported] e [withDtcs] (DebugObdActivity) si prova un'auto che da' meno dati.
  */
 class SimulatorTransport : ObdTransport {
@@ -26,6 +27,8 @@ class SimulatorTransport : ObdTransport {
     private var spaces = true
     private var searched = false
     private var open = false
+    /** Codici cancellati col mode 04: tornano al prossimo collegamento, come un guasto vero. */
+    private var cleared = false
     private val start = SystemClock.elapsedRealtime()
 
     override fun open() {
@@ -76,6 +79,7 @@ class SimulatorTransport : ObdTransport {
             cmd == "ATDPN" -> reply("${prefix}A6")
             cmd.startsWith("AT") -> reply("${prefix}OK")
             cmd == "03" -> reply(prefix + dtcAnswer())
+            cmd == "04" -> { cleared = true; reply(prefix + fmt("44"), 300) }
             cmd == "0902" -> reply(prefix + vinAnswer())
             cmd.length == 4 && cmd.startsWith("01") -> {
                 val pid = cmd.substring(2).toIntOrNull(16)
@@ -104,9 +108,11 @@ class SimulatorTransport : ObdTransport {
         if (pid == 0x00 || pid == 0x20 || pid == 0x40) return bitmap(pid)
         if (pid !in supported) return null
         val t = (SystemClock.elapsedRealtime() - start) / 1000.0
-        // Giro di 90 s: 0 -> 110 km/h -> 0, con una sosta.
-        val phase = (t % 90) / 90
-        val speed = max(0.0, 110 * sin(phase * PI) * 1.15 - 8)
+        // Giro di 105 s: 15 s fermi al minimo (per provare la cancellazione dei codici),
+        // poi 0 -> 110 km/h -> 0 in 90 s.
+        val tc = t % 105
+        val phase = ((tc - 15) / 90).coerceAtLeast(0.0)
+        val speed = if (tc < 15 || parked) 0.0 else max(0.0, 110 * sin(phase * PI) * 1.15 - 8)
         val gear = when { speed < 20 -> 1; speed < 40 -> 2; speed < 60 -> 3; speed < 85 -> 4; else -> 5 }
         val rpm = if (speed < 1) 780.0 else min(5200.0, 900 + speed * 3000 / (gear * 22.0))
         val coolant = min(90.0, 22 + t * 0.6)
@@ -114,7 +120,7 @@ class SimulatorTransport : ObdTransport {
         val fuel = max(5.0, 62 - t / 120)
         val volts = if (rpm > 0) 14.1 + 0.15 * sin(t / 7) else 12.4
         return when (pid) {
-            ObdPid.MONITOR_STATUS -> "%02X070000".format(if (withDtcs) 0x80 or 2 else 0)
+            ObdPid.MONITOR_STATUS -> "%02X070000".format(if (withDtcs && !cleared) 0x80 or 2 else 0)
             0x0D -> "%02X".format(speed.toInt())
             0x0C -> (rpm * 4).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x05 -> "%02X".format((coolant + 40).toInt())
@@ -122,6 +128,10 @@ class SimulatorTransport : ObdTransport {
             0x2F -> "%02X".format((fuel * 255 / 100).toInt())
             0x42 -> (volts * 1000).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x0F -> "%02X".format(24 + 40)
+            0x11 -> "%02X".format(((if (speed < 1) 0.0 else load * 0.8) * 255 / 100).toInt())
+            0x0B -> "%02X".format((30 + load * 0.8).toInt())
+            0x5C -> "%02X".format((min(98.0, 20 + t * 0.45) + 40).toInt())
+            0x46 -> "%02X".format(12 + 40)
             else -> null
         }
     }
@@ -136,7 +146,7 @@ class SimulatorTransport : ObdTransport {
     }
 
     /** Due codici in un frame CAN: P0133 (sonda lambda lenta) e P0420 (catalizzatore). */
-    private fun dtcAnswer(): String = if (!withDtcs) fmt("4300") else fmt("4302013304 20".replace(" ", ""))
+    private fun dtcAnswer(): String = if (!withDtcs || cleared) fmt("4300") else fmt("4302013304 20".replace(" ", ""))
 
     companion object {
         /** Telaio dell'auto finta: costruttore Geely (L6T), anno del modello 2025 (S), il resto a zero. */
@@ -144,9 +154,13 @@ class SimulatorTransport : ObdTransport {
 
         /** PID che l'auto finta dice di avere (DebugObdActivity --es pids). */
         @Volatile
-        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0C, 0x0D, 0x0F, 0x2F, 0x42)
+        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x11, 0x2F, 0x42, 0x46, 0x5C)
 
         @Volatile
         var withDtcs = true
+
+        /** Auto ferma al minimo (DebugObdActivity --ez parked true): per provare la cancellazione. */
+        @Volatile
+        var parked = false
     }
 }

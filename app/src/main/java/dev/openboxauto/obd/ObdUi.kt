@@ -53,7 +53,7 @@ object ObdUi {
 
     /**
      * Dettagli (tocco sulla scheda): tutti i valori supportati, spia del motore e codici di
-     * errore memorizzati. Solo lettura: nessun pulsante cancella i codici.
+     * errore memorizzati. Solo lettura: i codici si cancellano solo dal cruscotto sull'auto.
      */
     fun showDetails(a: Activity) {
         val d = a.resources.displayMetrics.density
@@ -209,6 +209,28 @@ object ObdUi {
             }
         }
         dialog.show()
+    }
+
+    /** Stile del cruscotto OBD a tutto schermo, con la spiegazione sotto ogni nome. */
+    fun chooseDashStyle(a: Activity, onChosen: (ObdDashStyle.Style) -> Unit) {
+        val styles = ObdDashStyle.all
+        val items = styles.map { st ->
+            android.text.SpannableString("${st.label}\n${st.hint}").apply {
+                val from = st.label.length + 1
+                setSpan(android.text.style.RelativeSizeSpan(0.8f), from, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.ForegroundColorSpan(OFF), from, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        AlertDialog.Builder(a)
+            .setTitle(R.string.obd_dash_style_title)
+            .setSingleChoiceItems(items.toTypedArray<CharSequence>(), styles.indexOfFirst { it.id == ObdDashStyle.get(a) }) { d, which ->
+                ObdDashStyle.set(a, styles[which].id)
+                Diag.log("Cruscotto OBD: stile ${styles[which].id}")
+                onChosen(styles[which])
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.obd_cancel, null)
+            .show()
     }
 
     fun valuesLabel(a: Activity): String = ObdPrefs.values(a).joinToString(", ") { it.label }

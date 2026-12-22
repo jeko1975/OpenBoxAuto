@@ -16,6 +16,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es values "0D,0C,05,42"      valori della scheda (PID esadecimali, da 2 a 4)
  * --es pids "0C,0D,05"           PID che l'auto finta dice di avere (i mancanti spariscono)
  * --ez dtc false                 auto finta senza codici di errore e con la spia spenta
+ * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez settings true             apre la configurazione OBD (non e' esportata)
  * --ez garage true               apre il garage (non e' esportato)
  */
@@ -27,6 +28,7 @@ class DebugObdActivity : Activity() {
             SimulatorTransport.supported = list.split(",").mapNotNull { it.trim().toIntOrNull(16) }.toSet() + ObdPid.MONITOR_STATUS
             Diag.log("OBD di prova: PID dell'auto finta $list")
         }
+        if (i.hasExtra("parked")) SimulatorTransport.parked = i.getBooleanExtra("parked", false)
         if (i.hasExtra("dtc")) SimulatorTransport.withDtcs = i.getBooleanExtra("dtc", true)
         i.getStringExtra("values")?.let { list ->
             ObdPrefs.setValues(this, list.split(",").mapNotNull { ObdPid.ofHex(it) })
