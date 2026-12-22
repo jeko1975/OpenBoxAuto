@@ -2,8 +2,12 @@ package dev.openboxauto.car
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -25,9 +29,11 @@ import kotlin.random.Random
  * ([ObdClusterView]): generati qui, senza file audio. Ogni suono e' un AudioTrack statico,
  * creato al primo uso. La voce e' la sintesi vocale del telefono, nella lingua dell'app.
  *
- * Tutto esce come audio multimediale: Android Auto porta in auto solo quello (e la guida);
- * come suono di sistema usciva dall'altoparlante del telefono. Non chiede il focus audio,
- * quindi si mescola alla musica senza fermarla.
+ * Tutto esce come la voce di un navigatore ([GUIDE]: uso "guida" e focus audio breve che
+ * abbassa la musica). Android Auto porta in auto solo la musica e la guida, e apre i loro
+ * canali solo per chi chiede il focus: come suono di sistema usciva dal telefono, come musica
+ * senza focus si perdeva quando nessuna app suonava. Il focus si chiede al primo suono e si
+ * lascia poco dopo l'ultimo; dopo la richiesta si aspetta un attimo che il canale si apra.
  */
 class KittSfx(private val context: Context) {
 
@@ -41,21 +47,74 @@ class KittSfx(private val context: Context) {
     /** Durata in ms del suono. */
     fun duration(fx: Fx): Long = pcm(fx).size * 1000L / RATE
 
+    // ---- focus audio ----
+
+    private val main = Handler(Looper.getMainLooper())
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(GUIDE)
+        .setOnAudioFocusChangeListener { }
+        .build()
+    private var held = false
+    private var focusUntil = 0L
+    private val letGo = Runnable {
+        if (held) runCatching { audio?.abandonAudioFocusRequest(focus) }
+        held = false
+    }
+
+    /**
+     * Tiene il focus per [ms] ms da adesso (sul thread principale) e fa partire [start]: subito se
+     * il focus c'era gia', dopo [OPEN_MS] ms se l'ha appena chiesto, il tempo che Android Auto
+     * apra il canale dell'auto.
+     */
+    private fun withFocus(ms: Long, start: () -> Unit) {
+        main.post {
+            val now = SystemClock.uptimeMillis()
+            focusUntil = max(focusUntil, now + ms + 500)
+            main.removeCallbacks(letGo)
+            main.postAtTime(letGo, focusUntil)
+            if (held) start() else {
+                held = runCatching { audio?.requestAudioFocus(focus) }.getOrNull() == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                main.postDelayed({ start() }, OPEN_MS)
+            }
+        }
+    }
+
     fun play(fx: Fx, pitch: Int = 0) {
         runCatching {
-            val key = fx
-            val t = if (fx == Fx.BLIP) build(blip(pitch)) else tracks.getOrPut(key) { build(pcm(fx)) }
-            if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause()
-            t.reloadStaticData()
-            t.play()
+            val data = if (fx == Fx.BLIP) blip(pitch) else pcm(fx)
+            val t = if (fx == Fx.BLIP) build(data) else tracks.getOrPut(fx) { build(data) }
+            withFocus(data.size * 1000L / RATE) {
+                runCatching {
+                    if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause()
+                    t.reloadStaticData()
+                    t.play()
+                }
+            }
             if (fx == Fx.BLIP) {
                 // Il bip cambia nota a ogni pulsante: si butta via quando ha finito.
-                Thread {
-                    Thread.sleep(400)
-                    runCatching { t.release() }
-                }.start()
+                main.postDelayed({ runCatching { t.release() } }, OPEN_MS + 500)
             }
         }.onFailure { Diag.error("suono del cruscotto", it) }
+    }
+
+    private var scanTrack: AudioTrack? = null
+
+    /**
+     * Il suono della barra dello scanner: un "vuuum" per ogni passaggio della luce, [passes]
+     * passaggi di [passMs] ms. [onStart] parte insieme al suono, per rimettere la luce a sinistra.
+     */
+    fun playScanner(passMs: Long, passes: Int, onStart: () -> Unit) {
+        runCatching {
+            val data = scanner(passMs / 1000.0, passes)
+            val t = build(data)
+            withFocus(data.size * 1000L / RATE) {
+                scanTrack?.let { old -> runCatching { old.release() } }
+                scanTrack = t
+                runCatching { t.play() }
+                onStart()
+            }
+        }.onFailure { Diag.error("suono dello scanner", it) }
     }
 
     // ---- voce ----
@@ -154,10 +213,7 @@ class KittSfx(private val context: Context) {
             val env = envelopeOf(out, rate)
             val data = ShortArray(out.size) { (out[it].coerceIn(-1f, 1f) * 0.9f * Short.MAX_VALUE).toInt().toShort() }
             val track = AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
-                )
+                .setAudioAttributes(GUIDE)
                 .setAudioFormat(
                     AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
@@ -166,12 +222,14 @@ class KittSfx(private val context: Context) {
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
             track.write(data, 0, data.size)
-            speech?.let { old -> runCatching { old.release() } }
-            speech = track
-            speechEnv = env
-            speechStart = SystemClock.uptimeMillis()
-            preparing = false
-            track.play()
+            withFocus(data.size * 1000L / rate) {
+                speech?.let { old -> runCatching { old.release() } }
+                speech = track
+                speechEnv = env
+                speechStart = SystemClock.uptimeMillis()
+                preparing = false
+                runCatching { track.play() }
+            }
         }.onFailure { preparing = false; Diag.error("voce del cruscotto", it) }
     }
 
@@ -179,7 +237,8 @@ class KittSfx(private val context: Context) {
     fun voiceLevel(now: Long): Float {
         val t = now - speechStart
         val env = speechEnv
-        if (t >= 0 && t / ENV_MS < env.size) return env[(t / ENV_MS).toInt()]
+        // Radice: anche le sillabe piu' piane accendono qualche LED.
+        if (t >= 0 && t / ENV_MS < env.size) return sqrt(env[(t / ENV_MS).toInt()])
         val f = now - fallbackStart
         return if (f >= 0) voiceEnvelope.getOrElse((f / ENV_MS).toInt()) { 0f } else 0f
     }
@@ -193,18 +252,17 @@ class KittSfx(private val context: Context) {
         tracks.clear()
         runCatching { tts?.stop(); tts?.shutdown() }
         tts = null
+        scanTrack?.let { runCatching { it.release() } }
+        scanTrack = null
+        main.removeCallbacks(letGo)
+        letGo.run()
         speech?.let { runCatching { it.release() } }
         speech = null
     }
 
     private fun build(data: ShortArray): AudioTrack {
         val t = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
+            .setAudioAttributes(GUIDE)
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -235,6 +293,14 @@ class KittSfx(private val context: Context) {
     companion object {
         const val RATE = 22050
         const val ENV_MS = 20
+        /** Attesa dopo la richiesta del focus, perche' Android Auto apra il canale verso l'auto. */
+        private const val OPEN_MS = 250L
+
+        /** Come la voce di un navigatore: Android Auto la porta alle casse dell'auto. */
+        private val GUIDE: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
 
         /** Voci maschili locali della sintesi di Google, per lingua, in ordine di preferenza. */
         private val MALE_VOICES = mapOf(
@@ -285,6 +351,39 @@ class KittSfx(private val context: Context) {
                 val env = sin(PI * x) * (0.55 + 0.45 * sweep)
                 ((sin(ph) * 0.7 + sin(ph * 2) * 0.2 + lp * 0.5) * env).toFloat()
             })
+        }
+
+        /**
+         * Lo scanner: due denti di sega appena stonati in un filtro passa-basso risonante che si apre
+         * e si richiude a ogni passaggio della luce, col volume che cresce a meta' corsa.
+         */
+        private fun scanner(passSec: Double, passes: Int): ShortArray {
+            val n = (RATE * passSec * passes).toInt()
+            val out = FloatArray(n)
+            var p1 = 0.0
+            var p2 = 0.0
+            var low = 0.0
+            var band = 0.0
+            var peak = 1e-6
+            for (i in 0 until n) {
+                val t = i.toDouble() / RATE
+                val x = (t / passSec) % 1.0
+                val swell = sin(PI * x)
+                val cutoff = 220 + 1600 * swell * swell
+                val f = 2 * sin(PI * cutoff / RATE)
+                p1 = (p1 + 92.0 / RATE) % 1.0
+                p2 = (p2 + 92.6 / RATE) % 1.0
+                val saw = (p1 * 2 - 1) + (p2 * 2 - 1)
+                low += f * band
+                val high = saw * 0.5 - low - 0.35 * band
+                band += f * high
+                val fade = min(1.0, t / 0.04) * min(1.0, (n - i).toDouble() / RATE / 0.08)
+                val v = low * (0.3 + 0.7 * swell) * fade
+                out[i] = v.toFloat()
+                peak = max(peak, abs(v))
+            }
+            for (i in out.indices) out[i] = (out[i] / peak * 0.95).toFloat()
+            return pack(out)
         }
 
         /** Il turbo: un sibilo che sale e si apre. */

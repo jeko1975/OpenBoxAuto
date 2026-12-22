@@ -8,8 +8,7 @@ import dev.openboxauto.tr
 
 /**
  * Stili del cruscotto OBD a tutto schermo sull'auto ([dev.openboxauto.car.CarObdActivity]):
- * si scelgono sul telefono (configurazione OBD) o sull'auto, con un tocco sul cruscotto o dalla
- * seconda pagina. Come gli stili del tachimetro e della batteria, valgono per entrambi i riquadri.
+ * si scelgono sul telefono (configurazione OBD) o sull'auto, dalla seconda pagina del cruscotto. Come gli stili del tachimetro e della batteria, valgono per entrambi i riquadri.
  */
 object ObdDashStyle {
     const val KEY = "obd_dash_style"
@@ -38,10 +37,4 @@ object ObdDashStyle {
     }
 
     fun style(context: Context): Style = all.first { it.id == get(context) }
-
-    /** Lo stile dopo quello in uso (tocco sul cruscotto). */
-    fun next(context: Context): Style {
-        val i = all.indexOfFirst { it.id == get(context) }
-        return all[(i + 1) % all.size].also { set(context, it.id) }
-    }
 }

@@ -32,8 +32,8 @@ import kotlin.math.roundToInt
  * Cruscotto OBD a tutto schermo sull'auto, aperto dal tocco sulla scheda OBD.
  *
  * Due pagine, scorrendo in orizzontale:
- * 1. il cruscotto ([ObdClusterView]) con lancette, spie e valori, nello stile scelto; un tocco
- *    passa allo stile dopo;
+ * 1. il cruscotto ([ObdClusterView]) con lancette, spie e valori, nello stile scelto (nello
+ *    stile K.I.T.T. i tasti finti si premono);
  * 2. tutti i valori, le anomalie del motore (spia e codici con la descrizione) e le funzioni:
  *    rileggere i codici, cancellarli (solo ad auto ferma e motore spento o al minimo, con doppia
  *    conferma; li ricontrolla anche [Obd] prima di mandare il mode 04), scegliere lo stile.
@@ -104,14 +104,11 @@ open class CarObdActivity : Activity() {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; downAt = SystemClock.uptimeMillis() }
             MotionEvent.ACTION_UP -> if (page == 0) {
-                // Tocco breve e fermo sul cruscotto: un pulsante finto (stile K.I.T.T.) o lo stile dopo.
+                // Tocco breve e fermo sul cruscotto: i tasti finti dello stile K.I.T.T. Lo stile non
+                // cambia piu' al tocco (si cambiava per sbaglio): si sceglie dalla seconda pagina.
                 val slop = ViewConfiguration.get(this).scaledTouchSlop * 2
-                if (hypot(ev.x - downX, ev.y - downY) <= slop && SystemClock.uptimeMillis() - downAt < 800 &&
-                    !cluster.tap(ev.x - cluster.left, ev.y - cluster.top)) {
-                    val s = ObdDashStyle.next(this)
-                    Diag.log("Cruscotto OBD: stile ${s.id}")
-                    cluster.style = s.id
-                    cluster.flash(s.label)
+                if (hypot(ev.x - downX, ev.y - downY) <= slop && SystemClock.uptimeMillis() - downAt < 800) {
+                    cluster.tap(ev.x - cluster.left, ev.y - cluster.top)
                 }
             }
         }

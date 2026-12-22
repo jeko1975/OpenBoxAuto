@@ -908,8 +908,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           1. cruscotto disegnato a mano (`car/ObdClusterView.kt`) con velocita', giri, liquido,
              carburante e carico animati (l'indice insegue il valore letto) e il giro di prova
              delle lancette all'apertura; spie motore (codici), batteria (< 11,8 V), liquido
-             (>= 112 °C) e carburante (<= 10%); gli altri valori in cifre e l'ora. Un tocco passa
-             allo stile dopo. Stili (`obd/ObdDashStyle.kt`, chiave `obd_dash_style`, scelta anche
+             (>= 112 °C) e carburante (<= 10%); gli altri valori in cifre e l'ora. Lo stile non
+             cambia piu' al tocco (si cambiava per sbaglio). Stili (`obd/ObdDashStyle.kt`, chiave `obd_dash_style`, scelta anche
              sul telefono nella configurazione OBD e dalla seconda pagina): Classico, Sportivo,
              Digitale, Retro', K.I.T.T. (omaggio alla plancia dell'auto parlante della serie anni
              '80: scanner rosso, voce a barre, tasti luminosi che si premono, con i loro suoni e la
@@ -1208,9 +1208,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         (sul Pixel `it-it-x-itd`), passata da un filtro "da computer di bordo": dice velocita',
         giri, temperatura del motore e stato delle spie (o che l'adattatore non e' collegato);
         anche modi, turbo, espulsione e scanner si annunciano. Le barre seguono il volume vero
-        della frase. Suoni e voce escono come audio multimediale, cosi' Android Auto li porta
-        alle casse dell'auto (come suoni di sistema uscivano dal telefono), senza fermare la
-        musica. Un tocco fuori dai tasti cambia stile come prima. Riempie il riquadro: tre
+        della frase. Toccando la barra dello scanner parte il suo suono, un "vuuum" per ogni
+        passaggio della luce (che riparte da sinistra insieme al suono). Suoni e voce escono
+        come la voce di un navigatore (uso guida e focus audio breve che abbassa la musica un
+        attimo): Android Auto porta alle casse dell'auto solo musica e guida, e apre il canale
+        solo a chi chiede il focus. Come suoni di sistema uscivano dal telefono, come musica
+        senza focus si perdevano quando nessuna app suonava. Un tocco fuori dai tasti non fa nulla: lo stile non cambia piu' toccando il
+        cruscotto, si sceglie dalla seconda pagina o sul telefono. Riempie il riquadro: tre
         blocchi affiancati a schermo intero, velocita' sopra e voce sotto (tasti su due
         colonne) nello schermo diviso; l'avviso «scegli l'adattatore» diventa una riga da
         terminale in fondo invece di coprire i tasti. Frasi in 5 lingue. Provato sul DHU col

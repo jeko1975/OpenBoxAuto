@@ -528,6 +528,7 @@ class ObdClusterView(context: Context) : View(context) {
         KBtn("AM", K_ORANGE, 0), KBtn("FM", K_LIME, 0, on = true), KBtn("CB", K_ORANGE, 0),
     )
     private val kVoiceRect = RectF()
+    private val kScanRect = RectF()
     private var kPressed = -1
     private var kPressedUntil = 0L
     private var kTurboUntil = 0L
@@ -544,6 +545,16 @@ class ObdClusterView(context: Context) : View(context) {
         if (style != "eighties") return false
         val now = SystemClock.uptimeMillis()
         val s = sfx ?: KittSfx(context).also { sfx = it }
+        if (kScanRect.contains(x, y)) {
+            // La barra dello scanner: il suo suono, con la luce che riparte da sinistra.
+            kButtons.first { it.label == "SCAN" }.on = true
+            s.playScanner((1000 / (kScanSpeed(now) * SCAN_RATE)).toLong(), 6) {
+                kScanPhase = 0.0
+                kScanLast = SystemClock.uptimeMillis()
+            }
+            invalidate()
+            return true
+        }
         if (kVoiceRect.contains(x, y)) {
             s.say(kittPhrase())
             invalidate()
@@ -564,7 +575,12 @@ class ObdClusterView(context: Context) : View(context) {
             }
             b.label == "SCAN" -> {
                 b.on = !b.on
-                if (b.on) s.play(KittSfx.Fx.SCAN) else s.play(KittSfx.Fx.BLIP, 0)
+                if (b.on) {
+                    s.playScanner((1000 / (kScanSpeed(now) * SCAN_RATE)).toLong(), 4) {
+                        kScanPhase = 0.0
+                        kScanLast = SystemClock.uptimeMillis()
+                    }
+                } else s.play(KittSfx.Fx.BLIP, 0)
                 s.say(tr(if (b.on) R.string.kitt_say_scan_on else R.string.kitt_say_scan_off))
             }
             else -> { b.on = !b.on; s.play(KittSfx.Fx.BLIP, if (b.on) i else i - 5) }
@@ -830,21 +846,24 @@ class ObdClusterView(context: Context) : View(context) {
     }
 
     /** Luce rossa che corre avanti e indietro, con la scia; piu' veloce in inseguimento e col turbo. */
+    /** Passaggi al secondo della luce dello scanner, secondo il modo e il turbo. */
+    private fun kScanSpeed(now: Long): Double = when {
+        now < kTurboUntil || now < kEjectUntil -> 3.2
+        kOn("PURSUIT") -> 1.9
+        kOn("AUTO\nCRUISE") -> 1.3
+        else -> 1.0
+    }
+
     private fun drawScanner(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, now: Long) {
         gridPanel(c, x0, y0, x1, y1)
+        kScanRect.set(x0, y0, x1, y1)
         val n = 8
         val inset = (y1 - y0) * 0.16f
         val cw = (x1 - x0 - 2 * inset) / n
         val dt = if (kScanLast == 0L) 0L else (now - kScanLast).coerceIn(0, 100)
         kScanLast = now
         val on = kOn("SCAN") || now < kEjectUntil
-        val speed = when {
-            now < kTurboUntil || now < kEjectUntil -> 3.2
-            kOn("PURSUIT") -> 1.9
-            kOn("AUTO\nCRUISE") -> 1.3
-            else -> 1.0
-        }
-        if (on) kScanPhase = (kScanPhase + dt / 1000.0 * speed * 0.85) % 2.0
+        if (on) kScanPhase = (kScanPhase + dt / 1000.0 * kScanSpeed(now) * SCAN_RATE) % 2.0
         val tri = if (kScanPhase < 1) kScanPhase else 2 - kScanPhase
         val head = tri * (n - 1)
         val dir = if (kScanPhase < 1) 1 else -1
@@ -1096,6 +1115,8 @@ class ObdClusterView(context: Context) : View(context) {
         private const val E_AMBER = 0xFFFFA726.toInt()
         private const val E_GREEN = 0xFF7CFF6B.toInt()
         private const val E_RED = 0xFFFF3B30.toInt()
+        /** Passaggi al secondo dello scanner a velocita' normale. */
+        private const val SCAN_RATE = 0.85
         private const val K_RED = 0xFFFF2B1C.toInt()
         private const val K_ORANGE = 0xFFFF8A1A.toInt()
         private const val K_YELLOW = 0xFFF2E27A.toInt()
