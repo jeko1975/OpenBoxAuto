@@ -26,6 +26,18 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 | ![Widget dashboard](docs/screenshots/dashboard.png) | ![Split screen: dashboard and Calculator](docs/screenshots/split-screen.png) |
 | **Full-screen weather** | **App grid** |
 | ![Full-screen weather](docs/screenshots/weather.png) | ![App grid with favourites and categories](docs/screenshots/app-grid.png) |
+| **Card styles** (Large panes, demo data) | **Message alert** |
+| ![Dashboard with neon clock, LED speedometer, odometer trip, gauges, countdown agenda and parking radar](docs/screenshots/card-styles.png) | ![Message alert strip over the dashboard](docs/screenshots/message-alert.png) |
+| **OBD dashboard, classic** | **OBD dashboard, digital** |
+| ![Full-screen OBD dashboard with rev counter and speedometer](docs/screenshots/obd-dashboard.png) | ![Digital OBD dashboard](docs/screenshots/obd-digital.png) |
+| **OBD values, trouble codes and functions** | |
+| ![OBD values, explained trouble codes and clear-codes button](docs/screenshots/obd-codes.png) | |
+
+The OBD screens use the built-in ELM327 simulator. On the phone:
+
+| Phone app | Card styles |
+|---|---|
+| <img src="docs/screenshots/phone-app.png" alt="Phone app main page" width="300"> | <img src="docs/screenshots/phone-styles.png" alt="Choosing the clock style" width="300"> |
 
 ## Features
 
