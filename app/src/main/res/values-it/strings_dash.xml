@@ -30,6 +30,7 @@
     <string name="dash_set_trip_style">Stile della scheda Viaggio</string>
     <string name="dash_set_agenda_style">Stile della scheda Agenda</string>
     <string name="dash_set_parking_style">Stile della scheda Parcheggio</string>
+    <string name="dash_set_status_style">Stile della scheda Stato</string>
     <string name="dash_set_destinations">Indirizzi delle destinazioni</string>
     <string name="dash_set_favorites">Scegli le app preferite</string>
     <string name="dash_set_music_access">Attiva l\'accesso alla musica</string>

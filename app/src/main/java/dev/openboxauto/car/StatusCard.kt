@@ -40,11 +40,21 @@ import java.util.Locale
  * della rete Wi-Fi si legge grazie alla posizione gia' concessa (se la localizzazione e'
  * accesa), il Bluetooth usa il permesso BLUETOOTH, normale fino ad Android 11. Da Android 12
  * il nome del dispositivo collegato richiederebbe BLUETOOTH_CONNECT: si mostra solo lo stato.
+ *
+ * Questo e' lo stile Elenco; negli altri ([StatusStyle]) le stesse letture le disegna [StatusView]
+ * e le righe restano fuori dalla scheda.
  */
-class StatusCard(val view: LinearLayout, row: () -> TextView) {
+class StatusCard(val view: LinearLayout, row: () -> TextView, style: String = "list") {
 
     private val context: Context = view.context
+    private val drawn = if (style == "list") null else StatusView(context, style).also {
+        view.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+            .apply { topMargin = (6 * context.resources.displayMetrics.density).toInt() })
+    }
     private val icons = mutableMapOf<TextView, ImageView>()
+    private val iconRes = mutableMapOf<TextView, Int>()
+    private val items = mutableMapOf<TextView, StatusView.Item>()
+    private var extra = StatusView.Extra(0f, 0f, "", "", null)
     private val wifi = line(row, dev.openboxauto.R.drawable.ic_wifi)
     private val bluetooth = line(row, dev.openboxauto.R.drawable.ic_bluetooth)
     private val network = line(row, dev.openboxauto.R.drawable.ic_signal)
@@ -61,12 +71,14 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         val d = context.resources.displayMetrics.density
         val tv = row().apply { maxLines = 1 }
         val iv = ImageView(context).apply { setImageResource(icon) }
-        view.addView(LinearLayout(context).apply {
+        iconRes[tv] = icon
+        val holder = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, (2 * d).toInt(), 0, 0)
             addView(iv, LinearLayout.LayoutParams((14 * d).toInt(), (14 * d).toInt()).apply { marginEnd = (6 * d).toInt() })
             addView(tv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        })
+        }
+        if (drawn == null) view.addView(holder)
         icons[tv] = iv
         return tv
     }
@@ -83,6 +95,7 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         runCatching { showNetwork() }.onFailure { set(network, OFF, context.getString(R.string.info_status_network), "--") }
         runCatching { showGps() }.onFailure { set(gps, OFF, "GPS", "--") }
         runCatching { showMemory() }.onFailure { set(memory, OFF, context.getString(R.string.info_status_memory), "--") }
+        drawn?.set(listOf(wifi, bluetooth, network, gps, memory).mapNotNull { items[it] }, extra)
     }
 
     // ---- letture ----
@@ -132,6 +145,8 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
         val operator = runCatching { tm?.networkOperatorName }.getOrNull()?.takeIf { it.isNotBlank() }
         // Livello del segnale 0-4: non chiede permessi (API 28+).
         val signal = runCatching { tm?.signalStrength?.level }.getOrNull()
+        extra = StatusView.Extra(extra.ramUsed, extra.diskUsed, extra.ramFree, extra.diskFree,
+            signal.takeIf { NetworkCapabilities.TRANSPORT_CELLULAR in t || operator != null })
         val vpn = if (NetworkCapabilities.TRANSPORT_VPN in t) " · VPN" else ""
         val label = context.getString(R.string.info_status_network)
         when {
@@ -166,7 +181,12 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
     private fun showMemory() {
         val mi = ActivityManager.MemoryInfo()
         context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(mi)
-        val disk = StatFs(Environment.getDataDirectory().path).availableBytes
+        val fs = StatFs(Environment.getDataDirectory().path)
+        val disk = fs.availableBytes
+        extra = StatusView.Extra(
+            if (mi.totalMem > 0) 1f - mi.availMem.toFloat() / mi.totalMem else 0f,
+            if (fs.totalBytes > 0) 1f - disk.toFloat() / fs.totalBytes else 0f,
+            gb(mi.availMem), gb(disk), extra.signal)
         set(memory, if (mi.lowMemory) PARTIAL else ON, context.getString(R.string.info_status_memory),
             context.getString(R.string.info_status_memory_free, gb(mi.availMem), gb(disk)))
     }
@@ -192,6 +212,7 @@ class StatusCard(val view: LinearLayout, row: () -> TextView) {
 
     /** Icona colorata per lo stato, nome in bianco, valore nel grigio della riga. */
     private fun set(tv: TextView, state: Int, label: String, value: String) {
+        items[tv] = StatusView.Item(iconRes[tv] ?: 0, state, label, value)
         icons[tv]?.imageTintList = android.content.res.ColorStateList.valueOf(state)
         val s = SpannableStringBuilder()
         val start = s.length

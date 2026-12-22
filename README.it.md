@@ -322,8 +322,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       posto salvato tutti mostrano il messaggio del classico. Per vedere frecce e distanze si
       sposta per prova il posto: `--es park_lat … --es park_lng …` (annotare prima i valori veri,
       da `shared_prefs/openbox.xml`, e rimetterli allo stesso modo).
+    - **Stili della scheda Stato** (`car/StatusStyle.kt`, impostazioni → Scheda Stato, oppure
+      Configura sulla scheda, che prima non aveva impostazioni): Elenco (come prima,
+      `StatusCard`), Riquadri (un riquadro per voce, tinto dallo stato), Pulsanti (tondi come le
+      impostazioni rapide, pieni se accesi, col nome sotto), Indicatori (anelli di RAM e spazio
+      occupati, ambra oltre il 75% e corallo oltre il 90%, tacche del segnale, pallini per
+      Wi-Fi, Bluetooth e GPS), Spie (Wi-Fi, Bluetooth, rete e GPS accese come le spie del
+      cruscotto, con l'alone; spente in grigio; sotto rete e memoria libera). Le letture sono le
+      stesse dell'elenco, ogni 3 s; anelli e tacche arrivano ai valori nuovi animati.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

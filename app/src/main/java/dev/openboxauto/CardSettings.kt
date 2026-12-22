@@ -17,6 +17,7 @@ import dev.openboxauto.car.AgendaStyle
 import dev.openboxauto.car.ClockStyle
 import dev.openboxauto.car.MediaStyle
 import dev.openboxauto.car.ParkingStyle
+import dev.openboxauto.car.StatusStyle
 import dev.openboxauto.car.TripStyle
 import dev.openboxauto.car.SpeedStyle
 import dev.openboxauto.car.WeatherStyle
@@ -31,7 +32,7 @@ import dev.openboxauto.car.WeatherStyle
  * Agenda → permesso del calendario se manca, altrimenti stile; Meteo, Velocita' e Viaggio →
  * permesso di posizione se manca, altrimenti stile della scheda;
  * Parcheggio → permesso di posizione se manca, altrimenti stile (e, col posto salvato, cancellarlo);
- * Preferiti → scelta delle app; Telefono → stile della batteria. Stato non ha impostazioni.
+ * Preferiti → scelta delle app; Telefono → stile della batteria; Stato → stile.
  */
 object CardSettings {
 
@@ -64,6 +65,7 @@ object CardSettings {
             "parking" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_parking_style
                 else R.string.dash_set_location)
             "obd" -> a.getString(R.string.obd_set_card)
+            "status" -> a.getString(R.string.dash_set_status_style)
             else -> null
         }
     }
@@ -113,6 +115,7 @@ object CardSettings {
                 }
                 .show()
             "obd" -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
+            "status" -> chooseStatus(a) { onChanged() }
         }
         return true
     }
@@ -304,6 +307,17 @@ object CardSettings {
             styles.indexOfFirst { it.id == ParkingStyle.get(a) }) { which ->
             ParkingStyle.set(a, styles[which].id)
             Diag.log("Parcheggio: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Stile della scheda Stato (auto e dashboard del telefono). */
+    fun chooseStatus(a: Activity, onChosen: (StatusStyle.Style) -> Unit) {
+        val styles = StatusStyle.all
+        chooseStyle(a, R.string.dash_set_status_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == StatusStyle.get(a) }) { which ->
+            StatusStyle.set(a, styles[which].id)
+            Diag.log("Stato: ${styles[which].label}")
             onChosen(styles[which])
         }
     }

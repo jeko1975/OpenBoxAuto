@@ -156,6 +156,17 @@
     <string name="info_park_sign_hint">La P blu dei cartelli stradali accanto a distanza e indirizzo</string>
     <string name="info_park_walk">A piedi</string>
     <string name="info_park_walk_hint">Minuti a piedi, con un puntino che cammina verso la P</string>
+    <string name="info_status_storage">spazio</string>
+    <string name="info_sstyle_list">Elenco</string>
+    <string name="info_sstyle_list_hint">Wi-Fi, Bluetooth, rete, GPS e memoria, una per riga</string>
+    <string name="info_sstyle_tiles">Riquadri</string>
+    <string name="info_sstyle_tiles_hint">Un riquadro per voce, tinto dal suo stato</string>
+    <string name="info_sstyle_quick">Pulsanti</string>
+    <string name="info_sstyle_quick_hint">Pulsanti tondi come le impostazioni rapide del telefono, nome sotto</string>
+    <string name="info_sstyle_gauges">Indicatori</string>
+    <string name="info_sstyle_gauges_hint">Anelli di RAM e spazio occupati, tacche del segnale, pallini per il resto</string>
+    <string name="info_sstyle_lights">Spie</string>
+    <string name="info_sstyle_lights_hint">Icone accese come le spie del cruscotto dell\'auto, grigie se spente</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

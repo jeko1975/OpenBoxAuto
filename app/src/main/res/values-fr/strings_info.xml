@@ -156,6 +156,17 @@
     <string name="info_park_sign_hint">Le P bleu des panneaux routiers à côté de la distance et de l\'adresse</string>
     <string name="info_park_walk">À pied</string>
     <string name="info_park_walk_hint">Minutes à pied, avec un point qui marche vers le P</string>
+    <string name="info_status_storage">stockage</string>
+    <string name="info_sstyle_list">Liste</string>
+    <string name="info_sstyle_list_hint">Wi-Fi, Bluetooth, réseau, GPS et mémoire, un par ligne</string>
+    <string name="info_sstyle_tiles">Tuiles</string>
+    <string name="info_sstyle_tiles_hint">Une tuile par élément, teintée selon son état</string>
+    <string name="info_sstyle_quick">Boutons</string>
+    <string name="info_sstyle_quick_hint">Boutons ronds comme les réglages rapides du téléphone, nom dessous</string>
+    <string name="info_sstyle_gauges">Jauges</string>
+    <string name="info_sstyle_gauges_hint">Anneaux de RAM et stockage occupés, barres de signal, points pour le reste</string>
+    <string name="info_sstyle_lights">Voyants</string>
+    <string name="info_sstyle_lights_hint">Icônes allumées comme les voyants du tableau de bord, grises si éteintes</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

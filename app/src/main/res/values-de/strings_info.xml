@@ -156,6 +156,17 @@
     <string name="info_park_sign_hint">Das blaue P der Verkehrsschilder neben Entfernung und Adresse</string>
     <string name="info_park_walk">Zu Fuß</string>
     <string name="info_park_walk_hint">Minuten zu Fuß, mit einem Punkt, der zum P läuft</string>
+    <string name="info_status_storage">Speicher</string>
+    <string name="info_sstyle_list">Liste</string>
+    <string name="info_sstyle_list_hint">WLAN, Bluetooth, Netz, GPS und Speicher, je eine Zeile</string>
+    <string name="info_sstyle_tiles">Kacheln</string>
+    <string name="info_sstyle_tiles_hint">Eine Kachel pro Eintrag, nach Zustand eingefärbt</string>
+    <string name="info_sstyle_quick">Tasten</string>
+    <string name="info_sstyle_quick_hint">Runde Tasten wie die Schnelleinstellungen des Telefons, Name darunter</string>
+    <string name="info_sstyle_gauges">Anzeigen</string>
+    <string name="info_sstyle_gauges_hint">Ringe für belegten RAM und Speicher, Signalbalken, Punkte für den Rest</string>
+    <string name="info_sstyle_lights">Kontrollleuchten</string>
+    <string name="info_sstyle_lights_hint">Symbole leuchten wie die Kontrollleuchten im Auto, grau wenn aus</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

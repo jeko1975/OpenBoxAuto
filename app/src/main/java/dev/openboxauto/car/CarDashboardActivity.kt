@@ -433,7 +433,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -582,7 +582,7 @@ open class CarDashboardActivity : Activity() {
                 "trip" -> TripCard(card(getString(R.string.dash_card_trip), dev.openboxauto.WidgetCenterActivity.TRIP_COLOR),
                     { small() }, { big(it) }, TripStyle.get(this)).also { trip = it }.view
                 "favorites" -> favoritesCard()
-                "status" -> StatusCard(card(getString(R.string.dash_card_status), StatusCard.ACCENT)) { small() }.also { status = it }.view
+                "status" -> StatusCard(card(getString(R.string.dash_card_status), StatusCard.ACCENT), { small() }, StatusStyle.get(this)).also { status = it }.view
                 "calendar" -> calendarCard()
                 "nav" -> navCard()
                 "navinfo" -> navInfoCard()

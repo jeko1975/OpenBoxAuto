@@ -156,6 +156,17 @@
     <string name="info_park_sign_hint">La P azul de las señales de tráfico junto a distancia y dirección</string>
     <string name="info_park_walk">A pie</string>
     <string name="info_park_walk_hint">Minutos a pie, con un punto que camina hacia la P</string>
+    <string name="info_status_storage">espacio</string>
+    <string name="info_sstyle_list">Lista</string>
+    <string name="info_sstyle_list_hint">Wi-Fi, Bluetooth, red, GPS y memoria, una por fila</string>
+    <string name="info_sstyle_tiles">Recuadros</string>
+    <string name="info_sstyle_tiles_hint">Un recuadro por elemento, teñido según su estado</string>
+    <string name="info_sstyle_quick">Botones</string>
+    <string name="info_sstyle_quick_hint">Botones redondos como los ajustes rápidos del teléfono, nombre debajo</string>
+    <string name="info_sstyle_gauges">Indicadores</string>
+    <string name="info_sstyle_gauges_hint">Anillos de RAM y espacio ocupados, barras de señal, puntos para el resto</string>
+    <string name="info_sstyle_lights">Testigos</string>
+    <string name="info_sstyle_lights_hint">Iconos encendidos como los testigos del salpicadero, grises si están apagados</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

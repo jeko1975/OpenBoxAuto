@@ -38,6 +38,7 @@
     <string name="setup_trip_style_title">Scheda Viaggio</string>
     <string name="setup_agenda_style_title">Scheda Agenda</string>
     <string name="setup_parking_style_title">Scheda Parcheggio</string>
+    <string name="setup_status_style_title">Scheda Stato</string>
     <string name="setup_start_widgets_title">Parti dai widget</string>
     <string name="setup_start_widgets_off">In auto si parte dalla griglia delle app</string>
     <string name="setup_start_widgets_on">In auto si parte dalle schede; la griglia e\' a un tocco (App)</string>
