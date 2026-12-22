@@ -100,6 +100,8 @@ open class CarDashboardActivity : Activity() {
     private var phoneBatterySub: TextView? = null
     private var agendaList: LinearLayout? = null
     private var agendaShown = 0L
+    /** Agenda disegnata negli stili non elenco ([AgendaStyle]). */
+    private var agendaView: AgendaView? = null
     private var status: StatusCard? = null
     /** Aggiorna la scheda «Parcheggio» (distanza e «da quanto»), se e' sullo schermo. */
     private var parkingUpdate: (() -> Unit)? = null
@@ -431,7 +433,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -546,7 +548,7 @@ open class CarDashboardActivity : Activity() {
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         mediaVinyl = null; mediaEq = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; parkingUpdate = null; trip = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
@@ -1179,7 +1181,7 @@ open class CarDashboardActivity : Activity() {
         g.set(shown, kmh)
     }
 
-    /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto. */
+    /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto, nello stile scelto ([AgendaStyle]). */
     private fun calendarCard() = card(getString(R.string.dash_card_calendar), dev.openboxauto.WidgetCenterActivity.CAL_COLOR).apply {
         // Tocco: apre l'app del calendario.
         setOnClickListener {
@@ -1193,6 +1195,9 @@ open class CarDashboardActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(6), 0, 0)
         }.also { addView(it) }
+        val style = AgendaStyle.get(context)
+        agendaView = if (style == "list") null else AgendaView(context, style, dev.openboxauto.WidgetCenterActivity.CAL_COLOR)
+            .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) }) }
         agendaShown = 0L
         updateAgenda()
     }
@@ -1203,11 +1208,14 @@ open class CarDashboardActivity : Activity() {
         if (now - agendaShown < 60_000L && list.childCount > 0) return
         agendaShown = now
         list.removeAllViews()
+        val drawn = agendaView
         if (!dev.openboxauto.Agenda.granted(this)) {
+            drawn?.visibility = View.GONE
             list.addView(small().apply { text = getString(R.string.dash_allow_calendar_phone) })
             return
         }
         val events = dev.openboxauto.Agenda.upcoming(this, 3)
+        if (drawn != null) { drawn.visibility = View.VISIBLE; drawn.set(events); return }
         if (events.isEmpty()) {
             list.addView(big(22f).apply { text = getString(R.string.dash_no_events) })
             list.addView(small().apply { text = getString(R.string.dash_next_7_days) })

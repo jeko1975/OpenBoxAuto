@@ -132,6 +132,20 @@
     <string name="info_trip_ring_hint">Un anello con la parte del tempo passata a guidare, chilometri al centro</string>
     <string name="info_trip_bars">Barre</string>
     <string name="info_trip_bars_hint">Guida, media e massima in barre</string>
+    <string name="info_agenda_in">tra %1$s</string>
+    <string name="info_agenda_until">fino alle %1$s</string>
+    <string name="info_agenda_then">Poi</string>
+    <string name="info_agenda_all_day">Tutto il giorno</string>
+    <string name="info_agenda_list">Elenco</string>
+    <string name="info_agenda_list_hint">I prossimi tre impegni, ora e titolo</string>
+    <string name="info_agenda_next">Prossimo</string>
+    <string name="info_agenda_next_hint">Il prossimo impegno in grande, col conto alla rovescia o un anello mentre è in corso</string>
+    <string name="info_agenda_timeline">Linea del tempo</string>
+    <string name="info_agenda_timeline_hint">Gli impegni come pallini su una linea, quello in corso pulsa</string>
+    <string name="info_agenda_days">Calendario</string>
+    <string name="info_agenda_days_hint">Un foglietto con giorno e data accanto a ogni impegno</string>
+    <string name="info_agenda_tiles">Riquadri</string>
+    <string name="info_agenda_tiles_hint">Un riquadro per impegno, affiancati</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

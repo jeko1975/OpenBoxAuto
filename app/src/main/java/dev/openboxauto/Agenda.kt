@@ -21,6 +21,9 @@ object Agenda {
 
     private const val DAYS = 7
 
+    /** Solo prove (build di debug): impegni finti al posto del calendario, per vedere gli stili. */
+    const val DEMO_KEY = "agenda_demo"
+
     fun granted(context: Context) =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
@@ -28,6 +31,7 @@ object Agenda {
     fun upcoming(context: Context, max: Int = 3): List<Event> {
         if (!granted(context)) return emptyList()
         val now = System.currentTimeMillis()
+        if (BuildConfig.DEBUG && LauncherPrefs.prefs(context).getBoolean(DEMO_KEY, false)) return demo(now).take(max)
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, now - 24 * 3600_000L) // gli eventi "tutto il giorno" partono a mezzanotte UTC
             ContentUris.appendId(it, now + DAYS * 24 * 3600_000L)
@@ -51,6 +55,21 @@ object Agenda {
             }
         }.onFailure { Diag.error("lettura del calendario", it) }
         return out
+    }
+
+    /** Un impegno in corso, uno fra poco con il luogo, uno domani tutto il giorno. */
+    private fun demo(now: Long): List<Event> {
+        val m = 60_000L
+        val start = now - now % (5 * m)
+        val tomorrow = Calendar.getInstance().apply {
+            timeInMillis = now; add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        return listOf(
+            Event("Riunione di reparto", start - 20 * m, start + 40 * m, false, null),
+            Event("Dentista", start + 135 * m, start + 165 * m, false, "Via Roma 12"),
+            Event("Compleanno di Anna", tomorrow, tomorrow + 24 * 60 * m, true, null),
+        )
     }
 
     /** Gli eventi di tutto il giorno sono a mezzanotte UTC: stessa data a mezzanotte locale. */

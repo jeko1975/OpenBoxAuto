@@ -132,6 +132,20 @@
     <string name="info_trip_ring_hint">Un anneau avec la part du temps passée à conduire, distance au centre</string>
     <string name="info_trip_bars">Barres</string>
     <string name="info_trip_bars_hint">Conduite, moyenne et maximum en barres</string>
+    <string name="info_agenda_in">dans %1$s</string>
+    <string name="info_agenda_until">jusqu\'à %1$s</string>
+    <string name="info_agenda_then">Ensuite</string>
+    <string name="info_agenda_all_day">Toute la journée</string>
+    <string name="info_agenda_list">Liste</string>
+    <string name="info_agenda_list_hint">Les trois prochains événements, heure et titre</string>
+    <string name="info_agenda_next">Prochain</string>
+    <string name="info_agenda_next_hint">Le prochain événement en grand, avec compte à rebours ou un anneau pendant qu\'il a lieu</string>
+    <string name="info_agenda_timeline">Frise</string>
+    <string name="info_agenda_timeline_hint">Les événements en points sur une ligne, celui en cours pulse</string>
+    <string name="info_agenda_days">Calendrier</string>
+    <string name="info_agenda_days_hint">Une page de calendrier avec jour et date à côté de chaque événement</string>
+    <string name="info_agenda_tiles">Tuiles</string>
+    <string name="info_agenda_tiles_hint">Une tuile par événement, côte à côte</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

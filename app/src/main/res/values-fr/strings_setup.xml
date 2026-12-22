@@ -36,6 +36,7 @@
     <string name="setup_weather_style_title">Carte Météo</string>
     <string name="setup_music_style_title">Carte Musique</string>
     <string name="setup_trip_style_title">Carte Trajet</string>
+    <string name="setup_agenda_style_title">Carte Agenda</string>
     <string name="setup_start_widgets_title">Démarrer sur les widgets</string>
     <string name="setup_start_widgets_off">Dans la voiture, on démarre sur la grille des applis</string>
     <string name="setup_start_widgets_on">Dans la voiture, on démarre sur les cartes ; la grille est à un geste (Applis)</string>

@@ -20,6 +20,9 @@ import android.os.Bundle
  * --es weather_style sky|big|chart|hours|minimal   stile della scheda Meteo
  * --es media_style classic|cover|vinyl|bars|minimal   stile della scheda Musica
  * --es trip_style classic|tiles|odometer|ring|bars   stile della scheda Viaggio
+ * --es agenda_style list|next|timeline|days|tiles   stile della scheda Agenda
+ * --ez agenda_demo true|false   impegni finti al posto del calendario (insieme a agenda_style
+ *                               perche' la scheda si ricostruisca subito)
  * --es clock_style digital|seconds|analog|minimal|flip|rings|stacked|segment|neon   stile della scheda Ora
  *                         (senza portare in primo piano le impostazioni sul telefono)
  */
@@ -41,6 +44,9 @@ class DebugDriveActivity : Activity() {
         intent.getStringExtra("clock_style")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }
         intent.getStringExtra("media_style")?.let { dev.openboxauto.car.MediaStyle.set(this, it) }
         intent.getStringExtra("trip_style")?.let { dev.openboxauto.car.TripStyle.set(this, it) }
+        if (intent.hasExtra("agenda_demo"))
+            LauncherPrefs.prefs(this).edit().putBoolean(dev.openboxauto.Agenda.DEMO_KEY, intent.getBooleanExtra("agenda_demo", false)).apply()
+        intent.getStringExtra("agenda_style")?.let { dev.openboxauto.car.AgendaStyle.set(this, it) }
         finish()
     }
 }

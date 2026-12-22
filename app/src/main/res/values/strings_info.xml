@@ -132,6 +132,20 @@
     <string name="info_trip_ring_hint">A ring showing how much of the time was spent driving, distance in the middle</string>
     <string name="info_trip_bars">Bars</string>
     <string name="info_trip_bars_hint">Driving time, average and top speed as bars</string>
+    <string name="info_agenda_in">in %1$s</string>
+    <string name="info_agenda_until">until %1$s</string>
+    <string name="info_agenda_then">Then</string>
+    <string name="info_agenda_all_day">All day</string>
+    <string name="info_agenda_list">List</string>
+    <string name="info_agenda_list_hint">The next three events, time and title</string>
+    <string name="info_agenda_next">Next</string>
+    <string name="info_agenda_next_hint">The next event in large, with a countdown or a ring while it is on</string>
+    <string name="info_agenda_timeline">Timeline</string>
+    <string name="info_agenda_timeline_hint">Events as dots on a line, the current one pulses</string>
+    <string name="info_agenda_days">Calendar</string>
+    <string name="info_agenda_days_hint">A calendar page with day and date beside each event</string>
+    <string name="info_agenda_tiles">Tiles</string>
+    <string name="info_agenda_tiles_hint">One tile per event, side by side</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

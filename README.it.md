@@ -301,8 +301,19 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       chilometri al centro e righe accanto), Barre (guida su totale, media e massima su 160 km/h).
       I numeri nuovi arrivano in 0,9 s. Per provarli con dei valori: `--ei kmh 130 --ez route true`
       (percorso finto), poi `--ei kmh -1 --ez route false`.
+    - **Stili della scheda Agenda** (`car/AgendaStyle.kt`, impostazioni → Scheda Agenda, oppure
+      Configura sulla scheda quando il calendario e' concesso): Elenco (come prima), Prossimo
+      (il primo impegno in grande: foglietto col giorno, "tra 25 min" nelle prossime 24 ore,
+      e mentre e' in corso un anello di quanto ne e' passato con un pallino che pulsa e "fino
+      alle 14:20"; sotto il luogo o il successivo), Linea del tempo (pallini su una linea,
+      quello in corso pulsa), Calendario (foglietto giorno/numero accanto a ogni impegno, il
+      giorno di oggi nel colore della scheda), Riquadri (un riquadro per impegno, affiancati).
+      L'animazione gira solo con un impegno in corso; i conti alla rovescia si ridisegnano a
+      ogni minuto. Per provarli senza toccare il calendario vero (solo build di debug):
+      `--ez agenda_demo true --es agenda_style next` mette tre impegni finti (uno in corso, uno
+      fra poco con luogo, uno domani tutto il giorno); `--ez agenda_demo false` li toglie.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import dev.openboxauto.car.CarWidgetHost
 import dev.openboxauto.car.BatteryStyle
+import dev.openboxauto.car.AgendaStyle
 import dev.openboxauto.car.ClockStyle
 import dev.openboxauto.car.MediaStyle
 import dev.openboxauto.car.TripStyle
@@ -26,7 +27,7 @@ import dev.openboxauto.car.WeatherStyle
  * Widget Android: la loro schermata di configurazione, se il widget ne ha una.
  * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche se
  * manca, altrimenti stile;
- * Agenda → permesso del calendario; Meteo, Velocita' e Viaggio →
+ * Agenda → permesso del calendario se manca, altrimenti stile; Meteo, Velocita' e Viaggio →
  * permesso di posizione se manca, altrimenti stile della scheda;
  * Parcheggio → permesso di posizione se manca, altrimenti cancellare il posto salvato;
  * Preferiti → scelta delle app; Telefono → stile della batteria. Stato non ha impostazioni.
@@ -55,7 +56,7 @@ object CardSettings {
             "favorites" -> a.getString(R.string.dash_set_favorites)
             "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_style else R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
-            "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
+            "calendar" -> a.getString(if (granted(a, Manifest.permission.READ_CALENDAR)) R.string.dash_set_agenda_style else R.string.dash_set_calendar)
             "trip" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_trip_style else R.string.dash_set_location)
             "weather" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_weather_style else R.string.dash_set_location)
             "speed" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_speed_style else R.string.dash_set_location)
@@ -92,7 +93,8 @@ object CardSettings {
             "media" -> if (MediaListener.isEnabled(a)) chooseMedia(a) { onChanged() }
             else a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            "calendar" -> a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
+            "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) chooseAgenda(a) { onChanged() }
+            else a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
             "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseSpeed(a) { onChanged() }
             else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
@@ -271,6 +273,17 @@ object CardSettings {
             styles.indexOfFirst { it.id == TripStyle.get(a) }) { which ->
             TripStyle.set(a, styles[which].id)
             Diag.log("Viaggio: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Stile della scheda Agenda (auto e dashboard del telefono). */
+    fun chooseAgenda(a: Activity, onChosen: (AgendaStyle.Style) -> Unit) {
+        val styles = AgendaStyle.all
+        chooseStyle(a, R.string.dash_set_agenda_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == AgendaStyle.get(a) }) { which ->
+            AgendaStyle.set(a, styles[which].id)
+            Diag.log("Agenda: ${styles[which].label}")
             onChosen(styles[which])
         }
     }

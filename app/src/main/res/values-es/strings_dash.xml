@@ -28,6 +28,7 @@
     <string name="dash_set_weather_style">Estilo de la tarjeta Tiempo</string>
     <string name="dash_set_music_style">Estilo de la tarjeta Música</string>
     <string name="dash_set_trip_style">Estilo de la tarjeta Viaje</string>
+    <string name="dash_set_agenda_style">Estilo de la tarjeta Agenda</string>
     <string name="dash_set_destinations">Direcciones de destino</string>
     <string name="dash_set_favorites">Elegir apps favoritas</string>
     <string name="dash_set_music_access">Permitir acceso a la música</string>

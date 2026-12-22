@@ -132,6 +132,20 @@
     <string name="info_trip_ring_hint">Ein Ring mit dem Anteil der Fahrzeit, Strecke in der Mitte</string>
     <string name="info_trip_bars">Balken</string>
     <string name="info_trip_bars_hint">Fahrzeit, Schnitt und Höchstwert als Balken</string>
+    <string name="info_agenda_in">in %1$s</string>
+    <string name="info_agenda_until">bis %1$s</string>
+    <string name="info_agenda_then">Danach</string>
+    <string name="info_agenda_all_day">Ganztägig</string>
+    <string name="info_agenda_list">Liste</string>
+    <string name="info_agenda_list_hint">Die nächsten drei Termine mit Uhrzeit und Titel</string>
+    <string name="info_agenda_next">Nächster</string>
+    <string name="info_agenda_next_hint">Der nächste Termin groß, mit Countdown oder einem Ring, solange er läuft</string>
+    <string name="info_agenda_timeline">Zeitleiste</string>
+    <string name="info_agenda_timeline_hint">Termine als Punkte auf einer Linie, der laufende pulsiert</string>
+    <string name="info_agenda_days">Kalender</string>
+    <string name="info_agenda_days_hint">Ein Kalenderblatt mit Tag und Datum neben jedem Termin</string>
+    <string name="info_agenda_tiles">Kacheln</string>
+    <string name="info_agenda_tiles_hint">Eine Kachel pro Termin, nebeneinander</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>
