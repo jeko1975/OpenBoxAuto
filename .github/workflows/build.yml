@@ -6,17 +6,21 @@
 # installa sopra uno compilato in locale (firme diverse): prima disinstallare, o usare le Release.
 name: Build debug
 
+#
+# Niente "concurrency": con cancel-in-progress le spinte ravvicinate annullavano le build
+# precedenti, e GitHub le segnava con la X rossa come se fossero fallite. Ogni push ha la sua
+# build; quelli che toccano solo documentazione non ne avviano (il repository e' privato e i
+# minuti di Actions sono contati).
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   debug:
