@@ -1027,6 +1027,27 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           notifica dell'accoppiamento), `--ez start true` (avvio), `--ez bootjob true` (programma
           il lavoro dell'accensione). Notte simulata: `svc wifi disable`, `pkill -f
           openboxauto_shell`, `--ez bootjob true`, schermo spento, `svc wifi enable`.
+    - **0.20.0** (22/12/2026; Android 17 sul Pixel 7, stili delle schede, OBD e Garage):
+      - **Android 17** (Pixel 7, vedi [Pixel e Android 17](#pixel-e-android-17)): tocchi con
+        `InputManagerGlobal`, opzioni sviluppatore lette dalla shell, niente crash di
+        SurfaceFlinger alla morte dell'app, servizio che riparte anche se il Debug wireless ha
+        perso l'annuncio mDNS, niente riquadro nero dopo un cambio di densita'.
+      - **Riquadri grandi** (solo da Android 16): densita' dei riquadri abbassata fino a 600 dp
+        sul lato corto, cosi' le app solo verticali (Instagram) riempiono il riquadro in
+        orizzontale.
+      - **Riavvia al ritorno sul telefono** (`car/PhoneReturn.kt`): le app scelte (es. eWeLink)
+        si riavviano quando passano da un riquadro dell'auto al telefono e si chiudono quando
+        l'auto si scollega. Corretta anche la lettura delle app nei riquadri da Android 12
+        (`RootTask id=` al posto di `Stack id=`).
+      - **Stili delle schede**: Orologio (anelli, impilato, LED, neon), Batteria e Tachimetro
+        animati, Meteo, Musica, Viaggio, Agenda, Parcheggio e Stato con cinque stili ciascuno,
+        scelti nelle impostazioni del telefono e validi su auto e telefono.
+      - **Scheda OBD**: telaio (VIN) letto e decodificato offline, codici spiegati in 5 lingue,
+        cruscotto a tutto schermo sull'auto con sei stili e cancellazione dei codici (solo da
+        fermo, con due conferme).
+      - **Garage**: le auto con targa, marca, modello, telaio e scadenze (bollo, assicurazione,
+        revisione, tagliando), con promemoria sul telefono a 30, 7 e 1 giorno.
+      - **Cruscotto dell'auto**: righe intere, niente schede tagliate in fondo.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

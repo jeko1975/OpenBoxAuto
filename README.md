@@ -11,7 +11,7 @@ Your phone, connected to the car with Android Auto, shows real phone apps on the
 side by side if you want, next to a dashboard of widgets. The phone's own screen stays
 independent.
 
-> **Status: early, private preview.** Developed and tested on a Realme X2 Pro (Android 11,
+> **Status: early, private preview (0.20.0).** Developed and tested on a Realme X2 Pro (Android 11,
 > ColorOS) with a Geely Starray and Google's Desktop Head Unit emulator, and tested on a
 > Pixel 7 (Android 17) with the Desktop Head Unit: dashboard, app grid, split screen, touches,
 > Google Maps, Waze, Instagram and Google Weather in landscape. Other phones and Android
@@ -35,6 +35,11 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
   resolution, so apps that ignore the display density (such as ColorOS's own apps) keep their
   proportions instead of coming out oversized. Normal, Double or Triple in Settings.
+- **Large panes (Android 16+).** Lowers the pane density so that portrait-only apps (Instagram,
+  for one) fill the pane in landscape, and the dashboard fits more rows.
+- **Restart when back on the phone.** Apps that measure the screen only once (eWeLink, for one)
+  are restarted when they move from a car pane back to the phone, so they get the phone's
+  layout again. You choose which apps.
 - **Widget dashboard.** Cards for clock, weather, music, speed, phone status, calendar,
   favourite apps, destinations and navigation, plus real Android widgets. Vertical scrolling
   or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
