@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-22 — Cruscotto sull'auto nero dopo lo spegnimento dello schermo (commit 5aad6d1)
+- **Sintomo**: sul Pixel 7 col PIN e «Resta attivo» spento, 15 s dopo lo spegnimento dello
+  schermo del telefono il DHU diventava nero sopra la barra di Android Auto, anche dopo
+  averlo sbloccato; tornava solo con `input -d <display> keyevent WAKEUP`.
+- **Causa**: con `OWN_DISPLAY_GROUP` (commit b54d373) il display dei riquadri ha un gruppo
+  proprio con una veglia propria, che si addormentava col timeout dello schermo
+  (`dumpsys power`: gruppo in `mWakefulness=0`); il risveglio normale vale solo per il telefono.
+- **Correzione**: il servizio prende per ogni display col gruppo proprio un wake lock dello
+  schermo legato a quel display (`PowerManager.newWakeLock` con `displayId`) e lo rilascia col
+  display. Provato sul DHU: telefono spento e bloccato per oltre un minuto, cruscotto acceso.
+
 ## 2026-12-22 — Col telefono bloccato sull'auto solo l'orologio (commit b54d373)
 - **Sintomo**: sul Pixel 7 (Android 17) col PIN, appena il telefono si bloccava (timeout dello
   schermo) il DHU mostrava solo l'orologio al posto del cruscotto e delle app.
