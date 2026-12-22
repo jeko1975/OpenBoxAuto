@@ -1,5 +1,23 @@
 # Bug risolti
 
+## 2026-12-22 — Android 17: SurfaceFlinger si ferma quando l'app muore mentre proietta (commit 1d9149c)
+- **Sintomo**: sul Pixel 7 (Android 17), con `am force-stop` o con l'aggiornamento dell'APK
+  durante la proiezione, SurfaceFlinger andava in SIGABRT («You can't generate an SkSurface for
+  a read-only texture», `SkiaRenderEngine::drawLayersInternal`) e l'interfaccia del telefono si
+  riavviava (poi serviva il PIN).
+- **Causa**: Android Auto riavvia subito il CarAppService e gli ripassa la stessa SurfaceView,
+  ancora agganciata con EGL al processo morto: su Android 17 non la stacca piu'. Col servizio
+  non ancora collegato l'app creava la pagina d'attesa, un display virtuale su quella
+  superficie; SurfaceFlinger lo creava anche se l'aggancio falliva («Unable to connect BQ
+  producer: -22») e disegnava nei buffer del vecchio produttore, che aveva in cache come
+  texture di sola lettura. Non erano ne' il display «CarAppService» (senza superficie) ne' i
+  display del servizio.
+- **Correzione**: `car/SurfaceProbe.kt` prova l'aggancio con EGL prima di creare il display;
+  dopo 0,5 s di occupazione stacca il vecchio produttore (`IGraphicBufferProducer.disconnect`
+  con l'API EGL sul binder della superficie). Appena libera, se il servizio e' pronto riprova
+  il compositore. Provato sul DHU: force-stop col compositore attivo e aggiornamento dell'APK,
+  nessun crash, cruscotto di nuovo in ~2 s.
+
 ## 2026-12-22 — Android 17: nessun tocco nei riquadri (commit e1cf54d)
 - **Sintomo**: sul Pixel 7 (Android 17) cruscotto e app si vedevano sul DHU ma nessun tocco
   arrivava ai riquadri; nel registro `NoSuchMethodException: InputManager.getInstance`.
