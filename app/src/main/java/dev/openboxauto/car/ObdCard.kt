@@ -165,7 +165,8 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
      */
     private fun fit() {
         if (cells.isEmpty()) return
-        val sp = activity.resources.displayMetrics.scaledDensity
+        val dm = activity.resources.displayMetrics
+        fun px(spSize: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, spSize, dm)
         val paint = android.text.TextPaint(cells[0].second.paint)
         var best = maxSp
         for ((pid, tv) in cells) {
@@ -179,7 +180,7 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
             }
             var size = best
             while (size > 14f) {
-                paint.textSize = size * sp
+                paint.textSize = px(size)
                 val textW = paint.measureText("$sample ") + paint.measureText(pid.unit) * 0.45f
                 val fm = paint.fontMetrics
                 if (textW <= w && fm.descent - fm.ascent <= h) break
@@ -187,6 +188,6 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
             }
             best = size
         }
-        for ((_, tv) in cells) if (tv.textSize != best * sp) tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, best)
+        for ((_, tv) in cells) if (tv.textSize != px(best)) tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, best)
     }
 }

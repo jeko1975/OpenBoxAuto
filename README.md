@@ -50,8 +50,9 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   and address (it never leaves the phone). The Parking card shows the address, how long ago
   and how far away; a tap starts Google Maps walking directions back to the car.
 - **OBD card.** Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
-  stored trouble codes from an ELM327 Bluetooth adapter, read only: OpenBoxAuto never clears
-  codes or writes to the car. Choose the paired adapter and 2-4 values on the phone; it
+  stored trouble codes from an ELM327 adapter, classic Bluetooth or Bluetooth LE (such as
+  Veepeak OBDCheck BLE+), read only: OpenBoxAuto never clears codes or writes to the car. Choose
+  the adapter (paired, or found by a Bluetooth LE search) and 2-4 values on the phone; it
   connects only while the card is on screen.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data
@@ -158,8 +159,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   display shows is still to be checked.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
-- The OBD card supports classic Bluetooth (SPP) ELM327 adapters only, not Bluetooth LE or
-  Wi-Fi ones yet; it has been tested with the built-in simulator, not yet with a real adapter.
+- The OBD card supports classic Bluetooth (SPP) and Bluetooth LE ELM327 adapters, not Wi-Fi
+  ones yet; it has been tested with the built-in simulator, not yet with a real adapter.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
 - The update check reads the GitHub Releases API, which only works once the repository is
   public and has a release; until then it reports that no release is available.

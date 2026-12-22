@@ -12,6 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 import dev.openboxauto.PhoneUi.dp
 import dev.openboxauto.obd.Obd
+import dev.openboxauto.obd.ObdBleScan
 import dev.openboxauto.obd.ObdBluetooth
 import dev.openboxauto.obd.ObdPrefs
 import dev.openboxauto.obd.ObdSource
@@ -19,7 +20,7 @@ import dev.openboxauto.obd.ObdUi
 
 /**
  * Configurazione della scheda OBD sul telefono: adattatore (fra i dispositivi Bluetooth
- * accoppiati), valori della scheda, stato del collegamento e dettagli. Finche' e' aperta
+ * accoppiati o, per quelli Bluetooth LE, dalla ricerca dei dispositivi vicini), valori della scheda, stato del collegamento e dettagli. Finche' e' aperta
  * l'adattatore si collega, cosi' si vede subito se risponde.
  */
 class ObdSettingsActivity : Activity() {
@@ -110,6 +111,7 @@ class ObdSettingsActivity : Activity() {
             ObdSource.Kind.NONE -> getString(R.string.obd_device_none)
             ObdSource.Kind.SIMULATOR -> getString(R.string.obd_simulator)
             ObdSource.Kind.BLUETOOTH -> "${ObdPrefs.sourceName(this).ifEmpty { source.address }} · ${source.address}"
+            ObdSource.Kind.BLE -> "${ObdPrefs.sourceName(this).ifEmpty { source.address }} · BLE · ${source.address}"
         }
     }
 
@@ -143,12 +145,16 @@ class ObdSettingsActivity : Activity() {
             requestPermissions(arrayOf(ObdBluetooth.runtimePermission!!), REQ_BT)
             return
         }
+        if (!ObdBluetooth.isEnabled(this)) Toast.makeText(this, getString(R.string.obd_status_bt_off), Toast.LENGTH_LONG).show()
         val bonded = ObdBluetooth.bonded(this).sortedWith(
-            compareByDescending<Pair<String, String>> { ObdBluetooth.looksLikeObd(it.second) }.thenBy { it.second.lowercase() })
-        if (bonded.isEmpty()) Toast.makeText(this, getString(
-            if (ObdBluetooth.isEnabled(this)) R.string.obd_no_bonded else R.string.obd_status_bt_off), Toast.LENGTH_LONG).show()
-        val choices = mutableListOf<Triple<ObdSource, String, String>>() // fonte, nome, riga
-        bonded.forEach { (addr, name) -> choices += Triple(ObdSource(ObdSource.Kind.BLUETOOTH, addr), name, "$name\n$addr") }
+            compareByDescending<ObdBluetooth.Device> { ObdBluetooth.looksLikeObd(it.name) }.thenBy { it.name.lowercase() })
+        // fonte (null = cerca gli adattatori Bluetooth LE), nome, riga
+        val choices = mutableListOf<Triple<ObdSource?, String, String>>()
+        choices += Triple(null, "", getString(R.string.obd_ble_scan))
+        bonded.forEach { d ->
+            val kind = if (d.le) ObdSource.Kind.BLE else ObdSource.Kind.BLUETOOTH
+            choices += Triple(ObdSource(kind, d.address), d.name, "${d.name}\n${d.address}${if (d.le) " · BLE" else ""}")
+        }
         // Il simulatore solo nelle build di prova: con un'auto vera confonderebbe.
         if (BuildConfig.DEBUG) choices += Triple(ObdSource(ObdSource.Kind.SIMULATOR), "", getString(R.string.obd_simulator_choice))
         choices += Triple(ObdSource.NONE, "", getString(R.string.obd_device_none))
@@ -156,16 +162,64 @@ class ObdSettingsActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.obd_device_choose)
             .setSingleChoiceItems(choices.map { it.third }.toTypedArray(),
-                choices.indexOfFirst { it.first.key == current }) { d, which ->
-                val (source, name) = choices[which]
-                ObdPrefs.setSource(this, source, name)
-                Diag.log("OBD: adattatore scelto ${source.key.ifEmpty { "nessuno" }} $name")
-                deviceRow?.subtitle?.text = deviceLabel()
+                choices.indexOfFirst { it.first?.key == current }) { d, which ->
                 d.dismiss()
+                val (source, name) = choices[which]
+                if (source == null) scanBle() else choose(source, name)
             }
             .setNeutralButton(R.string.obd_pair_title) { _, _ -> openBluetoothSettings() }
             .setNegativeButton(R.string.obd_cancel, null)
             .show()
+    }
+
+    private fun choose(source: ObdSource, name: String) {
+        ObdPrefs.setSource(this, source, name)
+        Diag.log("OBD: adattatore scelto ${source.key.ifEmpty { "nessuno" }} $name")
+        deviceRow?.subtitle?.text = deviceLabel()
+    }
+
+    /**
+     * Ricerca degli adattatori Bluetooth LE (Veepeak OBDCheck BLE+, Vgate iCar Pro BLE...): non
+     * si accoppiano nelle impostazioni di Android, si scelgono da qui. Dieci secondi, gli
+     * adattatori con un nome da OBD in cima; il tocco sceglie e ferma la ricerca.
+     */
+    private fun scanBle() {
+        if (!ObdBleScan.hasPermission(this)) {
+            requestPermissions(ObdBleScan.permissions, REQ_SCAN)
+            return
+        }
+        if (!ObdBluetooth.isEnabled(this)) {
+            Toast.makeText(this, getString(R.string.obd_status_bt_off), Toast.LENGTH_LONG).show()
+            return
+        }
+        if (ObdBleScan.needsLocationOn(this)) {
+            Toast.makeText(this, getString(R.string.obd_ble_location_off), Toast.LENGTH_LONG).show()
+            return
+        }
+        val found = mutableListOf<Pair<String, String>>() // indirizzo, nome
+        val list = android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, mutableListOf())
+        var stop: () -> Unit = {}
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.obd_ble_scanning)
+            .setAdapter(list) { _, which ->
+                stop()
+                val (addr, name) = found[which]
+                choose(ObdSource(ObdSource.Kind.BLE, addr), name)
+            }
+            .setNegativeButton(R.string.obd_cancel, null)
+            .setOnDismissListener { stop() }
+            .show()
+        Diag.log("OBD: ricerca degli adattatori Bluetooth LE")
+        stop = ObdBleScan.scan(this, 10_000, onFound = { addr, name ->
+            val pos = if (ObdBluetooth.looksLikeObd(name)) found.count { ObdBluetooth.looksLikeObd(it.second) } else found.size
+            found.add(pos, addr to name)
+            list.insert("$name\n$addr", pos)
+        }, onDone = {
+            if (!dialog.isShowing) return@scan
+            dialog.setTitle(if (found.isEmpty()) R.string.obd_ble_none_found else R.string.obd_ble_found)
+            if (found.isEmpty()) Toast.makeText(this, getString(R.string.obd_ble_none_hint), Toast.LENGTH_LONG).show()
+            Diag.log("OBD: ricerca Bluetooth LE finita, ${found.size} dispositivi con nome")
+        })
     }
 
     private fun openBluetoothSettings() {
@@ -175,15 +229,22 @@ class ObdSettingsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQ_BT) return
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            Obd.sourceChanged()
-            chooseDevice()
-        } else Toast.makeText(this, getString(R.string.obd_status_no_permission), Toast.LENGTH_SHORT).show()
+        val granted = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+        when (requestCode) {
+            REQ_BT -> if (granted) {
+                Obd.sourceChanged()
+                chooseDevice()
+            } else Toast.makeText(this, getString(R.string.obd_status_no_permission), Toast.LENGTH_SHORT).show()
+            REQ_SCAN -> if (granted) {
+                Obd.sourceChanged()
+                scanBle()
+            } else Toast.makeText(this, getString(R.string.obd_ble_scan_permission), Toast.LENGTH_SHORT).show()
+        }
     }
 
     companion object {
         private const val TAG = "configurazione"
         private const val REQ_BT = 0x0BD
+        private const val REQ_SCAN = 0x0BE
     }
 }

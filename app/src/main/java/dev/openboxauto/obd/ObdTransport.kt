@@ -16,9 +16,9 @@ import java.util.UUID
 
 /**
  * Canale di byte verso un adattatore ELM327. Il protocollo ([Elm327]) non sa come arrivano i
- * byte: oggi Bluetooth classico (SPP) e il simulatore; per BLE (servizio GATT con una
- * caratteristica di scrittura e una di notifica, tipo FFF0/FFF1/FFF2) o Wi-Fi (socket TCP,
- * di solito 192.168.0.10:35000) basta un'altra implementazione e un nuovo [ObdSource.Kind].
+ * byte: Bluetooth classico (SPP), Bluetooth LE ([BleTransport]) e il simulatore; per il Wi-Fi
+ * (socket TCP, di solito 192.168.0.10:35000) basta un'altra implementazione e un nuovo
+ * [ObdSource.Kind].
  */
 interface ObdTransport : Closeable {
     /** Collega (bloccante). Eccezione se non riesce. */
@@ -36,22 +36,27 @@ class ObdPermissionException : IOException("permesso Bluetooth mancante")
 class ObdBluetoothOffException : IOException("Bluetooth spento")
 
 /**
- * Adattatore scelto, salvato in [ObdPrefs] come testo: "bt:<indirizzo>", "sim" o "" (nessuno).
- * BLE e Wi-Fi avranno "ble:<indirizzo>" e "wifi:<host>:<porta>".
+ * Adattatore scelto, salvato in [ObdPrefs] come testo: "bt:<indirizzo>" (Bluetooth classico),
+ * "ble:<indirizzo>" (Bluetooth LE), "sim" o "" (nessuno). Il Wi-Fi avra' "wifi:<host>:<porta>".
  */
 data class ObdSource(val kind: Kind, val address: String = "") {
-    enum class Kind { NONE, BLUETOOTH, SIMULATOR }
+    enum class Kind { NONE, BLUETOOTH, BLE, SIMULATOR }
+
+    /** Adattatore Bluetooth (classico o LE): servono il Bluetooth acceso e il suo permesso. */
+    val isBluetooth: Boolean get() = kind == Kind.BLUETOOTH || kind == Kind.BLE
 
     val key: String
         get() = when (kind) {
             Kind.NONE -> ""
             Kind.BLUETOOTH -> "bt:$address"
+            Kind.BLE -> "ble:$address"
             Kind.SIMULATOR -> "sim"
         }
 
     fun transport(context: Context): ObdTransport? = when (kind) {
         Kind.NONE -> null
         Kind.BLUETOOTH -> BluetoothSppTransport(context.applicationContext, address)
+        Kind.BLE -> BleTransport(context.applicationContext, address)
         Kind.SIMULATOR -> SimulatorTransport()
     }
 
@@ -62,6 +67,7 @@ data class ObdSource(val kind: Kind, val address: String = "") {
             key == null || key.isBlank() -> NONE
             key == "sim" -> ObdSource(Kind.SIMULATOR)
             key.startsWith("bt:") -> ObdSource(Kind.BLUETOOTH, key.removePrefix("bt:"))
+            key.startsWith("ble:") -> ObdSource(Kind.BLE, key.removePrefix("ble:"))
             else -> NONE
         }
     }
@@ -79,19 +85,25 @@ object ObdBluetooth {
     fun isEnabled(context: Context): Boolean =
         runCatching { context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true }.getOrDefault(false)
 
-    /** Dispositivi accoppiati: (indirizzo, nome). Vuoto senza permesso o con il Bluetooth spento. */
+    /** Dispositivo accoppiato; [le] se parla solo Bluetooth LE. */
+    data class Device(val address: String, val name: String, val le: Boolean)
+
+    /** Dispositivi accoppiati. Vuoto senza permesso o con il Bluetooth spento. */
     @SuppressLint("MissingPermission")
-    fun bonded(context: Context): List<Pair<String, String>> {
+    fun bonded(context: Context): List<Device> {
         if (!hasPermission(context)) return emptyList()
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return emptyList()
         return runCatching {
-            adapter.bondedDevices.orEmpty().map { it.address to (runCatching { it.name }.getOrNull() ?: it.address) }
+            adapter.bondedDevices.orEmpty().map {
+                Device(it.address, runCatching { it.name }.getOrNull() ?: it.address,
+                    it.type == android.bluetooth.BluetoothDevice.DEVICE_TYPE_LE)
+            }
         }.getOrDefault(emptyList())
     }
 
     /** Nomi che fanno pensare a un adattatore OBD: vanno in cima all'elenco. */
     fun looksLikeObd(name: String): Boolean =
-        listOf("OBD", "ELM", "VGATE", "V-LINK", "VLINK", "ICAR", "KONNWEI", "VEEPEAK", "CARISTA", "SCAN")
+        listOf("OBD", "ELM", "VGATE", "V-LINK", "VLINK", "ICAR", "KONNWEI", "VEEPEAK", "CARISTA", "SCAN", "IOS-VLINK")
             .any { name.uppercase().contains(it) }
 }
 

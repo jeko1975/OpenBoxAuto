@@ -639,12 +639,18 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         base): dati veri dell'auto da un adattatore ELM327 nella presa OBD.
         - Configurazione sul telefono (riga «Adattatore OBD» in Schermo dell'auto, o ⚙ della
           scheda nel centro widget): adattatore fra i dispositivi Bluetooth accoppiati (quelli
-          con OBD/ELM/Vgate nel nome in cima; l'accoppiamento, PIN 1234 o 0000, si fa dalle
-          impostazioni Bluetooth), valori della scheda (da 2 a 4), scheda accesa/spenta
+          con OBD/ELM/Vgate/Veepeak nel nome in cima; l'accoppiamento, PIN 1234 o 0000, si fa dalle
+          impostazioni Bluetooth) o, per quelli Bluetooth LE che non si accoppiano, da «Cerca
+          adattatori Bluetooth LE» (10 s, con nome, gli OBD in cima), valori della scheda (da 2 a 4), scheda accesa/spenta
           sull'auto, stato del collegamento. Sull'auto «Configura» della scheda sceglie solo i valori.
         - Collegamento: Bluetooth classico SPP (`BluetoothSppTransport`: normale, poi
-          «insecure», poi canale 1, per i cloni). BLE e Wi-Fi non ci sono ancora: il protocollo
-          (`Elm327`) parla con un `ObdTransport`, basta aggiungerne uno e un `ObdSource.Kind`.
+          «insecure», poi canale 1, per i cloni) o Bluetooth LE (`BleTransport`, `obd/ObdBle.kt`,
+          fonte `ble:<indirizzo>`): GATT, poi la coppia di caratteristiche notifica/scrittura,
+          prima quelle conosciute (FFF0/FFF1/FFF2 di Veepeak e quasi tutti i cloni, FFE0/FFE1
+          dei moduli HM-10, 18F0/2AF0/2AF1 di Vgate), se no la prima di un servizio non standard
+          che le abbia (se nessuna va, il registro elenca servizi e caratteristiche). Comandi a
+          pezzi da 20 byte, risposte dalle notifiche: per `Elm327` e' lo stesso flusso di byte.
+          Il Wi-Fi non c'e' ancora: basta un altro `ObdTransport` e un `ObdSource.Kind`.
         - Inizializzazione `ATZ ATE0 ATL0 ATS0 ATH0 ATSP0`, PID supportati da 0100/0120/0140,
           protocollo con `ATDPN`. Valori (mode 01): velocita' 0D, giri 0C, liquido 05, carico 04,
           carburante 2F, tensione centralina 42, aria aspirata 0F; si mostrano solo quelli che
@@ -658,8 +664,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           30 s dopo; finche' serve si ricollega da solo (2, 4... fino a 30 s fra un tentativo e
           l'altro, 10 s se l'auto non risponde). Con l'auto collegata il cruscotto e' aperto, quindi
           l'adattatore si collega da solo.
-        - Permessi: fino ad Android 11 BLUETOOTH e BLUETOOTH_ADMIN (normali); da 12
-          BLUETOOTH_CONNECT, chiesto alla scelta dell'adattatore e in «Da sistemare».
+        - Permessi: fino ad Android 11 BLUETOOTH e BLUETOOTH_ADMIN (normali), e per la ricerca
+          BLE la posizione precisa con la posizione accesa; da 12 BLUETOOTH_CONNECT (alla scelta
+          dell'adattatore e in «Da sistemare») e BLUETOOTH_SCAN «neverForLocation» (alla ricerca).
         - Prova senza adattatore (debug): un ELM327 finto (`SimulatorTransport`) che risponde a
           byte come uno vero (eco, «SEARCHING...», CAN) con un giro di guida di 90 s e due codici
           (P0133, P0420). `am start -n dev.openboxauto/.DebugObdActivity --es source sim --ez card
@@ -675,8 +682,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           possibile: l'adattamento automatico di ogni numero dava grandezze diverse nella stessa
           riga. Le altre 4 lingue non sono state guardate sul telefono; i dettagli sull'auto si
           aprono (registro) ma l'istantanea del cruscotto non cattura le finestre di dialogo.
-        - **Da provare con l'adattatore vero sulla Geely Starray**: collegamento Bluetooth (quale
-          dei tre tentativi riesce), tempo della ricerca del protocollo, quali PID da' l'auto
+        - **Da provare con l'adattatore vero sulla Geely Starray** (l'utente ha un Veepeak
+          OBDCheck BLE+, Bluetooth LE): che la ricerca lo trovi e con che nome, quali
+          caratteristiche usa (registro: «OBD: Bluetooth LE collegato (servizio …)»), che le
+          risposte arrivino intere dalle notifiche, il collegamento dopo che il telefono lo ha
+          perso (fuori portata, quadro spento); per gli adattatori classici quale dei tre
+          tentativi riesce. Per tutti: tempo della ricerca del protocollo, quali PID da' l'auto
           (nel registro: «OBD: collegato a ... PID: ...»), formato dei codici di errore, la
           ricollegata dopo aver spento e riacceso il quadro, il consumo della batteria dell'auto
           con l'adattatore sempre inserito (molti ELM327 non si spengono da soli).

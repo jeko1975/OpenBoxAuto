@@ -19,11 +19,15 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <!-- Scheda "OBD" (obd/): collegamento a un adattatore ELM327 Bluetooth gia' accoppiato.
-         Fino ad Android 11 bastano BLUETOOTH e BLUETOOTH_ADMIN (normali, il secondo per fermare
-         la ricerca prima del collegamento); da 12 BLUETOOTH_CONNECT, chiesto dalla configurazione. -->
+    <!-- Scheda "OBD" (obd/): collegamento a un adattatore ELM327 Bluetooth classico o LE.
+         Fino ad Android 11 bastano BLUETOOTH e BLUETOOTH_ADMIN (normali: il secondo ferma e avvia
+         le ricerche), piu' la posizione precisa per cercare gli adattatori BLE; da 12
+         BLUETOOTH_CONNECT e BLUETOOTH_SCAN, chiesti dalla configurazione. La ricerca non serve a
+         ricavare la posizione: "neverForLocation". -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
     <!-- Scheda "Agenda": sola lettura dei prossimi impegni, chiesta solo se la scheda e' attiva. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Solo per copiare lo sfondo del telefono come sfondo dell'auto (WallpaperManager lo chiede). -->
