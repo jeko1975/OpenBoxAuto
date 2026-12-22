@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-22 — Android 17: riquadro nero dopo un cambio di densità (commit 9105777)
+- **Sintomo**: spegnendo «Riquadri grandi» il riquadro diventava nero e ogni app aperta
+  (Waze, Meteo) restava ferma; `dumpsys window displays` mostrava sul display del riquadro
+  `mSleeping=true` con il blocco «Display-off».
+- **Causa**: `OpenBoxService.resizeDisplay` stacca e riattacca la superficie per far
+  aggiornare l'area a SurfaceFlinger, anche quando cambia solo la densità. Lo stacco spegne
+  il display per un attimo; su Android 17 il blocco messo allo spegnimento a volte resta
+  dopo la riaccensione (2 volte su 6 sul Pixel 7).
+- **Correzione**: se la misura del display non cambia, niente stacco. Provato con 6 cambi di
+  densità e 8 di misura (dock e linguetta) senza blocchi.
+
 ## 2026-12-22 — Android 17: servizio fermo con il Debug wireless acceso (commit bf7f53a)
 - **Sintomo**: sul Pixel 7, appena accoppiato, «Avvia» restava su «In attesa: sul telefono
   spunta Consenti sempre su questa rete», ma nessuna finestra compariva; il registro ripeteva
