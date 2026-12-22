@@ -232,6 +232,15 @@
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car"
             android:theme="@style/Theme.OpenBox.Car" />
+        <!-- Lo stesso cruscotto aperto dalla dashboard del telefono, anche senza Android Auto e
+             senza adattatore; in orizzontale come sull'auto (gli stili sono fatti per quello). -->
+        <activity
+            android:name=".car.PhoneObdActivity"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:taskAffinity="dev.openboxauto.phone"
+            android:theme="@style/Theme.OpenBox.Car" />
         <activity
             android:name=".car.CarObdActivity2"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"

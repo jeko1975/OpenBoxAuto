@@ -135,7 +135,8 @@ like navigation prompts, so Android Auto sends them to the car speakers.
   screen.
   Generic trouble codes come with a short description in 5 languages; a tap searches a code
   online with the car's make and model. The VIN is read (read-only) and decoded offline.
-  In the car a tap opens a full-screen OBD dashboard with animated gauges and warning lights in
+  A tap opens a full-screen OBD dashboard (in the car in its pane; on the phone dashboard in
+  landscape, also without Android Auto or an adapter) with animated gauges and warning lights in
   six styles (classic, sport, digital, retro, K.I.T.T., night); swipe for all values, the engine
   faults and the functions. Trouble codes can be cleared there (mode 04) only with the car
   stopped and the engine off or idling, after two confirmations; nothing else is ever written

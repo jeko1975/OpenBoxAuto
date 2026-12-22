@@ -39,7 +39,8 @@ import kotlin.math.roundToInt
  *    conferma; li ricontrolla anche [Obd] prima di mandare il mode 04), scegliere lo stile.
  *
  * Dalla prima pagina, scorrendo verso destra o con Indietro si torna ai widget. Come il meteo a
- * tutto schermo c'e' una variante per riquadro ([CarObdActivity2]), nel task del suo cruscotto.
+ * tutto schermo c'e' una variante per riquadro ([CarObdActivity2]), nel task del suo cruscotto, e
+ * una per la dashboard del telefono ([PhoneObdActivity]), che funziona anche senza Android Auto.
  */
 open class CarObdActivity : Activity() {
 
@@ -52,6 +53,8 @@ open class CarObdActivity : Activity() {
     private val update: () -> Unit = { refresh() }
 
     private val pane: Int get() = if (this is CarObdActivity2) 1 else 0
+    /** Aperto dalla dashboard del telefono: niente auto dietro, si chiude e basta. */
+    private val phone: Boolean get() = this is PhoneObdActivity
     private val density get() = resources.displayMetrics.density
     /** Scala dei testi della seconda pagina, dall'altezza (1 = 400 dp). */
     private var scale = 1f
@@ -77,10 +80,12 @@ open class CarObdActivity : Activity() {
         root.addView(details, FrameLayout.LayoutParams(-1, -1))
         root.addView(dots, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         setContentView(root)
+        // Sul telefono, come la dashboard: schermo sempre acceso mentre e' aperto.
+        if (phone) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob ->
             if (r - l != or_ - ol || b - t != ob - ot) root.post { layoutPages() }
         }
-        Diag.log("Cruscotto OBD sul display ${CarPaneState.displayIdOf(this)} (riquadro $pane)")
+        Diag.log(if (phone) "Cruscotto OBD sul telefono" else "Cruscotto OBD sul display ${CarPaneState.displayIdOf(this)} (riquadro $pane)")
     }
 
     override fun onResume() {
@@ -123,7 +128,7 @@ open class CarObdActivity : Activity() {
     /** Torna ai widget del riquadro (vedi CarWeatherActivity.close). */
     private fun close(why: String) {
         Diag.log("Cruscotto OBD: chiudo ($why)")
-        if (isTaskRoot) {
+        if (isTaskRoot && !phone) {
             val service = ServiceBridge.service
             val displayId = CarPaneState.displayIdOf(this)
             if (service != null && displayId >= 0) {
@@ -362,3 +367,9 @@ open class CarObdActivity : Activity() {
 
 /** Cruscotto OBD del secondo riquadro: task e affinita' del secondo cruscotto. */
 class CarObdActivity2 : CarObdActivity()
+
+/**
+ * Cruscotto OBD aperto dalla dashboard del telefono, nel suo task: si vede anche con il telefono
+ * non collegato ad Android Auto; Indietro torna alla dashboard.
+ */
+class PhoneObdActivity : CarObdActivity()

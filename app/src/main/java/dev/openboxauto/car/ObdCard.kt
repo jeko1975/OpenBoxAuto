@@ -19,8 +19,8 @@ import dev.openboxauto.obd.ObdUi
 
 /**
  * Scheda «OBD» del cruscotto: da 2 a 4 valori grandi letti dall'adattatore ELM327 e lo stato
- * del collegamento; il tocco apre sull'auto il cruscotto a tutto schermo ([CarObdActivity]), sul
- * telefono i dettagli (tutti i valori e i codici di errore).
+ * del collegamento; il tocco apre il cruscotto a tutto schermo: sull'auto [CarObdActivity] nel
+ * riquadro, sulla dashboard del telefono [PhoneObdActivity] (anche senza Android Auto).
  *
  * Riceve la scheda gia' costruita dal cruscotto (titolo e colori come le altre), come
  * [StatusCard]. Chiede i dati a [Obd] solo mentre e' davvero visibile (finestra in primo piano):
@@ -78,13 +78,19 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
     private var active = false
 
     /**
-     * Sull'auto il cruscotto OBD a tutto schermo nel riquadro di questa scheda; sul telefono (o
-     * senza il servizio) i dettagli in una finestra.
+     * Il cruscotto OBD a tutto schermo: sull'auto nel riquadro di questa scheda, sul telefono a
+     * schermo intero; senza il servizio dell'auto i dettagli in una finestra.
      */
     private fun open() {
+        if (phone) {
+            dev.openboxauto.Diag.log("Scheda OBD: cruscotto a tutto schermo sul telefono")
+            runCatching { activity.startActivity(android.content.Intent(activity, PhoneObdActivity::class.java)) }
+                .onFailure { dev.openboxauto.Diag.error("cruscotto OBD sul telefono", it); ObdUi.showDetails(activity) }
+            return
+        }
         val service = dev.openboxauto.ServiceBridge.service
         val displayId = activity.display?.displayId
-        if (phone || service == null || displayId == null) return ObdUi.showDetails(activity)
+        if (service == null || displayId == null) return ObdUi.showDetails(activity)
         val component = CarObdActivity.component(if (activity is CarDashboardActivity2) 1 else 0)
         dev.openboxauto.Diag.log("Scheda OBD: cruscotto a tutto schermo")
         Thread { runCatching { service.launch(displayId, component) }.onFailure { dev.openboxauto.Diag.error("cruscotto OBD", it) } }.start()

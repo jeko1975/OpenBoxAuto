@@ -904,7 +904,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           la ripete, il tocco apre l'auto.
         - **Cruscotto OBD a tutto schermo** (`car/CarObdActivity.kt`, `CarObdActivity2` per il
           secondo riquadro, come il meteo): sull'auto il tocco sulla scheda OBD lo apre nel suo
-          riquadro (sul telefono restano i dettagli in finestra). Due pagine, scorrendo:
+          riquadro. Dalla dashboard del telefono si apre `PhoneObdActivity` (stessa classe, task
+          della dashboard del telefono): funziona senza Android Auto e senza adattatore (allora
+          lancette ferme e il messaggio «Scegli l'adattatore»), in orizzontale
+          (`sensorLandscape`: gli stili sono disegnati sull'altezza, in verticale venivano
+          minuscoli), con lo schermo sempre acceso; Indietro o «Torna ai widget» chiudono e basta.
+          Provato il 22/12 sul Realme senza auto e senza adattatore: si apre, seconda pagina, ritorno
+          alla dashboard. Due pagine, scorrendo:
           1. cruscotto disegnato a mano (`car/ObdClusterView.kt`) con velocita', giri, liquido,
              carburante e carico animati (l'indice insegue il valore letto) e il giro di prova
              delle lancette all'apertura; spie motore (codici), batteria (< 11,8 V), liquido
