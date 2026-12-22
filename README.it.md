@@ -1208,8 +1208,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         (sul Pixel `it-it-x-itd`), passata da un filtro "da computer di bordo": dice velocita',
         giri, temperatura del motore e stato delle spie (o che l'adattatore non e' collegato);
         anche modi, turbo, espulsione e scanner si annunciano. Le barre seguono il volume vero
-        della frase. Toccando la barra dello scanner parte il suo suono, un "vuuum" per ogni
-        passaggio della luce (che riparte da sinistra insieme al suono). Suoni e voce escono
+        della frase. Toccando la barra dello scanner parte il suo suono (la luce riparte da
+        sinistra insieme al suono): quello sintetico e' rifatto dalle misure di una
+        registrazione, senza usarne campioni (nota fissa a ~125 Hz con le armoniche pesate da un
+        filtro che segue la curva misurata, due rigonfiamenti e una coda per ciclo di 1,24 s, a
+        cui ora va anche la luce). **Suoni configurabili**: nelle impostazioni OBD, sezione
+        «Suoni dello stile K.I.T.T.», scanner, turbo, espulsione, modi di guida e altri tasti si
+        possono sostituire con un file audio del telefono, copiato nella memoria privata
+        dell'app (`files/kitt_sound_<nome>`): resta solo su quel telefono, mai nel repository.
+        Lo scanner scelto suona in ripetizione per la durata dei passaggi; un tasto con un file
+        suo non si annuncia piu' con la voce. Suoni e voce escono
         come la voce di un navigatore (uso guida e focus audio breve che abbassa la musica un
         attimo): Android Auto porta alle casse dell'auto solo musica e guida, e apre il canale
         solo a chi chiede il focus. Come suoni di sistema uscivano dal telefono, come musica

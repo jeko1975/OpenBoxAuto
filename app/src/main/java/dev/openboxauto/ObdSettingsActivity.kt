@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import dev.openboxauto.PhoneUi.dp
+import dev.openboxauto.car.KittSfx
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdBleScan
 import dev.openboxauto.obd.ObdBluetooth
@@ -94,6 +95,21 @@ class ObdSettingsActivity : Activity() {
         }
         PhoneUi.addSection(page, card)
 
+        // ---- suoni dello stile K.I.T.T.: file dell'utente, solo su questo telefono ----
+        val sounds = PhoneUi.section(this, getString(R.string.kitt_sounds_section))
+        soundRows.clear()
+        for (slot in KittSfx.Slot.entries) {
+            soundRows[slot] = PhoneUi.row(sounds, R.drawable.ic_music, PhoneUi.GREY, getString(slot.label),
+                soundLabel(slot)) { chooseSound(slot) }
+        }
+        PhoneUi.addSection(page, sounds)
+        page.addView(TextView(this).apply {
+            text = getString(R.string.kitt_sounds_hint)
+            textSize = 12f
+            setTextColor(PhoneUi.MUTED)
+            setPadding(dp(this@ObdSettingsActivity, 4), dp(this@ObdSettingsActivity, 6), dp(this@ObdSettingsActivity, 4), 0)
+        })
+
         // ---- auto: per i codici di errore del costruttore ----
         val car = PhoneUi.section(this, getString(R.string.obd_section_car))
         carRow = PhoneUi.row(car, R.drawable.ic_car, PhoneUi.GREEN, getString(R.string.garage_section_current), "") {
@@ -130,6 +146,62 @@ class ObdSettingsActivity : Activity() {
         Obd.removeListener(update)
         Obd.release(TAG)
         super.onPause()
+    }
+
+    private val soundRows = HashMap<KittSfx.Slot, PhoneUi.Row>()
+    private var pickingSound: KittSfx.Slot? = null
+
+    private fun soundLabel(slot: KittSfx.Slot): String {
+        if (!KittSfx.soundFile(this, slot).exists()) return getString(R.string.kitt_sound_synth)
+        val name = LauncherPrefs.prefs(this).getString("kitt_sound_name_${slot.key}", null) ?: "?"
+        return getString(R.string.kitt_sound_custom, name)
+    }
+
+    /** Scelta di un suono: un file audio del telefono o di nuovo quello sintetico. */
+    private fun chooseSound(slot: KittSfx.Slot) {
+        val custom = KittSfx.soundFile(this, slot).exists()
+        val items = listOfNotNull(getString(R.string.kitt_sound_pick), getString(R.string.kitt_sound_reset).takeIf { custom })
+        AlertDialog.Builder(this)
+            .setTitle(getString(slot.label))
+            .setItems(items.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    pickingSound = slot
+                    runCatching {
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "audio/*"
+                        }, REQ_SOUND)
+                    }.onFailure { Diag.error("scelta del suono", it) }
+                } else {
+                    KittSfx.soundFile(this, slot).delete()
+                    LauncherPrefs.prefs(this).edit().remove("kitt_sound_name_${slot.key}").apply()
+                    soundRows[slot]?.subtitle?.text = soundLabel(slot)
+                }
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    @Deprecated("Activity.onActivityResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_SOUND) return
+        val slot = pickingSound ?: return
+        pickingSound = null
+        val uri = data?.data ?: return
+        if (resultCode != RESULT_OK) return
+        // Copia nella memoria privata dell'app: l'auto lo suona anche se il file originale sparisce.
+        val ok = runCatching {
+            contentResolver.openInputStream(uri)!!.use { input ->
+                KittSfx.soundFile(this, slot).outputStream().use { input.copyTo(it) }
+            }
+            val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: uri.lastPathSegment ?: "?"
+            LauncherPrefs.prefs(this).edit().putString("kitt_sound_name_${slot.key}", name).apply()
+            Diag.log("Suono K.I.T.T. ${slot.key}: file scelto")
+        }.onFailure { Diag.error("copia del suono", it) }.isSuccess
+        if (!ok) Toast.makeText(this, R.string.kitt_sound_error, Toast.LENGTH_SHORT).show()
+        soundRows[slot]?.subtitle?.text = soundLabel(slot)
     }
 
     private fun deviceLabel(): String {
@@ -289,5 +361,6 @@ class ObdSettingsActivity : Activity() {
         private const val TAG = "configurazione"
         private const val REQ_BT = 0x0BD
         private const val REQ_SCAN = 0x0BE
+        private const val REQ_SOUND = 0x0BF
     }
 }

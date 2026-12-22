@@ -15,4 +15,16 @@
     <string name="kitt_say_eject">Schleudersitz.</string>
     <string name="kitt_say_scan_on">Scanner an.</string>
     <string name="kitt_say_scan_off">Scanner aus.</string>
+    <string name="kitt_sounds_section">Klänge des K.I.T.T.-Stils</string>
+    <string name="kitt_sound_scanner">Scanner</string>
+    <string name="kitt_sound_turbo">Turbo-Boost</string>
+    <string name="kitt_sound_eject">Schleudersitz</string>
+    <string name="kitt_sound_mode">Fahrmodi</string>
+    <string name="kitt_sound_button">Andere Tasten</string>
+    <string name="kitt_sound_synth">Synthetisch</string>
+    <string name="kitt_sound_custom">Datei: %1$s</string>
+    <string name="kitt_sound_pick">Audiodatei wählen</string>
+    <string name="kitt_sound_reset">Synthetischen Klang verwenden</string>
+    <string name="kitt_sounds_hint">Gewählte Dateien bleiben nur auf diesem Telefon, im privaten Speicher der App. Mit einer eigenen Datei sagt sich die Taste nicht mehr an.</string>
+    <string name="kitt_sound_error">Datei kann nicht gelesen werden</string>
 </resources>

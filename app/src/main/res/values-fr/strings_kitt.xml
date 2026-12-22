@@ -15,4 +15,16 @@
     <string name="kitt_say_eject">Éjection.</string>
     <string name="kitt_say_scan_on">Scanner activé.</string>
     <string name="kitt_say_scan_off">Scanner éteint.</string>
+    <string name="kitt_sounds_section">Sons du style K.I.T.T.</string>
+    <string name="kitt_sound_scanner">Scanner</string>
+    <string name="kitt_sound_turbo">Turbo boost</string>
+    <string name="kitt_sound_eject">Éjection</string>
+    <string name="kitt_sound_mode">Modes de conduite</string>
+    <string name="kitt_sound_button">Autres boutons</string>
+    <string name="kitt_sound_synth">Synthétique</string>
+    <string name="kitt_sound_custom">Fichier : %1$s</string>
+    <string name="kitt_sound_pick">Choisir un fichier audio</string>
+    <string name="kitt_sound_reset">Utiliser le son synthétique</string>
+    <string name="kitt_sounds_hint">Les fichiers choisis restent sur ce téléphone, dans la mémoire privée de l\'app. Avec votre propre fichier, le bouton ne s\'annonce plus.</string>
+    <string name="kitt_sound_error">Impossible de lire le fichier</string>
 </resources>

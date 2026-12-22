@@ -565,13 +565,17 @@ class ObdClusterView(context: Context) : View(context) {
         val b = kButtons[i]
         when {
             b.label.startsWith("TURBO") -> {
-                kTurboUntil = now + 1500; s.play(KittSfx.Fx.TURBO); flash("TURBO BOOST"); s.say(tr(R.string.kitt_say_turbo))
+                kTurboUntil = now + 1500; s.play(KittSfx.Fx.TURBO); flash("TURBO BOOST")
+                if (!s.custom(KittSfx.Slot.TURBO)) s.say(tr(R.string.kitt_say_turbo))
             }
-            b.label == "EJECT" -> { kEjectUntil = now + 1500; s.play(KittSfx.Fx.EJECT); flash("EJECT"); s.say(tr(R.string.kitt_say_eject)) }
+            b.label == "EJECT" -> {
+                kEjectUntil = now + 1500; s.play(KittSfx.Fx.EJECT); flash("EJECT")
+                if (!s.custom(KittSfx.Slot.EJECT)) s.say(tr(R.string.kitt_say_eject))
+            }
             b.group == 1 -> {
                 kButtons.forEach { if (it.group == 1) it.on = it === b }
                 s.play(KittSfx.Fx.CHIRP)
-                s.say(tr(when (i) { 12 -> R.string.kitt_say_auto; 14 -> R.string.kitt_say_pursuit; else -> R.string.kitt_say_normal }))
+                if (!s.custom(KittSfx.Slot.MODE)) s.say(tr(when (i) { 12 -> R.string.kitt_say_auto; 14 -> R.string.kitt_say_pursuit; else -> R.string.kitt_say_normal }))
             }
             b.label == "SCAN" -> {
                 b.on = !b.on
@@ -581,7 +585,7 @@ class ObdClusterView(context: Context) : View(context) {
                         kScanLast = SystemClock.uptimeMillis()
                     }
                 } else s.play(KittSfx.Fx.BLIP, 0)
-                s.say(tr(if (b.on) R.string.kitt_say_scan_on else R.string.kitt_say_scan_off))
+                if (!s.custom(KittSfx.Slot.SCANNER)) s.say(tr(if (b.on) R.string.kitt_say_scan_on else R.string.kitt_say_scan_off))
             }
             else -> { b.on = !b.on; s.play(KittSfx.Fx.BLIP, if (b.on) i else i - 5) }
         }
@@ -1115,8 +1119,8 @@ class ObdClusterView(context: Context) : View(context) {
         private const val E_AMBER = 0xFFFFA726.toInt()
         private const val E_GREEN = 0xFF7CFF6B.toInt()
         private const val E_RED = 0xFFFF3B30.toInt()
-        /** Passaggi al secondo dello scanner a velocita' normale. */
-        private const val SCAN_RATE = 0.85
+        /** Passaggi al secondo dello scanner a velocita' normale: andata e ritorno come il suo suono. */
+        private const val SCAN_RATE = 2 / KittSfx.SCAN_CYCLE
         private const val K_RED = 0xFFFF2B1C.toInt()
         private const val K_ORANGE = 0xFFFF8A1A.toInt()
         private const val K_YELLOW = 0xFFF2E27A.toInt()

@@ -6,6 +6,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -38,6 +39,39 @@ import kotlin.random.Random
 class KittSfx(private val context: Context) {
 
     enum class Fx { BLIP, CHIRP, SCAN, TURBO, VOICE, EJECT }
+
+    /**
+     * Suoni che l'utente puo' sostituire con un file suo (impostazioni OBD): il file si copia
+     * nella memoria privata dell'app ([soundFile]) e resta solo su quel telefono.
+     */
+    enum class Slot(val key: String, @androidx.annotation.StringRes val label: Int) {
+        SCANNER("scanner", R.string.kitt_sound_scanner),
+        TURBO("turbo", R.string.kitt_sound_turbo),
+        EJECT("eject", R.string.kitt_sound_eject),
+        MODE("mode", R.string.kitt_sound_mode),
+        BUTTON("button", R.string.kitt_sound_button),
+    }
+
+    /** C'e' un file scelto per [slot] (allora non si annuncia con la voce, per non coprirlo). */
+    fun custom(slot: Slot): Boolean = soundFile(context, slot).exists()
+
+    private val players = ArrayList<MediaPlayer>()
+
+    /** Suona il file scelto per [slot], se c'e'; false se non c'e' o non si legge. */
+    private fun playFile(slot: Slot): Boolean {
+        val file = soundFile(context, slot)
+        if (!file.exists()) return false
+        return runCatching {
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(GUIDE)
+            mp.setDataSource(file.path)
+            mp.prepare()
+            mp.setOnCompletionListener { players.remove(it); runCatching { it.release() } }
+            players.add(mp)
+            withFocus(mp.duration.toLong().coerceIn(100, 30_000)) { runCatching { mp.start() } }
+            true
+        }.onFailure { Diag.error("suono scelto ${slot.key}", it) }.getOrDefault(false)
+    }
 
     private val tracks = HashMap<Fx, AudioTrack>()
 
@@ -81,6 +115,15 @@ class KittSfx(private val context: Context) {
     }
 
     fun play(fx: Fx, pitch: Int = 0) {
+        val slot = when (fx) {
+            Fx.BLIP -> Slot.BUTTON
+            Fx.CHIRP -> Slot.MODE
+            Fx.SCAN -> Slot.SCANNER
+            Fx.TURBO -> Slot.TURBO
+            Fx.EJECT -> Slot.EJECT
+            Fx.VOICE -> null
+        }
+        if (slot != null && playFile(slot)) return
         runCatching {
             val data = if (fx == Fx.BLIP) blip(pitch) else pcm(fx)
             val t = if (fx == Fx.BLIP) build(data) else tracks.getOrPut(fx) { build(data) }
@@ -99,22 +142,52 @@ class KittSfx(private val context: Context) {
     }
 
     private var scanTrack: AudioTrack? = null
+    private var scanPlayer: MediaPlayer? = null
+    private val scanCache = HashMap<Long, ShortArray>()
 
     /**
-     * Il suono della barra dello scanner: un "vuuum" per ogni passaggio della luce, [passes]
-     * passaggi di [passMs] ms. [onStart] parte insieme al suono, per rimettere la luce a sinistra.
+     * Il suono della barra dello scanner per [passes] passaggi della luce da [passMs] ms (un ciclo
+     * del suono = andata e ritorno). Se l'utente ha scelto un file ([scannerFile]) suona quello in
+     * ripetizione, se no quello sintetico. [onStart] parte insieme al suono, per rimettere la luce
+     * a sinistra.
      */
     fun playScanner(passMs: Long, passes: Int, onStart: () -> Unit) {
+        val total = passMs * passes
+        val file = soundFile(context, Slot.SCANNER)
+        if (file.exists()) {
+            runCatching {
+                val mp = MediaPlayer()
+                mp.setAudioAttributes(GUIDE)
+                mp.setDataSource(file.path)
+                mp.isLooping = true
+                mp.prepare()
+                withFocus(total) {
+                    stopScanner()
+                    scanPlayer = mp
+                    mp.start()
+                    onStart()
+                    main.postDelayed({ if (scanPlayer === mp) stopScanner() }, total)
+                }
+                return
+            }.onFailure { Diag.error("suono dello scanner scelto", it) }
+        }
         runCatching {
-            val data = scanner(passMs / 1000.0, passes)
+            val data = scanCache.getOrPut(passMs * 100 + passes) { scanner(passMs / 1000.0, passes) }
             val t = build(data)
             withFocus(data.size * 1000L / RATE) {
-                scanTrack?.let { old -> runCatching { old.release() } }
+                stopScanner()
                 scanTrack = t
                 runCatching { t.play() }
                 onStart()
             }
         }.onFailure { Diag.error("suono dello scanner", it) }
+    }
+
+    private fun stopScanner() {
+        scanTrack?.let { runCatching { it.release() } }
+        scanTrack = null
+        scanPlayer?.let { runCatching { it.stop(); it.release() } }
+        scanPlayer = null
     }
 
     // ---- voce ----
@@ -252,8 +325,9 @@ class KittSfx(private val context: Context) {
         tracks.clear()
         runCatching { tts?.stop(); tts?.shutdown() }
         tts = null
-        scanTrack?.let { runCatching { it.release() } }
-        scanTrack = null
+        stopScanner()
+        for (mp in players) runCatching { mp.release() }
+        players.clear()
         main.removeCallbacks(letGo)
         letGo.run()
         speech?.let { runCatching { it.release() } }
@@ -353,32 +427,58 @@ class KittSfx(private val context: Context) {
             })
         }
 
+        /** Il file scelto dall'utente per [slot] (copiato qui dalle impostazioni OBD). */
+        fun soundFile(context: Context, slot: Slot) = java.io.File(context.filesDir, "kitt_sound_${slot.key}")
+
+        /** Durata in s del ciclo misurato dello scanner (andata e ritorno della luce). */
+        const val SCAN_CYCLE = 1.24
+        private const val SCAN_F0 = 124.6
+
         /**
-         * Lo scanner: due denti di sega appena stonati in un filtro passa-basso risonante che si apre
-         * e si richiude a ogni passaggio della luce, col volume che cresce a meta' corsa.
+         * Curva di un ciclo dello scanner, misurata su una registrazione: tempo nel ciclo (s),
+         * centro del filtro (Hz) e volume. Due rigonfiamenti ("ua-UAA"), una coda che scende e
+         * quasi un terzo di secondo di silenzio.
+         */
+        private val SCAN_CURVE = arrayOf(
+            doubleArrayOf(0.00, 536.0, 0.066), doubleArrayOf(0.04, 574.0, 0.091), doubleArrayOf(0.10, 622.0, 0.096),
+            doubleArrayOf(0.14, 572.0, 0.139), doubleArrayOf(0.20, 553.0, 0.112), doubleArrayOf(0.26, 485.0, 0.060),
+            doubleArrayOf(0.32, 470.0, 0.040), doubleArrayOf(0.38, 432.0, 0.073), doubleArrayOf(0.42, 462.0, 0.082),
+            doubleArrayOf(0.46, 563.0, 0.122), doubleArrayOf(0.50, 571.0, 0.178), doubleArrayOf(0.56, 569.0, 0.144),
+            doubleArrayOf(0.60, 506.0, 0.078), doubleArrayOf(0.64, 463.0, 0.028), doubleArrayOf(0.70, 442.0, 0.028),
+            doubleArrayOf(0.76, 380.0, 0.014), doubleArrayOf(0.84, 359.0, 0.008), doubleArrayOf(0.94, 440.0, 0.004),
+            doubleArrayOf(1.14, 440.0, 0.002), doubleArrayOf(1.20, 469.0, 0.005), doubleArrayOf(1.24, 536.0, 0.066),
+        )
+
+        /**
+         * Lo scanner sintetico, rifatto dalle misure (nessun campione della registrazione): una
+         * nota fissa a ~125 Hz le cui armoniche sono pesate da un filtro risonante che segue
+         * [SCAN_CURVE], stirata sulla durata di due passaggi della luce.
          */
         private fun scanner(passSec: Double, passes: Int): ShortArray {
+            val cycleSec = passSec * 2
             val n = (RATE * passSec * passes).toInt()
             val out = FloatArray(n)
-            var p1 = 0.0
-            var p2 = 0.0
-            var low = 0.0
-            var band = 0.0
+            val q = 5.0
             var peak = 1e-6
+            var seg = 0
             for (i in 0 until n) {
                 val t = i.toDouble() / RATE
-                val x = (t / passSec) % 1.0
-                val swell = sin(PI * x)
-                val cutoff = 220 + 1600 * swell * swell
-                val f = 2 * sin(PI * cutoff / RATE)
-                p1 = (p1 + 92.0 / RATE) % 1.0
-                p2 = (p2 + 92.6 / RATE) % 1.0
-                val saw = (p1 * 2 - 1) + (p2 * 2 - 1)
-                low += f * band
-                val high = saw * 0.5 - low - 0.35 * band
-                band += f * high
-                val fade = min(1.0, t / 0.04) * min(1.0, (n - i).toDouble() / RATE / 0.08)
-                val v = low * (0.3 + 0.7 * swell) * fade
+                val u = (t % cycleSec) / cycleSec * SCAN_CYCLE
+                if (u < SCAN_CURVE[seg][0]) seg = 0
+                while (seg < SCAN_CURVE.size - 2 && u > SCAN_CURVE[seg + 1][0]) seg++
+                val a = SCAN_CURVE[seg]
+                val b = SCAN_CURVE[seg + 1]
+                val k = ((u - a[0]) / (b[0] - a[0])).coerceIn(0.0, 1.0)
+                val fc = a[1] + (b[1] - a[1]) * k
+                val vol = a[2] + (b[2] - a[2]) * k
+                var v = 0.0
+                for (h in 1..24) {
+                    val f = h * SCAN_F0
+                    val x = f / fc - fc / f
+                    val res = 1 / sqrt(1 + q * q * x * x)
+                    v += sin(2 * PI * f * t + h * 0.7) * (res + 0.02 / h) / sqrt(h.toDouble())
+                }
+                v *= vol * min(1.0, t / 0.02) * min(1.0, (n - i).toDouble() / RATE / 0.05)
                 out[i] = v.toFloat()
                 peak = max(peak, abs(v))
             }

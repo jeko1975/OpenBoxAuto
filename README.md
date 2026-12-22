@@ -53,7 +53,8 @@ Choosing a card style with animated previews (speedometer, Large panes, made-up 
 
 The K.I.T.T. style of the OBD dashboard, a tribute to the talking car of the 80s series: red
 scanner, voice bars, lit buttons you can press, each with its own sound (generated in the app),
-a scanner bar that whooshes in time with its light when tapped, and a voice that reads out
+a scanner bar that sounds in time with its light when tapped (each sound can be replaced
+with an audio file of your own in the OBD settings; it stays on that phone only), and a voice that reads out
 speed, revs and engine temperature through the phone's speech synthesis. Sounds and voice play
 like navigation prompts, so Android Auto sends them to the car speakers.
 

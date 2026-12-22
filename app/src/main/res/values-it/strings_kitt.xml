@@ -15,4 +15,16 @@
     <string name="kitt_say_eject">Espulsione.</string>
     <string name="kitt_say_scan_on">Scanner attivo.</string>
     <string name="kitt_say_scan_off">Scanner spento.</string>
+    <string name="kitt_sounds_section">Suoni dello stile K.I.T.T.</string>
+    <string name="kitt_sound_scanner">Scanner</string>
+    <string name="kitt_sound_turbo">Turbo boost</string>
+    <string name="kitt_sound_eject">Espulsione</string>
+    <string name="kitt_sound_mode">Modi di guida</string>
+    <string name="kitt_sound_button">Altri tasti</string>
+    <string name="kitt_sound_synth">Sintetico</string>
+    <string name="kitt_sound_custom">File: %1$s</string>
+    <string name="kitt_sound_pick">Scegli un file audio</string>
+    <string name="kitt_sound_reset">Usa quello sintetico</string>
+    <string name="kitt_sounds_hint">I file scelti restano solo su questo telefono, nella memoria privata dell\'app. Con un file tuo il tasto non si annuncia più con la voce.</string>
+    <string name="kitt_sound_error">Non riesco a leggere il file</string>
 </resources>
