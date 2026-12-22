@@ -146,6 +146,16 @@
     <string name="info_agenda_days_hint">Ein Kalenderblatt mit Tag und Datum neben jedem Termin</string>
     <string name="info_agenda_tiles">Kacheln</string>
     <string name="info_agenda_tiles_hint">Eine Kachel pro Termin, nebeneinander</string>
+    <string name="info_park_classic">Klassisch</string>
+    <string name="info_park_classic_hint">Große Entfernung, Adresse und seit wann</string>
+    <string name="info_park_compass">Kompass</string>
+    <string name="info_park_compass_hint">Ein Pfeil zeigt zum Auto, Norden oben</string>
+    <string name="info_park_radar">Radar</string>
+    <string name="info_park_radar_hint">Ein kreisender Strahl, das Auto ist ein Punkt in seiner Entfernung</string>
+    <string name="info_park_sign">Schild</string>
+    <string name="info_park_sign_hint">Das blaue P der Verkehrsschilder neben Entfernung und Adresse</string>
+    <string name="info_park_walk">Zu Fuß</string>
+    <string name="info_park_walk_hint">Minuten zu Fuß, mit einem Punkt, der zum P läuft</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

@@ -433,7 +433,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -1409,10 +1409,24 @@ open class CarDashboardActivity : Activity() {
     /**
      * Distanza da qui in grande, indirizzo, da quanto tempo. Il tocco apre Google Maps a piedi
      * verso l'auto: sul telefono sul telefono, sull'auto nel riquadro della scheda.
+     * Negli stili non classici ([ParkingStyle]) col posto salvato disegna tutto [ParkingView].
      */
     private fun parkingCard() = card(getString(R.string.park_card), dev.openboxauto.WidgetCenterActivity.PARK_COLOR).apply {
         val accent = dev.openboxauto.WidgetCenterActivity.PARK_COLOR
         val spot = dev.openboxauto.Parking.get(context)
+        val style = ParkingStyle.get(context)
+        if (spot != null && style != "classic") {
+            dev.openboxauto.Parking.ensureAddress(context)
+            contentDescription = getString(R.string.park_walk)
+            val drawn = ParkingView(context, style, accent)
+            addView(drawn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+            parkingUpdate = {
+                drawn.set(spot, lastLocation, dev.openboxauto.Parking.label(spot), dev.openboxauto.Parking.whenText(context, spot))
+            }
+            parkingUpdate?.invoke()
+            setOnClickListener { walkToCar(spot) }
+            return@apply
+        }
         val icon = ImageView(context).apply {
             setImageResource(dev.openboxauto.R.drawable.ic_parking)
             imageTintList = android.content.res.ColorStateList.valueOf(accent)

@@ -7,6 +7,7 @@
     <string name="park_none_hint">It is saved by itself when you disconnect the car.</string>
     <string name="park_just_now">Just now</string>
     <string name="park_here">You are here</string>
+    <string name="park_walk_min">%1$d min on foot</string>
     <string name="park_walk">Tap to walk back to the car</string>
     <string name="park_marker">My car</string>
     <string name="park_clear">Clear the parking spot</string>

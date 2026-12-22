@@ -7,6 +7,7 @@
     <string name="park_none_hint">Se guarda solo cuando desconectas el coche.</string>
     <string name="park_just_now">Ahora mismo</string>
     <string name="park_here">Estás aquí</string>
+    <string name="park_walk_min">%1$d min a pie</string>
     <string name="park_walk">Toca para volver al coche a pie</string>
     <string name="park_marker">Mi coche</string>
     <string name="park_clear">Borrar el aparcamiento</string>

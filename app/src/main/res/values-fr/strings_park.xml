@@ -7,6 +7,7 @@
     <string name="park_none_hint">Il s\'enregistre tout seul quand vous déconnectez la voiture.</string>
     <string name="park_just_now">À l\'instant</string>
     <string name="park_here">Vous êtes ici</string>
+    <string name="park_walk_min">%1$d min à pied</string>
     <string name="park_walk">Touchez pour rejoindre la voiture à pied</string>
     <string name="park_marker">Ma voiture</string>
     <string name="park_clear">Effacer le stationnement</string>

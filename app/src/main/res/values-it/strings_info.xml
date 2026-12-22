@@ -146,6 +146,16 @@
     <string name="info_agenda_days_hint">Un foglietto con giorno e data accanto a ogni impegno</string>
     <string name="info_agenda_tiles">Riquadri</string>
     <string name="info_agenda_tiles_hint">Un riquadro per impegno, affiancati</string>
+    <string name="info_park_classic">Classico</string>
+    <string name="info_park_classic_hint">Distanza grande, indirizzo e da quanto tempo</string>
+    <string name="info_park_compass">Bussola</string>
+    <string name="info_park_compass_hint">Una freccia che punta verso l\'auto, col nord in alto</string>
+    <string name="info_park_radar">Radar</string>
+    <string name="info_park_radar_hint">Un fascio che gira, l\'auto è un punto alla sua distanza</string>
+    <string name="info_park_sign">Cartello</string>
+    <string name="info_park_sign_hint">La P blu dei cartelli stradali accanto a distanza e indirizzo</string>
+    <string name="info_park_walk">A piedi</string>
+    <string name="info_park_walk_hint">Minuti a piedi, con un puntino che cammina verso la P</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

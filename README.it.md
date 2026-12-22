@@ -312,8 +312,18 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       ogni minuto. Per provarli senza toccare il calendario vero (solo build di debug):
       `--ez agenda_demo true --es agenda_style next` mette tre impegni finti (uno in corso, uno
       fra poco con luogo, uno domani tutto il giorno); `--ez agenda_demo false` li toglie.
+    - **Stili della scheda Parcheggio** (`car/ParkingStyle.kt`, impostazioni → Scheda Parcheggio,
+      oppure Configura sulla scheda: col posto salvato chiede se cambiare lo stile o cancellare il
+      parcheggio): Classico (come prima), Bussola (freccia verso l'auto col nord in alto: e' la
+      direzione sulla mappa, non quella del telefono; la freccia gira dalla parte piu' corta;
+      sul posto una P), Radar (fascio che fa un giro ogni 3 s, l'auto e' un punto che si accende
+      al passaggio, distanza in scala logaritmica da 10 m a 5 km), Cartello (la P blu dei
+      cartelli stradali), A piedi (minuti a 5 km/h e un puntino che cammina verso la P). Senza
+      posto salvato tutti mostrano il messaggio del classico. Per vedere frecce e distanze si
+      sposta per prova il posto: `--es park_lat … --es park_lng …` (annotare prima i valori veri,
+      da `shared_prefs/openbox.xml`, e rimetterli allo stesso modo).
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

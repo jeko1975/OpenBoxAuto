@@ -23,6 +23,9 @@ import android.os.Bundle
  * --es agenda_style list|next|timeline|days|tiles   stile della scheda Agenda
  * --ez agenda_demo true|false   impegni finti al posto del calendario (insieme a agenda_style
  *                               perche' la scheda si ricostruisca subito)
+ * --es parking_style classic|compass|radar|sign|walk   stile della scheda Parcheggio
+ * --es park_lat 41.90 --es park_lng 12.49   sposta il posto salvato dell'auto (per vedere frecce
+ *                         e distanze; annotare prima i valori veri per rimetterli)
  * --es clock_style digital|seconds|analog|minimal|flip|rings|stacked|segment|neon   stile della scheda Ora
  *                         (senza portare in primo piano le impostazioni sul telefono)
  */
@@ -46,6 +49,9 @@ class DebugDriveActivity : Activity() {
         intent.getStringExtra("trip_style")?.let { dev.openboxauto.car.TripStyle.set(this, it) }
         if (intent.hasExtra("agenda_demo"))
             LauncherPrefs.prefs(this).edit().putBoolean(dev.openboxauto.Agenda.DEMO_KEY, intent.getBooleanExtra("agenda_demo", false)).apply()
+        if (intent.hasExtra("park_lat") && intent.hasExtra("park_lng")) LauncherPrefs.prefs(this).edit()
+            .putString("park_lat", intent.getStringExtra("park_lat")).putString("park_lng", intent.getStringExtra("park_lng")).apply()
+        intent.getStringExtra("parking_style")?.let { dev.openboxauto.car.ParkingStyle.set(this, it) }
         intent.getStringExtra("agenda_style")?.let { dev.openboxauto.car.AgendaStyle.set(this, it) }
         finish()
     }

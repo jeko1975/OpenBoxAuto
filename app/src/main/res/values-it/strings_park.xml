@@ -7,6 +7,7 @@
     <string name="park_none_hint">Si salva da solo quando scolleghi l\'auto.</string>
     <string name="park_just_now">Adesso</string>
     <string name="park_here">Sei qui</string>
+    <string name="park_walk_min">%1$d min a piedi</string>
     <string name="park_walk">Tocca per tornare all\'auto a piedi</string>
     <string name="park_marker">La mia auto</string>
     <string name="park_clear">Cancella il parcheggio</string>

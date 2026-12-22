@@ -16,6 +16,7 @@ import dev.openboxauto.car.BatteryStyle
 import dev.openboxauto.car.AgendaStyle
 import dev.openboxauto.car.ClockStyle
 import dev.openboxauto.car.MediaStyle
+import dev.openboxauto.car.ParkingStyle
 import dev.openboxauto.car.TripStyle
 import dev.openboxauto.car.SpeedStyle
 import dev.openboxauto.car.WeatherStyle
@@ -29,7 +30,7 @@ import dev.openboxauto.car.WeatherStyle
  * manca, altrimenti stile;
  * Agenda → permesso del calendario se manca, altrimenti stile; Meteo, Velocita' e Viaggio →
  * permesso di posizione se manca, altrimenti stile della scheda;
- * Parcheggio → permesso di posizione se manca, altrimenti cancellare il posto salvato;
+ * Parcheggio → permesso di posizione se manca, altrimenti stile (e, col posto salvato, cancellarlo);
  * Preferiti → scelta delle app; Telefono → stile della batteria. Stato non ha impostazioni.
  */
 object CardSettings {
@@ -60,11 +61,8 @@ object CardSettings {
             "trip" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_trip_style else R.string.dash_set_location)
             "weather" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_weather_style else R.string.dash_set_location)
             "speed" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_speed_style else R.string.dash_set_location)
-            "parking" -> when {
-                !granted(a, Manifest.permission.ACCESS_FINE_LOCATION) -> a.getString(R.string.dash_set_location)
-                Parking.get(a) != null -> a.getString(R.string.park_clear)
-                else -> null
-            }
+            "parking" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_parking_style
+                else R.string.dash_set_location)
             "obd" -> a.getString(R.string.obd_set_card)
             else -> null
         }
@@ -107,11 +105,12 @@ object CardSettings {
             "parking" -> if (!granted(a, Manifest.permission.ACCESS_FINE_LOCATION))
                 a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            // Col posto salvato si sceglie fra lo stile e la cancellazione; senza, subito lo stile.
+            else if (Parking.get(a) == null) chooseParking(a) { onChanged() }
             else AlertDialog.Builder(a)
-                .setTitle(R.string.park_clear)
-                .setMessage(R.string.park_clear_confirm)
-                .setPositiveButton(R.string.park_clear) { _, _ -> Parking.clear(a); onChanged() }
-                .setNegativeButton(R.string.dash_cancel, null)
+                .setItems(arrayOf(a.getString(R.string.dash_set_parking_style), a.getString(R.string.park_clear))) { _, which ->
+                    if (which == 0) chooseParking(a) { onChanged() } else confirmParkingClear(a, onChanged)
+                }
                 .show()
             "obd" -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
         }
@@ -284,6 +283,27 @@ object CardSettings {
             styles.indexOfFirst { it.id == AgendaStyle.get(a) }) { which ->
             AgendaStyle.set(a, styles[which].id)
             Diag.log("Agenda: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Conferma prima di dimenticare il posto dell'auto. */
+    private fun confirmParkingClear(a: Activity, onChanged: () -> Unit) {
+        AlertDialog.Builder(a)
+            .setTitle(R.string.park_clear)
+            .setMessage(R.string.park_clear_confirm)
+            .setPositiveButton(R.string.park_clear) { _, _ -> Parking.clear(a); onChanged() }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Stile della scheda Parcheggio (auto e dashboard del telefono). */
+    fun chooseParking(a: Activity, onChosen: (ParkingStyle.Style) -> Unit) {
+        val styles = ParkingStyle.all
+        chooseStyle(a, R.string.dash_set_parking_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == ParkingStyle.get(a) }) { which ->
+            ParkingStyle.set(a, styles[which].id)
+            Diag.log("Parcheggio: ${styles[which].label}")
             onChosen(styles[which])
         }
     }

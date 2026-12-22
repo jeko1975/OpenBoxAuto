@@ -7,6 +7,7 @@
     <string name="park_none_hint">Er wird automatisch gespeichert, wenn du das Auto trennst.</string>
     <string name="park_just_now">Gerade eben</string>
     <string name="park_here">Du bist hier</string>
+    <string name="park_walk_min">%1$d Min. zu Fuß</string>
     <string name="park_walk">Tippen, um zu Fuß zum Auto zu gehen</string>
     <string name="park_marker">Mein Auto</string>
     <string name="park_clear">Parkplatz löschen</string>

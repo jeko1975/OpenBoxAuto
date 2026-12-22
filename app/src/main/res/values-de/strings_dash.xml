@@ -29,6 +29,7 @@
     <string name="dash_set_music_style">Stil der Musikkarte</string>
     <string name="dash_set_trip_style">Stil der Fahrtkarte</string>
     <string name="dash_set_agenda_style">Stil der Terminkarte</string>
+    <string name="dash_set_parking_style">Stil der Parkkarte</string>
     <string name="dash_set_destinations">Zieladressen</string>
     <string name="dash_set_favorites">Lieblings-Apps wählen</string>
     <string name="dash_set_music_access">Musikzugriff erlauben</string>

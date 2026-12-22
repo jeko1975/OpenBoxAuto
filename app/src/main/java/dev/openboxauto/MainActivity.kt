@@ -224,6 +224,11 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.AgendaStyle.label(this)) {
             CardSettings.chooseAgenda(this) { agendaRow.subtitle.text = it.label }
         }
+        lateinit var parkingRow: PhoneUi.Row
+        parkingRow = PhoneUi.row(car, R.drawable.ic_parking, dev.openboxauto.WidgetCenterActivity.PARK_COLOR, getString(R.string.setup_parking_style_title),
+            dev.openboxauto.car.ParkingStyle.label(this)) {
+            CardSettings.chooseParking(this) { parkingRow.subtitle.text = it.label }
+        }
         PhoneUi.switchRow(car, R.drawable.ic_dashboard, PhoneUi.GREEN, getString(R.string.setup_start_widgets_title),
             getString(R.string.setup_start_widgets_off), WidgetPrefs.startWithWidgets(this),
             subtitleOn = getString(R.string.setup_start_widgets_on)) {
@@ -514,6 +519,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("debug_music")?.let { dev.openboxauto.car.MediaStyle.set(this, it) }
         i.getStringExtra("debug_trip")?.let { dev.openboxauto.car.TripStyle.set(this, it) }
         i.getStringExtra("debug_agenda")?.let { dev.openboxauto.car.AgendaStyle.set(this, it) }
+        i.getStringExtra("debug_parking")?.let { dev.openboxauto.car.ParkingStyle.set(this, it) }
         // Ripristino da un file senza il selettore (che non accetta i tocchi di adb), es.
         // --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/b.zip
         i.getStringExtra("debug_restore")?.let { backup.load(android.net.Uri.parse(it)) }

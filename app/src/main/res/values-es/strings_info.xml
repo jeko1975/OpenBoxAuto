@@ -146,6 +146,16 @@
     <string name="info_agenda_days_hint">Una hoja de calendario con día y fecha junto a cada evento</string>
     <string name="info_agenda_tiles">Recuadros</string>
     <string name="info_agenda_tiles_hint">Un recuadro por evento, uno al lado del otro</string>
+    <string name="info_park_classic">Clásico</string>
+    <string name="info_park_classic_hint">Distancia grande, dirección y desde cuándo</string>
+    <string name="info_park_compass">Brújula</string>
+    <string name="info_park_compass_hint">Una flecha que apunta al coche, con el norte arriba</string>
+    <string name="info_park_radar">Radar</string>
+    <string name="info_park_radar_hint">Un haz que gira, el coche es un punto a su distancia</string>
+    <string name="info_park_sign">Señal</string>
+    <string name="info_park_sign_hint">La P azul de las señales de tráfico junto a distancia y dirección</string>
+    <string name="info_park_walk">A pie</string>
+    <string name="info_park_walk_hint">Minutos a pie, con un punto que camina hacia la P</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>
