@@ -12,7 +12,8 @@ import dev.openboxauto.tr
  * Collegamento all'adattatore OBD e lettura dei valori, per la scheda «OBD» e i dettagli.
  *
  * Gira solo mentre serve: chi mostra i dati chiama [acquire] (la scheda quando e' visibile,
- * i dettagli, la configurazione sul telefono aperta) e [release] quando non li mostra piu'.
+ * i dettagli, la configurazione sul telefono aperta, e per la velocita' ([speedKmh]) tutta la
+ * sessione dell'auto con un adattatore scelto) e [release] quando non li mostra piu'.
  * Senza nessuno il collegamento si chiude dopo [GRACE_MS] (cosi' un ritorno veloce ai widget
  * non lo rifa' da capo). Finche' qualcuno lo vuole si ricollega da solo: auto collegata e
  * cruscotto aperto = adattatore collegato. Un thread solo, con pause fra un giro e l'altro.
@@ -66,6 +67,12 @@ object Obd {
     private val listeners = mutableListOf<() -> Unit>()
     /** Chi guarda i dati -> vuole tutti i valori (dettagli) o solo quelli della scheda. */
     private val users = mutableMapOf<String, Boolean>()
+    /** Valori che qualcuno vuole oltre a quelli della scheda (la velocita' per il movimento). */
+    private val extras = mutableMapOf<String, Set<ObdPid>>()
+    /** Quando si e' letta l'ultima volta la velocita' (elapsedRealtime). */
+    @Volatile private var speedAt = 0L
+    /** Velocita' piu' vecchia di cosi': adattatore muto, non vale piu'. */
+    private const val SPEED_FRESH_MS = 3000L
     private val lock = Object()
     @Volatile private var generation = 0
     @Volatile private var worker: Thread? = null
@@ -76,10 +83,13 @@ object Obd {
     fun addListener(l: () -> Unit) = synchronized(listeners) { listeners += l }
     fun removeListener(l: () -> Unit) = synchronized(listeners) { listeners -= l }
 
-    /** [tag] mostra i dati; [all] = tutti i valori supportati, non solo quelli della scheda. */
-    fun acquire(tag: String, all: Boolean = false) {
+    /**
+     * [tag] mostra i dati; [all] = tutti i valori supportati, non solo quelli della scheda;
+     * [pids] = valori che servono a [tag] anche se la scheda non li mostra.
+     */
+    fun acquire(tag: String, all: Boolean = false, pids: Set<ObdPid> = emptySet()) {
         main.removeCallbacks(stopLater)
-        synchronized(users) { users[tag] = all }
+        synchronized(users) { users[tag] = all; extras[tag] = pids }
         synchronized(lock) {
             if (worker == null) start()
             lock.notifyAll() // dai dettagli: tutti i valori subito
@@ -87,7 +97,7 @@ object Obd {
     }
 
     fun release(tag: String) {
-        val empty = synchronized(users) { users.remove(tag); users.isEmpty() }
+        val empty = synchronized(users) { users.remove(tag); extras.remove(tag); users.isEmpty() }
         if (empty) {
             main.removeCallbacks(stopLater)
             main.postDelayed(stopLater, GRACE_MS)
@@ -95,6 +105,23 @@ object Obd {
     }
 
     private val wantsAll: Boolean get() = synchronized(users) { users.values.any { it } }
+
+    private val extraPids: Set<ObdPid> get() = synchronized(users) { extras.values.flatten().toSet() }
+
+    /** C'e' un adattatore scelto (anche il simulatore delle prove). */
+    fun configured(context: android.content.Context): Boolean =
+        ObdPrefs.source(context).kind != ObdSource.Kind.NONE
+
+    /**
+     * Velocita' dell'auto in km/h letta dall'OBD, se l'adattatore e' collegato e l'ha letta da
+     * poco; null altrimenti (allora vale il GPS). Precisa anche in galleria e a bassa velocita'.
+     */
+    fun speedKmh(): Double? {
+        val s = state
+        if (s.status != Status.CONNECTED) return null
+        if (SystemClock.elapsedRealtime() - speedAt > SPEED_FRESH_MS) return null
+        return s.values[ObdPid.SPEED.pid]
+    }
 
     /** Rilegge spia e codici di errore (sola lettura, mode 03) al prossimo giro. */
     fun requestDtcs() {
@@ -184,12 +211,13 @@ object Obd {
                         s = readDtcs(elm, s)
                         publish(gen, s)
                     }
-                    val wanted = if (wantsAll) ObdPid.entries else ObdPrefs.values(context)
+                    val wanted = if (wantsAll) ObdPid.entries else (ObdPrefs.values(context) + extraPids).distinct()
                     val values = s.values.toMutableMap()
                     for (p in wanted) {
                         if (p.pid !in supported || !alive(gen)) continue
                         val v = elm.read(p)
                         if (v == null) values.remove(p.pid) else values[p.pid] = v
+                        if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
                     }
                     s = state.copy(values = values).takeIf { it.status == Status.CONNECTED } ?: s.copy(values = values)
                     publish(gen, s)

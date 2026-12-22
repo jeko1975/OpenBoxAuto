@@ -543,6 +543,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           righe che non stanno nelle celle basse si tralasciano. Miglia e mph con la regione
           US, GB, LR, MM (`Trip.miles()`); con la stessa regola anche la scheda Velocita'
           passa a mph, con l'arco fino a 100 mph invece di 160 km/h (colori alle stesse soglie).
+          In prova `DebugDriveActivity --ez miles true|false` le forza senza cambiare regione, e
+          la velocita' finta (`--ei kmh N`) arriva anche al tachimetro.
+        - **Velocita' dall'OBD** quando c'e': con un adattatore scelto `MotionMonitor` tiene
+          l'OBD collegato per tutta la sessione dell'auto (`Obd.acquire("movimento", pids =
+          SPEED)`, anche con la scheda OBD spenta) e la velocita' dell'auto (`Obd.speedKmh()`,
+          valida se letta negli ultimi 3 s) prende il posto di quella del GPS: tachimetro,
+          fermo/in movimento e Viaggio. Nel Viaggio i chilometri diventano velocita' per tempo
+          (media fra due letture, pause oltre 3 s non stimate) e la massima e' letta
+          direttamente; intanto il GPS sposta solo il punto di partenza, cosi' se l'OBD tace si
+          riprende col GPS senza contare due volte. Nel registro «Viaggio finito: X km (Y
+          dall'OBD)». Prova: `DebugObdActivity --es source sim` (giro finto 0-110-0 in 90 s).
         - Prova in debug: `DebugDriveActivity --ei kmh 60 --ez route true` finge un percorso
           (una posizione al secondo in curva larga, ogni 20 una imprecisa, ogni 30 un salto di
           3 km: nel registro «Viaggio finito: … posizioni scartate N»); `--ei kmh -1 --ez route

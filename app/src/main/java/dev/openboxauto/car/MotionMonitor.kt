@@ -15,6 +15,9 @@ import dev.openboxauto.Diag
 import dev.openboxauto.DrivingPrefs
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.Trip
+import dev.openboxauto.obd.Obd
+import dev.openboxauto.obd.ObdPid
+import dev.openboxauto.obd.ObdPrefs
 
 /**
  * Auto in movimento o ferma, dalla velocita' del GPS del telefono (Android Auto non da' la
@@ -23,7 +26,9 @@ import dev.openboxauto.Trip
  * Senza segnale (gallerie) resta l'ultimo stato.
  *
  * Vive quanto la sessione dell'auto e alimenta anche il viaggio ([Trip]): stesso GPS, nessun
- * altro ascoltatore. In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
+ * altro ascoltatore. Con un adattatore OBD scelto lo tiene collegato per la sessione e la
+ * velocita' dell'auto ([Obd.speedKmh]) vale al posto di quella del GPS finche' arriva.
+ * In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
  * simulata, con qualche posizione imprecisa e qualche salto per provare i filtri del viaggio.
  */
 class MotionMonitor(private val context: Context, private val onChange: (Boolean) -> Unit) {
@@ -38,7 +43,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (DrivingPrefs.simulatedKmh(context) >= 0) return
-            if (location.hasSpeed()) update(location.speed * 3.6f)
+            if (location.hasSpeed() && Obd.speedKmh() == null) update(location.speed * 3.6f)
             Trip.onLocation(context, location)
         }
         @Deprecated("Deprecated in Java")
@@ -49,6 +54,32 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
 
     private val simListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == DrivingPrefs.KEY_SIM_KMH || key == DrivingPrefs.KEY_SIM_ROUTE) applySimulation()
+        if (key == ObdPrefs.KEY_SOURCE) syncObd()
+    }
+
+    /** Ogni lettura dell'OBD (sul thread principale): movimento e viaggio. */
+    private val obdListener: () -> Unit = {
+        val kmh = Obd.speedKmh()
+        if (running && kmh != null && DrivingPrefs.simulatedKmh(context) < 0) {
+            update(kmh.toFloat())
+            Trip.onObdSpeed(context, kmh)
+        }
+    }
+    private var obdHeld = false
+
+    /** Adattatore scelto e sessione aperta: OBD collegato per la velocita'; altrimenti lasciato. */
+    private fun syncObd() {
+        val want = running && Obd.configured(context)
+        if (want == obdHeld) return
+        obdHeld = want
+        if (want) {
+            Obd.addListener(obdListener)
+            Obd.acquire(OBD_TAG, pids = setOf(ObdPid.SPEED))
+            Diag.log("Movimento: velocita' anche dall'OBD")
+        } else {
+            Obd.removeListener(obdListener)
+            Obd.release(OBD_TAG)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -57,6 +88,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         running = true
         Trip.start(context)
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
+        syncObd()
         if (applySimulation()) return
         val granted = context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
@@ -76,6 +108,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         LauncherPrefs.prefs(context).unregisterOnSharedPreferenceChangeListener(simListener)
         runCatching { context.getSystemService(LocationManager::class.java).removeUpdates(listener) }
         handler.removeCallbacks(routeTick)
+        syncObd()
         Trip.stop(context)
     }
 
@@ -149,5 +182,6 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         const val MOVING_KMH = 10f
         const val STOPPED_KMH = 4f
         const val STOP_MS = 5_000L
+        private const val OBD_TAG = "movimento"
     }
 }

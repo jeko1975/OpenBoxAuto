@@ -10,13 +10,18 @@ import java.util.Locale
  * totale, chilometri, velocita' media in movimento e massima.
  *
  * Non apre un GPS suo: lo alimenta [dev.openboxauto.car.MotionMonitor], che ascolta gia' il GPS
- * per tutta la sessione (posizioni con [onLocation], fermo/in movimento con [setMoving]).
+ * (e l'OBD, se c'e') per tutta la sessione (posizioni con [onLocation], fermo/in movimento con
+ * [setMoving]).
  * Riparte a ogni nuova sessione dell'auto ([start]); alla fine ([stop]) e ogni minuto si salva,
  * cosi' dopo lo scollegamento (anche dopo un riavvio dell'app) la scheda mostra l'ultimo viaggio.
  *
  * Chilometri: somma delle distanze fra posizioni buone. Si scartano le posizioni imprecise
  * (oltre [MAX_ACCURACY_M]) e i salti (velocita' implicita oltre [MAX_MPS]); da fermi non si
  * somma il tremolio del GPS, e i passi sotto [MIN_STEP_M] si accumulano finche' non lo superano.
+ *
+ * Con un adattatore OBD collegato ([onObdSpeed]) vale la velocita' dell'auto: chilometri come
+ * velocita' per tempo (anche in galleria, senza tagliare le curve) e massima letta direttamente.
+ * Il GPS intanto sposta solo il punto di partenza, per riprendere da li' se l'OBD tace.
  * Tutto sul thread principale (gli ascoltatori di MotionMonitor ci girano gia').
  */
 object Trip {
@@ -45,6 +50,8 @@ object Trip {
     private const val STILL_MPS = 0.8f
     /** Tre salti di fila d'accordo fra loro: era la posizione vecchia a essere sbagliata. */
     private const val MAX_REJECTS = 3
+    /** Due letture OBD piu' distanti di cosi': il tratto in mezzo non si stima. */
+    private const val OBD_GAP_MS = 3000L
 
     private var active = false
     private var startElapsed = 0L
@@ -59,6 +66,9 @@ object Trip {
     private var rejects = 0
     private var discarded = 0
     private var lastSave = 0L
+    private var obdAt = 0L
+    private var obdKmh = 0.0
+    private var obdMeters = 0.0
     /** Ultimo viaggio salvato, letto una volta sola. */
     private var saved: Snapshot? = null
     private var savedLoaded = false
@@ -70,6 +80,7 @@ object Trip {
         startWall = System.currentTimeMillis()
         drivingMs = 0L; movingSince = 0L; meters = 0.0; maxKmh = 0f
         anchor = null; lastSpeed = -1f; lastSpeedAt = 0L; rejects = 0; discarded = 0
+        obdAt = 0L; obdKmh = 0.0; obdMeters = 0.0
         save(context)
         Diag.log("Viaggio: nuovo")
     }
@@ -82,8 +93,8 @@ object Trip {
         active = false
         saved = s.copy(active = false); savedLoaded = true
         write(context, saved!!)
-        Diag.log("Viaggio finito: %.2f km, guida %d min, totale %d min, max %.0f km/h, posizioni scartate %d".format(
-            Locale.ROOT, s.meters / 1000, s.drivingMs / 60_000, s.totalMs / 60_000, s.maxKmh, discarded))
+        Diag.log("Viaggio finito: %.2f km (%.2f dall'OBD), guida %d min, totale %d min, max %.0f km/h, posizioni scartate %d".format(
+            Locale.ROOT, s.meters / 1000, obdMeters / 1000, s.drivingMs / 60_000, s.totalMs / 60_000, s.maxKmh, discarded))
     }
 
     /** Fermo/in movimento, con l'isteresi di MotionMonitor: conta il tempo di guida. */
@@ -100,6 +111,7 @@ object Trip {
     fun onLocation(context: Context, loc: Location) {
         if (!active) return
         if (!loc.hasAccuracy() || loc.accuracy > MAX_ACCURACY_M) { discarded++; return }
+        if (obdLive()) { anchor = loc; rejects = 0; lastSpeed = -1f; return } // conta l'OBD
         val a = anchor
         if (a == null) { anchor = loc; return }
         val dt = (loc.elapsedRealtimeNanos - a.elapsedRealtimeNanos) / 1e9
@@ -120,6 +132,28 @@ object Trip {
         }
         if (SystemClock.elapsedRealtime() - lastSave >= SAVE_EVERY_MS) save(context)
     }
+
+    /**
+     * Una lettura della velocita' dall'OBD (km/h, circa una al secondo). Il tratto dalla lettura
+     * prima si somma con la media delle due velocita'; dopo una pausa lunga si riparte da qui.
+     */
+    @Synchronized
+    fun onObdSpeed(context: Context, kmh: Double) {
+        if (!active || kmh < 0 || kmh > MAX_MPS * 3.6) return
+        val now = SystemClock.elapsedRealtime()
+        val dt = now - obdAt
+        if (obdAt != 0L && dt in 1..OBD_GAP_MS) {
+            val d = (obdKmh + kmh) / 2 / 3.6 * dt / 1000.0
+            meters += d
+            obdMeters += d
+        }
+        obdAt = now
+        obdKmh = kmh
+        if (kmh > maxKmh) maxKmh = kmh.toFloat()
+        if (now - lastSave >= SAVE_EVERY_MS) save(context)
+    }
+
+    private fun obdLive() = obdAt != 0L && SystemClock.elapsedRealtime() - obdAt <= OBD_GAP_MS
 
     /** Massima confermata da due posizioni buone vicine: un picco isolato non conta. */
     private fun trackMax(loc: Location) {

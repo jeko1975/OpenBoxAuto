@@ -40,7 +40,9 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   the car.
 - **Trip card.** Since the car was connected: distance (filtered GPS), driving and total time,
   average and top speed; after disconnecting it shows the last trip. Kilometres or miles
-  depending on the region, and the speed card follows (km/h or mph). Uses the GPS the app already listens to, no extra one.
+  depending on the region, and the speed card follows (km/h or mph). Uses the GPS the app
+  already listens to, no extra one; with an OBD adapter set up, the trip and speed cards use the
+  car's own speed instead (more accurate, also in tunnels).
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
   navigation card shows the next turn, distance and arrival time, with an animated arrow.
 - **Next turn on the instrument cluster.** OpenBoxAuto passes Google Maps' next turn to Android
@@ -53,7 +55,8 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   stored trouble codes from an ELM327 adapter, classic Bluetooth or Bluetooth LE (such as
   Veepeak OBDCheck BLE+), read only: OpenBoxAuto never clears codes or writes to the car. Choose
   the adapter (paired, or found by a Bluetooth LE search) and 2-4 values on the phone; it
-  connects only while the card is on screen.
+  connects while the car is connected, for the speed, and otherwise only while the card is on
+  screen.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data
   from Open-Meteo.

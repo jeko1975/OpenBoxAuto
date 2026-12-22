@@ -396,9 +396,11 @@ open class CarDashboardActivity : Activity() {
             status?.update()
             parkingUpdate?.invoke()
             trip?.update()
-            // Prove: la velocita' finta di DebugDriveActivity anche sul tachimetro.
-            dev.openboxauto.DrivingPrefs.simulatedKmh(this@CarDashboardActivity)
-                .takeIf { it >= 0 }?.let { showSpeed(it.toFloat()) }
+            // Tachimetro: la velocita' finta delle prove (DebugDriveActivity), se no quella
+            // dell'OBD quando l'adattatore e' collegato; il GPS solo senza nessuna delle due.
+            val sim = dev.openboxauto.DrivingPrefs.simulatedKmh(this@CarDashboardActivity)
+            if (sim >= 0) showSpeed(sim.toFloat())
+            else dev.openboxauto.obd.Obd.speedKmh()?.let { showSpeed(it.toFloat()) }
             handler.postDelayed(this, 1000)
         }
     }
@@ -425,7 +427,8 @@ open class CarDashboardActivity : Activity() {
     private val locationListener = LocationListener { loc ->
         lastLocation = loc
         parkingUpdate?.invoke()
-        if (dev.openboxauto.DrivingPrefs.simulatedKmh(this) < 0) showSpeed(if (loc.hasSpeed()) loc.speed * 3.6f else null)
+        if (dev.openboxauto.DrivingPrefs.simulatedKmh(this) < 0 && dev.openboxauto.obd.Obd.speedKmh() == null)
+            showSpeed(if (loc.hasSpeed()) loc.speed * 3.6f else null)
         if (Weather.cached() == null) refreshWeather()
     }
 
@@ -1008,6 +1011,8 @@ open class CarDashboardActivity : Activity() {
     /**
      * Contachilometri ad arco (0-160 km/h, 0-100 mph dove si usano le miglia, come la scheda
      * Viaggio); il colore passa da verde ad ambra a corallo alle stesse soglie in km/h.
+     * Con l'adattatore OBD collegato (lo tiene la sessione dell'auto, MotionMonitor) mostra la
+     * velocita' dell'auto invece di quella del GPS.
      */
     private fun speedCard() = card(getString(R.string.dash_card_speed), 0xFFFF7A6B.toInt()).apply {
         speedMiles = dev.openboxauto.Trip.miles(context)
