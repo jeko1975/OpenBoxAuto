@@ -1086,6 +1086,21 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         non ci sono app, quindi i due non si incontrano mai. Provato sul DHU col Pixel 7 il 22/12
         con la Calcolatrice: Indietro fino al cruscotto, schermo diviso (Indietro chiude solo
         l'app di destra, a sinistra torna «App») e «Riquadri grandi» acceso.
+      - **App sull'auto anche col telefono bloccato** (`service/OpenBoxService.kt`): da Android 13
+        i display dei riquadri nascono «sempre sbloccati» (`VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED`,
+        con `OWN_DISPLAY_GROUP`, senza il quale Android ignora lo sblocco; permesso della shell
+        `ADD_ALWAYS_UNLOCKED_DISPLAY`), come il display di Android Auto. Prima, col telefono
+        bloccato dal PIN, Android metteva la schermata di blocco anche sui riquadri e sull'auto
+        restava solo l'orologio. Se il permesso manca si riprova senza (poi anche senza trusted).
+        Il riquadro ha un gruppo di display suo: resta acceso anche quando il telefono spegne il
+        suo schermo. Provato sul DHU col Pixel 7 il 22/12: telefono bloccato con il tasto di
+        sospensione (schermo del telefono spento, gruppo 0 addormentato), cruscotto visibile,
+        tocco sull'Agenda che apre Google Calendar nel riquadro, riquadro ancora acceso dopo un
+        minuto senza tocchi. Su Android 11/12 il flag non esiste e non cambia nulla.
+      - **L'Agenda apre il calendario anche con piu' app calendario**: sul Pixel anche Tasker si
+        dichiara app calendario e il tocco dava il selettore di sistema, che sul riquadro si
+        chiudeva subito. Ora si sceglie l'app da soli: la predefinita, Google Calendar, poi la
+        prima delle altre (`calendarComponent()` in `CarDashboardActivity.kt`).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

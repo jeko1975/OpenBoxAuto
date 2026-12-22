@@ -1255,14 +1255,33 @@ open class CarDashboardActivity : Activity() {
         g.set(shown, kmh)
     }
 
+    /**
+     * L'app del calendario da aprire. Con piu' app che si dichiarano calendario (sul Pixel anche
+     * Tasker) e nessuna predefinita, resolveActivity da' il selettore di sistema
+     * (`android/...ResolverActivity`), che sul display dell'auto si chiudeva subito: il tocco
+     * non apriva nulla. Ordine: la predefinita scelta dall'utente, Google Calendar, la prima
+     * delle altre; si apre la sua attivita' principale.
+     */
+    private fun calendarComponent(): android.content.ComponentName? {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+        val pm = packageManager
+        val default = pm.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName?.takeIf { it != "android" }
+        val all = pm.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }
+            .filter { it != "android" }.distinct()
+        val google = "com.google.android.calendar"
+        val order = listOfNotNull(default, google.takeIf { it in all }) + all + google
+        for (pkg in order) {
+            pm.getLaunchIntentForPackage(pkg)?.component?.let { return it }
+        }
+        return null
+    }
+
     /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto, nello stile scelto ([AgendaStyle]). */
     private fun calendarCard() = card(getString(R.string.dash_card_calendar), dev.openboxauto.WidgetCenterActivity.CAL_COLOR).apply {
         // Tocco: apre l'app del calendario.
         setOnClickListener {
-            val cn = packageManager.resolveActivity(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), 0)?.activityInfo
-                ?.let { android.content.ComponentName(it.packageName, it.name) }
-                ?: packageManager.getLaunchIntentForPackage("com.google.android.calendar")?.component
+            val cn = calendarComponent()
             if (cn != null) openApp(cn.flattenToString()) else Diag.log("Nessuna app calendario")
         }
         agendaList = LinearLayout(context).apply {

@@ -84,12 +84,26 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         val dm = displayManager()
         val base = FLAG_PUBLIC or FLAG_OWN_CONTENT_ONLY or FLAG_SUPPORTS_TOUCH or
             FLAG_DESTROY_CONTENT_ON_REMOVAL
-        val vd = try {
-            dm.createVirtualDisplay(NAME, width, height, dpi, surface, base or FLAG_TRUSTED)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "display trusted negato, provo senza: ${e.message}")
-            dm.createVirtualDisplay(NAME, width, height, dpi, surface, base)
-        } ?: throw IllegalStateException("createVirtualDisplay ha restituito null")
+        // Da Android 13 il riquadro e' "sempre sbloccato", come il display di Android Auto: senza,
+        // col telefono bloccato (PIN, timeout dello schermo) Android mostra la schermata di blocco
+        // anche sui riquadri e sull'auto resta solo l'orologio. Permesso della shell
+        // ADD_ALWAYS_UNLOCKED_DISPLAY; se negato si riprova senza, poi anche senza trusted.
+        val attempts = buildList {
+            if (Build.VERSION.SDK_INT >= 33) add(base or FLAG_TRUSTED or FLAG_OWN_DISPLAY_GROUP or FLAG_ALWAYS_UNLOCKED)
+            add(base or FLAG_TRUSTED)
+            add(base)
+        }
+        var made: VirtualDisplay? = null
+        for ((i, flags) in attempts.withIndex()) {
+            try {
+                made = dm.createVirtualDisplay(NAME, width, height, dpi, surface, flags)
+                break
+            } catch (e: SecurityException) {
+                if (i == attempts.lastIndex) throw e
+                Log.w(TAG, "display con flags=$flags negato, provo con meno: ${e.message}")
+            }
+        }
+        val vd = made ?: throw IllegalStateException("createVirtualDisplay ha restituito null")
         val id = vd.display.displayId
         synchronized(displays) { displays[id] = vd }
         Log.i(TAG, "display $id ${width}x$height $dpi dpi, flags=${vd.display.flags}")
@@ -308,5 +322,9 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         private const val FLAG_SUPPORTS_TOUCH = 1 shl 6
         private const val FLAG_DESTROY_CONTENT_ON_REMOVAL = 1 shl 8
         private const val FLAG_TRUSTED = 1 shl 10
+        /** DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP (nascosto): senza, Android ignora ALWAYS_UNLOCKED. */
+        private const val FLAG_OWN_DISPLAY_GROUP = 1 shl 11
+        /** DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED (nascosto, Android 13+). */
+        private const val FLAG_ALWAYS_UNLOCKED = 1 shl 12
     }
 }

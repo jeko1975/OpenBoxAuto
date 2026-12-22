@@ -42,7 +42,8 @@ The OBD screens use the built-in ELM327 simulator. On the phone:
 ## Features
 
 - **Phone apps on the car screen.** Apps run on a virtual display sized to the car screen;
-  touches, scrolls, Home and Back are forwarded to them.
+  touches, scrolls, Home and Back are forwarded to them. On Android 13 and later they keep
+  working with the phone locked, like Android Auto's own screen.
 - **Split screen.** Two panes, each with its own app, resizable by dragging the divider.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
   resolution, so apps that ignore the display density (such as ColorOS's own apps) keep their
