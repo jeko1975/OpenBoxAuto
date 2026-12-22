@@ -712,10 +712,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         .NET); localita' del meteo, rete Wi-Fi e un nome dell'Agenda sfocati prima del commit.
         Le viste si aprono senza toccare il DHU con `DebugVoiceActivity` («apri la
         calcolatrice a destra», «schermo intero», «app», «widget») e `DebugWeatherActivity`.
-      - **Licenza MIT** (`LICENSE`): scelta dall'utente come la piu' aperta. Chiunque puo' usare,
-        modificare e ridistribuire il codice, anche in versioni chiuse, purche' tenga l'avviso di
-        copyright. Compatibile con le dipendenze (Car App Library, AndroidX, HiddenApiBypass e
-        icone Material, tutte Apache-2.0); da AnyAuto (GPL-3.0) solo idee, nessun codice copiato.
+      - **Licenza GPL-3.0** (`LICENSE`, testo ufficiale di gnu.org; prima per poco MIT): chiunque
+        puo' usare, modificare e ridistribuire il codice, ma chi distribuisce una versione
+        modificata deve pubblicarne il sorgente con la stessa licenza (evita che finisca chiuso
+        nei box e nelle autoradio). Compatibile con le dipendenze Apache-2.0 (Car App Library,
+        AndroidX, HiddenApiBypass, icone Material); come AnyAuto, da cui prendiamo solo idee.
       - **Avviso dei messaggi sull'auto** (`MessageAlerts.kt`, `car/MessageBanner.kt`): quando
         arriva un messaggio sul telefono, una striscia in alto sullo schermo dell'auto (disegnata
         dal compositore sopra i riquadri, come la barra laterale) con icona dell'app, mittente e

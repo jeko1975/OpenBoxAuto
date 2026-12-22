@@ -207,4 +207,5 @@ The detailed development notes (in Italian) are in [README.it.md](README.it.md).
 
 ## License
 
-[MIT](LICENSE): use, modify and redistribute freely, as long as the copyright notice stays.
+[GPL-3.0](LICENSE): you can use, modify and redistribute it; if you distribute a modified
+version, its source code must be released under the same license.
