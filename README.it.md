@@ -570,9 +570,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           configurazione (`desktop-head-unit.exe -c <file>.ini`; `config\all_720p.ini` e
           `loaded_720p.ini` lo hanno gia'), che apre una seconda finestra «Instrument cluster».
           La console del DHU ha anche `screenshot <file>`, ma cattura solo lo schermo principale.
-          Il contenuto della finestra del quadro non l'ho visto (serviva l'accesso allo schermo
-          del PC); da provare a vista sul DHU e poi sullo Starray, che e' il vero obiettivo:
-          tipo di svolta, freccia, distanza e via sul quadro e nell'HUD.
+          Visto il 22/12 nella finestra del quadro del DHU, con la prova qui sotto: «maneuver:
+          TURN_NORMAL_RIGHT», via e testo della manovra («Svolta a destra in Via Roma»), «step
+          dist: 150m (disp: 150 m), time to step: 26s», «destination dist: 4200m (disp: 4,2 km),
+          time to arrival: 720s, eta: 22:15». Con `--ez stop true` il quadro torna vuoto. Il DHU
+          scrive i dati in testo e non disegna la freccia, quindi l'icona non e' verificata. Resta
+          da provare sullo Starray, che e' il vero obiettivo: cosa mostrano davvero il quadro e
+          l'HUD (freccia o simbolo dell'auto, distanza, via).
         - Prova senza guidare: `DebugNavActivity --es distance "'150 m'" --es street "'Svolta a
           destra in Via Roma'" --es arrival "'12 min · 4,2 km · Arrivo 22:15'" --ez arrow true`
           (`--ez stop true` la toglie). Se il DHU viene chiuso a forza (Stop-Process) Android

@@ -143,9 +143,10 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   override that).
 - Waze does not share its turn-by-turn instructions with other apps: with Waze the navigation
   card only says that Waze is open, and a tap brings it back.
-- The next turn on the instrument cluster is tested on the Desktop Head Unit only (Android Auto
-  accepts it and Maps keeps navigating); what a real car's cluster or head-up display shows is
-  still to be checked.
+- The next turn on the instrument cluster is tested on the Desktop Head Unit only. There, Android
+  Auto accepts it, Maps keeps navigating, and the DHU's cluster window shows the turn type, street,
+  distance and arrival time as text, without the arrow. What a real car's cluster or head-up
+  display shows is still to be checked.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
 - The OBD card supports classic Bluetooth (SPP) ELM327 adapters only, not Bluetooth LE or
