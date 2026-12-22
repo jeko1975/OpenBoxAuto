@@ -43,13 +43,21 @@ class MediaListener : NotificationListenerService() {
             return flat.split(":").any { ComponentName.unflattenFromString(it) == component(context) }
         }
 
-        /** Il lettore attivo: quello che sta suonando, altrimenti il primo. Null senza permesso. */
+        /**
+         * Il lettore attivo: quello che sta suonando, altrimenti il primo. Con un'app musicale
+         * predefinita ([MusicApp]) si preferisce la sua sessione: fra quelle che suonano e, se
+         * non suona niente, fra quelle ferme (se ha un brano). Null senza permesso.
+         */
         fun activeController(context: Context): MediaController? {
             if (!isEnabled(context)) return null
             val msm = context.getSystemService(MediaSessionManager::class.java) ?: return null
             val sessions = runCatching { msm.getActiveSessions(component(context)) }.getOrNull()
                 ?: return null
-            return sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            val pref = MusicApp.get(context)
+            val playing = sessions.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            return playing.firstOrNull { it.packageName == pref } ?: playing.firstOrNull()
+                ?: sessions.firstOrNull { it.packageName == pref &&
+                    !it.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank() }
                 ?: sessions.firstOrNull()
         }
     }

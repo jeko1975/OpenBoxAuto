@@ -137,4 +137,10 @@
     <string name="dash_set_destinations_card">Indirizzi e stile</string>
     <string name="dash_set_nav_style">Stile della scheda Navigazione</string>
     <string name="dash_set_obd_style">Stile della scheda OBD</string>
+    <!-- App musicale predefinita della scheda Musica (MusicApp) -->
+    <string name="dash_set_music_card">Stile e app predefinita della scheda Musica</string>
+    <string name="dash_music_app">App musicale predefinita</string>
+    <string name="dash_music_app_none">Nessuna</string>
+    <string name="dash_music_app_none_hint">La scheda mostra l\'app che sta suonando</string>
+    <string name="dash_music_tap_open">Tocca per aprire</string>
 </resources>

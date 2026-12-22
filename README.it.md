@@ -1150,6 +1150,21 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         «+» se avanzano posti. Prima i posti liberi si riempivano con le app recenti in grigio, e
         nella barra laterale (molti posti) comparivano app mai scelte, come il Calendario aperto
         dall'Agenda. Provato sul DHU col Pixel: barra a sinistra con i cinque preferiti e «Scegli».
+      - **App musicale predefinita** (`MusicApp.kt`): si sceglie nelle impostazioni (riga «App
+        musicale predefinita», sotto Scheda Musica) o in Configura sulla scheda Musica, fra le app
+        musicali installate: le app media di Android Auto (MediaBrowserService con la
+        dichiarazione per l'auto: senza, anche Acrobat, Edge o Tasker ne hanno uno), quelle della
+        categoria `APP_MUSIC` e quelle gia' viste suonare. Quando non suona niente la scheda
+        mostra icona e nome dell'app con «Tocca per aprire» (negli stili senza copertina ne'
+        disco l'icona sta accanto al nome): il tocco la apre nel riquadro, il play ne avvia la
+        riproduzione senza aprirla, con la sua sessione se c'e' gia', se no col suo
+        `MediaBrowser` come fa Android Auto e, se l'app lo rifiuta, con un `KEYCODE_MEDIA_PLAY`
+        mandato solo a lei. Con piu' sessioni la scheda preferisce la predefinita (fra quelle
+        che suonano e, se non suona niente, fra quelle ferme con un brano). Senza predefinita
+        resta tutto come prima. Prova: `am start -n dev.openboxauto/.MainActivity --es
+        debug_music_app com.spotify.music` (`""` = nessuna). Provato sul DHU col Pixel 7 il
+        22/12 con Spotify fermata (force-stop): scheda a riposo nei cinque stili, tocco che apre
+        Spotify nel riquadro, play che la fa suonare e la scheda che passa al brano.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

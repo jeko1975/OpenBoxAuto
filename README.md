@@ -86,6 +86,13 @@ show personal data.
   reflections (on top of the 1x/2x/3x sizes and edge bars). Destinations: buttons, list, round,
   green road signs, highlight. Navigation: classic, sign, approach ring, road, head-up. OBD card: classic, gauges,
   bars, LCD digits, warning-light tiles. Chosen in the phone settings, they apply to the car and to the phone dashboard at once.
+- **Default music app.** Pick one in the phone settings («Default music app») or in Configure
+  on the Music card, among the installed music apps (Android Auto media apps, music apps and
+  apps already seen playing). When nothing is playing the card shows its icon and name with
+  «Tap to open»: a tap opens it in the car pane and play starts playback there without
+  opening it (through its own session, or its media browser like Android Auto does). When
+  several apps have a session, the card prefers the default one. Without one the card works
+  as before.
 - **Trip card.** Since the car was connected: distance (filtered GPS), driving and total time,
   average and top speed; after disconnecting it shows the last trip. Kilometres or miles
   depending on the region, and the speed card follows (km/h or mph). Uses the GPS the app

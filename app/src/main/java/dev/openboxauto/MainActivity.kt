@@ -214,6 +214,11 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.MediaStyle.label(this)) {
             CardSettings.chooseMedia(this) { musicRow.subtitle.text = it.label }
         }
+        lateinit var musicAppRow: PhoneUi.Row
+        musicAppRow = PhoneUi.row(car, R.drawable.ic_music, PhoneUi.GREEN, getString(R.string.dash_music_app),
+            MusicApp.label(this)) {
+            CardSettings.chooseMusicApp(this) { musicAppRow.subtitle.text = MusicApp.label(this) }
+        }
         lateinit var tripRow: PhoneUi.Row
         tripRow = PhoneUi.row(car, R.drawable.ic_trip, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR, getString(R.string.setup_trip_style_title),
             dev.openboxauto.car.TripStyle.label(this)) {
@@ -541,6 +546,7 @@ class MainActivity : ComponentActivity() {
      * Solo build di debug, per le prove da adb:
      *   --es debug_dest "home=Piazza del Duomo, Milano"   (vuoto dopo "=" la toglie)
      *   --es debug_widgets "calendar,nav"                 (le aggiunge ad auto e telefono)
+     *   --es debug_music_app com.spotify.music            (app musicale predefinita; "" = nessuna)
      *   --ez debug_guide true                             (configurazione guidata come la prima volta)
      */
     private fun debugExtras(i: Intent?) {
@@ -558,6 +564,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("debug_speed")?.let { dev.openboxauto.car.SpeedStyle.set(this, it) }
         i.getStringExtra("debug_weather")?.let { dev.openboxauto.car.WeatherStyle.set(this, it) }
         i.getStringExtra("debug_music")?.let { dev.openboxauto.car.MediaStyle.set(this, it) }
+        i.getStringExtra("debug_music_app")?.let { MusicApp.set(this, it.ifBlank { null }) }
         i.getStringExtra("debug_trip")?.let { dev.openboxauto.car.TripStyle.set(this, it) }
         i.getStringExtra("debug_agenda")?.let { dev.openboxauto.car.AgendaStyle.set(this, it) }
         i.getStringExtra("debug_parking")?.let { dev.openboxauto.car.ParkingStyle.set(this, it) }

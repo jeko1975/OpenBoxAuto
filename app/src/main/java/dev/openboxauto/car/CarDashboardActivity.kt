@@ -99,6 +99,9 @@ open class CarDashboardActivity : Activity() {
     private var mediaEq: EqualizerView? = null
     private var mediaCoverArt: android.graphics.Bitmap? = null
     private var mediaIcon: Pair<String, android.graphics.Bitmap?>? = null
+    /** App musicale predefinita mostrata a riposo (niente in riproduzione); null = nessuna. */
+    private var mediaIdleApp: String? = null
+    private var mediaTitleIconPkg: String? = null
     private var speedValue: SpeedView? = null
     private var speedMiles = false
     private var phoneBattery: BatteryView? = null
@@ -443,7 +446,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -567,7 +570,7 @@ open class CarDashboardActivity : Activity() {
         weatherSky?.stop(); weatherSky = null; weatherChart = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
-        mediaVinyl = null; mediaEq = null
+        mediaVinyl = null; mediaEq = null; mediaTitleIconPkg = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
@@ -1224,7 +1227,9 @@ open class CarDashboardActivity : Activity() {
         controls.addView(ctl("⏮") { media { it.transportControls.skipToPrevious() } },
             LinearLayout.LayoutParams(0, h, 1f))
         mediaPlay = ctl("⏯") {
-            media {
+            // Niente da comandare e un'app predefinita: play in quella.
+            if (mediaIdleApp != null) playDefaultApp()
+            else media {
                 if (it.playbackState?.state == PlaybackState.STATE_PLAYING) it.transportControls.pause()
                 else it.transportControls.play()
             }
@@ -1769,6 +1774,7 @@ open class CarDashboardActivity : Activity() {
     private fun updateMedia() {
         val title = mediaTitle ?: return
         fun idle(t: String, sub: String) {
+            mediaTitleIcon(null, null)
             title.text = t
             mediaArtist?.text = sub
             mediaApp?.text = ""
@@ -1782,13 +1788,31 @@ open class CarDashboardActivity : Activity() {
             mediaEq?.setPlaying(false)
             tintMediaCard(null)
         }
+        mediaIdleApp = null
         if (!MediaListener.isEnabled(this)) { idle(getString(R.string.dash_music_off), getString(R.string.dash_music_enable)); return }
         val c = MediaListener.activeController(this)
         val md = c?.metadata
         // Sessioni senza brano (es. l'app Google) non contano: niente "—" come titolo.
         if (c == null || md == null || md.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank()) {
-            idle(getString(R.string.dash_nothing_playing), getString(R.string.dash_start_music)); return
+            val pref = dev.openboxauto.MusicApp.get(this)
+            if (pref == null) { idle(getString(R.string.dash_nothing_playing), getString(R.string.dash_start_music)); return }
+            // App musicale predefinita: icona e nome, il tocco la apre, il play la fa suonare.
+            idle(dev.openboxauto.MusicApp.appLabel(this, pref), getString(R.string.dash_music_tap_open))
+            mediaIdleApp = pref
+            val icon = runCatching { packageManager.getApplicationIcon(pref) }.getOrNull()
+            if (icon != null) {
+                mediaArt?.imageTintList = null
+                mediaArt?.setPadding(dp(6), dp(6), dp(6), dp(6))
+                mediaArt?.setImageDrawable(icon)
+            }
+            mediaVinyl?.set(appIconBitmap(pref), false)
+            // Stili senza copertina ne' disco (Copertina, Equalizzatore, Essenziale): icona accanto al nome.
+            if (mediaArt == null && mediaVinyl == null) mediaTitleIcon(pref, icon)
+            mediaPlay?.text = "▶"
+            return
         }
+        dev.openboxauto.MusicApp.noteSeen(this, c.packageName)
+        mediaTitleIcon(null, null)
         title.text = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "—"
         mediaArtist?.text = md.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
@@ -1824,6 +1848,18 @@ open class CarDashboardActivity : Activity() {
             mediaBar?.progress = 0
             mediaPos?.text = ""; mediaDur?.text = ""
         }
+    }
+
+    /** Icona dell'app [pkg] a sinistra del titolo della scheda Musica (null = nessuna); cambia solo se cambia l'app. */
+    private fun mediaTitleIcon(pkg: String?, icon: android.graphics.drawable.Drawable?) {
+        val t = mediaTitle ?: return
+        if (pkg == mediaTitleIconPkg && (pkg == null || t.compoundDrawablesRelative[0] != null)) return
+        mediaTitleIconPkg = pkg
+        if (pkg == null || icon == null) { t.setCompoundDrawablesRelative(null, null, null, null); return }
+        val side = (t.textSize * 1.5f).toInt()
+        icon.mutate().setBounds(0, 0, side, side)
+        t.compoundDrawablePadding = dp(8)
+        t.setCompoundDrawablesRelative(icon, null, null, null)
     }
 
     /** Icona dell'app in bitmap (etichetta del vinile senza copertina), tenuta finche' l'app e' la stessa. */
@@ -1885,10 +1921,18 @@ open class CarDashboardActivity : Activity() {
 
     /** Apre l'app che sta suonando (sull'auto nel riquadro, sul telefono sul telefono). */
     private fun openMediaApp() {
-        val pkg = MediaListener.activeController(this)?.packageName ?: return
+        // A riposo con un'app predefinita: quella; se no l'app che suona (o l'ultima sessione).
+        val pkg = mediaIdleApp ?: MediaListener.activeController(this)?.packageName
+            ?: dev.openboxauto.MusicApp.get(this) ?: return
         val cn = packageManager.getLaunchIntentForPackage(pkg)?.component ?: return
         Diag.log("Scheda Musica: apro $pkg")
         openApp(cn.flattenToString())
+    }
+
+    /** Play nell'app musicale predefinita, a scheda ferma; la scheda si aggiorna quando parte. */
+    private fun playDefaultApp() {
+        dev.openboxauto.MusicApp.play(this)
+        for (ms in longArrayOf(800, 2_000, 4_000)) handler.postDelayed({ updateMedia() }, ms)
     }
 
     private fun media(action: (android.media.session.MediaController) -> Unit) {

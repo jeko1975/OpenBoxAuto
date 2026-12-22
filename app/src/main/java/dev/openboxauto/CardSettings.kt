@@ -57,7 +57,7 @@ object CardSettings {
             "phone" -> a.getString(R.string.dash_set_battery_style)
             "nav" -> a.getString(R.string.dash_set_destinations_card)
             "favorites" -> a.getString(R.string.dash_set_favorites_card)
-            "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_style else R.string.dash_set_music_access)
+            "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_card else R.string.dash_set_music_access)
             "navinfo" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_nav_style else R.string.dash_set_notif_access)
             "calendar" -> a.getString(if (granted(a, Manifest.permission.READ_CALENDAR)) R.string.dash_set_agenda_style else R.string.dash_set_calendar)
             "trip" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_trip_style else R.string.dash_set_location)
@@ -93,7 +93,7 @@ object CardSettings {
                     .putExtra(MainActivity.EXTRA_CHOOSE_FAVORITES, true)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }, onChanged = onChanged)
-            "media" -> if (MediaListener.isEnabled(a)) chooseMedia(a) { onChanged() }
+            "media" -> if (MediaListener.isEnabled(a)) mediaMenu(a, onChanged)
             else a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "navinfo" -> if (MediaListener.isEnabled(a)) chooseNavStyle(a) { onChanged() }
             else a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -334,6 +334,33 @@ object CardSettings {
             MediaStyle.set(a, styles[which].id)
             Diag.log("Musica: ${styles[which].label}")
             onChosen(styles[which])
+        }
+    }
+
+    /** Configura della scheda Musica: lo stile o l'app musicale predefinita. */
+    private fun mediaMenu(a: Activity, onChanged: () -> Unit) {
+        AlertDialog.Builder(a)
+            .setTitle(R.string.dash_card_music)
+            .setItems(arrayOf("${a.getString(R.string.dash_set_music_style)}: ${MediaStyle.label(a)}",
+                "${a.getString(R.string.dash_music_app)}: ${MusicApp.label(a)}")) { _, which ->
+                if (which == 0) chooseMedia(a) { onChanged() } else chooseMusicApp(a) { onChanged() }
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /**
+     * App musicale predefinita della scheda Musica (auto e dashboard del telefono): fra le app
+     * musicali installate ([MusicApp.candidates]), oppure nessuna (la scheda di sempre).
+     */
+    fun chooseMusicApp(a: Activity, onChosen: () -> Unit) {
+        val apps = MusicApp.candidates(a)
+        val current = MusicApp.get(a)
+        val items = listOf(a.getString(R.string.dash_music_app_none) to a.getString(R.string.dash_music_app_none_hint)) +
+            apps.map { (pkg, label) -> label to pkg }
+        chooseStyle(a, R.string.dash_music_app, items, apps.indexOfFirst { it.first == current } + 1) { which ->
+            MusicApp.set(a, if (which == 0) null else apps[which - 1].first)
+            onChosen()
         }
     }
 
