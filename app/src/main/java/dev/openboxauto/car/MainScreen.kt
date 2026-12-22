@@ -20,7 +20,7 @@ import dev.openboxauto.tr
  * app. Android Auto pero' esige almeno un'azione nella sua barra e la mostra qualche secondo dopo
  * ogni tocco: resta solo «App»/«Widget» (il microfono e' nella linguetta),
  * piccolo nell'angolo in alto a destra. Dentro un'app (non i widget ne' la griglia) quel
- * pulsante diventa «Indietro» e manda Back all'app del riquadro attivo. Senza servizio
+ * pulsante diventa la freccia Indietro e manda Back all'app del riquadro attivo. Senza servizio
  * (pagina d'attesa) c'e' anche Home, perche' li' la linguetta non c'e'.
  */
 class MainScreen(
@@ -36,13 +36,11 @@ class MainScreen(
     override fun onGetTemplate(): Template {
         // App o Widget secondo cosa mostra il riquadro attivo (griglia sopra i widget, widget
         // sopra la griglia). Era il microfono, che c'e' gia' nella linguetta ("Voce").
-        // Dentro un'app il pulsante in alto e' «Indietro», con la scritta: Android Auto ammette
-        // un solo titolo nella barra e qui Home (l'altro titolo) non c'e' mai, perche' Home
-        // compare solo senza compositore, quando non c'e' nemmeno un'app nei riquadri.
+        // Dentro un'app il pulsante in alto e' «Indietro»: solo la freccia, tondo e piccolo
+        // come App/Widget, senza scritta che allarghi il pulsante sopra l'app.
         val apps = if (renderer.focusedShowsApp) {
             Action.Builder()
                 .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_back)).build())
-                .setTitle(tr(R.string.car_rail_back))
                 .setOnClickListener { renderer.back() }
                 .build()
         } else {

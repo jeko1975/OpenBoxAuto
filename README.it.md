@@ -1078,14 +1078,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         3x verticale scende alle righe della pagina) e con lo schermo diviso; sul telefono la
         barra in alto va in cima come scheda larga.
       - **Indietro in alto**: dentro un'app (non i widget ne' la griglia) il pulsante della
-        barra di Android Auto in alto a destra diventa «Indietro», con la freccia e la scritta, e
-        manda Back all'app del riquadro attivo (`MainScreen.kt`, `focusedShowsApp` in
-        `SurfaceRenderer.kt`). Tornati al cruscotto o alla griglia torna «App»/«Widget»; con lo
-        schermo diviso vale per il riquadro toccato per ultimo. Android Auto ammette un solo
-        pulsante con la scritta in quella barra: «Home» compare solo nella pagina d'attesa, dove
-        non ci sono app, quindi i due non si incontrano mai. Provato sul DHU col Pixel 7 il 22/12
-        con la Calcolatrice: Indietro fino al cruscotto, schermo diviso (Indietro chiude solo
-        l'app di destra, a sinistra torna «App») e «Riquadri grandi» acceso.
+        barra di Android Auto in alto a destra diventa la freccia Indietro e manda Back all'app
+        del riquadro attivo (`MainScreen.kt`, `focusedShowsApp` in `SurfaceRenderer.kt`).
+        Tornati al cruscotto o alla griglia torna «App»/«Widget»; con lo schermo diviso vale per
+        il riquadro toccato per ultimo. Prima c'era anche la scritta «Indietro», che allargava il
+        pulsante sopra l'app: ora e' solo la freccia, tonda e piccola come «App». Provato sul DHU
+        col Pixel 7 il 22/12 con la Calcolatrice: Indietro fino al cruscotto, schermo diviso
+        (Indietro chiude solo l'app di destra, a sinistra torna «App») e «Riquadri grandi» acceso.
       - **App sull'auto anche col telefono bloccato** (`service/OpenBoxService.kt`): da Android 13
         i display dei riquadri nascono «sempre sbloccati» (`VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED`,
         con `OWN_DISPLAY_GROUP`, senza il quale Android ignora lo sblocco; permesso della shell
