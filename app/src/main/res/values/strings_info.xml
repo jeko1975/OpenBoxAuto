@@ -72,6 +72,28 @@
     <string name="info_clock_minimal_hint">Just ticks and hands</string>
     <string name="info_clock_flip">Flip</string>
     <string name="info_clock_flip_hint">Hours and minutes on two tiles, retro style</string>
+    <string name="info_battery_ring">Ring</string>
+    <string name="info_battery_ring_hint">Ring with the percentage in the middle</string>
+    <string name="info_battery_liquid">Liquid</string>
+    <string name="info_battery_liquid_hint">Bubble of liquid with waves, bubbles while charging</string>
+    <string name="info_battery_cell">Battery</string>
+    <string name="info_battery_cell_hint">Horizontal battery that fills up</string>
+    <string name="info_battery_bar">Vertical bar</string>
+    <string name="info_battery_bar_hint">Upright battery with the percentage beside it</string>
+    <string name="info_battery_segments">Segments</string>
+    <string name="info_battery_segments_hint">Ten notches that light up</string>
+    <string name="info_battery_number">Big number</string>
+    <string name="info_battery_number_hint">Large percentage with a thin bar</string>
+    <string name="info_speed_arc">Arc</string>
+    <string name="info_speed_arc_hint">Open arc with the speed in the middle</string>
+    <string name="info_speed_needle">Needle</string>
+    <string name="info_speed_needle_hint">Dial with numbers, coloured bands and a needle</string>
+    <string name="info_speed_digital">Digital</string>
+    <string name="info_speed_digital_hint">Large coloured number with a thin bar</string>
+    <string name="info_speed_led">LED</string>
+    <string name="info_speed_led_hint">Row of lights from green to red, like a rev counter</string>
+    <string name="info_speed_tape">Tape</string>
+    <string name="info_speed_tape_hint">Scrolling scale with the speed in a window, like aircraft</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

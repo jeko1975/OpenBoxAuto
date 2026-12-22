@@ -23,6 +23,8 @@
     <string name="dash_save">Enregistrer</string>
     <string name="dash_set_configure_widget">Configurer le widget</string>
     <string name="dash_set_clock_style">Style de l\'horloge</string>
+    <string name="dash_set_battery_style">Style de la batterie</string>
+    <string name="dash_set_speed_style">Style du compteur</string>
     <string name="dash_set_destinations">Adresses des destinations</string>
     <string name="dash_set_favorites">Choisir les apps favorites</string>
     <string name="dash_set_music_access">Autoriser l\'accès à la musique</string>

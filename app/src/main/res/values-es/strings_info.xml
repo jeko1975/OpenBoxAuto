@@ -72,6 +72,28 @@
     <string name="info_clock_minimal_hint">Solo marcas y agujas</string>
     <string name="info_clock_flip">De paletas</string>
     <string name="info_clock_flip_hint">Horas y minutos en dos fichas, estilo retro</string>
+    <string name="info_battery_ring">Anillo</string>
+    <string name="info_battery_ring_hint">Anillo con el porcentaje en el centro</string>
+    <string name="info_battery_liquid">Líquido</string>
+    <string name="info_battery_liquid_hint">Burbuja de líquido con olas, burbujas al cargar</string>
+    <string name="info_battery_cell">Pila</string>
+    <string name="info_battery_cell_hint">Pila horizontal que se llena</string>
+    <string name="info_battery_bar">Barra vertical</string>
+    <string name="info_battery_bar_hint">Pila de pie con el porcentaje al lado</string>
+    <string name="info_battery_segments">Segmentos</string>
+    <string name="info_battery_segments_hint">Diez marcas que se encienden</string>
+    <string name="info_battery_number">Número grande</string>
+    <string name="info_battery_number_hint">Porcentaje grande con una barra fina</string>
+    <string name="info_speed_arc">Arco</string>
+    <string name="info_speed_arc_hint">Arco abierto con la velocidad en el centro</string>
+    <string name="info_speed_needle">Aguja</string>
+    <string name="info_speed_needle_hint">Esfera con números, franjas de color y aguja</string>
+    <string name="info_speed_digital">Digital</string>
+    <string name="info_speed_digital_hint">Número grande de color con una barra fina</string>
+    <string name="info_speed_led">LED</string>
+    <string name="info_speed_led_hint">Fila de luces del verde al rojo, como un cuentarrevoluciones</string>
+    <string name="info_speed_tape">Cinta</string>
+    <string name="info_speed_tape_hint">Escala que se desplaza con la velocidad en una ventana, como en un avión</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

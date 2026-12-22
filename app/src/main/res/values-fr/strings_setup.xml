@@ -31,6 +31,8 @@
     <string name="setup_car_widgets_title">Widgets de la voiture</string>
     <string name="setup_car_widgets_sub">Cartes et widgets Android, ordre et tailles</string>
     <string name="setup_clock_title">Horloge</string>
+    <string name="setup_battery_title">Batterie du téléphone</string>
+    <string name="setup_speed_title">Compteur de vitesse</string>
     <string name="setup_start_widgets_title">Démarrer sur les widgets</string>
     <string name="setup_start_widgets_off">Dans la voiture, on démarre sur la grille des applis</string>
     <string name="setup_start_widgets_on">Dans la voiture, on démarre sur les cartes ; la grille est à un geste (Applis)</string>

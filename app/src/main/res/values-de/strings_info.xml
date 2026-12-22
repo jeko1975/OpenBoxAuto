@@ -72,6 +72,28 @@
     <string name="info_clock_minimal_hint">Nur Striche und Zeiger</string>
     <string name="info_clock_flip">Fallblatt</string>
     <string name="info_clock_flip_hint">Stunden und Minuten auf zwei Plättchen, Retro-Stil</string>
+    <string name="info_battery_ring">Ring</string>
+    <string name="info_battery_ring_hint">Ring mit dem Prozentwert in der Mitte</string>
+    <string name="info_battery_liquid">Flüssigkeit</string>
+    <string name="info_battery_liquid_hint">Flüssigkeitsblase mit Wellen, Bläschen beim Laden</string>
+    <string name="info_battery_cell">Batterie</string>
+    <string name="info_battery_cell_hint">Liegende Batterie, die sich füllt</string>
+    <string name="info_battery_bar">Senkrechter Balken</string>
+    <string name="info_battery_bar_hint">Stehende Batterie mit dem Prozentwert daneben</string>
+    <string name="info_battery_segments">Segmente</string>
+    <string name="info_battery_segments_hint">Zehn Striche, die aufleuchten</string>
+    <string name="info_battery_number">Große Zahl</string>
+    <string name="info_battery_number_hint">Großer Prozentwert mit dünnem Balken</string>
+    <string name="info_speed_arc">Bogen</string>
+    <string name="info_speed_arc_hint">Offener Bogen mit der Geschwindigkeit in der Mitte</string>
+    <string name="info_speed_needle">Zeiger</string>
+    <string name="info_speed_needle_hint">Zifferblatt mit Zahlen, Farbbereichen und Zeiger</string>
+    <string name="info_speed_digital">Digital</string>
+    <string name="info_speed_digital_hint">Große farbige Zahl mit dünnem Balken</string>
+    <string name="info_speed_led">LED</string>
+    <string name="info_speed_led_hint">Lichterreihe von Grün bis Rot, wie ein Drehzahlmesser</string>
+    <string name="info_speed_tape">Band</string>
+    <string name="info_speed_tape_hint">Laufende Skala mit der Geschwindigkeit im Fenster, wie im Flugzeug</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

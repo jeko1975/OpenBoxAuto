@@ -12,7 +12,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import dev.openboxauto.car.CarWidgetHost
+import dev.openboxauto.car.BatteryStyle
 import dev.openboxauto.car.ClockStyle
+import dev.openboxauto.car.SpeedStyle
 
 /**
  * Impostazioni di una scheda, aperte tenendola premuta sulla dashboard del telefono o con ⚙
@@ -20,9 +22,10 @@ import dev.openboxauto.car.ClockStyle
  *
  * Widget Android: la loro schermata di configurazione, se il widget ne ha una.
  * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche;
- * Agenda → permesso del calendario; Meteo e Velocita' → permesso di posizione se manca;
+ * Agenda → permesso del calendario; Meteo → permesso di posizione se manca; Velocita' →
+ * permesso di posizione se manca, altrimenti stile del tachimetro;
  * Parcheggio → permesso di posizione se manca, altrimenti cancellare il posto salvato;
- * Preferiti → scelta delle app. Stato e Telefono non hanno impostazioni.
+ * Preferiti → scelta delle app; Telefono → stile della batteria. Stato non ha impostazioni.
  */
 object CardSettings {
 
@@ -43,12 +46,14 @@ object CardSettings {
         if (awId != null) return if (CarWidgetHost.info(a, awId)?.configure != null) a.getString(R.string.dash_set_configure_widget) else null
         return when (key) {
             "clock" -> a.getString(R.string.dash_set_clock_style)
+            "phone" -> a.getString(R.string.dash_set_battery_style)
             "nav" -> a.getString(R.string.dash_set_destinations)
             "favorites" -> a.getString(R.string.dash_set_favorites)
             "media" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
-            "weather", "speed", "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
+            "weather", "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
+            "speed" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_speed_style else R.string.dash_set_location)
             "parking" -> when {
                 !granted(a, Manifest.permission.ACCESS_FINE_LOCATION) -> a.getString(R.string.dash_set_location)
                 Parking.get(a) != null -> a.getString(R.string.park_clear)
@@ -74,13 +79,17 @@ object CardSettings {
         }
         when (key) {
             "clock" -> chooseClock(a) { onChanged() }
+            "phone" -> chooseBattery(a) { onChanged() }
             "nav" -> chooseDestination(a, onChanged)
             "favorites" -> a.startActivity(Intent(a, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_CHOOSE_FAVORITES, true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             "media", "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "calendar" -> a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
-            "weather", "speed", "trip" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+            "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseSpeed(a) { onChanged() }
+            else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            "weather", "trip" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
             "parking" -> if (!granted(a, Manifest.permission.ACCESS_FINE_LOCATION))
                 a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -199,24 +208,52 @@ object CardSettings {
         Diag.log("Scheda spostata ${if (dir < 0) "prima" else "dopo"}: ${label(a, key)}")
     }
 
-    // ---- orologio ----
+    // ---- stili: orologio, batteria, tachimetro ----
 
     fun chooseClock(a: Activity, onChosen: (ClockStyle.Style) -> Unit) {
         val styles = ClockStyle.all
-        val current = ClockStyle.get(a)
+        chooseStyle(a, R.string.dash_set_clock_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == ClockStyle.get(a) }) { which ->
+            ClockStyle.set(a, styles[which].id)
+            Diag.log("Orologio: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Stile della batteria nella scheda Telefono (auto e dashboard del telefono). */
+    fun chooseBattery(a: Activity, onChosen: (BatteryStyle.Style) -> Unit) {
+        val styles = BatteryStyle.all
+        chooseStyle(a, R.string.dash_set_battery_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == BatteryStyle.get(a) }) { which ->
+            BatteryStyle.set(a, styles[which].id)
+            Diag.log("Batteria: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Stile del tachimetro nella scheda Velocita' (auto e dashboard del telefono). */
+    fun chooseSpeed(a: Activity, onChosen: (SpeedStyle.Style) -> Unit) {
+        val styles = SpeedStyle.all
+        chooseStyle(a, R.string.dash_set_speed_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == SpeedStyle.get(a) }) { which ->
+            SpeedStyle.set(a, styles[which].id)
+            Diag.log("Tachimetro: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Scelta singola con nome in chiaro e spiegazione sotto, piu' piccola e grigia. */
+    private fun chooseStyle(a: Activity, title: Int, items: List<Pair<String, String>>, current: Int, onChosen: (Int) -> Unit) {
         AlertDialog.Builder(a)
-            .setTitle(R.string.dash_set_clock_style)
-            .setSingleChoiceItems(styles.map { s ->
-                // Nome in chiaro, spiegazione sotto piu' piccola e grigia.
-                SpannableString("${s.label}\n${s.hint}").apply {
-                    val from = s.label.length + 1
+            .setTitle(title)
+            .setSingleChoiceItems(items.map { (label, hint) ->
+                SpannableString("$label\n$hint").apply {
+                    val from = label.length + 1
                     setSpan(ForegroundColorSpan(PhoneUi.MUTED), from, length, 0)
                     setSpan(RelativeSizeSpan(0.8f), from, length, 0)
                 }
-            }.toTypedArray<CharSequence>(), styles.indexOfFirst { it.id == current }.coerceAtLeast(0)) { d, which ->
-                ClockStyle.set(a, styles[which].id)
-                Diag.log("Orologio: ${styles[which].label}")
-                onChosen(styles[which])
+            }.toTypedArray<CharSequence>(), current.coerceAtLeast(0)) { d, which ->
+                onChosen(which)
                 d.dismiss()
             }
             .setNegativeButton(R.string.dash_cancel, null)

@@ -256,9 +256,31 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       probabile, dal 40%): stessa richiesta a Open-Meteo con `hourly`, nessun dato in piu'
       inviato. Tocco sulla scheda Meteo: app meteo del telefono; sulla scheda Ora: orologio
       (sveglie). Provato dalla dashboard del telefono (Meteo e Orologio di ColorOS).
-    - **Indicatori ad arco** (`car/ArcGauge.kt`): Velocita' come contachilometri a 240° (0-160
-      km/h, verde, ambra da 60, corallo da 110) e batteria del telefono ad anello (verde,
-      ambra sotto il 50%, corallo sotto il 20%; "in carica ⚡" sotto). Arco animato.
+    - **Indicatori ad arco**: Velocita' come contachilometri a 240° (0-160 km/h, verde, ambra
+      da 60, corallo da 110) e batteria del telefono ad anello (verde, ambra sotto il 50%,
+      corallo sotto il 20%; "in carica ⚡" sotto). Dal 22/12 sono lo stile predefinito delle
+      due schede, che hanno altri stili (sotto).
+    - **Stili della batteria** (`car/BatteryStyle.kt`, impostazioni → Schermo dell'auto →
+      Batteria del telefono, oppure Configura sulla scheda Telefono): Anello, Liquido (bolla
+      con le onde e le bollicine in carica), Pila orizzontale, Barra verticale, Tacche (10),
+      Numero grande. Colore: azzurro attaccata alla corrente, poi verde, ambra sotto il 50%,
+      corallo sotto il 20%. Sempre animata mentre si vede: in carica il movimento va verso il
+      pieno (cometa sull'anello, strisce, bollicine, frecce in su, tacca che corre), in scarica
+      scivola lento verso il vuoto; sotto il 20% il riempimento pulsa. Attaccata ma ferma
+      (piena, carica adattiva, stato "non in carica") non si muove; in carica il fulmine giallo
+      davanti alla percentuale.
+    - **Stili del tachimetro** (`car/SpeedStyle.kt`, impostazioni → Tachimetro, oppure
+      Configura sulla scheda Velocita' quando il permesso di posizione c'e'): Arco (come
+      prima), Lancetta (quadrante con numeri, fasce verde/ambra/corallo e lancetta), Digitale
+      (numero grande colorato con barra), LED (16 luci dal verde al rosso come un contagiri),
+      Nastro (scala che scorre con la velocita' in una finestrella, come in aereo). La
+      velocita' nuova ci arriva in 600 ms (lancetta e nastro scorrono). In mph fondo scala 100
+      e soglie convertite.
+    - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --ei kmh 72`;
+      livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
+      `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
+      Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.
     - **Stili dell'orologio** (`car/ClockFace.kt`, configurazione → Schermo dell'auto →
       Orologio): Digitale, Digitale con secondi, Analogico classico (con 12/3/6/9 soli nei
       quadranti piccoli), Analogico essenziale, A palette. Vale per auto e dashboard del
@@ -279,8 +301,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - Il menu offre: Configura (se c'e'), Togli da questa dashboard e, sul telefono,
         Scegli e ordina le schede.
       - Cosa configura ogni scheda: widget Android → la loro schermata di configurazione
-        (se il widget ne ha una); Ora → stile; Destinazioni → indirizzi; Preferiti → scelta
-        delle app; Musica, Agenda, Meteo e Velocita' → accesso o permesso, solo se manca.
+        (se il widget ne ha una); Ora → stile; Telefono → stile della batteria; Velocita' →
+        stile del tachimetro (permesso di posizione, se manca); Destinazioni → indirizzi;
+        Preferiti → scelta delle app; Musica, Agenda e Meteo → accesso o permesso, solo se manca.
       - Le stesse impostazioni sono anche sotto ⚙ nell'elenco Widget del telefono, per auto
         e telefono.
       Provato sull'emulatore (Modifica → Ora → stile) e sul telefono (pressione prolungata,

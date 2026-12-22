@@ -23,6 +23,8 @@
     <string name="dash_save">Speichern</string>
     <string name="dash_set_configure_widget">Widget einrichten</string>
     <string name="dash_set_clock_style">Uhrstil</string>
+    <string name="dash_set_battery_style">Akkustil</string>
+    <string name="dash_set_speed_style">Tachostil</string>
     <string name="dash_set_destinations">Zieladressen</string>
     <string name="dash_set_favorites">Lieblings-Apps wählen</string>
     <string name="dash_set_music_access">Musikzugriff erlauben</string>

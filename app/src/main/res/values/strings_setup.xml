@@ -31,6 +31,8 @@
     <string name="setup_car_widgets_title">Car widgets</string>
     <string name="setup_car_widgets_sub">Cards and Android widgets, order and sizes</string>
     <string name="setup_clock_title">Clock</string>
+    <string name="setup_battery_title">Phone battery</string>
+    <string name="setup_speed_title">Speedometer</string>
     <string name="setup_start_widgets_title">Start with widgets</string>
     <string name="setup_start_widgets_off">In the car you start from the app grid</string>
     <string name="setup_start_widgets_on">In the car you start from the cards; the grid is one tap away (Apps)</string>

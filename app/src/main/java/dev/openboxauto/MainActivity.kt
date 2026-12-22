@@ -194,6 +194,16 @@ class MainActivity : ComponentActivity() {
         lateinit var clockRow: PhoneUi.Row
         clockRow = PhoneUi.row(car, R.drawable.ic_clock, PhoneUi.BLUE, getString(R.string.setup_clock_title),
             dev.openboxauto.car.ClockStyle.label(this)) { chooseClock(clockRow) }
+        lateinit var batteryRow: PhoneUi.Row
+        batteryRow = PhoneUi.row(car, R.drawable.ic_battery, PhoneUi.LAVENDER, getString(R.string.setup_battery_title),
+            dev.openboxauto.car.BatteryStyle.label(this)) {
+            CardSettings.chooseBattery(this) { batteryRow.subtitle.text = it.label }
+        }
+        lateinit var speedRow: PhoneUi.Row
+        speedRow = PhoneUi.row(car, R.drawable.ic_speed, PhoneUi.CORAL, getString(R.string.setup_speed_title),
+            dev.openboxauto.car.SpeedStyle.label(this)) {
+            CardSettings.chooseSpeed(this) { speedRow.subtitle.text = it.label }
+        }
         PhoneUi.switchRow(car, R.drawable.ic_dashboard, PhoneUi.GREEN, getString(R.string.setup_start_widgets_title),
             getString(R.string.setup_start_widgets_off), WidgetPrefs.startWithWidgets(this),
             subtitleOn = getString(R.string.setup_start_widgets_on)) {
@@ -474,6 +484,8 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("debug_dest")?.split("=", limit = 2)?.takeIf { it.size == 2 }
             ?.let { (id, addr) -> Destinations.save(this, id, null, addr) }
         i.getStringExtra("debug_clock")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }
+        i.getStringExtra("debug_battery")?.let { dev.openboxauto.car.BatteryStyle.set(this, it) }
+        i.getStringExtra("debug_speed")?.let { dev.openboxauto.car.SpeedStyle.set(this, it) }
         // Ripristino da un file senza il selettore (che non accetta i tocchi di adb), es.
         // --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/b.zip
         i.getStringExtra("debug_restore")?.let { backup.load(android.net.Uri.parse(it)) }

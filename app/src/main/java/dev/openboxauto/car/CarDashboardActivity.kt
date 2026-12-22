@@ -83,9 +83,9 @@ open class CarDashboardActivity : Activity() {
     private var mediaCardView: LinearLayout? = null
     private var mediaTint = 0
     private var mediaPlay: TextView? = null
-    private var speedValue: ArcGauge? = null
+    private var speedValue: SpeedView? = null
     private var speedMiles = false
-    private var phoneBattery: ArcGauge? = null
+    private var phoneBattery: BatteryView? = null
     private var phoneBatterySub: TextView? = null
     private var agendaList: LinearLayout? = null
     private var agendaShown = 0L
@@ -420,7 +420,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -1027,7 +1027,7 @@ open class CarDashboardActivity : Activity() {
      */
     private fun speedCard() = card(getString(R.string.dash_card_speed), 0xFFFF7A6B.toInt()).apply {
         speedMiles = dev.openboxauto.Trip.miles(context)
-        speedValue = ArcGauge(context).apply { unitText = if (speedMiles) "mph" else "km/h"; color = SPEED_LOW }
+        speedValue = SpeedView(context, SpeedStyle.get(context), speedMiles)
             .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
         if (!hasLocation()) addView(small().apply {
             text = getString(R.string.dash_allow_location_phone); gravity = Gravity.CENTER
@@ -1037,13 +1037,7 @@ open class CarDashboardActivity : Activity() {
     private fun showSpeed(kmh: Float?) {
         val g = speedValue ?: return
         val shown = kmh?.let { if (speedMiles) it / dev.openboxauto.Trip.KM_PER_MILE else it }?.roundToInt()
-        g.valueText = shown?.toString() ?: "--"
-        g.color = when {
-            kmh == null || kmh < 60f -> SPEED_LOW
-            kmh < 110f -> 0xFFFFC857.toInt()
-            else -> 0xFFFF7A6B.toInt()
-        }
-        g.setFraction((shown ?: 0) / if (speedMiles) 100f else 160f)
+        g.set(shown, kmh)
     }
 
     /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto. */
@@ -1336,9 +1330,12 @@ open class CarDashboardActivity : Activity() {
         }.start()
     }
 
-    /** Batteria del telefono ad anello: verde, ambra sotto il 50%, corallo sotto il 20%. */
+    /**
+     * Batteria del telefono nello stile scelto ([BatteryStyle]): verde, ambra sotto il 50%,
+     * corallo sotto il 20%, azzurra attaccata alla corrente; animata in carica e in scarica.
+     */
     private fun phoneCard() = card(getString(R.string.dash_card_phone), 0xFFB59CFF.toInt()).apply {
-        phoneBattery = ArcGauge(context, 360f).apply { unitText = getString(R.string.dash_battery) }
+        phoneBattery = BatteryView(context, BatteryStyle.get(context), getString(R.string.dash_battery))
             .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
         phoneBatterySub = small().apply { gravity = Gravity.CENTER; maxLines = 1 }.also { addView(it) }
     }
@@ -1423,14 +1420,11 @@ open class CarDashboardActivity : Activity() {
         val level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         val plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
-        val pct = if (level >= 0) level * 100 / scale else -1
-        tv.valueText = if (pct < 0) "--" else "$pct%"
-        tv.color = when {
-            pct < 0 || pct >= 50 -> 0xFF5EE0A0.toInt()
-            pct >= 20 -> 0xFFFFC857.toInt()
-            else -> 0xFFFF7A6B.toInt()
-        }
-        tv.setFraction(pct.coerceAtLeast(0) / 100f)
+        val pct = if (level >= 0 && scale > 0) level * 100 / scale else -1
+        // Animazione di carica solo se carica davvero: attaccata ma piena, o ferma (carica
+        // adattiva, porta USB debole: stato "non in carica"), la scheda resta ferma.
+        val charging = b.getIntExtra(BatteryManager.EXTRA_STATUS, 0) == BatteryManager.BATTERY_STATUS_CHARGING
+        tv.set(pct, plugged, plugged && charging && pct < 100)
         phoneBatterySub?.text = if (plugged) getString(R.string.dash_charging) else ""
         phoneBatterySub?.visibility = if (plugged) View.VISIBLE else View.GONE
     }
@@ -1676,7 +1670,6 @@ open class CarDashboardActivity : Activity() {
         private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
-        private const val SPEED_LOW = 0xFF5EE0A0.toInt()
         private const val BG = 0xFF0B0E12.toInt()
         private const val CARD = 0xFF1A1F27.toInt()
         private const val CARD_2 = 0xFF141820.toInt()

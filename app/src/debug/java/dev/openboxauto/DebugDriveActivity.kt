@@ -15,6 +15,9 @@ import android.os.Bundle
  *                         (una posizione al secondo; ogni 20 una imprecisa, ogni 30 un salto)
  * --ez miles true|false   miglia e mph nelle schede Viaggio e Velocita' anche fuori da US/GB
  *                         (vale alla prossima apertura del cruscotto)
+ * --es speed_style arc|needle|digital|led|tape      stile del tachimetro
+ * --es battery_style ring|liquid|cell|bar|segments|number   stile della batteria
+ *                         (senza portare in primo piano le impostazioni sul telefono)
  */
 class DebugDriveActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,6 +31,8 @@ class DebugDriveActivity : Activity() {
         // --ez night true/false: come se l'auto passasse a notte/giorno (lo riscrive l'auto al prossimo cambio).
         if (intent.hasExtra("night")) dev.openboxauto.car.CarTheme.setCarNight(this, intent.getBooleanExtra("night", false))
         if (intent.getBooleanExtra("park", false)) Parking.captureNow(this)
+        intent.getStringExtra("speed_style")?.let { dev.openboxauto.car.SpeedStyle.set(this, it) }
+        intent.getStringExtra("battery_style")?.let { dev.openboxauto.car.BatteryStyle.set(this, it) }
         finish()
     }
 }

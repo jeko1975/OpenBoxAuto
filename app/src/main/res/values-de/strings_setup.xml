@@ -31,6 +31,8 @@
     <string name="setup_car_widgets_title">Auto-Widgets</string>
     <string name="setup_car_widgets_sub">Karten und Android-Widgets, Reihenfolge und Größe</string>
     <string name="setup_clock_title">Uhr</string>
+    <string name="setup_battery_title">Telefonakku</string>
+    <string name="setup_speed_title">Tacho</string>
     <string name="setup_start_widgets_title">Mit Widgets starten</string>
     <string name="setup_start_widgets_off">Im Auto startet das App-Raster</string>
     <string name="setup_start_widgets_on">Im Auto starten die Karten; das Raster ist einen Tipp entfernt (Apps)</string>

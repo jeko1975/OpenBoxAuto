@@ -31,6 +31,8 @@
     <string name="setup_car_widgets_title">Widget dell\'auto</string>
     <string name="setup_car_widgets_sub">Schede e widget Android, ordine e misure</string>
     <string name="setup_clock_title">Orologio</string>
+    <string name="setup_battery_title">Batteria del telefono</string>
+    <string name="setup_speed_title">Tachimetro</string>
     <string name="setup_start_widgets_title">Parti dai widget</string>
     <string name="setup_start_widgets_off">In auto si parte dalla griglia delle app</string>
     <string name="setup_start_widgets_on">In auto si parte dalle schede; la griglia e\' a un tocco (App)</string>
