@@ -1029,6 +1029,19 @@ app, Maps in un riquadro, schermo diviso e tocchi funzionano. Differenze da Andr
   tornare, che la superficie si rifa' nuova. Il difetto e' di Android (Android Auto che non
   stacca il produttore morto e SurfaceFlinger che si ferma invece di rifiutare il display):
   non provato con altre app Car App Library, per non riavviare di nuovo il telefono.
+- dopo quei riavvii dell'interfaccia (system_server ripartito, adbd no) il Debug wireless
+  restava acceso ma non si annunciava piu' in mDNS, e l'app lo credeva spento: ora su
+  Android 17 lo spegne e lo riaccende, e adbd si riannuncia;
+- **app solo verticali in orizzontale** (impostazioni → «Riquadri grandi», solo da Android 16,
+  `RenderScale.large`): da Android 16 il sistema ignora il blocco in verticale sugli schermi
+  con il lato corto di almeno 600 dp. Il riquadro ne ha 400 (2400x1200 a 480 dpi) e Instagram
+  restava verticale con le bande; le eccezioni per singola app (`am compat` con
+  OVERRIDE_ANY_ORIENTATION, OVERRIDE_ANY_ORIENTATION_TO_USER, FORCE_RESIZE_APP) non cambiano
+  nulla. Con l'opzione la densita' scende quanto basta (320 dpi: 1200x600 dp, mai sotto la
+  meta') e Instagram va a tutta larghezza in orizzontale, con l'impaginazione da tablet; ma
+  tutto si vede un terzo piu' piccolo (il cruscotto passa da 2 a 4 righe). Vale subito, senza
+  ricollegare l'auto. Il Meteo di Google va in orizzontale anche senza. Provato sul Pixel col
+  DHU il 22/12; acceso sul Pixel.
 
 Impostazioni usate sul Pixel: *Forza attivita' ridimensionabili* acceso, *Disattiva timeout
 autorizzazione adb* acceso (`adb_allowed_connection_time=0`), *Mantieni attivo durante la

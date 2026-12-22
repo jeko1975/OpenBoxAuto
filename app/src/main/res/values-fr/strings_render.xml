@@ -5,4 +5,7 @@
     <string name="render_1">Normale (plus légère)</string>
     <string name="render_2">Double</string>
     <string name="render_3">Triple (apps ColorOS à la bonne taille)</string>
+    <string name="render_large_title">Grands panneaux</string>
+    <string name="render_large_off">Désactivé : les apps uniquement en portrait gardent des bandes sur les côtés</string>
+    <string name="render_large_on">Activé : les apps uniquement en portrait remplissent le panneau en paysage, tout paraît un tiers plus petit</string>
 </resources>

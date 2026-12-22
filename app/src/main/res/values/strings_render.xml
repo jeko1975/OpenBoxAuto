@@ -5,4 +5,7 @@
     <string name="render_1">Normal (lighter)</string>
     <string name="render_2">Double</string>
     <string name="render_3">Triple (ColorOS apps in proportion)</string>
+    <string name="render_large_title">Large panes</string>
+    <string name="render_large_off">Off: portrait-only apps keep side bands</string>
+    <string name="render_large_on">On: portrait-only apps fill the pane in landscape, everything looks a third smaller</string>
 </resources>

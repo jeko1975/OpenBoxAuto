@@ -80,8 +80,16 @@ class SurfaceRenderer(
 
     /** Risoluzione dei riquadri cambiata dal telefono: si applica subito ([RenderScale]). */
     private val scaleListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key != RenderScale.KEY) return@OnSharedPreferenceChangeListener
         val c = compositor ?: return@OnSharedPreferenceChangeListener
+        if (key == RenderScale.LARGE_KEY) {
+            val on = RenderScale.large(carContext)
+            Thread {
+                runCatching { c.setLarge(on) }.onFailure { Diag.error("riquadri grandi", it) }
+                Diag.log("Riquadri grandi: ${if (on) "accesi" else "spenti"}")
+            }.start()
+            return@OnSharedPreferenceChangeListener
+        }
+        if (key != RenderScale.KEY) return@OnSharedPreferenceChangeListener
         val k = RenderScale.factor(carContext)
         Thread {
             runCatching { c.setScale(k) }.onFailure { Diag.error("risoluzione dei riquadri", it) }

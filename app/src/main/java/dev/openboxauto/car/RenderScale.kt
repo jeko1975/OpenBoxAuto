@@ -1,6 +1,7 @@
 package dev.openboxauto.car
 
 import android.content.Context
+import android.os.Build
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
 
@@ -38,4 +39,37 @@ object RenderScale {
         2 -> R.string.render_2
         else -> R.string.render_3
     })
+
+    // ---- riquadri «grandi» ----
+
+    const val LARGE_KEY = "car_large_panes"
+
+    /**
+     * Da Android 16 il sistema ignora il blocco in verticale (e la misura fissa) delle app sugli
+     * schermi con il lato corto di almeno 600 dp; da Android 17 anche per le app che se ne
+     * escludevano. Un riquadro di 800x400 ne ha 400: Instagram restava verticale con le bande
+     * ai lati. Con i riquadri grandi la densita' scende finche' il lato corto arriva a 600 dp
+     * (2400x1200 a 320 dpi invece di 480): le app vanno a tutta larghezza in orizzontale, ma
+     * tutto si vede un terzo piu' piccolo. Provato sul Pixel 7 (Android 17) il 22/12/2026.
+     */
+    val largeAvailable: Boolean get() = Build.VERSION.SDK_INT >= 36
+
+    fun large(context: Context): Boolean =
+        largeAvailable && LauncherPrefs.prefs(context).getBoolean(LARGE_KEY, false)
+
+    fun setLarge(context: Context, on: Boolean) {
+        LauncherPrefs.prefs(context).edit().putBoolean(LARGE_KEY, on).apply()
+    }
+
+    /**
+     * Densita' di un display con lato corto [shortSidePx]: [dpi] di solito; con [large] quanto
+     * basta perche' il lato corto sia almeno [LARGE_SW_DP], mai sotto la meta' di [dpi] (un
+     * riquadro stretto dello schermo diviso non arriva comunque a 600 dp: resta leggibile).
+     */
+    fun displayDpi(dpi: Int, shortSidePx: Int, large: Boolean): Int {
+        if (!large || shortSidePx <= 0) return dpi
+        return minOf(dpi, maxOf(shortSidePx * 160 / LARGE_SW_DP, dpi / 2))
+    }
+
+    private const val LARGE_SW_DP = 600
 }

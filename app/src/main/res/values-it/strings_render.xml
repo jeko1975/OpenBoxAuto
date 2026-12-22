@@ -5,4 +5,7 @@
     <string name="render_1">Normale (più leggera)</string>
     <string name="render_2">Doppia</string>
     <string name="render_3">Tripla (app ColorOS in proporzione)</string>
+    <string name="render_large_title">Riquadri grandi</string>
+    <string name="render_large_off">Spento: le app solo verticali restano con le bande ai lati</string>
+    <string name="render_large_on">Acceso: le app solo verticali riempiono il riquadro in orizzontale, ma tutto si vede un terzo più piccolo</string>
 </resources>

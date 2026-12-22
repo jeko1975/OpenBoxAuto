@@ -5,4 +5,7 @@
     <string name="render_1">Normal (más ligera)</string>
     <string name="render_2">Doble</string>
     <string name="render_3">Triple (apps de ColorOS en proporción)</string>
+    <string name="render_large_title">Paneles grandes</string>
+    <string name="render_large_off">Desactivado: las apps solo verticales mantienen bandas laterales</string>
+    <string name="render_large_on">Activado: las apps solo verticales llenan el panel en horizontal, todo se ve un tercio más pequeño</string>
 </resources>

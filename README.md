@@ -174,8 +174,10 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 - Android may forget debugging authorizations that have not been used for a while (developer
   option *Disable adb authorization timeout* turns that off). If OpenBoxAuto says it is no
   longer paired, pair it again.
-- **Portrait-only apps** stay portrait, with side bands, on Android 11 (Android 12L+ could
-  override that).
+- **Portrait-only apps** stay portrait, with side bands. On Android 16 and later the *Large
+  panes* setting lowers the pane density until its short side reaches 600 dp, where Android
+  ignores portrait locks: those apps then fill the pane in landscape, but everything looks a
+  third smaller.
 - Waze does not share its turn-by-turn instructions with other apps: with Waze the navigation
   card only says that Waze is open, and a tap brings it back.
 - The next turn on the instrument cluster is tested on the Desktop Head Unit only. There, Android

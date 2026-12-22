@@ -5,4 +5,7 @@
     <string name="render_1">Normal (sparsamer)</string>
     <string name="render_2">Doppelt</string>
     <string name="render_3">Dreifach (ColorOS-Apps im richtigen Maßstab)</string>
+    <string name="render_large_title">Große Bereiche</string>
+    <string name="render_large_off">Aus: Apps nur im Hochformat behalten seitliche Balken</string>
+    <string name="render_large_on">An: Apps nur im Hochformat füllen den Bereich im Querformat, alles wirkt ein Drittel kleiner</string>
 </resources>

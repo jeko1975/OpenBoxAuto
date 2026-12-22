@@ -210,6 +210,14 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.RenderScale.label(this, dev.openboxauto.car.RenderScale.factor(this))) {
             chooseRenderScale(renderRow)
         }
+        // Riquadri grandi: da Android 16 le app solo verticali vanno in orizzontale (RenderScale).
+        if (dev.openboxauto.car.RenderScale.largeAvailable) {
+            PhoneUi.switchRow(car, R.drawable.ic_fullscreen, PhoneUi.LAVENDER, getString(R.string.render_large_title),
+                getString(R.string.render_large_off), dev.openboxauto.car.RenderScale.large(this),
+                subtitleOn = getString(R.string.render_large_on)) {
+                dev.openboxauto.car.RenderScale.setLarge(this, it)
+            }
+        }
         dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, getString(R.string.setup_dock_title), dockLabel()) { chooseDock() }
         if (DrivingPrefs.SWITCH_AVAILABLE) {
             PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, getString(R.string.setup_video_motion_title),

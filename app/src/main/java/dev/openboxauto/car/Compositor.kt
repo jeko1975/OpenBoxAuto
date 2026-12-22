@@ -101,6 +101,8 @@ class Compositor(context: Context, private val listener: Listener) {
      * perche' la texture si stende sul rettangolo del riquadro qualunque sia la sua misura.
      */
     @Volatile private var k = RenderScale.factor(context)
+    /** Riquadri «grandi» ([RenderScale.large]): densita' piu' bassa, lato corto di 600 dp. */
+    @Volatile private var large = RenderScale.large(context)
 
     // Livello della linguetta dei comandi
     private var overlayProgram = 0
@@ -218,6 +220,15 @@ class Compositor(context: Context, private val listener: Listener) {
             if (p.displayId >= 0) resizeDisplay(p)
         }
         requestDraw()
+    }
+
+    /** Riquadri grandi accesi o spenti dal telefono: i display aperti cambiano densita'. */
+    fun setLarge(on: Boolean) = runSync {
+        if (on == large) return@runSync
+        large = on
+        for (p in panes) {
+            if (p.displayId >= 0) resizeDisplay(p)
+        }
     }
 
     /** Nuova densita' dei display (zoom): le app si ridisegnano alla stessa risoluzione. */
@@ -459,10 +470,13 @@ class Compositor(context: Context, private val listener: Listener) {
 
     /** Display del riquadro alla risoluzione [k] volte quella del riquadro sullo schermo. */
     private fun createDisplay(index: Int, p: Pane): Int =
-        listener.createDisplay(index, p.surface, p.bufferWidth * k, surfaceHeight * k, dpi * k)
+        listener.createDisplay(index, p.surface, p.bufferWidth * k, surfaceHeight * k, displayDpi(p))
 
     private fun resizeDisplay(p: Pane) =
-        listener.resizeDisplay(p.displayId, p.bufferWidth * k, surfaceHeight * k, dpi * k)
+        listener.resizeDisplay(p.displayId, p.bufferWidth * k, surfaceHeight * k, displayDpi(p))
+
+    private fun displayDpi(p: Pane): Int =
+        RenderScale.displayDpi(dpi * k, minOf(p.bufferWidth, surfaceHeight) * k, large)
 
     private val resizeLater = Runnable { layout(resizeDisplays = true); drawNow() }
     private val drawRunnable = Runnable { drawPending = false; drawNow() }
