@@ -7,6 +7,9 @@
 Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.
 Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root**. Dal 22/12 senza
 Shizuku: il servizio lo avvia l'app stessa con il Debug wireless.
+Provata anche su un **Pixel 7 con Android 17** col DHU (vedi [Pixel e Android 17](#pixel-e-android-17)):
+cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di
+Google in orizzontale.
 Il Realme GT2 europeo non si sblocca dall'app ufficiale (Deep Testing), quindi niente root per ora. Il telefono, collegato **col cavo** ad Android Auto (Geely Starray), porta sullo
 schermo dell'auto **qualsiasi app**, comprese quelle di streaming. Lo schermo del telefono resta
 indipendente.
@@ -1042,6 +1045,10 @@ app, Maps in un riquadro, schermo diviso e tocchi funzionano. Differenze da Andr
   tutto si vede un terzo piu' piccolo (il cruscotto passa da 2 a 4 righe). Vale subito, senza
   ricollegare l'auto. Il Meteo di Google va in orizzontale anche senza. Provato sul Pixel col
   DHU il 22/12; acceso sul Pixel.
+- **Waze** (targetSdk 36) si apre nel riquadro a tutta larghezza in orizzontale, con il
+  pannello di lato come sui tablet; calcola il percorso e lo mostra sulla cartina. Al chiuso,
+  senza GPS, durante la guida mostra solo l'elenco delle svolte: la cartina di guida va
+  provata in auto.
 
 Impostazioni usate sul Pixel: *Forza attivita' ridimensionabili* acceso, *Disattiva timeout
 autorizzazione adb* acceso (`adb_allowed_connection_time=0`), *Mantieni attivo durante la
