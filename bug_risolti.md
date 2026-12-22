@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-22 — Android 17: servizio fermo con il Debug wireless acceso (commit bf7f53a)
+- **Sintomo**: sul Pixel 7, appena accoppiato, «Avvia» restava su «In attesa: sul telefono
+  spunta Consenti sempre su questa rete», ma nessuna finestra compariva; il registro ripeteva
+  solo l'annuncio mDNS del Realme.
+- **Causa**: dopo i riavvii dell'interfaccia (system_server ripartito, adbd no) il Debug
+  wireless restava acceso sulla porta 43683 ma non si annunciava piu' in mDNS (non lo vedeva
+  nemmeno `adb mdns services` dal PC). Su Android 17 l'app lo riconosce solo dall'annuncio:
+  lo credeva spento e scriveva `adb_wifi_enabled=1`, gia' 1, senza effetto.
+- **Correzione**: su Android 17 lo spegne e lo riaccende, cosi' adbd riparte e si annuncia.
+  Provato sul Pixel: dopo lo spegni/accendi l'app ha avviato il servizio da sola.
+
 ## 2026-12-22 — Android 17: SurfaceFlinger si ferma quando l'app muore mentre proietta (commit 1d9149c)
 - **Sintomo**: sul Pixel 7 (Android 17), con `am force-stop` o con l'aggiornamento dell'APK
   durante la proiezione, SurfaceFlinger andava in SIGABRT («You can't generate an SkSurface for
