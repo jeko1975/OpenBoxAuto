@@ -114,7 +114,33 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         synchronized(displays) { displays[id] = vd }
         Log.i(TAG, "display $id ${width}x$height $dpi dpi, flags=${vd.display.flags}")
         if (ownGroup) keepAwake(id)
+        showImeHere(id)
         return id
+    }
+
+    /**
+     * Tastiera sul display dell'auto: un display virtuale senza decorazioni di sistema la manda
+     * al display del telefono (spento o bloccato in auto), e toccando un campo di testo sull'auto
+     * non compariva nulla (22/12/2026, indirizzi delle Destinazioni). Con la politica LOCAL
+     * Gboard si apre sul display del riquadro, col suo tasto microfono per dettare.
+     * IWindowManager.setDisplayImePolicy (Android 12+, 0 = LOCAL) o setShouldShowIme (10-11);
+     * la shell ha INTERNAL_SYSTEM_WINDOW.
+     */
+    private fun showImeHere(displayId: Int) {
+        runCatching {
+            // Dal ServiceManager: WindowManagerGlobal.getWindowManagerService su Android 17 fuori
+            // da un'app vera da' «ApplicationSharedMemory not initialized».
+            val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
+                .invoke(null, "window") as android.os.IBinder
+            val wm = Class.forName("android.view.IWindowManager\$Stub").getMethod("asInterface", android.os.IBinder::class.java)
+                .invoke(null, binder)!!
+            val cls = wm.javaClass
+            val policy = cls.methods.firstOrNull { it.name == "setDisplayImePolicy" && it.parameterTypes.size == 2 }
+            if (policy != null) policy.invoke(wm, displayId, IME_POLICY_LOCAL)
+            else cls.getMethod("setShouldShowIme", Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
+                .invoke(wm, displayId, true)
+            Log.i(TAG, "display $displayId: tastiera sul display")
+        }.onFailure { Log.w(TAG, "display $displayId: tastiera non spostata (${it.javaClass.simpleName}: ${it.message})", it) }
     }
 
     /**
@@ -354,6 +380,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         private const val INJECT_ASYNC = 0
         private const val POWER_MODE_OFF = 0
         private const val POWER_MODE_NORMAL = 2
+        /** WindowManager.DISPLAY_IME_POLICY_LOCAL (nascosto): la tastiera sul display stesso. */
+        private const val IME_POLICY_LOCAL = 0
 
         // DisplayManager.VIRTUAL_DISPLAY_FLAG_* (alcuni sono nascosti)
         private const val FLAG_PUBLIC = 1 shl 0

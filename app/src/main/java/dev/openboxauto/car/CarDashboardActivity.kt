@@ -459,6 +459,10 @@ open class CarDashboardActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Sull'auto il cruscotto si dichiara visibile sopra il blocco del telefono (il suo display
+        // e' gia' «sempre sbloccato»): senza, col telefono bloccato Android nascondeva la tastiera
+        // aperta da un campo di testo del cruscotto (indirizzi delle Destinazioni, 22/12/2026).
+        if (!phone) setShowWhenLocked(true)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(10))
