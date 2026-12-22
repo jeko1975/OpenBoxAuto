@@ -18,6 +18,7 @@ import android.os.Bundle
  * --es speed_style arc|needle|digital|led|tape      stile del tachimetro
  * --es battery_style ring|liquid|cell|bar|segments|number   stile della batteria
  * --es weather_style sky|big|chart|hours|minimal   stile della scheda Meteo
+ * --es clock_style digital|seconds|analog|minimal|flip|rings|stacked|segment|neon   stile della scheda Ora
  *                         (senza portare in primo piano le impostazioni sul telefono)
  */
 class DebugDriveActivity : Activity() {
@@ -35,6 +36,7 @@ class DebugDriveActivity : Activity() {
         intent.getStringExtra("speed_style")?.let { dev.openboxauto.car.SpeedStyle.set(this, it) }
         intent.getStringExtra("battery_style")?.let { dev.openboxauto.car.BatteryStyle.set(this, it) }
         intent.getStringExtra("weather_style")?.let { dev.openboxauto.car.WeatherStyle.set(this, it) }
+        intent.getStringExtra("clock_style")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }
         finish()
     }
 }

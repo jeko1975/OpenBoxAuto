@@ -72,6 +72,14 @@
     <string name="info_clock_minimal_hint">Nur Striche und Zeiger</string>
     <string name="info_clock_flip">Fallblatt</string>
     <string name="info_clock_flip_hint">Stunden und Minuten auf zwei Plättchen, Retro-Stil</string>
+    <string name="info_clock_rings">Ringe</string>
+    <string name="info_clock_rings_hint">Stunden, Minuten und Sekunden füllen drei Ringe, Uhrzeit in der Mitte</string>
+    <string name="info_clock_stacked">Gestapelt</string>
+    <string name="info_clock_stacked_hint">Stunden über Minuten, groß und farbig</string>
+    <string name="info_clock_segment">LED-Anzeige</string>
+    <string name="info_clock_segment_hint">Rote 7-Segment-Ziffern wie ein Wecker, blinkender Doppelpunkt</string>
+    <string name="info_clock_neon">Neon</string>
+    <string name="info_clock_neon_hint">Dünne leuchtende Ziffern, blinkender Doppelpunkt</string>
     <string name="info_battery_ring">Ring</string>
     <string name="info_battery_ring_hint">Ring mit dem Prozentwert in der Mitte</string>
     <string name="info_battery_liquid">Flüssigkeit</string>

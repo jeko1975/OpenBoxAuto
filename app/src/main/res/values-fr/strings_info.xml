@@ -72,6 +72,14 @@
     <string name="info_clock_minimal_hint">Repères et aiguilles seulement</string>
     <string name="info_clock_flip">À palettes</string>
     <string name="info_clock_flip_hint">Heures et minutes sur deux plaquettes, style rétro</string>
+    <string name="info_clock_rings">Anneaux</string>
+    <string name="info_clock_rings_hint">Heures, minutes et secondes remplissent trois anneaux, l\'heure au centre</string>
+    <string name="info_clock_stacked">Empilé</string>
+    <string name="info_clock_stacked_hint">Heures au-dessus des minutes, grandes et colorées</string>
+    <string name="info_clock_segment">Afficheur LED</string>
+    <string name="info_clock_segment_hint">Chiffres rouges à 7 segments comme un réveil, deux-points clignotants</string>
+    <string name="info_clock_neon">Néon</string>
+    <string name="info_clock_neon_hint">Chiffres fins lumineux, deux-points clignotants</string>
     <string name="info_battery_ring">Anneau</string>
     <string name="info_battery_ring_hint">Anneau avec le pourcentage au centre</string>
     <string name="info_battery_liquid">Liquide</string>

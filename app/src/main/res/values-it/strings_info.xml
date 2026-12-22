@@ -72,6 +72,14 @@
     <string name="info_clock_minimal_hint">Solo tacche e lancette</string>
     <string name="info_clock_flip">A palette</string>
     <string name="info_clock_flip_hint">Ore e minuti su due tessere, stile retro\'</string>
+    <string name="info_clock_rings">Anelli</string>
+    <string name="info_clock_rings_hint">Ore, minuti e secondi riempiono tre anelli, l\'ora al centro</string>
+    <string name="info_clock_stacked">Impilato</string>
+    <string name="info_clock_stacked_hint">Ore sopra i minuti, grandi e colorate</string>
+    <string name="info_clock_segment">Display LED</string>
+    <string name="info_clock_segment_hint">Cifre rosse a 7 segmenti come una sveglia, due punti che lampeggiano</string>
+    <string name="info_clock_neon">Neon</string>
+    <string name="info_clock_neon_hint">Cifre sottili luminose, due punti che lampeggiano</string>
     <string name="info_battery_ring">Anello</string>
     <string name="info_battery_ring_hint">Anello con la percentuale al centro</string>
     <string name="info_battery_liquid">Liquido</string>

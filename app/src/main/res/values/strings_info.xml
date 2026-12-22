@@ -72,6 +72,14 @@
     <string name="info_clock_minimal_hint">Just ticks and hands</string>
     <string name="info_clock_flip">Flip</string>
     <string name="info_clock_flip_hint">Hours and minutes on two tiles, retro style</string>
+    <string name="info_clock_rings">Rings</string>
+    <string name="info_clock_rings_hint">Hours, minutes and seconds fill three rings, time in the middle</string>
+    <string name="info_clock_stacked">Stacked</string>
+    <string name="info_clock_stacked_hint">Hours above minutes, large and coloured</string>
+    <string name="info_clock_segment">LED display</string>
+    <string name="info_clock_segment_hint">Red 7-segment digits like an alarm clock, blinking colon</string>
+    <string name="info_clock_neon">Neon</string>
+    <string name="info_clock_neon_hint">Thin glowing digits, blinking colon</string>
     <string name="info_battery_ring">Ring</string>
     <string name="info_battery_ring_hint">Ring with the percentage in the middle</string>
     <string name="info_battery_liquid">Liquid</string>

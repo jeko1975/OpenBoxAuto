@@ -72,6 +72,14 @@
     <string name="info_clock_minimal_hint">Solo marcas y agujas</string>
     <string name="info_clock_flip">De paletas</string>
     <string name="info_clock_flip_hint">Horas y minutos en dos fichas, estilo retro</string>
+    <string name="info_clock_rings">Anillos</string>
+    <string name="info_clock_rings_hint">Horas, minutos y segundos llenan tres anillos, la hora en el centro</string>
+    <string name="info_clock_stacked">Apilado</string>
+    <string name="info_clock_stacked_hint">Horas sobre los minutos, grandes y de color</string>
+    <string name="info_clock_segment">Pantalla LED</string>
+    <string name="info_clock_segment_hint">Cifras rojas de 7 segmentos como un despertador, dos puntos que parpadean</string>
+    <string name="info_clock_neon">Neón</string>
+    <string name="info_clock_neon_hint">Cifras finas luminosas, dos puntos que parpadean</string>
     <string name="info_battery_ring">Anillo</string>
     <string name="info_battery_ring_hint">Anillo con el porcentaje en el centro</string>
     <string name="info_battery_liquid">Líquido</string>

@@ -40,7 +40,8 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
   Configure, reorder, remove and add cards from the phone (drag and drop) or directly from
   the car.
-- **Card styles.** Clock: digital, with seconds, analog, minimal, flip. Phone battery: ring,
+- **Card styles.** Clock: digital, with seconds, analog, minimal, flip, rings, stacked, red
+  LED display, neon. Phone battery: ring,
   liquid, horizontal battery, vertical bar, segments, big number, always animated while
   visible (moving towards full while charging, slowly draining otherwise, pulsing below 20%),
   blue when plugged in. Speedometer: arc, needle dial, digital, LED rev-counter row, scrolling

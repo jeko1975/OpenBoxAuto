@@ -881,6 +881,29 @@ open class CarDashboardActivity : Activity() {
                 row.addView(side, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             }
+            "rings", "stacked" -> {
+                // Anelli (ora e data a destra) o ore sopra i minuti (solo la data a destra).
+                gravity = Gravity.NO_GRAVITY
+                val accent = CarTheme.titleColor(context, 0xFF7FB2FF.toInt())
+                val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+                clockFace = (if (style == "rings") RingsClockView(context, accent) else StackedClockView(context, accent))
+                    .also { row.addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)) }
+                val side = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(8), 0, 0, 0)
+                }
+                if (style == "rings") clockTime = big(22f).also { side.addView(it) }
+                clockDate = small().apply { maxLines = 3 }.also { side.addView(it) }
+                row.addView(side, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            }
+            "segment", "neon" -> {
+                clockFace = (if (style == "segment") SegmentClockView(context)
+                    else NeonClockView(context, CarTheme.titleColor(context, 0xFF7FB2FF.toInt())))
+                    .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) }) }
+                clockDate = small().apply { gravity = Gravity.CENTER; maxLines = 1 }
+                    .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }) }
+            }
             "flip" -> {
                 clockFace = FlipClockView(context)
                     .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) }) }

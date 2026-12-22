@@ -290,9 +290,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.
     - **Stili dell'orologio** (`car/ClockFace.kt`, configurazione → Schermo dell'auto →
       Orologio): Digitale, Digitale con secondi, Analogico classico (con 12/3/6/9 soli nei
-      quadranti piccoli), Analogico essenziale, A palette. Vale per auto e dashboard del
+      quadranti piccoli), Analogico essenziale, A palette; dal 22/12 anche Anelli (ore,
+      minuti e secondi riempiono tre anelli, secondi fluidi; ora e data accanto), Impilato
+      (ore colorate sopra i minuti), Display LED (cifre rosse a 7 segmenti come una sveglia,
+      segmenti spenti appena visibili, due punti che lampeggiano) e Neon (cifre con l'alone
+      nel colore della scheda, due punti che lampeggiano). Vale per auto e dashboard del
       telefono; le cifre si rimpiccioliscono nelle schede strette. Prova in debug:
-      `am start -n dev.openboxauto/.MainActivity --es debug_clock analog`.
+      `am start -n dev.openboxauto/.MainActivity --es debug_clock analog`, oppure senza
+      aprire le impostazioni `am start -n dev.openboxauto/.DebugDriveActivity --es clock_style neon`.
       Provati tutti sulla dashboard del telefono.
     - **Ultimi ritocchi (0.12.0)**: scheda Stato con icone (Wi-Fi, Bluetooth, rete, GPS,
       memoria) tinte secondo lo stato; scheda Preferiti sempre piena (preferiti, poi recenti
