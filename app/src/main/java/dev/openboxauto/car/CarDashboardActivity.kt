@@ -1007,7 +1007,7 @@ open class CarDashboardActivity : Activity() {
      * Viaggio); il colore passa da verde ad ambra a corallo alle stesse soglie in km/h.
      */
     private fun speedCard() = card(getString(R.string.dash_card_speed), 0xFFFF7A6B.toInt()).apply {
-        speedMiles = dev.openboxauto.Trip.miles()
+        speedMiles = dev.openboxauto.Trip.miles(context)
         speedValue = ArcGauge(context).apply { unitText = if (speedMiles) "mph" else "km/h"; color = SPEED_LOW }
             .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
         if (!hasLocation()) addView(small().apply {

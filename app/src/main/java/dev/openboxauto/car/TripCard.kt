@@ -72,7 +72,7 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
             return
         }
         sub.maxLines = 1
-        val miles = Trip.miles()
+        val miles = Trip.miles(view.context)
         distance.text = withUnit(number(if (miles) s.meters / 1609.344 else s.meters / 1000.0), if (miles) "mi" else "km")
         sub.text = when {
             s.active -> context.getString(R.string.trip_since, time(s.startWall))

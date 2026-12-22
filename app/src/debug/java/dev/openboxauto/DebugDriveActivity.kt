@@ -13,6 +13,8 @@ import android.os.Bundle
  * --ez park true          come se l'auto si fosse appena scollegata (salva il parcheggio)
  * --ez route true|false   con la velocita' finta anche un percorso finto per la scheda Viaggio
  *                         (una posizione al secondo; ogni 20 una imprecisa, ogni 30 un salto)
+ * --ez miles true|false   miglia e mph nelle schede Viaggio e Velocita' anche fuori da US/GB
+ *                         (vale alla prossima apertura del cruscotto)
  */
 class DebugDriveActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,6 +22,7 @@ class DebugDriveActivity : Activity() {
         val e = LauncherPrefs.prefs(this).edit()
         if (intent.hasExtra("kmh")) e.putInt(DrivingPrefs.KEY_SIM_KMH, intent.getIntExtra("kmh", -1))
         if (intent.hasExtra("route")) e.putBoolean(DrivingPrefs.KEY_SIM_ROUTE, intent.getBooleanExtra("route", false))
+        if (intent.hasExtra("miles")) e.putBoolean(DrivingPrefs.KEY_SIM_MILES, intent.getBooleanExtra("miles", false))
         e.apply()
         if (intent.hasExtra("video")) DrivingPrefs.setVideoInMotion(this, intent.getBooleanExtra("video", true))
         // --ez night true/false: come se l'auto passasse a notte/giorno (lo riscrive l'auto al prossimo cambio).

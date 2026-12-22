@@ -166,7 +166,9 @@ object Trip {
     // ---- unita' ----
 
     /** Miglia nei paesi che le usano su strada (Stati Uniti, Regno Unito, Liberia, Myanmar). */
-    fun miles(): Boolean = Locale.getDefault().country.uppercase(Locale.ROOT) in setOf("US", "GB", "LR", "MM")
+    fun miles(context: Context): Boolean =
+        LauncherPrefs.prefs(context).getBoolean(DrivingPrefs.KEY_SIM_MILES, false) ||
+            Locale.getDefault().country.uppercase(Locale.ROOT) in setOf("US", "GB", "LR", "MM")
 
     const val KM_PER_MILE = 1.609344f
 }

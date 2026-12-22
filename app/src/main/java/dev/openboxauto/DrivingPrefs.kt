@@ -25,6 +25,9 @@ object DrivingPrefs {
     /** Solo prove: con la velocita' finta anche un percorso finto per il viaggio (DebugDriveActivity). */
     const val KEY_SIM_ROUTE = "drive_sim_route"
 
+    /** Solo prove: miglia e mph anche fuori da US/GB (DebugDriveActivity, [Trip.miles]). */
+    const val KEY_SIM_MILES = "drive_sim_miles"
+
     fun videoInMotion(context: Context): Boolean =
         SWITCH_AVAILABLE && LauncherPrefs.prefs(context).getBoolean(KEY, true)
 
