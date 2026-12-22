@@ -143,8 +143,8 @@ Standard Android/Gradle project (Kotlin, Car App Library 1.4).
 top of the script, or run `gradle assembleDebug` (Gradle 8.11.1, JDK 17+) with your own SDK. The
 APK ends up in `app\build\outputs\apk\debug\app-debug.apk`.
 
-GitHub Actions builds a debug APK on every push to `main` (downloadable from the run's
-artifacts) and, for every `v*` tag, a signed release published in GitHub Releases. The release
+GitHub Actions builds a debug APK on every push to `main` that changes more than documentation
+(downloadable from the run's artifacts) and, for every `v*` tag, a signed release published in GitHub Releases. The release
 key is read only from the repository secrets (`OPENBOX_KEYSTORE_BASE64`,
 `OPENBOX_KEYSTORE_PASSWORD`, `OPENBOX_KEY_ALIAS`, `OPENBOX_KEY_PASSWORD`); without them the
 release workflow stops with an error instead of signing with a debug key. Step-by-step setup (in
