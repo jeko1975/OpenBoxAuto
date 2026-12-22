@@ -235,7 +235,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       telefono, sfondo e tema) e la configurazione in schede per argomento (Schermo dell'auto,
       Dashboard del telefono, Voce, Telefono in auto, Diagnosi) con righe a icona, interruttori
       e scelte in finestra. Il registro eventi si apre a richiesta in Diagnosi.
-    - **Dashboard del telefono** (`car/PhoneDashboardActivity`, icona "OpenBox Dashboard"): le
+    - **Dashboard del telefono** (`car/PhoneDashboardActivity`; fino al 22/12 aveva un'icona propria "OpenBox Dashboard", tolta perche' sembrava un doppione: si apre dalla casella «Dashboard» dell'app, dal collegamento «Dashboard» che compare tenendo premuta l'icona di OpenBoxAuto (trascinabile sulla Home, `res/xml/shortcuts.xml`), o dal collegamento sulla Home che si aggiunge tenendo premuta la casella): le
       stesse schede dell'auto e i widget Android, con un elenco proprio (`WidgetPrefs` con
       `phone = true`, chiavi `phone_widgets*`) scelto da "Widget del telefono". Sul telefono
       musica, preferiti e stato prendono tutta la larghezza; le app si aprono sul telefono.

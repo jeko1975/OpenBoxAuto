@@ -83,6 +83,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Collegamento «Dashboard» tenendo premuta l'icona (trascinabile sulla Home). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Configurazione guidata: si apre da sola alla prima apertura, poi da Diagnosi. -->
@@ -90,17 +94,15 @@
             android:name=".SetupGuideActivity"
             android:exported="false" />
 
-        <!-- Dashboard del telefono: seconda icona sulla home, "OpenBox Dashboard". -->
+        <!-- Dashboard del telefono. Niente icona propria sulla home (prima "OpenBox Dashboard",
+             con la stessa immagine dell'app sembrava un doppione): si apre dalla casella
+             «Dashboard» dell'app. -->
         <activity
             android:name=".car.PhoneDashboardActivity"
             android:exported="true"
             android:label="@string/dashboard_name"
-            android:taskAffinity="dev.openboxauto.phone">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:taskAffinity="dev.openboxauto.phone" />
+
 
         <!-- Sfondo e tema dello schermo dell'auto, scelti sul telefono. -->
         <activity

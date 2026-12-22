@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collegamenti dell'icona dell'app: tenendola premuta compare «Dashboard», che si puo'
+     trascinare sulla schermata Home. Sostituisce la seconda icona "OpenBox Dashboard". -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="dashboard"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_dashboard"
+        android:shortcutShortLabel="@string/setup_tile_dashboard"
+        android:shortcutLongLabel="@string/dashboard_name">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="dev.openboxauto"
+            android:targetClass="dev.openboxauto.car.PhoneDashboardActivity" />
+    </shortcut>
+</shortcuts>

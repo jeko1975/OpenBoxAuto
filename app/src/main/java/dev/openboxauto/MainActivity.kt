@@ -473,7 +473,8 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { onClick() }
         }
         addView(tile(context.getString(R.string.setup_tile_dashboard), context.getString(R.string.setup_tile_dashboard_sub), R.drawable.ic_dashboard,
-            intArrayOf(0xFF0F9B8E.toInt(), 0xFF2CB1FF.toInt())) { openDashboard() },
+            intArrayOf(0xFF0F9B8E.toInt(), 0xFF2CB1FF.toInt())) { openDashboard() }
+                .apply { setOnLongClickListener { pinDashboard(); true } },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(context, 7) })
         addView(tile(context.getString(R.string.setup_tile_theme), context.getString(R.string.setup_tile_theme_sub), R.drawable.ic_palette,
             intArrayOf(0xFFE84393.toInt(), 0xFFFF8A3D.toInt())) {
@@ -487,6 +488,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openDashboard() = startActivity(Intent(this, PhoneDashboardActivity::class.java))
+
+    /**
+     * Tocco lungo sulla casella «Dashboard»: chiede al launcher di mettere sulla Home il
+     * collegamento «Dashboard» (res/xml/shortcuts.xml; il launcher mostra la sua conferma).
+     * Sostituisce la seconda icona "OpenBox Dashboard", che sembrava un doppione dell'app.
+     */
+    private fun pinDashboard() {
+        val sm = getSystemService(android.content.pm.ShortcutManager::class.java)
+        val ok = sm != null && sm.isRequestPinShortcutSupported && runCatching {
+            sm.requestPinShortcut(android.content.pm.ShortcutInfo.Builder(this, "dashboard").build(), null)
+        }.onFailure { Diag.error("collegamento della dashboard sulla Home", it) }.getOrDefault(false)
+        if (!ok) android.widget.Toast.makeText(this, R.string.setup_dashboard_pin_unsupported, android.widget.Toast.LENGTH_LONG).show()
+    }
 
     private fun dockLabel() = getString(if (DockPrefs.enabled(this)) R.string.setup_dock_on else R.string.setup_dock_off)
 

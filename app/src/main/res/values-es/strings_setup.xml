@@ -24,6 +24,7 @@
 
     <string name="setup_tile_dashboard">Panel</string>
     <string name="setup_tile_dashboard_sub">en el teléfono</string>
+    <string name="setup_dashboard_pin_unsupported">Este launcher no añade accesos directos: mantén pulsado el icono de OpenBoxAuto y arrastra «Panel» a la pantalla de inicio.</string>
     <string name="setup_tile_theme">Fondo y tema</string>
     <string name="setup_tile_theme_sub">del coche</string>
 

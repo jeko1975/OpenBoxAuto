@@ -24,6 +24,7 @@
 
     <string name="setup_tile_dashboard">Dashboard</string>
     <string name="setup_tile_dashboard_sub">sul telefono</string>
+    <string name="setup_dashboard_pin_unsupported">Questo launcher non aggiunge collegamenti: tieni premuta l\'icona di OpenBoxAuto e trascina «Dashboard» sulla schermata Home.</string>
     <string name="setup_tile_theme">Sfondo e tema</string>
     <string name="setup_tile_theme_sub">dell\'auto</string>
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona del collegamento alla dashboard del telefono (tocco lungo sull'icona dell'app, o
+     aggiunta alla Home): lo stesso disegno della casella «Dashboard», su fondo verde acqua. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/shortcut_dashboard_bg" />
+    <foreground>
+        <inset android:drawable="@drawable/ic_dashboard" android:inset="30%" />
+    </foreground>
+</adaptive-icon>

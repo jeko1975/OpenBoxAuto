@@ -24,6 +24,7 @@
 
     <string name="setup_tile_dashboard">Tableau de bord</string>
     <string name="setup_tile_dashboard_sub">sur le téléphone</string>
+    <string name="setup_dashboard_pin_unsupported">Ce lanceur n\'ajoute pas de raccourcis : maintenez l\'icône d\'OpenBoxAuto et faites glisser « Tableau de bord » sur l\'écran d\'accueil.</string>
     <string name="setup_tile_theme">Fond et thème</string>
     <string name="setup_tile_theme_sub">de la voiture</string>
 

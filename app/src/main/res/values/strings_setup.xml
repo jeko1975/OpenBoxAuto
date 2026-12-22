@@ -24,6 +24,7 @@
 
     <string name="setup_tile_dashboard">Dashboard</string>
     <string name="setup_tile_dashboard_sub">on the phone</string>
+    <string name="setup_dashboard_pin_unsupported">This launcher can\'t add shortcuts: hold the OpenBoxAuto icon and drag «Dashboard» to the Home screen.</string>
     <string name="setup_tile_theme">Wallpaper and theme</string>
     <string name="setup_tile_theme_sub">for the car</string>
 

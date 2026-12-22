@@ -24,6 +24,7 @@
 
     <string name="setup_tile_dashboard">Dashboard</string>
     <string name="setup_tile_dashboard_sub">auf dem Handy</string>
+    <string name="setup_dashboard_pin_unsupported">Dieser Launcher kann keine Verknüpfungen hinzufügen: halte das OpenBoxAuto-Symbol gedrückt und ziehe „Dashboard“ auf den Startbildschirm.</string>
     <string name="setup_tile_theme">Hintergrund &amp; Design</string>
     <string name="setup_tile_theme_sub">fürs Auto</string>
 
