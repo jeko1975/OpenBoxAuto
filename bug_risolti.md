@@ -1,5 +1,22 @@
 # Bug risolti
 
+## 2026-12-22 — Col telefono bloccato sull'auto solo l'orologio (commit b54d373)
+- **Sintomo**: sul Pixel 7 (Android 17) col PIN, appena il telefono si bloccava (timeout dello
+  schermo) il DHU mostrava solo l'orologio al posto del cruscotto e delle app.
+- **Causa**: Android applicava la schermata di blocco anche ai display dei riquadri, creati
+  solo con `FLAG_TRUSTED`; il display di Android Auto invece e' «sempre sbloccato».
+- **Correzione**: da Android 13 i riquadri nascono con `VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED` e
+  `OWN_DISPLAY_GROUP` (senza il gruppo proprio Android ignora lo sblocco). Provato sul DHU col
+  Pixel bloccato: cruscotto visibile, app aperte dal riquadro, riquadro acceso dopo un minuto.
+
+## 2026-12-22 — Il tocco sull'Agenda non apriva il calendario sul Pixel (commit b54d373)
+- **Sintomo**: toccando la scheda Agenda sull'auto non si apriva niente.
+- **Causa**: sul Pixel anche Tasker si dichiara app calendario; senza una predefinita
+  `resolveActivity` restituiva il selettore di sistema (`ResolverActivity`), che sul display
+  dell'auto si chiudeva subito.
+- **Correzione**: `calendarComponent()` sceglie da solo: la predefinita, Google Calendar, poi la
+  prima delle altre. Provato sul DHU: il tocco apre Google Calendar nel riquadro.
+
 ## 2026-12-22 — Android 12+: nessuna app vista nei riquadri (commit e879130)
 - **Sintomo**: sul Pixel (Android 17) `topPackages()` restituiva un elenco vuoto: la
   copertura dei video con l'auto in movimento non poteva riconoscere le app nei riquadri.
