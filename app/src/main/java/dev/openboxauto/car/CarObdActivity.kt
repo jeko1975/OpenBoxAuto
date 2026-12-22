@@ -104,9 +104,10 @@ open class CarObdActivity : Activity() {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; downAt = SystemClock.uptimeMillis() }
             MotionEvent.ACTION_UP -> if (page == 0) {
-                // Tocco breve e fermo sul cruscotto: stile dopo.
+                // Tocco breve e fermo sul cruscotto: un pulsante finto (stile K.I.T.T.) o lo stile dopo.
                 val slop = ViewConfiguration.get(this).scaledTouchSlop * 2
-                if (hypot(ev.x - downX, ev.y - downY) <= slop && SystemClock.uptimeMillis() - downAt < 800) {
+                if (hypot(ev.x - downX, ev.y - downY) <= slop && SystemClock.uptimeMillis() - downAt < 800 &&
+                    !cluster.tap(ev.x - cluster.left, ev.y - cluster.top)) {
                     val s = ObdDashStyle.next(this)
                     Diag.log("Cruscotto OBD: stile ${s.id}")
                     cluster.style = s.id

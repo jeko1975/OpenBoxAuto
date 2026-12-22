@@ -2120,4 +2120,10 @@ class CarDashboardActivity2 : CarDashboardActivity()
  */
 class PhoneDashboardActivity : CarDashboardActivity() {
     override val phone: Boolean get() = true
+
+    /** Finche' la dashboard e' in primo piano lo schermo resta acceso e il telefono non si blocca. */
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 }

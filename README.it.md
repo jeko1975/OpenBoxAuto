@@ -49,6 +49,10 @@ inventati):
 
 ![Griglia dei dieci stili del tachimetro, ognuno disegnato come una piccola scheda animata, quello scelto col bordo azzurro](docs/screenshots/style-previews.png)
 
+Lo stile K.I.T.T. del cruscotto OBD: scanner, voce a barre e tasti luminosi che si premono, con i loro suoni.
+
+![Cruscotto OBD nello stile K.I.T.T.: velocita' in cifre rosse nell'arco di LED, voce a tre colonne di barre fra due colonne di tasti luminosi, arco verde dei giri e barre a destra](docs/screenshots/obd-kitt.png)
+
 ## Cosa deve fare
 
 - **Schermo dell'auto**: un launcher con le app del telefono, che girano su un display virtuale
@@ -907,9 +911,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
              (>= 112 °C) e carburante (<= 10%); gli altri valori in cifre e l'ora. Un tocco passa
              allo stile dopo. Stili (`obd/ObdDashStyle.kt`, chiave `obd_dash_style`, scelta anche
              sul telefono nella configurazione OBD e dalla seconda pagina): Classico, Sportivo,
-             Digitale, Retro', Anni '80 (barre a LED, cifre a sette segmenti, fascia luminosa che
-             scorre piu' veloce coi giri: disegno nostro, non la copia di un cruscotto di film o
-             serie), Notte.
+             Digitale, Retro', K.I.T.T. (omaggio alla plancia dell'auto parlante della serie anni
+             '80: scanner rosso, voce a barre, tasti luminosi che si premono, con i loro suoni e la
+             voce del telefono; disegno e suoni nostri, nessuna immagine o audio della serie),
+             Notte.
           2. tutti i valori, spia e codici con la descrizione, e le funzioni: rileggere i codici,
              **cancellarli**, scegliere lo stile, tornare ai widget.
           Scorrendo verso destra dalla prima pagina o con Indietro si torna ai widget.
@@ -1187,6 +1192,33 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         acceso e spento e nello schermo diviso. Con le 10 anteprime della Velocita' aperte il
         cruscotto dietro resta a ~31 fotogrammi al secondo come senza (CPU del processo da ~38%
         a ~44%).
+      - **Stile K.I.T.T. del cruscotto OBD** (ex «Anni '80»: `car/ObdClusterView.kt`,
+        `car/KittSfx.kt`; stessa chiave `eighties`, chi lo aveva lo ritrova): pannelli neri
+        quadrettati come la plancia della serie. A sinistra la velocita' in cifre rosse a
+        segmenti dentro un arco di LED, con i tasti AM/FM/CB; al centro la voce, tre colonne di
+        barre rosse (quella in mezzo piu' alta) fra due colonne di tasti luminosi (ALT, OIL
+        PRESS, SAT COMM, SCAN, TURBO BOOST, EJECT a strisce gialle e nere...) e i modi AUTO
+        CRUISE / NORMAL CRUISE / PURSUIT; a destra un arco verde dei giri e le barre di
+        liquido, carburante e carico; in alto ora, scanner rosso che va e viene (piu' veloce in
+        PURSUIT e col turbo) e spie; in fondo gli altri valori. Gli archi hanno una luce che li
+        percorre anche da fermi. I tasti sono finti ma si premono: si accendono e spengono, i
+        modi si escludono a vicenda, ognuno col suo suono generato nell'app (bip, cinguettio,
+        soffio dello scanner, turbo, espulsione), senza file audio. Toccando la voce parla con la
+        sintesi vocale del telefono, nella lingua dell'app e con una voce maschile se c'e'
+        (sul Pixel `it-it-x-itd`), passata da un filtro "da computer di bordo": dice velocita',
+        giri, temperatura del motore e stato delle spie (o che l'adattatore non e' collegato);
+        anche modi, turbo, espulsione e scanner si annunciano. Le barre seguono il volume vero
+        della frase. Suoni e voce escono come audio multimediale, cosi' Android Auto li porta
+        alle casse dell'auto (come suoni di sistema uscivano dal telefono), senza fermare la
+        musica. Un tocco fuori dai tasti cambia stile come prima. Riempie il riquadro: tre
+        blocchi affiancati a schermo intero, velocita' sopra e voce sotto (tasti su due
+        colonne) nello schermo diviso; l'avviso «scegli l'adattatore» diventa una riga da
+        terminale in fondo invece di coprire i tasti. Frasi in 5 lingue. Provato sul DHU col
+        Pixel 7 il 22/12 a schermo intero e diviso, senza adattatore: tasti, suoni, voce e
+        anteprima nella griglia degli stili; stile riportato a Classico.
+      - **Dashboard del telefono sempre accesa**: finche' e' in primo piano lo schermo non si
+        spegne e il telefono non si blocca (`FLAG_KEEP_SCREEN_ON`); uscendo dalla dashboard o
+        col tasto di accensione torna tutto normale.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

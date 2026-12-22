@@ -10,8 +10,8 @@
     <string name="obd_dash_digital_hint">Quadro elettronico moderno: velocità grande e arco di LED per i giri</string>
     <string name="obd_dash_retro">Retrò</string>
     <string name="obd_dash_retro_hint">Quadranti color crema con numeri neri e lancette rosse</string>
-    <string name="obd_dash_eighties">Anni \'80</string>
-    <string name="obd_dash_eighties_hint">Barre a LED, cifre a segmenti e una fascia luminosa che scorre</string>
+    <string name="obd_dash_eighties">K.I.T.T.</string>
+    <string name="obd_dash_eighties_hint">Scanner rosso, voce a barre che parla e pulsanti luminosi con gli effetti sonori</string>
     <string name="obd_dash_night">Notte</string>
     <string name="obd_dash_night_hint">Solo l\'essenziale, verde attenuato</string>
     <string name="obd_dash_rpm_scale">×1000 giri/min</string>

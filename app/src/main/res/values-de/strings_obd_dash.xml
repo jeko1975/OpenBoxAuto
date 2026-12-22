@@ -10,8 +10,8 @@
     <string name="obd_dash_digital_hint">Modernes elektronisches Cockpit: große Geschwindigkeit und LED-Drehzahlbogen</string>
     <string name="obd_dash_retro">Retro</string>
     <string name="obd_dash_retro_hint">Cremefarbene Instrumente, schwarze Ziffern und rote Zeiger</string>
-    <string name="obd_dash_eighties">Achtziger</string>
-    <string name="obd_dash_eighties_hint">LED-Balken, Segmentziffern und ein laufendes Lichtband</string>
+    <string name="obd_dash_eighties">K.I.T.T.</string>
+    <string name="obd_dash_eighties_hint">Roter Scanner, sprechende Sprachanzeige und Leuchttasten mit Soundeffekten</string>
     <string name="obd_dash_night">Nacht</string>
     <string name="obd_dash_night_hint">Nur das Nötigste, gedämpftes Grün</string>
     <string name="obd_dash_rpm_scale">×1000 U/min</string>

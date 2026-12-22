@@ -10,8 +10,8 @@
     <string name="obd_dash_digital_hint">Combiné électronique moderne : grande vitesse et arc de LED pour le régime</string>
     <string name="obd_dash_retro">Rétro</string>
     <string name="obd_dash_retro_hint">Cadrans crème, chiffres noirs et aiguilles rouges</string>
-    <string name="obd_dash_eighties">Années 80</string>
-    <string name="obd_dash_eighties_hint">Barres de LED, chiffres à segments et bande lumineuse qui défile</string>
+    <string name="obd_dash_eighties">K.I.T.T.</string>
+    <string name="obd_dash_eighties_hint">Scanner rouge, boîte vocale qui parle et boutons lumineux avec effets sonores</string>
     <string name="obd_dash_night">Nuit</string>
     <string name="obd_dash_night_hint">L\'essentiel seulement, vert atténué</string>
     <string name="obd_dash_rpm_scale">×1000 tr/min</string>

@@ -10,8 +10,8 @@
     <string name="obd_dash_digital_hint">Modern electronic cluster: big speed and an LED rev arc</string>
     <string name="obd_dash_retro">Retro</string>
     <string name="obd_dash_retro_hint">Cream dials with black numbers and red needles</string>
-    <string name="obd_dash_eighties">Eighties</string>
-    <string name="obd_dash_eighties_hint">LED bar graphs, segment digits and a running light bar</string>
+    <string name="obd_dash_eighties">K.I.T.T.</string>
+    <string name="obd_dash_eighties_hint">Red scanner, a talking voice box and lit buttons with sound effects</string>
     <string name="obd_dash_night">Night</string>
     <string name="obd_dash_night_hint">Only the essentials, dimmed green</string>
     <string name="obd_dash_rpm_scale">×1000 rpm</string>

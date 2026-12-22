@@ -51,6 +51,13 @@ Choosing a card style with animated previews (speedometer, Large panes, made-up 
 
 ![Grid of the ten speedometer styles, each drawn as a small animated card, the chosen one framed in blue](docs/screenshots/style-previews.png)
 
+The K.I.T.T. style of the OBD dashboard, a tribute to the talking car of the 80s series: red
+scanner, voice bars, lit buttons you can press, each with its own sound (generated in the app),
+and a voice that reads out speed, revs and engine temperature through the phone's speech
+synthesis, played through the car speakers.
+
+![OBD dashboard in the K.I.T.T. style: red segment speed inside an LED arc, three-column voice bars between two columns of lit buttons, green rev arc and bars on the right](docs/screenshots/obd-kitt.png)
+
 ## Features
 
 - **Phone apps on the car screen.** Apps run on a virtual display sized to the car screen;
@@ -69,7 +76,8 @@ Choosing a card style with animated previews (speedometer, Large panes, made-up 
   favourite apps, destinations and navigation, plus real Android widgets. Vertical scrolling
   or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
   Configure, reorder, remove and add cards from the phone (drag and drop) or directly from
-  the car.
+  the car. The same cards open on the phone too (its own dashboard, with its own icon):
+  while it is in front the screen stays on and the phone does not lock.
 - **Favorites card sizes.** One cell, two or three cells side by side or stacked, or a bar
   along the left, right, top or bottom edge of the dashboard (as tall or as wide as the
   screen, with as many apps as fit); the other cards use the space that is left.
@@ -126,7 +134,7 @@ Choosing a card style with animated previews (speedometer, Large panes, made-up 
   Generic trouble codes come with a short description in 5 languages; a tap searches a code
   online with the car's make and model. The VIN is read (read-only) and decoded offline.
   In the car a tap opens a full-screen OBD dashboard with animated gauges and warning lights in
-  six styles (classic, sport, digital, retro, eighties, night); swipe for all values, the engine
+  six styles (classic, sport, digital, retro, K.I.T.T., night); swipe for all values, the engine
   faults and the functions. Trouble codes can be cleared there (mode 04) only with the car
   stopped and the engine off or idling, after two confirmations; nothing else is ever written
   to the car.

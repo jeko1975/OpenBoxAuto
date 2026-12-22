@@ -33,7 +33,7 @@ import kotlin.math.sin
 
 /**
  * Cruscotto OBD a tutto schermo ([CarObdActivity]), disegnato a mano nello stile scelto
- * ([dev.openboxauto.obd.ObdDashStyle]): classico, sportivo, digitale, retro', anni '80, notte.
+ * ([dev.openboxauto.obd.ObdDashStyle]): classico, sportivo, digitale, retro', K.I.T.T. (anni '80), notte.
  *
  * Velocita', giri, liquido di raffreddamento, carburante e carico hanno le lancette (o le barre)
  * animate: il valore letto arriva ogni 150-300 ms e in mezzo l'indice lo insegue morbido. Gli
@@ -127,7 +127,7 @@ class ObdClusterView(context: Context) : View(context) {
             "night" -> drawNight(c, w, h)
             else -> drawDials(c, w, h, CLASSIC)
         }
-        message?.let { drawMessage(c, w, h, it) }
+        if (style != "eighties") message?.let { drawMessage(c, w, h, it) }
         val flashing = now < flashUntil
         if (flashing) flashText?.let { drawFlash(c, w, h, it) }
         when {
@@ -510,93 +510,432 @@ class ObdClusterView(context: Context) : View(context) {
         drawIcon(c, icon, cx, top + bh + bw * 2.2f, bw * 2.4f, warnColor(i) ?: 0xFF8FA3BF.toInt())
     }
 
-    // ---- anni '80: barre a LED, cifre a segmenti, fascia che scorre ----
+    // ---- K.I.T.T. (anni '80): scanner, voce a barre, tasti luminosi con i suoni ----
+
+    /** Tasto finto: [group] 1 = modo di guida (uno solo acceso), 0 = acceso/spento, 2 = azione. */
+    private class KBtn(val label: String, val color: Int, val group: Int, var on: Boolean = false) {
+        val rect = RectF()
+        val lines = label.split('\n')
+    }
+
+    /** 0-5 colonna a sinistra della voce, 6-11 a destra, 12-14 i modi sotto, 15-17 sotto la velocita'. */
+    private val kButtons = listOf(
+        KBtn("ALT", K_LIME, 0, on = true), KBtn("OIL\nPRESS", K_YELLOW, 0), KBtn("OIL\nTEMP", K_RED, 0),
+        KBtn("EGT", K_RED, 0), KBtn("FUEL", K_RED, 0), KBtn("P1", K_ORANGE, 0),
+        KBtn("AUX", K_LIME, 0, on = true), KBtn("SAT\nCOMM", K_YELLOW, 0), KBtn("SCAN", K_RED, 0, on = true),
+        KBtn("RADAR", K_RED, 0), KBtn("TURBO\nBOOST", K_ORANGE, 2), KBtn("EJECT", K_RED, 2),
+        KBtn("AUTO\nCRUISE", K_LIME, 1), KBtn("NORMAL\nCRUISE", K_YELLOW, 1, on = true), KBtn("PURSUIT", K_RED, 1),
+        KBtn("AM", K_ORANGE, 0), KBtn("FM", K_LIME, 0, on = true), KBtn("CB", K_ORANGE, 0),
+    )
+    private val kVoiceRect = RectF()
+    private var kPressed = -1
+    private var kPressedUntil = 0L
+    private var kTurboUntil = 0L
+    private var kEjectUntil = 0L
+    private var kScanPhase = 0.0
+    private var kScanLast = 0L
+    private var sfx: KittSfx? = null
+
+    /**
+     * Tocco sul cruscotto (coordinate della vista): true se ha preso un tasto finto dello stile
+     * K.I.T.T. (o la voce, che allora parla), con il suo suono.
+     */
+    fun tap(x: Float, y: Float): Boolean {
+        if (style != "eighties") return false
+        val now = SystemClock.uptimeMillis()
+        val s = sfx ?: KittSfx(context).also { sfx = it }
+        if (kVoiceRect.contains(x, y)) {
+            s.say(kittPhrase())
+            invalidate()
+            return true
+        }
+        val i = kButtons.indexOfFirst { it.rect.contains(x, y) }
+        if (i < 0) return false
+        val b = kButtons[i]
+        when {
+            b.label.startsWith("TURBO") -> {
+                kTurboUntil = now + 1500; s.play(KittSfx.Fx.TURBO); flash("TURBO BOOST"); s.say(tr(R.string.kitt_say_turbo))
+            }
+            b.label == "EJECT" -> { kEjectUntil = now + 1500; s.play(KittSfx.Fx.EJECT); flash("EJECT"); s.say(tr(R.string.kitt_say_eject)) }
+            b.group == 1 -> {
+                kButtons.forEach { if (it.group == 1) it.on = it === b }
+                s.play(KittSfx.Fx.CHIRP)
+                s.say(tr(when (i) { 12 -> R.string.kitt_say_auto; 14 -> R.string.kitt_say_pursuit; else -> R.string.kitt_say_normal }))
+            }
+            b.label == "SCAN" -> {
+                b.on = !b.on
+                if (b.on) s.play(KittSfx.Fx.SCAN) else s.play(KittSfx.Fx.BLIP, 0)
+                s.say(tr(if (b.on) R.string.kitt_say_scan_on else R.string.kitt_say_scan_off))
+            }
+            else -> { b.on = !b.on; s.play(KittSfx.Fx.BLIP, if (b.on) i else i - 5) }
+        }
+        kPressed = i
+        kPressedUntil = now + 180
+        invalidate()
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        sfx?.release()
+        sfx = null
+        super.onDetachedFromWindow()
+    }
+
+    private fun kOn(label: String) = kButtons.first { it.label == label }.on
+
+    /** Cosa dice la voce: i valori principali e lo stato delle spie, o che l'auto non risponde. */
+    private fun kittPhrase(): String {
+        if (st.status != Obd.Status.CONNECTED) return tr(R.string.kitt_say_no_obd)
+        val parts = ArrayList<String>()
+        if (has[IS]) parts += tr(R.string.kitt_say_speed, target[IS].roundToInt())
+        if (has[IR]) parts += tr(R.string.kitt_say_rpm, target[IR].roundToInt())
+        if (has[IC]) parts += tr(R.string.kitt_say_coolant, target[IC].roundToInt())
+        parts += tr(if (lamps().isEmpty()) R.string.kitt_say_ok else R.string.kitt_say_warning)
+        return parts.joinToString(" ")
+    }
 
     private fun drawEighties(c: Canvas, w: Float, h: Float, now: Long) {
-        c.drawColor(0xFF000000.toInt())
-        val pad = h * 0.04f
-        val mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        // In alto: giri, barra orizzontale di LED.
-        val rpmTop = pad
-        val rpmH = h * 0.13f
-        text.typeface = mono
+        c.drawColor(0xFF050607.toInt())
+        val pad = min(w, h) * 0.025f
+        text.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+
+        // In alto: ora, scanner, spie.
+        val sh = h * 0.075f
         text.textAlign = Paint.Align.LEFT
-        text.textSize = h * 0.035f
-        text.color = E_AMBER
-        c.drawText(tr(R.string.obd_dash_rpm_scale).uppercase(), pad, rpmTop + text.textSize, text)
-        ledRow(c, pad, rpmTop + h * 0.05f, w - 2 * pad, rpmH * 0.6f, 40, frac(IR), floatArrayOf(0.62f, 0.8f))
-        // Al centro: velocita' a segmenti.
-        val midTop = rpmTop + rpmH + pad
-        val midH = h * 0.36f
-        frame(c, w * 0.2f, midTop, w * 0.8f, midTop + midH)
-        val digitH = midH * 0.72f
-        val speed = if (has[IS]) shown[IS].roundToInt().coerceIn(0, 999).toString().padStart(3, ' ') else "---"
-        val dw = digitH * 0.56f
-        val totalW = dw * 3 + dw * 0.3f * 2
-        var x = w / 2 - totalW / 2 - h * 0.04f
-        for (ch in speed) {
-            segDigit(c, ch, x, midTop + (midH - digitH) / 2, digitH, E_AMBER)
-            x += dw * 1.3f
-        }
-        text.textSize = h * 0.04f
-        text.color = E_AMBER
-        text.textAlign = Paint.Align.LEFT
-        c.drawText(tr(R.string.obd_unit_kmh).uppercase(), x - dw * 0.2f, midTop + midH * 0.85f, text)
-        // Ai lati: liquido e carburante, colonne di LED.
-        val colW = w * 0.2f - 2 * pad
-        ledColumn(c, pad, midTop, colW * 0.5f, midH, 12, frac(IC), true, "TEMP")
-        ledColumn(c, w - pad - colW * 0.5f, midTop, colW * 0.5f, midH, 12, frac(IF), false, "FUEL")
-        // Sotto: riquadri con gli altri valori e le spie.
-        val tilesTop = midTop + midH + pad * 1.4f
-        val tilesH = h * 0.16f
-        val items = extras().take(if (w / h > 1.5f) 5 else 4)
+        text.textSize = sh * 0.7f
+        text.color = K_RED
+        c.drawText(clock(), pad, pad + sh * 0.78f, text)
+        drawScanner(c, w * 0.3f, pad, w * 0.7f, pad + sh, now)
         val lit = lamps()
-        val cells = items.size + 1
-        val cellW = (w - 2 * pad) / cells
-        for ((k, p) in items.withIndex()) {
-            val x0 = pad + cellW * k + cellW * 0.05f
-            frame(c, x0, tilesTop, x0 + cellW * 0.9f, tilesTop + tilesH)
-            text.textAlign = Paint.Align.CENTER
-            text.textSize = tilesH * 0.2f
-            text.color = E_DIM_TEXT
-            c.drawText(fit(p.label.uppercase(), cellW * 0.82f, text), x0 + cellW * 0.45f, tilesTop + tilesH * 0.35f, text)
-            text.textSize = tilesH * 0.36f
-            text.color = E_GREEN
-            c.drawText("${value(p)}${p.unit}", x0 + cellW * 0.45f, tilesTop + tilesH * 0.8f, text)
-        }
-        // Ultimo riquadro: le spie (o OK).
-        val lx = pad + cellW * items.size + cellW * 0.05f
-        frame(c, lx, tilesTop, lx + cellW * 0.9f, tilesTop + tilesH)
         if (lit.isEmpty()) {
-            text.textAlign = Paint.Align.CENTER
-            text.textSize = tilesH * 0.36f
-            text.color = E_GREEN
-            c.drawText(if (st.status == Obd.Status.CONNECTED) "OK" else "--", lx + cellW * 0.45f, tilesTop + tilesH * 0.65f, text)
+            text.textAlign = Paint.Align.RIGHT
+            text.textSize = sh * 0.55f
+            val ok = st.status == Obd.Status.CONNECTED
+            text.color = if (ok) K_LIME else K_DIM
+            c.drawText(if (ok) "SYSTEM OK" else "OBD --", w - pad, pad + sh * 0.72f, text)
         } else {
-            val size = min(tilesH * 0.6f, cellW * 0.8f / lit.size)
-            var ix = lx + cellW * 0.45f - size * (lit.size - 1) / 2
-            for ((res, col) in lit) {
-                drawIcon(c, res, ix, tilesTop + tilesH / 2, size * 0.85f, col)
-                ix += size
+            var ix = w - pad - sh / 2
+            for ((res, col) in lit.reversed()) {
+                drawIcon(c, res, ix, pad + sh / 2, sh * 0.85f, col)
+                ix -= sh * 1.1f
             }
         }
-        // In fondo: fascia di luce che scorre, piu' veloce con i giri.
-        val stripTop = tilesTop + tilesH + pad
-        val stripH = min(h - stripTop - pad * 0.5f, h * 0.06f)
-        if (stripH > 4) {
-            val n = 24
-            val cw = (w * 0.6f) / n
-            val sx = w * 0.2f
-            val speedUp = 1f + 2f * frac(IR)
-            val pos = (sin(now / 1000.0 * 1.6 * speedUp) * 0.5 + 0.5) * (n - 1)
-            for (k in 0 until n) {
-                val dist = abs(k - pos).toFloat()
-                val glow = max(0f, 1f - dist / 3.5f)
-                fill.color = blend(0xFF2A0F00.toInt(), E_AMBER, glow)
-                rect.set(sx + k * cw + cw * 0.12f, stripTop, sx + (k + 1) * cw - cw * 0.12f, stripTop + stripH)
+
+        // In fondo: gli altri valori in cifre (se l'auto li da').
+        val wide = w / h > 1.3f
+        val items = extras().take(if (wide) 6 else 3)
+        val tilesH = if (items.isEmpty()) 0f else h * 0.13f
+        // In fondo restano i pallini delle pagine e, se c'e', l'avviso come riga di terminale.
+        val foot = h * 0.045f
+        val msgH = if (message != null) h * 0.06f else 0f
+        val bt = pad + sh + pad
+        val bottom = h - foot - msgH
+        val bb = bottom - (if (tilesH > 0) tilesH + pad else 0f)
+        message?.let {
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = msgH * 0.6f
+            text.color = if ((now / 600) % 2 == 0L) K_ORANGE else blend(0xFF000000.toInt(), K_ORANGE, 0.55f)
+            c.drawText(fit("> " + it.uppercase(), w - 2 * pad, text), w / 2, bottom + msgH * 0.72f, text)
+        }
+        if (items.isNotEmpty()) {
+            val cellW = (w - pad) / items.size
+            for ((k, p) in items.withIndex()) {
+                val x0 = pad + cellW * k
+                val x1 = x0 + cellW - pad
+                gridPanel(c, x0, bb + pad, x1, bottom)
+                text.textAlign = Paint.Align.CENTER
+                text.textSize = tilesH * 0.24f
+                text.color = K_TEAL
+                c.drawText(fit(p.label.uppercase(), (x1 - x0) * 0.9f, text), (x0 + x1) / 2, bb + pad + tilesH * 0.34f, text)
+                text.textSize = tilesH * 0.42f
+                text.color = K_RED
+                c.drawText(fit("${value(p)}${p.unit}", (x1 - x0) * 0.9f, text), (x0 + x1) / 2, bb + pad + tilesH * 0.84f, text)
+            }
+        }
+
+        if (wide) {
+            // Tre blocchi: velocita' | voce con i tasti | giri e barre.
+            val zw = (w - 4 * pad) / 3
+            val x1 = pad + zw * 1.02f
+            val x2 = x1 + pad
+            val x3 = x2 + zw * 0.96f
+            speedBlock(c, pad, bt, x1, bb)
+            voiceModule(c, x2, bt, x3, bb, now)
+            gaugeBlock(c, x3 + pad, bt, w - pad, bb)
+        } else {
+            // Schermo diviso o stretto: velocita' sopra, voce sotto.
+            val mid = bt + (bb - bt) * 0.38f
+            speedBlock(c, pad, bt, w - pad, mid)
+            voiceModule(c, pad, mid + pad, w - pad, bb, now)
+        }
+    }
+
+    /** La velocita': cifre rosse in una finestra scura, dentro un arco di LED, giri sotto. */
+    private fun speedBlock(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float) {
+        gridPanel(c, x0, y0, x1, y1)
+        val bw = x1 - x0
+        val bh = y1 - y0
+        val cx = (x0 + x1) / 2
+        val r = min(bw * 0.44f, bh * 0.5f)
+        val cy = y0 + bh * 0.06f + r
+        val len = r * 0.16f
+        arcLeds(c, cx, cy, r, len, 32, frac(IS), 160.0, 220.0, null)
+        // Cifre piccole abbastanza da stare dentro l'arco senza coprirlo.
+        val digitH = r * 0.44f
+        val dw = digitH * 0.56f
+        val unitW = digitH * 0.8f
+        val winW = dw * 3.6f + unitW
+        val top = cy - digitH * 0.55f
+        rect.set(cx - winW / 2 - dw * 0.25f, top - digitH * 0.12f, cx + winW / 2 + dw * 0.1f, top + digitH * 1.12f)
+        fill.color = 0xFF050202.toInt()
+        c.drawRect(rect, fill)
+        line.strokeWidth = max(1f, height * 0.003f)
+        line.color = 0xFF3A1410.toInt()
+        c.drawRect(rect, line)
+        val turbo = SystemClock.uptimeMillis() < kTurboUntil && (SystemClock.uptimeMillis() / 120) % 2 == 0L
+        val speed = if (has[IS]) shown[IS].roundToInt().coerceIn(0, 999).toString().padStart(3, ' ') else "---"
+        var x = cx - winW / 2
+        for (ch in speed) {
+            segDigit(c, ch, x, top, digitH, if (turbo) K_ORANGE else K_RED)
+            x += dw * 1.3f
+        }
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = digitH * 0.22f
+        text.color = K_TEAL
+        c.drawText(tr(R.string.obd_unit_kmh).uppercase(), x - dw * 0.05f, top + digitH, text)
+        // Sotto l'arco: i tasti della radio.
+        val rowTop = max(cy + r * 0.34f + len, top + digitH * 1.2f) + bh * 0.03f
+        val rowH = min(bh * 0.13f, y1 - rowTop - bh * 0.04f)
+        if (rowH > 8) {
+            val cw = min(bw * 0.2f, rowH * 2.2f)
+            val gap = cw * 0.25f
+            var bx = cx - (cw * 3 + gap * 2) / 2
+            for (k in 15..17) {
+                kButtons[k].rect.set(bx, rowTop, bx + cw, rowTop + rowH)
+                kButton(c, kButtons[k], k, SystemClock.uptimeMillis())
+                bx += cw + gap
+            }
+        } else {
+            for (k in 15..17) kButtons[k].rect.setEmpty()
+        }
+    }
+
+    /** La voce al centro: tasti a sinistra e a destra, tre colonne di barre, i modi sotto. */
+    private fun voiceModule(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, now: Long) {
+        gridPanel(c, x0, y0, x1, y1)
+        val mw = x1 - x0
+        val mh = y1 - y0
+        val inset = min(mw, mh) * 0.03f
+        val modeH = mh * 0.15f
+        // Largo e basso (schermo diviso): i tasti di ogni lato su due colonne da tre.
+        val cols = if (mw / mh > 1.4f) 2 else 1
+        val rows = 6 / cols
+        val colW = mw * (if (cols == 2) 0.34f else 0.25f)
+        val top = y0 + inset
+        val bottom = y1 - inset - modeH - inset
+        val cellH = (bottom - top) / rows
+        val cellW = colW / cols
+        for (k in 0 until 6) {
+            val cx = k / rows
+            val ry = k % rows
+            val ty = top + ry * cellH
+            kButtons[k].rect.set(x0 + inset + cx * cellW + cellW * 0.04f, ty + cellH * 0.08f,
+                x0 + inset + (cx + 1) * cellW - cellW * 0.04f, ty + cellH - cellH * 0.08f)
+            kButtons[6 + k].rect.set(x1 - inset - colW + cx * cellW + cellW * 0.04f, ty + cellH * 0.08f,
+                x1 - inset - colW + (cx + 1) * cellW - cellW * 0.04f, ty + cellH - cellH * 0.08f)
+        }
+        val mx0 = x0 + inset
+        val mcw = (mw - 2 * inset) / 3
+        for (k in 0 until 3) {
+            kButtons[12 + k].rect.set(mx0 + k * mcw + mcw * 0.04f, y1 - inset - modeH, mx0 + (k + 1) * mcw - mcw * 0.04f, y1 - inset)
+        }
+        for (i in 0..14) kButton(c, kButtons[i], i, now)
+        kVoiceRect.set(x0 + inset * 2 + colW, top, x1 - inset * 2 - colW, bottom)
+        drawVoice(c, kVoiceRect, now)
+    }
+
+    /** A destra: arco verde dei giri con le cifre, barre del liquido, del carburante e del carico. */
+    private fun gaugeBlock(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float) {
+        gridPanel(c, x0, y0, x1, y1)
+        val bw = x1 - x0
+        val bh = y1 - y0
+        val r = min(bw * 0.4f, bh * 0.36f)
+        val cx = (x0 + x1) / 2
+        val cy = y0 + bh * 0.06f + r
+        arcLeds(c, cx, cy, r, r * 0.17f, 26, frac(IR), 180.0, 180.0, K_LIME)
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = r * 0.34f
+        text.color = K_LIME
+        val rpm = if (has[IR]) shown[IR].roundToInt().toString() else "----"
+        c.drawText(rpm, cx, cy - r * 0.12f, text)
+        text.textSize = r * 0.13f
+        text.color = K_TEAL
+        c.drawText(tr(R.string.obd_dash_rpm_scale).uppercase().replace("×1000 ", ""), cx, cy + r * 0.08f, text)
+        // Barre orizzontali.
+        val bars = listOf(Triple("TEMP", IC, true), Triple("FUEL", IF, false), Triple("LOAD", IL, true))
+        val top = cy + r * 0.25f
+        val rowH = (y1 - top - bh * 0.04f) / bars.size
+        for ((k, bar) in bars.withIndex()) {
+            val y = top + k * rowH
+            text.textAlign = Paint.Align.LEFT
+            text.textSize = rowH * 0.28f
+            text.color = K_TEAL
+            c.drawText(bar.first, x0 + bw * 0.06f, y + rowH * 0.36f, text)
+            val f = if (has[bar.second]) frac(bar.second) else 0f
+            val warn = if (bar.third) floatArrayOf(0.7f, 0.86f) else floatArrayOf(2f, 2f)
+            ledRow(c, x0 + bw * 0.06f, y + rowH * 0.46f, bw * 0.88f, rowH * 0.32f, 20, f, warn)
+        }
+    }
+
+    /** Pannello nero con la quadrettatura fine della plancia. */
+    private fun gridPanel(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float) {
+        rect.set(x0, y0, x1, y1)
+        fill.color = 0xFF0E1013.toInt()
+        c.drawRect(rect, fill)
+        val step = max(6f, height * 0.022f)
+        line.strokeWidth = 1f
+        line.color = 0xFF1B1F24.toInt()
+        var gx = x0 + step
+        while (gx < x1) { c.drawLine(gx, y0, gx, y1, line); gx += step }
+        var gy = y0 + step
+        while (gy < y1) { c.drawLine(x0, gy, x1, gy, line); gy += step }
+        line.strokeWidth = max(1f, height * 0.003f)
+        line.color = 0xFF34393F.toInt()
+        c.drawRect(rect, line)
+    }
+
+    /** Arco di [n] LED da [start] gradi per [sweep] gradi: verde, ambra, rosso, o tutto [color]. */
+    private fun arcLeds(c: Canvas, cx: Float, cy: Float, r: Float, len: Float, n: Int, f: Float, start: Double, sweep: Double, color: Int?) {
+        val lit = (f * n).roundToInt()
+        // Una luce che percorre l'arco avanti e indietro, con la scia, sopra i LED accesi.
+        val ph = (SystemClock.uptimeMillis() % 2400L) / 1200.0
+        val head = (if (ph < 1) ph else 2 - ph) * (n - 1)
+        val dir = if (ph < 1) 1 else -1
+        line.strokeCap = Paint.Cap.BUTT
+        line.strokeWidth = (PI * r * sweep / 180 / n * 0.6).toFloat()
+        for (k in 0 until n) {
+            val at = k.toFloat() / n
+            val a = Math.toRadians(start + sweep * (k + 0.5) / n)
+            val col = color ?: when { at >= 0.75f -> E_RED; at >= 0.5f -> E_AMBER; else -> E_GREEN }
+            val behind = (head - k) * dir
+            val glow = if (behind >= -0.5) (exp(-max(0.0, behind) * 0.6) * (if (behind < 0) 1 + behind * 2 else 1.0)).toFloat() else 0f
+            val base = if (k < lit) col else blend(0xFF000000.toInt(), col, 0.14f)
+            line.color = if (k < lit) blend(base, 0xFFFFFFFF.toInt(), glow * 0.35f) else blend(base, col, glow * 0.7f)
+            val r0 = r - len / 2
+            val r1 = r + len / 2
+            c.drawLine(cx + (cos(a) * r0).toFloat(), cy + (sin(a) * r0).toFloat(),
+                cx + (cos(a) * r1).toFloat(), cy + (sin(a) * r1).toFloat(), line)
+        }
+        line.strokeCap = Paint.Cap.ROUND
+    }
+
+    /** Luce rossa che corre avanti e indietro, con la scia; piu' veloce in inseguimento e col turbo. */
+    private fun drawScanner(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, now: Long) {
+        gridPanel(c, x0, y0, x1, y1)
+        val n = 8
+        val inset = (y1 - y0) * 0.16f
+        val cw = (x1 - x0 - 2 * inset) / n
+        val dt = if (kScanLast == 0L) 0L else (now - kScanLast).coerceIn(0, 100)
+        kScanLast = now
+        val on = kOn("SCAN") || now < kEjectUntil
+        val speed = when {
+            now < kTurboUntil || now < kEjectUntil -> 3.2
+            kOn("PURSUIT") -> 1.9
+            kOn("AUTO\nCRUISE") -> 1.3
+            else -> 1.0
+        }
+        if (on) kScanPhase = (kScanPhase + dt / 1000.0 * speed * 0.85) % 2.0
+        val tri = if (kScanPhase < 1) kScanPhase else 2 - kScanPhase
+        val head = tri * (n - 1)
+        val dir = if (kScanPhase < 1) 1 else -1
+        for (k in 0 until n) {
+            val behind = (head - k) * dir
+            val glow = when {
+                !on -> 0f
+                behind >= -0.5 -> exp(-max(0.0, behind) * 0.9).toFloat() * (if (behind < 0) (1 + behind * 2).toFloat() else 1f)
+                else -> 0f
+            }.coerceIn(0f, 1f)
+            fill.color = blend(0xFF200402.toInt(), K_RED, glow)
+            rect.set(x0 + inset + k * cw + cw * 0.06f, y0 + inset, x0 + inset + (k + 1) * cw - cw * 0.06f, y1 - inset)
+            c.drawRect(rect, fill)
+        }
+    }
+
+    /** La voce: tre colonne di sottili barre rosse (quella in mezzo piu' alta), accese dal centro mentre parla. */
+    private fun drawVoice(c: Canvas, r: RectF, now: Long) {
+        fill.color = 0xFF060303.toInt()
+        c.drawRect(r, fill)
+        val level = sfx?.voiceLevel(now) ?: 0f
+        val rows = 21
+        val rowH = r.height() / rows
+        val mid = rows / 2
+        val colW = r.width() / 3
+        for (col in 0..2) {
+            val side = col != 1
+            val span = if (side) mid * 0.7f else mid + 0.5f
+            val wobble = if (level > 0) 0.82f + 0.18f * sin(now / 37.0 + col * 2.1).toFloat() else 1f
+            val reach = level * wobble * (if (side) 0.75f else 1f) * (mid + 0.5f)
+            for (row in 0 until rows) {
+                val d = abs(row - mid)
+                if (d > span) continue
+                fill.color = if (d < reach) K_RED else 0xFF2A0604.toInt()
+                val bx = r.left + col * colW + colW * 0.2f
+                val by = r.top + row * rowH + rowH * 0.22f
+                rect.set(bx, by, bx + colW * 0.6f, by + rowH * 0.56f)
                 c.drawRect(rect, fill)
             }
         }
+    }
+
+    /** Un tasto luminoso: acceso pieno, spento scuro ma col suo colore; EJECT con le strisce. */
+    private fun kButton(c: Canvas, b: KBtn, i: Int, now: Long) {
+        val pressed = i == kPressed && now < kPressedUntil
+        val active = b.on || (b.label.startsWith("TURBO") && now < kTurboUntil) ||
+            (b.label == "EJECT" && now < kEjectUntil && (now / 150) % 2 == 0L)
+        val rr = b.rect.height() * 0.06f
+        if (b.label == "EJECT") {
+            // Bordo a strisce gialle e nere, come un comando da non toccare per sbaglio.
+            c.save()
+            c.clipRect(b.rect)
+            fill.color = 0xFFFFC800.toInt()
+            c.drawRect(b.rect, fill)
+            fill.color = 0xFF111111.toInt()
+            val step = b.rect.height() * 0.3f
+            var sx = b.rect.left - b.rect.height()
+            while (sx < b.rect.right) {
+                path.reset()
+                path.moveTo(sx, b.rect.bottom); path.lineTo(sx + step / 2, b.rect.bottom)
+                path.lineTo(sx + step / 2 + b.rect.height(), b.rect.top); path.lineTo(sx + b.rect.height(), b.rect.top)
+                path.close()
+                c.drawPath(path, fill)
+                sx += step
+            }
+            c.restore()
+        } else {
+            fill.color = 0xFF16181B.toInt()
+            c.drawRoundRect(b.rect, rr, rr, fill)
+        }
+        rect.set(b.rect)
+        val ins = min(b.rect.height(), b.rect.width()) * (if (b.label == "EJECT") 0.16f else 0.07f)
+        rect.inset(ins, ins)
+        fill.color = when {
+            pressed -> blend(b.color, 0xFFFFFFFF.toInt(), 0.45f)
+            active -> b.color
+            else -> blend(0xFF101214.toInt(), b.color, 0.28f)
+        }
+        c.drawRoundRect(rect, rr, rr, fill)
+        line.strokeWidth = max(1f, rect.height() * 0.05f)
+        line.color = if (active || pressed) 0x66FFFFFF else 0x22FFFFFF
+        c.drawLine(rect.left + rr, rect.top + line.strokeWidth, rect.right - rr, rect.top + line.strokeWidth, line)
+        text.textAlign = Paint.Align.CENTER
+        val n = b.lines.size
+        text.textSize = rect.height() * (if (n == 1) 0.4f else 0.3f)
+        val widest = b.lines.maxOf { text.measureText(it) }
+        if (widest > rect.width() * 0.88f) text.textSize *= rect.width() * 0.88f / widest
+        text.color = if (active || pressed) 0xFF140C04.toInt() else blend(0xFF000000.toInt(), b.color, 0.8f)
+        val lh = text.textSize * 1.05f
+        var y = rect.centerY() - lh * (n - 1) / 2 - (text.ascent() + text.descent()) / 2
+        for (l in b.lines) { c.drawText(l, rect.centerX(), y, text); y += lh }
     }
 
     /** Cornice sottile dei riquadri anni '80. */
@@ -757,7 +1096,12 @@ class ObdClusterView(context: Context) : View(context) {
         private const val E_AMBER = 0xFFFFA726.toInt()
         private const val E_GREEN = 0xFF7CFF6B.toInt()
         private const val E_RED = 0xFFFF3B30.toInt()
-        private const val E_DIM_TEXT = 0xFFB07A2A.toInt()
+        private const val K_RED = 0xFFFF2B1C.toInt()
+        private const val K_ORANGE = 0xFFFF8A1A.toInt()
+        private const val K_YELLOW = 0xFFF2E27A.toInt()
+        private const val K_LIME = 0xFFB4EC6A.toInt()
+        private const val K_DIM = 0xFF9A3A26.toInt()
+        private const val K_TEAL = 0xFF3FD8B8.toInt()
 
         private val CLASSIC = Pal(
             bg0 = 0xFF0B0D10.toInt(), bg1 = 0xFF000000.toInt(), face0 = 0xFF1A1E24.toInt(), face1 = 0xFF07090C.toInt(),

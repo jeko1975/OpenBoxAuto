@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frasi della voce dello stile K.I.T.T. del cruscotto OBD (sintesi vocale del telefono). -->
+<resources>
+    <string name="kitt_tts_lang">it-IT</string>
+    <string name="kitt_say_speed">Velocità %1$d chilometri orari.</string>
+    <string name="kitt_say_rpm">Motore a %1$d giri.</string>
+    <string name="kitt_say_coolant">Temperatura del motore %1$d gradi.</string>
+    <string name="kitt_say_ok">Tutti i sistemi sono operativi.</string>
+    <string name="kitt_say_warning">Attenzione: controlla le spie.</string>
+    <string name="kitt_say_no_obd">Non sento l\'auto. Scegli l\'adattatore OBD sul telefono.</string>
+    <string name="kitt_say_auto">Guida automatica.</string>
+    <string name="kitt_say_normal">Guida normale.</string>
+    <string name="kitt_say_pursuit">Modalità inseguimento.</string>
+    <string name="kitt_say_turbo">Turbo boost.</string>
+    <string name="kitt_say_eject">Espulsione.</string>
+    <string name="kitt_say_scan_on">Scanner attivo.</string>
+    <string name="kitt_say_scan_off">Scanner spento.</string>
+</resources>

@@ -10,8 +10,8 @@
     <string name="obd_dash_digital_hint">Cuadro electrónico moderno: velocidad grande y arco de LED para las revoluciones</string>
     <string name="obd_dash_retro">Retro</string>
     <string name="obd_dash_retro_hint">Esferas color crema con números negros y agujas rojas</string>
-    <string name="obd_dash_eighties">Años 80</string>
-    <string name="obd_dash_eighties_hint">Barras de LED, cifras de segmentos y una franja de luz que corre</string>
+    <string name="obd_dash_eighties">K.I.T.T.</string>
+    <string name="obd_dash_eighties_hint">Escáner rojo, caja de voz que habla y botones luminosos con efectos de sonido</string>
     <string name="obd_dash_night">Noche</string>
     <string name="obd_dash_night_hint">Solo lo esencial, verde atenuado</string>
     <string name="obd_dash_rpm_scale">×1000 rpm</string>
