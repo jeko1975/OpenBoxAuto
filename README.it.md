@@ -1117,7 +1117,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         suo schermo. Provato sul DHU col Pixel 7 il 22/12: telefono bloccato con il tasto di
         sospensione (schermo del telefono spento, gruppo 0 addormentato), cruscotto visibile,
         tocco sull'Agenda che apre Google Calendar nel riquadro, riquadro ancora acceso dopo un
-        minuto senza tocchi. Su Android 11/12 il flag non esiste e non cambia nulla.
+        minuto senza tocchi. Poi, sempre a telefono bloccato e con «Resta attivo» spento: un video
+        YouTube nel riquadro e' andato avanti per quattro minuti (da 0:02 a 4:02) e lo schermo
+        diviso tiene accesi tutti e due i riquadri, ognuno col suo gruppo di display. Su
+        Android 11/12 il flag non esiste e non cambia nulla.
       - **L'Agenda apre il calendario anche con piu' app calendario**: sul Pixel anche Tasker si
         dichiara app calendario e il tocco dava il selettore di sistema, che sul riquadro si
         chiudeva subito. Ora si sceglie l'app da soli: la predefinita, Google Calendar, poi la
