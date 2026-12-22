@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Servizio di OpenBoxAuto: accoppiamento con il Debug wireless, avvio, avviso "servizio fermo" e guida
+     (adb/, ServiceWatch.kt, ServiceGuideActivity.kt). Italiano. -->
+<resources>
+    <string name="service_channel">Servizio di OpenBoxAuto</string>
+    <string name="service_channel_desc">Avvisa quando il servizio è fermo e OpenBoxAuto in auto non può funzionare</string>
+    <string name="service_notif_title">Il servizio di OpenBoxAuto è fermo: in auto le app non si aprono</string>
+    <string name="service_notif_text">Riparte da solo quando il telefono è sul Wi-Fi. Tocca per la guida.</string>
+    <string name="service_notif_guide">Guida</string>
+    <string name="service_todo_down_title">Il servizio è fermo</string>
+    <string name="service_todo_notif_title">Consenti le notifiche</string>
+    <string name="service_todo_notif_why">Per scrivere il codice di accoppiamento e per l\'avviso quando il servizio è fermo</string>
+    <string name="service_row_title">Servizio</string>
+    <string name="service_guide_title">Servizio di OpenBoxAuto</string>
+    <string name="service_guide_state_ready">Tutto pronto</string>
+    <string name="service_guide_state_ready_text">Il servizio è attivo: le app compariranno in auto da sole. Resta attivo anche senza Wi-Fi, fino al prossimo riavvio del telefono.</string>
+    <string name="service_guide_state_unpaired">Accoppia una volta</string>
+    <string name="service_guide_state_unpaired_text">Per creare lo schermo dell\'auto OpenBoxAuto ha bisogno dei permessi del debug USB. Li ottiene da sola con il Debug wireless: basta accoppiarla una volta, con il Wi-Fi, senza PC né altre app.</string>
+    <string name="service_guide_state_pc_text">Questo telefono non ha il Debug wireless (arriva con Android 11): avvia il servizio dal PC con il comando qui sotto, dopo ogni riavvio del telefono.</string>
+    <string name="service_guide_state_down">Il servizio è fermo</string>
+    <string name="service_guide_state_down_text">Si ferma quando il telefono si riavvia. OpenBoxAuto lo riavvia da sola appena il telefono è sul Wi-Fi; altrimenti tocca Avvia con il Wi-Fi acceso.</string>
+    <string name="service_guide_prepare">Cosa serve</string>
+    <string name="service_guide_wifi_title">Wi-Fi acceso</string>
+    <string name="service_guide_wifi_text">Il Debug wireless funziona solo con il telefono collegato a una rete Wi-Fi: va bene qualsiasi rete, anche l\'hotspot di un altro telefono, e internet non serve. Una volta avviato, il servizio va avanti senza Wi-Fi.</string>
+    <string name="service_guide_dev_title">Opzioni sviluppatore</string>
+    <string name="service_guide_dev_text">Devono essere attive. Su Realme, OPPO e OnePlus accendi anche «Disabilita il monitoraggio autorizzazione».</string>
+    <string name="service_guide_phone">Accoppiamento (una volta, dal telefono)</string>
+    <string name="service_guide_phone_1">Tocca «Accoppia»: OpenBoxAuto mostra una notifica e apre le opzioni sviluppatore.</string>
+    <string name="service_guide_phone_2">Accendi «Debug wireless», aprilo e scegli «Associa dispositivo con codice di accoppiamento».</string>
+    <string name="service_guide_phone_3">Abbassa la tendina delle notifiche, tocca «Scrivi il codice» nella notifica di OpenBoxAuto e inserisci le 6 cifre. OpenBoxAuto si accoppia e avvia il servizio da sola.</string>
+    <string name="service_guide_dev_button">Debug wireless</string>
+    <string name="service_guide_pc">Dal PC (Android 10 o senza Wi-Fi)</string>
+    <string name="service_guide_pc_1">Con il debug USB attivo, collega il telefono al PC e lancia questo comando (serve adb):</string>
+    <string name="service_guide_copy">Copia il comando</string>
+    <string name="service_guide_copied">Comando copiato</string>
+    <string name="service_guide_auto">Dopo un riavvio del telefono</string>
+    <string name="service_guide_auto_on">Riparte da solo: appena il telefono si collega a un Wi-Fi, OpenBoxAuto riaccende il Debug wireless e avvia il servizio. Senza Wi-Fi aspetta; se non ci riesce te lo dice una notifica. Su ColorOS consenti l\'«Avvio automatico» di OpenBoxAuto.</string>
+    <string name="service_guide_auto_pending">Al primo avvio OpenBoxAuto si concede il permesso di riaccendere il Debug wireless, e da lì in poi riparte da sola appena il telefono è sul Wi-Fi.</string>
+    <string name="service_guide_auto_pc">Senza Debug wireless non può: riavvialo dal PC dopo ogni riavvio.</string>
+    <string name="adb_status_pairing">Accoppiamento…</string>
+    <string name="adb_status_starting">Avvio del servizio…</string>
+    <string name="adb_status_pc_only">Non attivo: avvialo dal PC</string>
+    <string name="adb_status_not_paired">Non accoppiato con il Debug wireless</string>
+    <string name="adb_status_no_wifi">Fermo: aspetta il Wi-Fi</string>
+    <string name="adb_status_no_debug">Fermo: il Debug wireless è spento</string>
+    <string name="adb_status_confirm">In attesa: sul telefono spunta «Consenti sempre su questa rete» e tocca «Consenti»</string>
+    <string name="adb_status_failed">Non avviato: %1$s</string>
+    <string name="adb_status_stopped">Fermo</string>
+    <string name="adb_error_no_port">Debug wireless non trovato</string>
+    <string name="adb_error_no_binder">il servizio non ha risposto</string>
+    <string name="adb_pair_channel">Accoppiamento con il Debug wireless</string>
+    <string name="adb_pair_notif_title">Accoppia OpenBoxAuto</string>
+    <string name="adb_pair_notif_text">In Debug wireless tocca «Associa dispositivo con codice di accoppiamento», poi qui «Scrivi il codice» e inserisci le 6 cifre.</string>
+    <string name="adb_pair_input">Scrivi il codice</string>
+    <string name="adb_pair_input_hint">Codice di accoppiamento</string>
+    <string name="adb_pair_bad_code">Il codice ha 6 cifre: riprova.</string>
+    <string name="adb_pair_working">Accoppiamento in corso…</string>
+    <string name="adb_pair_starting">Accoppiato. Avvio del servizio…</string>
+    <string name="adb_pair_done_title">OpenBoxAuto è pronta</string>
+    <string name="adb_pair_done_text">Servizio avviato: le app compariranno in auto. Puoi chiudere le opzioni sviluppatore.</string>
+    <string name="adb_pair_wrong_code">Codice sbagliato. Controllalo nella finestra di accoppiamento e scrivilo di nuovo.</string>
+    <string name="adb_pair_no_dialog">Finestra di accoppiamento non trovata: apri «Associa dispositivo con codice di accoppiamento» e riscrivi il codice.</string>
+    <string name="adb_pair_error">Accoppiamento non riuscito: %1$s</string>
+    <string name="adb_pair_button">Accoppia</string>
+    <string name="adb_start_button">Avvia</string>
+    <string name="adb_pair_need_notifications">Consenti le notifiche di OpenBoxAuto: il codice di accoppiamento si scrive in una notifica.</string>
+</resources>

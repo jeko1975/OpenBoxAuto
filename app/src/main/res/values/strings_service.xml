@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Servizio di OpenBoxAuto: accoppiamento con il Debug wireless, avvio, avviso "servizio fermo" e guida
+     (adb/, ServiceWatch.kt, ServiceGuideActivity.kt). Inglese. -->
+<resources>
+    <string name="service_channel">OpenBoxAuto service</string>
+    <string name="service_channel_desc">Warns you when the service is stopped and OpenBoxAuto cannot work in the car</string>
+    <string name="service_notif_title">OpenBoxAuto service is stopped: apps won\'t open in the car</string>
+    <string name="service_notif_text">It restarts by itself when the phone is on Wi-Fi. Tap for the guide.</string>
+    <string name="service_notif_guide">Guide</string>
+    <string name="service_todo_down_title">The service is stopped</string>
+    <string name="service_todo_notif_title">Allow notifications</string>
+    <string name="service_todo_notif_why">To type the pairing code and for the warning when the service is stopped</string>
+    <string name="service_row_title">Service</string>
+    <string name="service_guide_title">OpenBoxAuto service</string>
+    <string name="service_guide_state_ready">All set</string>
+    <string name="service_guide_state_ready_text">The service is running: apps will appear in the car on their own. It keeps running without Wi-Fi until the phone restarts.</string>
+    <string name="service_guide_state_unpaired">Pair once</string>
+    <string name="service_guide_state_unpaired_text">To create the car screen OpenBoxAuto needs the permissions of USB debugging. It gets them by itself through Wireless debugging: pair it once, on Wi-Fi, without a computer or other apps.</string>
+    <string name="service_guide_state_pc_text">This phone has no Wireless debugging (it arrives with Android 11): start the service from a computer with the command below, after every phone restart.</string>
+    <string name="service_guide_state_down">The service is stopped</string>
+    <string name="service_guide_state_down_text">It stops when the phone restarts. OpenBoxAuto starts it again by itself as soon as the phone is on Wi-Fi; otherwise tap Start with Wi-Fi on.</string>
+    <string name="service_guide_prepare">What you need</string>
+    <string name="service_guide_wifi_title">Wi-Fi on</string>
+    <string name="service_guide_wifi_text">Wireless debugging only works while the phone is connected to a Wi-Fi network: any network will do, even another phone\'s hotspot, and no internet is needed. Once started, the service runs without Wi-Fi.</string>
+    <string name="service_guide_dev_title">Developer options</string>
+    <string name="service_guide_dev_text">They must be enabled. On Realme, OPPO and OnePlus also turn on “Disable permission monitoring”.</string>
+    <string name="service_guide_phone">Pairing (once, from the phone)</string>
+    <string name="service_guide_phone_1">Tap “Pair”: OpenBoxAuto shows a notification and opens the developer options.</string>
+    <string name="service_guide_phone_2">Turn on “Wireless debugging”, open it and choose “Pair device with pairing code”.</string>
+    <string name="service_guide_phone_3">Pull down the notification shade, tap “Enter code” in OpenBoxAuto\'s notification and type the 6 digits. OpenBoxAuto pairs and starts the service by itself.</string>
+    <string name="service_guide_dev_button">Wireless debugging</string>
+    <string name="service_guide_pc">From a computer (Android 10 or no Wi-Fi)</string>
+    <string name="service_guide_pc_1">With USB debugging on, connect the phone to the computer and run this command (adb needed):</string>
+    <string name="service_guide_copy">Copy command</string>
+    <string name="service_guide_copied">Command copied</string>
+    <string name="service_guide_auto">After a phone restart</string>
+    <string name="service_guide_auto_on">It restarts by itself: as soon as the phone joins a Wi-Fi network OpenBoxAuto turns Wireless debugging back on and starts the service. Without Wi-Fi it waits; if it can\'t, a notification tells you. On ColorOS allow OpenBoxAuto\'s “Auto launch”.</string>
+    <string name="service_guide_auto_pending">After the first start OpenBoxAuto gives itself the permission to turn Wireless debugging back on, and from then on it restarts by itself as soon as the phone is on Wi-Fi.</string>
+    <string name="service_guide_auto_pc">Without Wireless debugging it can\'t: start it again from the computer after every restart.</string>
+    <string name="adb_status_pairing">Pairing…</string>
+    <string name="adb_status_starting">Starting the service…</string>
+    <string name="adb_status_pc_only">Not running: start it from a computer</string>
+    <string name="adb_status_not_paired">Not paired with Wireless debugging</string>
+    <string name="adb_status_no_wifi">Stopped: waiting for Wi-Fi</string>
+    <string name="adb_status_no_debug">Stopped: Wireless debugging is off</string>
+    <string name="adb_status_confirm">Waiting: on the phone tick «Always allow on this network» and tap «Allow»</string>
+    <string name="adb_status_failed">Not started: %1$s</string>
+    <string name="adb_status_stopped">Stopped</string>
+    <string name="adb_error_no_port">Wireless debugging not found</string>
+    <string name="adb_error_no_binder">the service did not answer</string>
+    <string name="adb_pair_channel">Wireless debugging pairing</string>
+    <string name="adb_pair_notif_title">Pair OpenBoxAuto</string>
+    <string name="adb_pair_notif_text">In Wireless debugging tap “Pair device with pairing code”, then tap “Enter code” here and type the 6 digits.</string>
+    <string name="adb_pair_input">Enter code</string>
+    <string name="adb_pair_input_hint">Pairing code</string>
+    <string name="adb_pair_bad_code">The code has 6 digits: try again.</string>
+    <string name="adb_pair_working">Pairing…</string>
+    <string name="adb_pair_starting">Paired. Starting the service…</string>
+    <string name="adb_pair_done_title">OpenBoxAuto is ready</string>
+    <string name="adb_pair_done_text">Service started: apps will appear in the car. You can close the developer options.</string>
+    <string name="adb_pair_wrong_code">Wrong code. Check it in the pairing window and type it again.</string>
+    <string name="adb_pair_no_dialog">Pairing window not found: open “Pair device with pairing code” and type the code again.</string>
+    <string name="adb_pair_error">Pairing failed: %1$s</string>
+    <string name="adb_pair_button">Pair</string>
+    <string name="adb_start_button">Start</string>
+    <string name="adb_pair_need_notifications">Allow OpenBoxAuto\'s notifications: the pairing code is typed into one.</string>
+</resources>

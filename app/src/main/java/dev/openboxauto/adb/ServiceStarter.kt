@@ -1,0 +1,304 @@
+package dev.openboxauto.adb
+
+import android.Manifest
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import dev.openboxauto.BuildConfig
+import dev.openboxauto.Diag
+import dev.openboxauto.OpenBoxApp
+import dev.openboxauto.R
+import dev.openboxauto.ServiceBridge
+import dev.openboxauto.ServiceWatch
+import dev.openboxauto.service.ShellMain
+import dev.openboxauto.tr
+import java.util.concurrent.Executors
+
+/**
+ * Avvio del servizio privilegiato senza app esterne. OpenBoxAuto si accoppia una volta con il
+ * Debug wireless del telefono stesso ([AdbPairing]); da li' in poi, finche' il Debug wireless e'
+ * acceso, si collega all'adbd locale ([AdbClient]) e dalla shell lancia il proprio processo
+ * ([ShellMain]) con app_process, che le consegna il binder.
+ *
+ * Il Debug wireless funziona solo con il telefono su una rete Wi-Fi (va bene anche un hotspot) e
+ * Android lo spegne a ogni riavvio e quando il telefono lascia il Wi-Fi. Il processo shell invece
+ * resta vivo finche' il telefono non si riavvia: una volta partito non serve piu' il Wi-Fi.
+ *
+ * Dopo un riavvio ([BootReceiver] → [ServiceStartJob], appena c'e' un Wi-Fi) l'app riaccende da
+ * sola il Debug wireless se ha WRITE_SECURE_SETTINGS. Quel permesso se lo concede il processo
+ * shell stesso (`pm grant`) al primo avvio.
+ */
+object ServiceStarter {
+
+    private const val PREFS = "service_starter"
+    private const val KEY_PAIRED = "paired"
+    private const val JOB_ID = 7303
+    private const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
+
+    enum class State { IDLE, PAIRING, STARTING, CONFIRM, NO_WIFI, NO_DEBUG, NOT_PAIRED, FAILED }
+
+    @Volatile var state = State.IDLE
+        private set
+    @Volatile var lastError: String? = null
+        private set
+
+    private val executor = Executors.newSingleThreadExecutor { Thread(it, "avvio-servizio") }
+    private val main = Handler(Looper.getMainLooper())
+
+    val supported: Boolean get() = Build.VERSION.SDK_INT >= 30
+
+    fun paired(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PAIRED, false)
+
+    private fun setPaired(context: Context, value: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PAIRED, value).apply()
+    }
+
+    private fun setState(s: State, error: String? = null) {
+        state = s
+        lastError = error
+        ServiceBridge.notifyListeners()
+    }
+
+    fun statusText(): String {
+        val ctx = OpenBoxApp.instance
+        return when {
+            state == State.PAIRING -> tr(R.string.adb_status_pairing)
+            state == State.STARTING -> tr(R.string.adb_status_starting)
+            state == State.CONFIRM -> tr(R.string.adb_status_confirm)
+            !supported -> tr(R.string.adb_status_pc_only)
+            !paired(ctx) || state == State.NOT_PAIRED -> tr(R.string.adb_status_not_paired)
+            state == State.NO_WIFI -> tr(R.string.adb_status_no_wifi)
+            state == State.NO_DEBUG -> tr(R.string.adb_status_no_debug)
+            state == State.FAILED -> tr(R.string.adb_status_failed, lastError ?: "?")
+            else -> tr(R.string.adb_status_stopped)
+        }
+    }
+
+    // ---- condizioni ----
+
+    fun wifiConnected(context: Context): Boolean {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        return cm.allNetworks.any {
+            cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
+    }
+
+    fun wirelessDebuggingOn(context: Context): Boolean =
+        Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) == 1
+
+    fun canWriteSecureSettings(context: Context): Boolean =
+        context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Comando che avvia il processo del servizio dalla shell (anche quella di `adb shell` dal
+     * PC, per Android 10 o senza Wi-Fi). setsid lo stacca dalla sessione di adb, cosi'
+     * sopravvive alla chiusura della connessione. Il comando pero' aspetta (fino a 5 s) che il
+     * processo abbia preso il suo nome: se sh finisce subito, adbd chiude la sessione e puo'
+     * uccidere il figlio prima che setsid lo abbia staccato (succedeva con la connessione
+     * interna, piu' veloce di quella dal PC).
+     */
+    fun launchCommand(context: Context): String {
+        val name = ShellMain.PROCESS_NAME
+        return "CLASSPATH=${context.applicationInfo.sourceDir} setsid /system/bin/app_process /system/bin " +
+            "--nice-name=$name ${ShellMain::class.java.name} </dev/null >/dev/null 2>&1 & " +
+            "p=\$!; i=0; while [ \$i -lt 50 ] && ! grep -q $name /proc/\$p/cmdline 2>/dev/null; " +
+            "do sleep 0.1; i=\$((i+1)); done"
+    }
+
+    /** Lo stesso, da incollare nel terminale del PC (apici singoli: PowerShell non tocca i $). */
+    fun pcCommand(context: Context): String = "adb shell '${launchCommand(context)}'"
+
+    // ---- accoppiamento ----
+
+    class PairingPortNotFound : Exception("finestra di accoppiamento non trovata")
+
+    /**
+     * Accoppia con il codice della finestra «Associa dispositivo con codice di accoppiamento».
+     * La porta la cerchiamo in mDNS se non e' data. Bloccante.
+     */
+    fun pair(context: Context, code: String, port: Int?) {
+        setState(State.PAIRING)
+        try {
+            val p = port ?: AdbMdns.findPort(context, AdbMdns.PAIRING, 12_000) ?: throw PairingPortNotFound()
+            AdbPairing("127.0.0.1", p, AdbKey.get(context)).pair(code, "OpenBoxAuto")
+            setPaired(context, true)
+            Diag.log("Debug wireless: accoppiamento riuscito")
+            setState(State.IDLE)
+        } catch (t: Throwable) {
+            Diag.error("accoppiamento con il Debug wireless", t)
+            setState(State.FAILED, t.message ?: t.javaClass.simpleName)
+            throw t
+        }
+    }
+
+    // ---- avvio ----
+
+    /** In sottofondo; [done] riceve true se alla fine il servizio e' collegato (thread principale). */
+    fun startAsync(context: Context, reason: String, done: ((Boolean) -> Unit)? = null) {
+        val app = context.applicationContext
+        executor.execute {
+            val ok = runCatching { start(app, reason) }.getOrDefault(false)
+            done?.let { main.post { it(ok) } }
+        }
+    }
+
+    /**
+     * Avvia il processo del servizio se non e' gia' collegato. Bloccante, fuori dal thread
+     * principale. Restituisce true se il servizio e' collegato.
+     */
+    fun start(context: Context, reason: String): Boolean {
+        if (ServiceBridge.service != null) return true
+        if (!supported) {
+            setState(State.IDLE)
+            return false
+        }
+        if (!paired(context)) {
+            setState(State.NOT_PAIRED)
+            return false
+        }
+        Diag.log("Avvio del servizio ($reason)")
+        setState(State.STARTING)
+        // Un processo gia' vivo (l'app si era chiusa) consegna il binder entro un paio di secondi.
+        if (waitForService(3_000)) return finished(true)
+        if (!wifiConnected(context)) {
+            Diag.log("Avvio del servizio: niente Wi-Fi, il Debug wireless non puo' partire")
+            setState(State.NO_WIFI)
+            return false
+        }
+        if (!wirelessDebuggingOn(context)) {
+            if (canWriteSecureSettings(context)) {
+                Diag.log("Avvio del servizio: accendo il Debug wireless")
+                runCatching { Settings.Global.putInt(context.contentResolver, ADB_WIFI_ENABLED, 1) }
+                    .onFailure { Diag.error("accensione del Debug wireless", it) }
+                if (!waitForConfirmation(context)) {
+                    setState(State.NO_DEBUG)
+                    return false
+                }
+            } else {
+                Diag.log("Avvio del servizio: Debug wireless spento e niente WRITE_SECURE_SETTINGS")
+                setState(State.NO_DEBUG)
+                return false
+            }
+        }
+        val port = AdbMdns.findPort(context, AdbMdns.CONNECT, 45_000)
+        if (port == null) {
+            Diag.log("Avvio del servizio: porta del Debug wireless non trovata")
+            setState(if (wirelessDebuggingOn(context)) State.FAILED else State.NO_DEBUG,
+                tr(R.string.adb_error_no_port))
+            return false
+        }
+        try {
+            AdbClient("127.0.0.1", port, AdbKey.get(context)).use { adb ->
+                adb.connect()
+                if (!canWriteSecureSettings(context)) {
+                    val out = adb.shell("pm grant ${BuildConfig.APPLICATION_ID} ${Manifest.permission.WRITE_SECURE_SETTINGS} 2>&1").trim()
+                    Diag.log("Permesso WRITE_SECURE_SETTINGS: ${out.ifEmpty { "concesso" }}")
+                }
+                val out = adb.shell(launchCommand(context)).trim()
+                if (out.isNotEmpty()) Diag.log("Avvio del processo del servizio: $out")
+            }
+        } catch (e: AdbClient.NotPairedException) {
+            Diag.log("Avvio del servizio: adbd non riconosce la chiave (${e.message})")
+            setPaired(context, false)
+            setState(State.NOT_PAIRED)
+            return false
+        } catch (t: Throwable) {
+            Diag.error("avvio del servizio", t)
+            setState(State.FAILED, t.message ?: t.javaClass.simpleName)
+            return false
+        }
+        return finished(waitForService(10_000))
+    }
+
+    /**
+     * Su una rete Wi-Fi non ancora fidata Android rimette subito a 0 l'interruttore e apre la
+     * finestra «Consentire il debug wireless su questa rete?» (`WifiDebuggingActivity` di
+     * SystemUI). Dopo un riavvio vale anche per la rete a cui si era detto solo «Consenti» senza
+     * «Consenti sempre» (provato il 22/12). Aspettiamo la risposta fino a 2 minuti: la finestra
+     * resta sul telefono, e intanto l'avviso spiega cosa toccare.
+     */
+    private fun waitForConfirmation(context: Context): Boolean {
+        Thread.sleep(2_000)
+        if (wirelessDebuggingOn(context)) return true
+        Diag.log("Avvio del servizio: Android chiede di consentire il Debug wireless su questa rete")
+        setState(State.CONFIRM)
+        runCatching { dev.openboxauto.ServiceWatch.notifyDown(context) }
+        val deadline = System.currentTimeMillis() + 120_000
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(1_000)
+            if (wirelessDebuggingOn(context)) {
+                Diag.log("Avvio del servizio: Debug wireless consentito su questa rete")
+                setState(State.STARTING)
+                return true
+            }
+        }
+        Diag.log("Avvio del servizio: nessuna risposta alla richiesta per questa rete")
+        return false
+    }
+
+    private fun finished(ok: Boolean): Boolean {
+        if (ok) {
+            Diag.log("Avvio del servizio: collegato")
+            setState(State.IDLE)
+        } else if (state == State.STARTING) {
+            Diag.log("Avvio del servizio: il processo non ha consegnato il binder")
+            setState(State.FAILED, tr(R.string.adb_error_no_binder))
+        }
+        return ok
+    }
+
+    private fun waitForService(timeoutMs: Long): Boolean {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            if (ServiceBridge.service != null) return true
+            Thread.sleep(200)
+        }
+        return ServiceBridge.service != null
+    }
+
+    // ---- dopo l'accensione ----
+
+    /**
+     * Appena il telefono e' su una rete senza consumo (il Wi-Fi): riaccende il Debug wireless e
+     * avvia il servizio. JobScheduler aspetta la rete anche a lungo, senza tenere sveglia l'app.
+     */
+    fun scheduleBootStart(context: Context) {
+        if (!supported || !paired(context)) return
+        val js = context.getSystemService(JobScheduler::class.java) ?: return
+        val job = JobInfo.Builder(JOB_ID, ComponentName(context, ServiceStartJob::class.java))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+            // Lineare: con l'esponenziale, dopo una notte di tentativi falliti il prossimo era
+            // fra ore (provato il 22/12: 10 tentativi, poi +3 h).
+            .setBackoffCriteria(30_000L, JobInfo.BACKOFF_POLICY_LINEAR)
+            .build()
+        val ok = js.schedule(job) == JobScheduler.RESULT_SUCCESS
+        Diag.log("Avvio del servizio al primo Wi-Fi: ${if (ok) "programmato" else "rifiutato"}")
+    }
+}
+
+/** Il lavoro di [ServiceStarter.scheduleBootStart]: riprova piu' tardi se non riesce. */
+class ServiceStartJob : JobService() {
+    override fun onStartJob(params: JobParameters): Boolean {
+        ServiceStarter.startAsync(this, "dopo l'accensione") { ok ->
+            if (ok) ServiceWatch.cancel(this)
+            // NOT_PAIRED o Android troppo vecchio: inutile riprovare.
+            val retry = !ok && ServiceStarter.state != ServiceStarter.State.NOT_PAIRED &&
+                ServiceStarter.paired(this)
+            jobFinished(params, retry)
+        }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean = ServiceBridge.service == null
+}

@@ -32,11 +32,9 @@
     <string name="car_launcher_hint_none">Keine Favoriten: Tippe unten auf „★ Favoriten“ und dann auf die Apps.</string>
     <string name="car_launcher_hint_toggle">Tippe auf eine App, um sie hinzuzufügen oder zu entfernen, dann auf „Fertig“.</string>
 
-    <string name="car_start_waiting_shizuku">Shizuku läuft nicht</string>
-    <string name="car_start_waiting_permission">Warte auf Shizuku-Berechtigung</string>
+    <string name="car_start_waiting_service">Der OpenBoxAuto-Dienst läuft nicht</string>
     <string name="car_start_starting">Wird gestartet…</string>
-    <string name="car_start_hint_shizuku">Das passiert nach jedem Neustart des Handys. Im Stand, mit WLAN, öffne Shizuku auf dem Handy und starte es: Die Anleitung steht in der Benachrichtigung von OpenBoxAuto. Die Apps erscheinen hier dann von selbst.</string>
-    <string name="car_start_hint_permission">Öffne OpenBoxAuto auf dem Handy und erlaube Shizuku.</string>
+    <string name="car_start_hint_service">Er hält beim Neustart des Handys an und startet von selbst, sobald das Handy im WLAN ist (auch der Hotspot eines anderen Handys geht). Die Anleitung steht in der Benachrichtigung von OpenBoxAuto auf dem Handy. Die Apps erscheinen hier von selbst.</string>
 
     <string name="car_video_paused_title">Video während der Fahrt pausiert</string>
     <string name="car_video_paused_hint">Der Ton läuft weiter. Im Stand wieder sichtbar.</string>

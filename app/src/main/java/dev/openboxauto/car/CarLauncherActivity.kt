@@ -21,11 +21,11 @@ import dev.openboxauto.AiAssistants
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
-import dev.openboxauto.ShizukuBridge
+import dev.openboxauto.ServiceBridge
 
 /**
  * Launcher sullo schermo dell'auto, in tre sezioni: Preferiti, Recenti, Tutte le app.
- * Il servizio Shizuku lo avvia sul display del riquadro; toccando un'app, la chiede al servizio,
+ * Il servizio lo avvia sul display del riquadro; toccando un'app, la chiede al servizio,
  * che la avvia sullo stesso display (un'app normale non potrebbe avviarne altre li').
  *
  * Android Auto passa solo tocchi singoli (niente pressione prolungata), quindi i preferiti si
@@ -343,10 +343,10 @@ open class CarLauncherActivity : Activity() {
     }
 
     private fun open(component: String) {
-        val service = ShizukuBridge.service
+        val service = ServiceBridge.service
         val displayId = display?.displayId ?: return
         if (service == null) {
-            Diag.log("Servizio Shizuku non pronto: non posso aprire $component")
+            Diag.log("Servizio non pronto: non posso aprire $component")
             return
         }
         LauncherPrefs.addRecent(this, component)
@@ -371,7 +371,7 @@ open class CarLauncherActivity : Activity() {
 
     /** Passa ai widget dello stesso riquadro (non entra nei recenti). */
     private fun openWidgets() {
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         val comp = CarDashboardActivity.component(if (this is CarLauncherActivity2) 1 else 0)
         Thread { runCatching { service.launch(displayId, comp) } }.start()
@@ -402,9 +402,9 @@ open class CarLauncherActivity : Activity() {
 
         /** Apre l'assistente AI scelto sul display indicato. */
         fun openAssistant(context: Context, displayId: Int) {
-            val service = ShizukuBridge.service
+            val service = ServiceBridge.service
             if (service == null) {
-                Diag.log("Servizio Shizuku non pronto: non posso aprire l'assistente")
+                Diag.log("Servizio non pronto: non posso aprire l'assistente")
                 return
             }
             val args = AiAssistants.amArgs(context)

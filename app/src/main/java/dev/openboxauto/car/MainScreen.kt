@@ -19,7 +19,7 @@ import dev.openboxauto.tr
  * ([NavRail]): i pulsanti di Android Auto, grandi e con il testo, coprivano la parte alta delle
  * app. Android Auto pero' esige almeno un'azione nella sua barra e la mostra qualche secondo dopo
  * ogni tocco: resta solo «App»/«Widget» (il microfono e' nella linguetta),
- * piccolo nell'angolo in alto a destra. Senza Shizuku (pagina d'attesa) c'e' anche Home,
+ * piccolo nell'angolo in alto a destra. Senza servizio (pagina d'attesa) c'e' anche Home,
  * perche' li' la linguetta non c'e'.
  */
 class MainScreen(

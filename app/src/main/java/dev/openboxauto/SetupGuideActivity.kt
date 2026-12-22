@@ -21,11 +21,13 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import dev.openboxauto.PhoneUi.dp
+import dev.openboxauto.adb.PairingNotification
+import dev.openboxauto.adb.ServiceStarter
 import java.io.File
 
 /**
  * Configurazione guidata, alla prima apertura dell'app sul telefono: un passo per schermata
- * (Shizuku, Android Auto, permessi, opzioni sviluppatore, fine), con la spunta verde dove
+ * (servizio, Android Auto, permessi, opzioni sviluppatore, fine), con la spunta verde dove
  * l'app puo' verificare da sola e un pulsante che porta all'impostazione giusta. Si salta in
  * ogni momento e si riapre dalla configurazione (Diagnosi → Configurazione guidata).
  * Le verifiche sono quelle di "Da sistemare" ([SetupChecks]).
@@ -54,7 +56,7 @@ class SetupGuideActivity : ComponentActivity() {
         val howToAction: Pair<String, () -> Unit>? = null,
     )
 
-    private val shizukuListener: () -> Unit = { handler.post { refresh(force = false) } }
+    private val serviceListener: () -> Unit = { handler.post { refresh(force = false) } }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -109,14 +111,14 @@ class SetupGuideActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        ShizukuBridge.addListener(shizukuListener)
+        ServiceBridge.addListener(serviceListener)
         refresh(force = true)
         handler.postDelayed(ticker, 1000)
     }
 
     override fun onPause() {
         handler.removeCallbacks(ticker)
-        ShizukuBridge.removeListener(shizukuListener)
+        ServiceBridge.removeListener(serviceListener)
         super.onPause()
     }
 
@@ -173,34 +175,47 @@ class SetupGuideActivity : ComponentActivity() {
     // ---- passi ----
 
     private fun stepAt(i: Int): Step = when (i) {
-        0 -> shizukuStep()
+        0 -> serviceStep()
         1 -> androidAutoStep()
         2 -> permissionsStep()
         3 -> developerStep()
         else -> finalStep()
     }
 
-    private fun shizukuStep(): Step {
-        val installed = SetupChecks.shizukuInstalled(this)
-        val running = SetupChecks.shizukuRunning()
+    /**
+     * Il servizio di OpenBoxAuto: Wi-Fi e opzioni sviluppatore, accoppiamento con il Debug
+     * wireless (una volta), avvio. Su Android 10 niente Debug wireless: solo il comando dal PC.
+     */
+    private fun serviceStep(): Step {
         val ready = SetupChecks.serviceReady()
-        val items = mutableListOf(
-            Item(R.drawable.ic_settings, PhoneUi.BLUE, getString(R.string.guide_shizuku_install_title),
-                getString(R.string.guide_shizuku_install_sub), installed,
-                getString(R.string.guide_install)) { SetupChecks.open(this, *SetupChecks.playStore(SetupChecks.SHIZUKU_PACKAGE)) },
-            Item(R.drawable.ic_play, PhoneUi.GREEN, getString(R.string.guide_shizuku_start_title),
-                getString(R.string.guide_shizuku_start_sub), running,
-                if (installed) getString(R.string.guide_how_to) else null) {
-                // La guida dell'avviso "Shizuku e' fermo": debug wireless, comando adb dal PC.
-                startActivity(Intent(this, ShizukuGuideActivity::class.java))
-            },
-        )
+        val paired = SetupChecks.servicePaired(this)
+        val guide = { startActivity(Intent(this, ServiceGuideActivity::class.java)) }
+        val items = mutableListOf<Item>()
+        if (ServiceStarter.supported) {
+            items += Item(R.drawable.ic_wifi, PhoneUi.BLUE, getString(R.string.guide_service_wifi_title),
+                getString(R.string.guide_service_wifi_sub), ready || SetupChecks.wifi(this),
+                getString(R.string.guide_open)) { SetupChecks.open(this, Intent(Settings.ACTION_WIFI_SETTINGS)) }
+        }
+        items += Item(R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.guide_dev_on_title),
+            getString(R.string.guide_dev_on_sub), SetupChecks.developerOptions(this), getString(R.string.guide_open)) {
+            openDeveloperSettings()
+        }
         if (SetupChecks.isColorOs()) items += colorOsItem()
-        items += Item(R.drawable.ic_link, PhoneUi.LAVENDER, getString(R.string.guide_shizuku_allow_title),
-            if (ready) getString(R.string.setup_shizuku_ready)
-            else if (running) getString(R.string.guide_shizuku_allow_sub) else getString(R.string.guide_shizuku_allow_wait),
-            ready, if (running) getString(R.string.guide_allow) else null) { ShizukuBridge.requestPermission() }
-        return Step(R.drawable.ic_link, getString(R.string.guide_shizuku_title), getString(R.string.guide_shizuku_intro), items)
+        if (ServiceStarter.supported) {
+            items += Item(R.drawable.ic_link, PhoneUi.LAVENDER, getString(R.string.guide_service_pair_title),
+                getString(R.string.guide_service_pair_sub), paired || ready, getString(R.string.adb_pair_button)) {
+                if (SetupChecks.appNotifications(this)) PairingNotification.startPairing(this) else guide()
+            }
+            items += Item(R.drawable.ic_play, PhoneUi.GREEN, getString(R.string.guide_service_start_title),
+                ServiceBridge.status(), ready, if (paired) getString(R.string.adb_start_button) else null) {
+                ServiceStarter.startAsync(this, "dalla configurazione guidata")
+            }
+        } else {
+            items += Item(R.drawable.ic_play, PhoneUi.GREEN, getString(R.string.guide_service_pc_title),
+                if (ready) getString(R.string.setup_service_ready) else getString(R.string.guide_service_pc_sub),
+                ready, getString(R.string.guide_how_to)) { guide() }
+        }
+        return Step(R.drawable.ic_link, getString(R.string.guide_service_title), getString(R.string.guide_service_intro), items)
     }
 
     private fun colorOsItem() = Item(R.drawable.ic_settings, PhoneUi.AMBER, getString(R.string.guide_coloros_title),
@@ -235,11 +250,11 @@ class SetupGuideActivity : ComponentActivity() {
                 getString(R.string.guide_perm_notif_sub), SetupChecks.notifications(this), getString(R.string.guide_open)) {
                 SetupChecks.open(this, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             },
-            Item(R.drawable.ic_link, PhoneUi.CORAL, getString(R.string.shizuku_todo_notif_title),
-                getString(R.string.shizuku_todo_notif_why), SetupChecks.appNotifications(this), getString(R.string.guide_allow)) {
+            Item(R.drawable.ic_link, PhoneUi.CORAL, getString(R.string.service_todo_notif_title),
+                getString(R.string.service_todo_notif_why), SetupChecks.appNotifications(this), getString(R.string.guide_allow)) {
                 if (android.os.Build.VERSION.SDK_INT >= 33 && !SetupChecks.granted(this, "android.permission.POST_NOTIFICATIONS"))
                     askPermission(arrayOf("android.permission.POST_NOTIFICATIONS"))
-                else SetupChecks.open(this, ShizukuWatch.notificationSettingsIntent(this))
+                else SetupChecks.open(this, ServiceWatch.notificationSettingsIntent(this))
             },
             permissionItem(R.drawable.ic_event, PhoneUi.AMBER, R.string.guide_perm_calendar_title,
                 R.string.guide_perm_calendar_sub, SetupChecks.calendar(this), arrayOf(Manifest.permission.READ_CALENDAR)),
@@ -253,11 +268,11 @@ class SetupGuideActivity : ComponentActivity() {
     private fun developerStep(): Step {
         val devOn = SetupChecks.developerOptions(this)
         val ready = SetupChecks.serviceReady()
-        // Con il servizio Shizuku pronto le due opzioni si accendono da qui; senza, si apre la pagina.
+        // Con il servizio pronto le due opzioni si accendono da qui; senza, si apre la pagina.
         // Il servizio lancia `settings put`: fuori dal thread principale.
         fun setting(key: String, value: String): () -> Unit = {
             Thread {
-                val ok = runCatching { ShizukuBridge.service?.putGlobalSetting(key, value) == true }.getOrDefault(false)
+                val ok = runCatching { ServiceBridge.service?.putGlobalSetting(key, value) == true }.getOrDefault(false)
                 Diag.log("Opzione sviluppatore $key=$value dalla guida: ${if (ok) "fatto" else "non riuscito"}")
                 runOnUiThread {
                     if (!ok) openDeveloperSettings()
@@ -286,7 +301,7 @@ class SetupGuideActivity : ComponentActivity() {
     private fun finalStep(): Step {
         val all = steps0to3()
         val items = listOf(
-            summaryItem(0, R.drawable.ic_link, PhoneUi.LAVENDER, getString(R.string.guide_shizuku_title), all[0]),
+            summaryItem(0, R.drawable.ic_link, PhoneUi.LAVENDER, getString(R.string.guide_service_title), all[0]),
             summaryItem(1, R.drawable.ic_car, PhoneUi.BLUE, getString(R.string.guide_aa_title), all[1]),
             summaryItem(2, R.drawable.ic_mic, PhoneUi.BLUE, getString(R.string.guide_perm_title), all[2]),
             summaryItem(3, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.guide_dev_title), all[3]),
@@ -298,7 +313,7 @@ class SetupGuideActivity : ComponentActivity() {
     }
 
     /** Stato dei primi quattro passi: true se tutte le voci verificabili (non facoltative) sono fatte. */
-    private fun steps0to3(): List<Boolean?> = listOf(shizukuStep(), androidAutoStep(), permissionsStep(), developerStep())
+    private fun steps0to3(): List<Boolean?> = listOf(serviceStep(), androidAutoStep(), permissionsStep(), developerStep())
         .mapIndexed { i, s ->
             // Il calendario e' facoltativo; Android Auto non si verifica del tutto.
             val checked = s.items.filterIndexed { j, _ -> !(i == 2 && j == s.items.lastIndex) }.mapNotNull { it.ok }

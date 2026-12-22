@@ -16,7 +16,6 @@ import android.provider.Settings
  */
 object SetupChecks {
 
-    const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
     const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
 
     const val STAY_ON = "stay_on_while_plugged_in"
@@ -31,11 +30,10 @@ object SetupChecks {
     fun installed(context: Context, pkg: String) =
         runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
 
-    // ---- Shizuku ----
-    fun shizukuInstalled(context: Context) = installed(context, SHIZUKU_PACKAGE)
-    fun shizukuRunning() = ShizukuBridge.isRunning()
-    fun shizukuPermission() = ShizukuBridge.hasPermission()
-    fun serviceReady() = ShizukuBridge.service != null
+    // ---- servizio (avvio interno con il Debug wireless) ----
+    fun serviceReady() = ServiceBridge.service != null
+    fun servicePaired(context: Context) = dev.openboxauto.adb.ServiceStarter.paired(context)
+    fun wifi(context: Context) = dev.openboxauto.adb.ServiceStarter.wifiConnected(context)
 
     // ---- permessi ----
     fun location(context: Context) = granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -43,8 +41,8 @@ object SetupChecks {
     fun calendar(context: Context) = granted(context, Manifest.permission.READ_CALENDAR)
     fun notifications(context: Context) = MediaListener.isEnabled(context)
 
-    /** Notifiche dell'app accese: servono per l'avviso "Shizuku e' fermo" ([ShizukuWatch]). */
-    fun appNotifications(context: Context) = ShizukuWatch.notificationsAllowed(context)
+    /** Notifiche dell'app accese: servono per l'accoppiamento e per l'avviso "servizio fermo" ([ServiceWatch]). */
+    fun appNotifications(context: Context) = ServiceWatch.notificationsAllowed(context)
 
     /** La scheda Agenda e' accesa sull'auto o sulla dashboard del telefono. */
     fun calendarCardOn(context: Context) =
@@ -62,7 +60,7 @@ object SetupChecks {
     fun forceResizable(context: Context): Boolean? =
         runCatching { Settings.Global.getInt(context.contentResolver, FORCE_RESIZABLE, 0) != 0 }.getOrNull()
 
-    /** Realme, Oppo e OnePlus recenti: ColorOS, con il "monitoraggio autorizzazione" che blocca Shizuku. */
+    /** Realme, Oppo e OnePlus recenti: ColorOS, con il "monitoraggio autorizzazione" che limita la shell di adb. */
     fun isColorOs(): Boolean =
         Build.MANUFACTURER.lowercase() in setOf("realme", "oppo", "oneplus") ||
             systemProperty("persist.sys.permission.enable").isNotEmpty()

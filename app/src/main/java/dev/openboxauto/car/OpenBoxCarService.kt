@@ -38,9 +38,9 @@ class OpenBoxSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         // Giorno/notte dell'auto (fari, sensore o orario, lo decide l'auto): scurisce lo sfondo.
         CarTheme.setCarNight(carContext, carContext.isDarkMode)
-        // Shizuku fermo (di solito dopo un riavvio del telefono): avviso anche sul telefono,
+        // Servizio fermo (di solito dopo un riavvio del telefono senza Wi-Fi): avviso anche sul telefono,
         // con la guida per riavviarlo; l'auto mostra la pagina d'attesa.
-        dev.openboxauto.ShizukuWatch.checkLater(carContext, "sessione Android Auto")
+        dev.openboxauto.ServiceWatch.checkLater(carContext, "sessione Android Auto")
         val renderer = SurfaceRenderer(carContext, lifecycle)
         // Manovra di Maps al quadro strumenti / head-up display dell'auto.
         runCatching { ClusterNav(carContext, lifecycle) }.onFailure { dev.openboxauto.Diag.error("quadro strumenti", it) }

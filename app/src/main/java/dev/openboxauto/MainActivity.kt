@@ -30,11 +30,11 @@ class MainActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var page: LinearLayout
     private lateinit var carPill: TextView
-    private lateinit var shizukuPill: TextView
-    private lateinit var shizukuButton: TextView
+    private lateinit var servicePill: TextView
+    private lateinit var serviceButton: TextView
     private lateinit var logView: TextView
     private var dockRow: PhoneUi.Row? = null
-    private var shizukuRow: PhoneUi.Row? = null
+    private var serviceRow: PhoneUi.Row? = null
     private var autoStartRow: PhoneUi.Row? = null
     private var carConnected = false
     /** Sezione Backup: salva e ripristina le impostazioni; dopo un ripristino la pagina si ricostruisce. */
@@ -50,17 +50,19 @@ class MainActivity : ComponentActivity() {
         val out = mutableListOf<Todo>()
         fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
         // Stesse verifiche della configurazione guidata (SetupChecks).
-        // Shizuku fermo (dopo ogni riavvio, senza root): la guida; attivo ma non collegato: il permesso.
-        if (!SetupChecks.shizukuRunning()) out += Todo("shizuku_down", R.drawable.ic_link, getString(R.string.shizuku_todo_down_title),
-            getString(R.string.shizuku_todo_down_why)) { fixShizuku() }
-        else if (!SetupChecks.serviceReady()) out += Todo("shizuku", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title),
-            getString(R.string.setup_todo_shizuku_why)) { fixShizuku() }
-        // Senza notifiche l'avviso "Shizuku e' fermo" dopo un riavvio non si vede (ColorOS le spegne spesso).
-        if (!ShizukuWatch.notificationsAllowed(this)) out += Todo("notif", R.drawable.ic_event,
-            getString(R.string.shizuku_todo_notif_title), getString(R.string.shizuku_todo_notif_why)) {
+        // Servizio da accoppiare (una volta) o fermo (dopo un riavvio senza Wi-Fi): la guida.
+        if (!SetupChecks.serviceReady()) {
+            if (SetupChecks.servicePaired(this)) out += Todo("service_down", R.drawable.ic_link,
+                getString(R.string.service_todo_down_title), ServiceBridge.status()) { fixService() }
+            else out += Todo("service", R.drawable.ic_link, getString(R.string.setup_todo_service_title),
+                getString(R.string.setup_todo_service_why)) { fixService() }
+        }
+        // Senza notifiche non si scrive il codice di accoppiamento e l'avviso "servizio fermo" non si vede (ColorOS le spegne spesso).
+        if (!ServiceWatch.notificationsAllowed(this)) out += Todo("notif", R.drawable.ic_event,
+            getString(R.string.service_todo_notif_title), getString(R.string.service_todo_notif_why)) {
             if (android.os.Build.VERSION.SDK_INT >= 33 && !granted(android.Manifest.permission.POST_NOTIFICATIONS))
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5)
-            else startActivity(ShizukuWatch.notificationSettingsIntent(this))
+            else startActivity(ServiceWatch.notificationSettingsIntent(this))
         }
         if (!SetupChecks.location(this)) out += Todo("pos", R.drawable.ic_car,
             getString(R.string.setup_todo_location_title), getString(R.string.setup_todo_location_why)) {
@@ -88,7 +90,7 @@ class MainActivity : ComponentActivity() {
         }
         // Solo build di debug: `am start ... --ez debug_todo true` mostra la scheda anche se e' tutto a posto.
         if (BuildConfig.DEBUG && out.isEmpty() && intent.getBooleanExtra("debug_todo", false)) {
-            out += Todo("d1", R.drawable.ic_link, getString(R.string.setup_todo_shizuku_title), getString(R.string.setup_todo_shizuku_why)) {}
+            out += Todo("d1", R.drawable.ic_link, getString(R.string.setup_todo_service_title), getString(R.string.setup_todo_service_why)) {}
             out += Todo("d2", R.drawable.ic_music, getString(R.string.setup_todo_music_title), getString(R.string.setup_todo_music_why)) {}
         }
         return out
@@ -114,10 +116,10 @@ class MainActivity : ComponentActivity() {
 
     private val refresh = object : Runnable {
         override fun run() {
-            val ready = ShizukuBridge.service != null
-            PhoneUi.setPill(shizukuPill, getString(if (ready) R.string.setup_pill_shizuku_ready else R.string.setup_pill_shizuku_off), ready)
-            shizukuButton.visibility = View.GONE // ci pensa la scheda "Da sistemare"
-            shizukuRow?.subtitle?.text = ShizukuBridge.status()
+            val ready = ServiceBridge.service != null
+            PhoneUi.setPill(servicePill, getString(if (ready) R.string.setup_pill_service_ready else R.string.setup_pill_service_off), ready)
+            serviceButton.visibility = View.GONE // ci pensa la scheda "Da sistemare"
+            serviceRow?.subtitle?.text = ServiceBridge.status()
             dockRow?.subtitle?.text = dockLabel()
             if (logView.visibility == View.VISIBLE) logView.text = Diag.text()
             refreshTodo()
@@ -144,7 +146,7 @@ class MainActivity : ComponentActivity() {
         build()
 
         // Microfono: comandi vocali. Posizione: meteo, velocita' e movimento. Notifiche
-        // (Android 13+): l'avviso "Shizuku e' fermo" (ShizukuWatch).
+        // (Android 13+): l'avviso "servizio fermo" (ServiceWatch).
         val missing = listOf(
             android.Manifest.permission.RECORD_AUDIO,
             android.Manifest.permission.ACCESS_FINE_LOCATION,
@@ -285,8 +287,8 @@ class MainActivity : ComponentActivity() {
         val diag = PhoneUi.section(this, getString(R.string.setup_section_diagnostics))
         PhoneUi.row(diag, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.guide_reopen_title),
             getString(R.string.guide_reopen_sub)) { startActivity(Intent(this, SetupGuideActivity::class.java)) }
-        shizukuRow = PhoneUi.row(diag, R.drawable.ic_link, PhoneUi.GREEN, "Shizuku", ShizukuBridge.status()) {
-            fixShizuku()
+        serviceRow = PhoneUi.row(diag, R.drawable.ic_link, PhoneUi.GREEN, getString(R.string.service_row_title), ServiceBridge.status()) {
+            fixService()
         }
         PhoneUi.row(diag, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.setup_install_title), InstallSource.describe(this))
         updateRows(diag)
@@ -310,7 +312,7 @@ class MainActivity : ComponentActivity() {
         PhoneUi.addSection(page, diag)
     }
 
-    /** Intestazione: nome, versione, stato dell'auto e di Shizuku. */
+    /** Intestazione: nome, versione, stato dell'auto e del servizio. */
     private fun hero(): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(context, 20), dp(context, 20), dp(context, 20), dp(context, 18))
@@ -346,26 +348,26 @@ class MainActivity : ComponentActivity() {
             })
         })
         carPill = PhoneUi.pill(context, context.getString(R.string.setup_car_none), false)
-        shizukuPill = PhoneUi.pill(context, context.getString(R.string.setup_pill_shizuku_wait), false)
+        servicePill = PhoneUi.pill(context, context.getString(R.string.setup_pill_service_wait), false)
         addView(LinearLayout(context).apply {
             setPadding(0, dp(context, 16), 0, 0)
             addView(carPill)
-            addView(shizukuPill, LinearLayout.LayoutParams(
+            addView(servicePill, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(context, 8)
             })
         })
-        shizukuButton = TextView(context).apply {
-            text = context.getString(R.string.setup_todo_shizuku_title)
+        serviceButton = TextView(context).apply {
+            text = context.getString(R.string.setup_todo_service_title)
             setTextColor(0xFF1A1F27.toInt())
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             background = PhoneUi.rounded(PhoneUi.TEXT, dp(context, 22).toFloat())
-            setOnClickListener { fixShizuku() }
+            setOnClickListener { fixService() }
             visibility = View.GONE
         }
-        addView(shizukuButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 44)).apply {
+        addView(serviceButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 44)).apply {
             topMargin = dp(context, 14)
         })
     }
@@ -400,10 +402,9 @@ class MainActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(context, 7) })
     }
 
-    /** Shizuku fermo: la guida per riavviarlo; attivo: il permesso e il servizio. */
-    private fun fixShizuku() {
-        if (ShizukuBridge.isRunning()) ShizukuBridge.requestPermission()
-        else startActivity(Intent(this, ShizukuGuideActivity::class.java))
+    /** Servizio fermo: la guida (accoppiamento, avvio, comando dal PC). */
+    private fun fixService() {
+        startActivity(Intent(this, ServiceGuideActivity::class.java))
     }
 
     private fun openDashboard() = startActivity(Intent(this, PhoneDashboardActivity::class.java))

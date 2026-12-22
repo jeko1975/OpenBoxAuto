@@ -3,8 +3,8 @@
     <!-- Schermata principale del telefono (MainActivity) -->
     <string name="setup_todo_section">Zu erledigen · %1$d</string>
     <string name="setup_todo_fix">Beheben</string>
-    <string name="setup_todo_shizuku_title">Shizuku verbinden</string>
-    <string name="setup_todo_shizuku_why">Nötig, um echte Apps im Auto zu zeigen</string>
+    <string name="setup_todo_service_title">OpenBoxAuto koppeln</string>
+    <string name="setup_todo_service_why">Einmal, über „Debugging über WLAN“: nötig, um echte Apps im Auto zu zeigen</string>
     <string name="setup_todo_location_title">Standort erlauben</string>
     <string name="setup_todo_location_why">Wetter, Tempo und Video während der Fahrt</string>
     <string name="setup_todo_mic_title">Mikrofon erlauben</string>
@@ -14,9 +14,9 @@
     <string name="setup_todo_music_title">Musik aktivieren</string>
     <string name="setup_todo_music_why">Titel und Steuerung in der Karte Musik (Zugriff auf Benachrichtigungen)</string>
 
-    <string name="setup_pill_shizuku_ready">Shizuku bereit</string>
-    <string name="setup_pill_shizuku_off">Shizuku aus</string>
-    <string name="setup_pill_shizuku_wait">Shizuku…</string>
+    <string name="setup_pill_service_ready">Dienst bereit</string>
+    <string name="setup_pill_service_off">Dienst aus</string>
+    <string name="setup_pill_service_wait">Dienst…</string>
     <string name="setup_car_projection">Auto verbunden</string>
     <string name="setup_car_native">Automotive</string>
     <string name="setup_car_none">Auto nicht verbunden</string>
@@ -82,10 +82,7 @@
     <string name="setup_log_title">Ereignisprotokoll</string>
     <string name="setup_log_open">Zum Öffnen tippen</string>
     <string name="setup_log_close">Zum Schließen tippen</string>
-    <string name="setup_shizuku_not_running">Shizuku nicht aktiv</string>
-    <string name="setup_shizuku_need_permission">Shizuku aktiv, Berechtigung fehlt</string>
-    <string name="setup_shizuku_starting">Shizuku erlaubt, Dienst startet</string>
-    <string name="setup_shizuku_ready">Dienst bereit</string>
+    <string name="setup_service_ready">Dienst bereit</string>
 
     <string name="setup_cancel">Abbrechen</string>
     <string name="setup_save">Speichern</string>

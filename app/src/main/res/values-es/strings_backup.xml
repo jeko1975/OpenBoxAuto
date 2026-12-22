@@ -16,7 +16,7 @@
     <string name="backup_done_file">Archivo: %1$s</string>
     <string name="backup_done_images_skipped">Imágenes de fondo no incluidas (el archivo sería demasiado grande): %1$d</string>
     <string name="backup_done_widgets">Los widgets de Android no se pueden guardar: tras restaurar en otro teléfono o reinstalar, vuelve a añadirlos desde la lista de widgets (%1$s).</string>
-    <string name="backup_note_permissions">Los permisos (ubicación, micrófono, notificaciones, calendario) y Shizuku no forman parte de los ajustes: concédelos de nuevo en el teléfono nuevo.</string>
+    <string name="backup_note_permissions">Los permisos (ubicación, micrófono, notificaciones, calendario) y la vinculación con la Depuración inalámbrica no forman parte de los ajustes: vuelve a hacerlos en el teléfono nuevo.</string>
     <string name="backup_count_settings">Ajustes: %1$d</string>
     <string name="backup_count_car_cards">Tarjetas del coche: %1$d</string>
     <string name="backup_count_phone_cards">Tarjetas del teléfono: %1$d</string>

@@ -16,7 +16,7 @@
     <string name="backup_done_file">Datei: %1$s</string>
     <string name="backup_done_images_skipped">Nicht gesicherte Hintergrundbilder (die Datei wäre zu groß): %1$d</string>
     <string name="backup_done_widgets">Android-Widgets lassen sich nicht sichern: Nach der Wiederherstellung auf einem anderen Telefon oder nach einer Neuinstallation bitte erneut aus der Widget-Liste hinzufügen (%1$s).</string>
-    <string name="backup_note_permissions">Berechtigungen (Standort, Mikrofon, Benachrichtigungen, Kalender) und Shizuku gehören nicht zu den Einstellungen: Auf dem neuen Telefon erneut erteilen.</string>
+    <string name="backup_note_permissions">Berechtigungen (Standort, Mikrofon, Benachrichtigungen, Kalender) und die Kopplung mit „Debugging über WLAN“ gehören nicht zu den Einstellungen: Auf dem neuen Telefon erneut einrichten.</string>
     <string name="backup_count_settings">Einstellungen: %1$d</string>
     <string name="backup_count_car_cards">Karten im Auto: %1$d</string>
     <string name="backup_count_phone_cards">Karten auf dem Telefon: %1$d</string>

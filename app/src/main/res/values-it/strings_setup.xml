@@ -3,8 +3,8 @@
     <!-- Schermata principale del telefono (MainActivity) -->
     <string name="setup_todo_section">Da sistemare · %1$d</string>
     <string name="setup_todo_fix">Sistema</string>
-    <string name="setup_todo_shizuku_title">Collega Shizuku</string>
-    <string name="setup_todo_shizuku_why">Serve per mostrare le app vere sull\'auto</string>
+    <string name="setup_todo_service_title">Accoppia OpenBoxAuto</string>
+    <string name="setup_todo_service_why">Una volta, con il Debug wireless: serve per mostrare le app vere in auto</string>
     <string name="setup_todo_location_title">Consenti la posizione</string>
     <string name="setup_todo_location_why">Meteo, velocita\' e video in movimento</string>
     <string name="setup_todo_mic_title">Consenti il microfono</string>
@@ -14,9 +14,9 @@
     <string name="setup_todo_music_title">Attiva la musica</string>
     <string name="setup_todo_music_why">Titolo e comandi nella scheda Musica (accesso alle notifiche)</string>
 
-    <string name="setup_pill_shizuku_ready">Shizuku pronto</string>
-    <string name="setup_pill_shizuku_off">Shizuku spento</string>
-    <string name="setup_pill_shizuku_wait">Shizuku…</string>
+    <string name="setup_pill_service_ready">Servizio pronto</string>
+    <string name="setup_pill_service_off">Servizio fermo</string>
+    <string name="setup_pill_service_wait">Servizio…</string>
     <string name="setup_car_projection">Auto collegata</string>
     <string name="setup_car_native">Automotive</string>
     <string name="setup_car_none">Auto non collegata</string>
@@ -82,10 +82,7 @@
     <string name="setup_log_title">Registro eventi</string>
     <string name="setup_log_open">Tocca per aprirlo</string>
     <string name="setup_log_close">Tocca per chiuderlo</string>
-    <string name="setup_shizuku_not_running">Shizuku non attivo</string>
-    <string name="setup_shizuku_need_permission">Shizuku attivo, permesso da concedere</string>
-    <string name="setup_shizuku_starting">Shizuku autorizzato, servizio in avvio</string>
-    <string name="setup_shizuku_ready">Servizio pronto</string>
+    <string name="setup_service_ready">Servizio pronto</string>
 
     <string name="setup_cancel">Annulla</string>
     <string name="setup_save">Salva</string>

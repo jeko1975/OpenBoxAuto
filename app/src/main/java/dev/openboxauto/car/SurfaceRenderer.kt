@@ -27,15 +27,15 @@ import dev.openboxauto.PhonePanel
 import dev.openboxauto.R
 import dev.openboxauto.WidgetPrefs
 import dev.openboxauto.ZoomPrefs
-import dev.openboxauto.ShizukuBridge
+import dev.openboxauto.ServiceBridge
 
 /**
  * Riceve da Android Auto la superficie dello schermo dell'auto.
  *
- * - Con il servizio Shizuku pronto: un [Compositor] disegna sulla superficie uno o due display
+ * - Con il servizio pronto: un [Compositor] disegna sulla superficie uno o due display
  *   virtuali (schermo diviso) creati dal servizio; in ognuno gira un launcher e poi le app vere.
  *   I gesti di Android Auto vengono iniettati nel display del riquadro toccato.
- * - Senza Shizuku (prototipo 1): display privato dell'app con la pagina di prova.
+ * - Senza servizio (prototipo 1): display privato dell'app con la pagina di prova.
  *
  * Gesti nello schermo diviso: Android Auto manda tocchi e scorrimenti, ma lo scorrimento non dice
  * dove e' cominciato. Quindi: un tocco sceglie il riquadro attivo (linea blu in basso) e gli
@@ -47,11 +47,11 @@ class SurfaceRenderer(
     lifecycle: Lifecycle,
 ) : SurfaceCallback, DefaultLifecycleObserver {
 
-    // Modalita' app vere (Shizuku)
+    // Modalita' app vere (servizio)
     private var compositor: Compositor? = null
     private var gesturePane = 0
 
-    // Pagina d'attesa (servizio Shizuku non ancora pronto)
+    // Pagina d'attesa (servizio non ancora pronto)
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
     private var view: CarStartView? = null
@@ -150,7 +150,7 @@ class SurfaceRenderer(
     /** Sul thread del controllo: quale app c'e' in ogni riquadro, e copre quelli con un video. */
     private fun checkVideoPanes() {
         val c = compositor ?: return
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         val top = runCatching { service.topPackages() }
             .onFailure { Diag.error("app in primo piano", it) }.getOrNull() ?: return
         val byDisplay = top.lines().mapNotNull { line ->
@@ -221,7 +221,7 @@ class SurfaceRenderer(
 
     private val displayFactory = object : Compositor.Listener {
         override fun createDisplay(pane: Int, surface: Surface, width: Int, height: Int, dpi: Int): Int {
-            val service = ShizukuBridge.service ?: return -1
+            val service = ServiceBridge.service ?: return -1
             return try {
                 val id = service.createDisplay(surface, width, height, dpi)
                 Diag.log("Riquadro ${pane + 1}: display $id ${width}x$height")
@@ -234,12 +234,12 @@ class SurfaceRenderer(
         }
 
         override fun resizeDisplay(displayId: Int, width: Int, height: Int, dpi: Int) {
-            runCatching { ShizukuBridge.service?.resizeDisplay(displayId, width, height, dpi) }
+            runCatching { ServiceBridge.service?.resizeDisplay(displayId, width, height, dpi) }
                 .onFailure { Diag.error("ridimensionamento del display $displayId", it) }
         }
 
         override fun releaseDisplay(displayId: Int) {
-            runCatching { ShizukuBridge.service?.releaseDisplay(displayId) }
+            runCatching { ServiceBridge.service?.releaseDisplay(displayId) }
                 .onFailure { Diag.error("rilascio del display $displayId", it) }
         }
     }
@@ -264,7 +264,7 @@ class SurfaceRenderer(
 
     override fun onCreate(owner: LifecycleOwner) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
-        ShizukuBridge.addListener(serviceListener)
+        ServiceBridge.addListener(serviceListener)
         CarPaneState.addListener(paneListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(scaleListener)
@@ -277,7 +277,7 @@ class SurfaceRenderer(
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
-        ShizukuBridge.removeListener(serviceListener)
+        ServiceBridge.removeListener(serviceListener)
         CarPaneState.removeListener(paneListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(scaleListener)
@@ -319,7 +319,7 @@ class SurfaceRenderer(
         touch.setAnchor(width / 2f, anchorY)
         Diag.log("Superficie dell'auto: ${width}x$height, $dpi dpi")
 
-        if (ShizukuBridge.service != null) {
+        if (ServiceBridge.service != null) {
             try {
                 val c = compositor ?: Compositor(carContext, displayFactory).also { compositor = it }
                 surfaceDpi = dpi
@@ -344,7 +344,7 @@ class SurfaceRenderer(
                 compositor = null
             }
         } else {
-            Diag.log("Servizio Shizuku non pronto: pagina di prova (${ShizukuBridge.status()})")
+            Diag.log("Servizio non pronto: pagina di prova (${ServiceBridge.status()})")
         }
         showTestPage(surface, dpi)
     }
@@ -360,7 +360,7 @@ class SurfaceRenderer(
 
     private fun onServiceChanged() {
         val c = compositor
-        if (ShizukuBridge.service == null) {
+        if (ServiceBridge.service == null) {
             c?.forgetDisplays()
             return
         }
@@ -482,7 +482,7 @@ class SurfaceRenderer(
         val c = compositor ?: return
         val id = c.displayId(c.focusedPane)
         if (id < 0) return
-        runCatching { ShizukuBridge.service?.injectKey(id, KeyEvent.KEYCODE_BACK) }
+        runCatching { ServiceBridge.service?.injectKey(id, KeyEvent.KEYCODE_BACK) }
             .onFailure { Diag.error("tasto indietro", it) }
     }
 
@@ -495,7 +495,7 @@ class SurfaceRenderer(
     private val launcher = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun launchOn(displayId: Int, component: String) {
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         launcher.execute {
             runCatching { service.launch(displayId, component) }
                 .onFailure { Diag.error("avvio di $component", it) }
@@ -699,7 +699,7 @@ class SurfaceRenderer(
             if (action == MotionEvent.ACTION_DOWN) gesturePane = c.paneAt(x)
             if (c.isCovered(gesturePane)) return // video coperto in movimento: niente tocchi
             val id = c.displayId(gesturePane)
-            val service = ShizukuBridge.service
+            val service = ServiceBridge.service
             if (id < 0 || service == null) return
             // Il display del riquadro puo' avere piu' pixel dello schermo ([RenderScale]).
             val s = c.displayScale()
@@ -716,7 +716,7 @@ class SurfaceRenderer(
         ev.recycle()
     }
 
-    // ---- pagina d'attesa (servizio Shizuku non ancora pronto) ----
+    // ---- pagina d'attesa (servizio non ancora pronto) ----
 
     private fun showTestPage(surface: Surface, dpi: Int) {
         try {

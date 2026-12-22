@@ -5,7 +5,8 @@
 # OpenBoxAuto
 
 Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.
-Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root, con Shizuku**.
+Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root**. Dal 22/12 senza
+Shizuku: il servizio lo avvia l'app stessa con il Debug wireless.
 Il Realme GT2 europeo non si sblocca dall'app ufficiale (Deep Testing), quindi niente root per ora. Il telefono, collegato **col cavo** ad Android Auto (Geely Starray), porta sullo
 schermo dell'auto **qualsiasi app**, comprese quelle di streaming. Lo schermo del telefono resta
 indipendente.
@@ -55,7 +56,8 @@ Dal Desktop Head Unit di Google (800x480), telefono in italiano; dati personali 
 | App installate fuori dal Play Store | [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) | Android Auto controlla l'installer: noi installiamo con `pm install -i com.android.vending`. |
 | Server con app_process | [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android) (MIT) | jar avviato con `app_process` con privilegi elevati. |
 
-Senza root il servizio gira con Shizuku come **uid shell**, come AnyAuto: le app normali vanno
+Senza root il servizio gira come **uid shell** (avviato dall'app con il Debug wireless; fino al
+0.18 con Shizuku), come AnyAuto: le app normali vanno
 sull'auto, ma quelle con DRM (Netflix, Prime, Disney+) risultano nere. Solo con il root il
 servizio puo' girare come **uid system** e creare display **secure**, la condizione perche' le app
 che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due modalita'.
@@ -76,7 +78,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    sullo schermo dell'auto una pagina di prova (orologio, fps, tasti, lista). Verifica: superficie,
    fluidita' in marcia, tocchi, scorrimenti. Standby "nero" sul telefono.
 2. **Prototipo 2 (Shizuku, fatto in parte)**: servizio privilegiato con l'utente shell
-   (`service/OpenBoxService.kt`, avviato da Shizuku) che crea il display dell'auto sulla
+   (`service/OpenBoxService.kt`, avviato da Shizuku, dal 22/12 dall'app stessa) che crea il display dell'auto sulla
    superficie di Android Auto, ci apre le app vere con `am start --display` e inietta i tocchi.
    Sul display gira il launcher `car/CarLauncherActivity.kt` (griglia delle app del telefono);
    Home e Indietro stanno nella barra di Android Auto.
@@ -482,7 +484,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Privacy: posizione e indirizzo restano nelle preferenze dell'app; il registro non
           scrive le coordinate.
         - Prova senza scollegare (debug): `am start -n dev.openboxauto/.DebugDriveActivity --ez park true`.
-      - **Avviso «Shizuku è fermo»** (`ShizukuWatch.kt`, `ShizukuGuideActivity.kt`). Senza root
+      - **Avviso «Shizuku è fermo»** (`ShizukuWatch.kt`, `ShizukuGuideActivity.kt`; superato il
+        22/12 da «Avvio del servizio senza Shizuku», qui sotto: i file ora sono `ServiceWatch.kt` e
+        `ServiceGuideActivity.kt`). Senza root
         Shizuku si ferma a ogni riavvio del telefono e prima ce ne si accorgeva solo in auto.
         - Controlli: dopo l'accensione (`ShizukuBootReceiver` su BOOT_COMPLETED/
           LOCKED_BOOT_COMPLETED → `ShizukuCheckJob` di JobScheduler ~45 s dopo, per lasciar
@@ -620,15 +624,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Configurazione guidata** (`SetupGuideActivity.kt`, verifiche in `SetupChecks.kt`):
         alla prima apertura sul telefono un passo per schermata, con la spunta verde dove l'app
         verifica da sola e un pulsante che porta all'impostazione giusta.
-        1. Shizuku: installato (Play Store), avviato («Come fare» apre la guida dell'avviso
-           «Shizuku è fermo»), su ColorOS «Disabilita il
-           monitoraggio autorizzazione» (letto da `persist.sys.permission.enable`), permesso.
+        1. Servizio (dal 22/12, prima Shizuku): Wi-Fi, opzioni sviluppatore, su ColorOS
+           «Disabilita il monitoraggio autorizzazione» (letto da `persist.sys.permission.enable`),
+           accoppiamento con il Debug wireless (apre la notifica dove si scrive il codice),
+           servizio attivo; su Android 10 il comando da lanciare dal PC.
         2. Android Auto: installato, poi i passi per modalita' sviluppatore e «Origini
            sconosciute» (non verificabili) con il pulsante per le sue impostazioni.
         3. Permessi spiegati: posizione, microfono, accesso alle notifiche, notifiche dell'app
-           (per l'avviso «Shizuku è fermo»), calendario facoltativo. Negato due volte, il pulsante apre la pagina dell'app nelle Impostazioni.
+           (per l'avviso «servizio fermo» e per scrivere il codice d'accoppiamento), calendario facoltativo. Negato due volte, il pulsante apre la pagina dell'app nelle Impostazioni.
         4. Opzioni sviluppatore: attive, «Rimani attivo», «Forza attivita' ridimensionabili».
-           Con Shizuku pronto le ultime due si accendono dalla guida (`putGlobalSetting` del
+           Con il servizio pronto le ultime due si accendono dalla guida (`putGlobalSetting` del
            servizio, solo quelle due chiavi), senza aprono le Opzioni sviluppatore.
         5. Fine: riepilogo dei passi e cosa fare in auto.
         Si salta in ogni momento («Salta», o Indietro dal primo passo) e si riapre da Diagnosi →
@@ -765,6 +770,71 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           pipe (es. Python `subprocess.Popen(..., stdin=PIPE, creationflags=CREATE_NEW_CONSOLE)`
           e righe `keycode media_play_pause`); `cmd media_session` dalla shell non arriva alla
           sessione.
+      - **Avvio del servizio senza Shizuku** (`adb/`, `service/ShellMain.kt`,
+        `ShellBinderProvider.kt`, `ServiceBridge.kt`). Su richiesta dell'utente nessuna app
+        esterna: OpenBoxAuto fa da se' quello che faceva Shizuku.
+        - Client adb in Kotlin (`adb/`), scritto da zero sui sorgenti AOSP di adb e BoringSSL:
+          - accoppiamento (`AdbPairing.kt`): TLS 1.3 verso la porta della finestra «Accoppia
+            dispositivo con codice», 64 byte esportati dal TLS (etichetta `adb-label\0`), SPAKE2
+            su Ed25519 come BoringSSL (`Spake2.kt`: costanti M e N, «password scalar hack», chiave
+            di 64 byte; ricalcolate in Python prima di scrivere il codice), HKDF-SHA256 →
+            AES-128-GCM, poi lo scambio della chiave pubblica adb (PeerInfo);
+          - chiave (`AdbKey.kt`): RSA 2048 in `no_backup/` (privata PKCS8 + pubblica X.509), chiave
+            pubblica nel formato di adb, certificato autofirmato scritto a mano in DER;
+          - connessione (`AdbClient.kt`): CNXN → STLS → TLS con il certificato accoppiato → CNXN,
+            poi `shell:` per i comandi;
+          - porte (`AdbMdns.kt`): `_adb-tls-pairing._tcp` e `_adb-tls-connect._tcp` in mDNS
+            (NsdManager), solo con un indirizzo di questo telefono, poi verso 127.0.0.1.
+        - Dalla shell di adb l'app lancia `app_process` con `ShellMain` (nome
+          `openboxauto_shell`, staccato con `setsid`); il processo consegna il binder di
+          `IOpenBoxService` all'app chiamando il suo `ShellBinderProvider` (accetta solo uid 2000 o
+          0). Se l'app muore il processo resta e riconsegna il binder quando l'app riparte; esce
+          quando il suo APK non c'e' piu' (aggiornamento). Al primo avvio si da' anche
+          `WRITE_SECURE_SETTINGS` (`pm grant`), che serve per riaccendere il Debug wireless.
+        - Accoppiamento: «Accoppia» nella guida apre le opzioni sviluppatore e una notifica con
+          risposta diretta; il codice di 6 cifre si scrive nella notifica. Dopo un riavvio
+          (`BootReceiver` → `ServiceStartJob`, quando c'e' un Wi-Fi) e all'apertura dell'app
+          OpenBoxAuto riaccende il Debug wireless, trova la porta e riavvia il servizio da solo.
+        - Limiti: serve un Wi-Fi (anche l'hotspot di un altro telefono, internet non serve) per
+          accoppiare e per ripartire dopo un riavvio; poi il servizio regge anche senza Wi-Fi fino
+          al riavvio successivo (verificato: spegnere il Debug wireless non lo ferma). Android 10
+          non ha il Debug wireless: la guida mostra il comando da lanciare dal PC.
+        - Su Android 11 `exportKeyingMaterial` non e' pubblico (lo e' da Android 12) e la
+          riflessione su Conscrypt e' bloccata (lista nera): serve
+          [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0),
+          unica dipendenza esterna, usata solo li'.
+        - Provato il 22/12 sul Realme (Android 11) con Shizuku installato ma non usato:
+          accoppiamento scrivendo il codice nella notifica dalla tendina, servizio avviato,
+          cruscotto sul display virtuale del servizio (proprietario `com.android.shell`, uid
+          2000); ripartenza da sola dopo un aggiornamento dell'app e dopo due riavvii del
+          telefono (servizio attivo meno di un minuto dopo l'accensione, senza sbloccare e senza
+          PC). Il DHU dopo i riavvii non e' stato ricollegato (l'USB era passato alla macchina
+          virtuale).
+        - Problemi trovati in prova e corretti:
+          - il processo lanciato dalla connessione interna moriva con la sessione di adb (sh
+            finiva prima che `setsid` lo staccasse): il comando ora aspetta fino a 5 s che il
+            processo abbia preso il suo nome;
+          - la chiave pubblica ricostruita dalla privata a ogni avvio non era quella accoppiata
+            (adbd: «auth_key doesn't match»): ora si salva anche la pubblica;
+          - dopo il riavvio, a schermo spento, mDNS rispondeva con la porta della volta prima
+            (rimasta in cache) e adbd rifiutava: ogni porta si prova con una connessione TCP e se
+            non risponde si ricomincia la ricerca; durante la ricerca l'app tiene il MulticastLock
+            del Wi-Fi; i tentativi del lavoro dopo l'accensione sono ogni 30 s (lineari: con
+            l'esponenziale, dopo una notte di errori il successivo era fra 3 ore);
+          - su una rete non ancora fidata Android rimette subito a 0 `adb_wifi_enabled` e apre
+            «Consentire il debug wireless su questa rete?» (`WifiDebuggingActivity`). Un
+            «Consenti» senza «Consenti sempre su questa rete» vale solo fino al riavvio: la prima
+            prova dopo il riavvio e' fallita per questo. Ora l'app lo riconosce, lo scrive
+            nell'avviso («spunta Consenti sempre su questa rete e tocca Consenti») e aspetta la
+            risposta fino a 2 minuti. La fiducia e' per access point (BSSID, si legge in
+            `dumpsys adb`): un ripetitore o l'altra banda dello stesso router la chiedono di nuovo.
+          - La porta di adbd (`service.adb.tls.port`) non e' leggibile dalle app (SELinux,
+            `adbd_prop`): resta mDNS.
+        - Prove (build di debug): `am start -n dev.openboxauto/.DebugServiceActivity --es pair
+          "123456"` (accoppia col codice; `"123456 37123"` con la porta), `--ez notify true` (la
+          notifica dell'accoppiamento), `--ez start true` (avvio), `--ez bootjob true` (programma
+          il lavoro dell'accensione). Notte simulata: `svc wifi disable`, `pkill -f
+          openboxauto_shell`, `--ez bootjob true`, schermo spento, `svc wifi enable`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
@@ -888,18 +958,18 @@ non dice dove e' cominciato. Quindi:
 - un tocco sulla barra fra i riquadri la prende (diventa blu), lo scorrimento orizzontale la
   sposta, un altro tocco la lascia.
 
-## Shizuku su Realme/ColorOS
+## Servizio su Realme/ColorOS
 
-1. Opzioni sviluppatore del telefono → **Disabilita il monitoraggio autorizzazione**: acceso.
-   Senza, Shizuku mostra "Il permesso di adb e' limitato" e nega il permesso alle app.
-2. Avvia (o riavvia) Shizuku dal PC dopo aver acceso quella voce:
-   ```powershell
-   adb shell pm path moe.shizuku.privileged.api
-   ```
-   Togli `package:` e `/base.apk` dal percorso che esce e lancia
-   `adb shell <percorso>/lib/arm64/libshizuku.so`.
-3. In OpenBoxAuto premi **Collega Shizuku** → **Consenti sempre**. In alto deve comparire
-   "Servizio pronto".
+Dal 22/12 senza Shizuku (la vecchia procedura e' nella storia di git).
+1. Opzioni sviluppatore del telefono → **Disabilita il monitoraggio autorizzazione**: acceso
+   (sul telefono di prova lo era gia'; con Shizuku, senza, adb aveva i permessi limitati).
+2. In OpenBoxAuto → Diagnosi → servizio → **Accoppia**: si aprono le opzioni sviluppatore e
+   compare una notifica. Accendi **Debug wireless**, aprilo, **Accoppia dispositivo con codice di
+   accoppiamento**, poi scrivi le 6 cifre nella notifica di OpenBoxAuto (tendina). In alto deve
+   comparire "Servizio pronto". Se Android chiede «Consentire il debug wireless su questa
+   rete?», spunta **Consenti sempre su questa rete**: senza, dopo un riavvio chiede di nuovo.
+3. Impostazioni → App → OpenBoxAuto → **Avvio automatico** consentito: senza, ColorOS non
+   sveglia l'app all'accensione e il servizio riparte solo quando la apri.
 4. Per non perdere lo schermo dell'auto: opzioni sviluppatore → **Non usare schermata di blocco**
    e **Mantieni lo schermo acceso durante la ricarica**. Con lo schermo spento Android mette in
    pausa anche le app sul display dell'auto.

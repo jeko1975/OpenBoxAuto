@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Servizio di OpenBoxAuto: accoppiamento con il Debug wireless, avvio, avviso "servizio fermo" e guida
+     (adb/, ServiceWatch.kt, ServiceGuideActivity.kt). Tedesco. -->
+<resources>
+    <string name="service_channel">OpenBoxAuto-Dienst</string>
+    <string name="service_channel_desc">Warnt, wenn der Dienst angehalten ist und OpenBoxAuto im Auto nicht funktionieren kann</string>
+    <string name="service_notif_title">Der OpenBoxAuto-Dienst ist angehalten: Im Auto öffnen sich keine Apps</string>
+    <string name="service_notif_text">Er startet von selbst neu, sobald das Handy im WLAN ist. Tippe für die Anleitung.</string>
+    <string name="service_notif_guide">Anleitung</string>
+    <string name="service_todo_down_title">Der Dienst ist angehalten</string>
+    <string name="service_todo_notif_title">Benachrichtigungen erlauben</string>
+    <string name="service_todo_notif_why">Zum Eingeben des Kopplungscodes und für den Hinweis, wenn der Dienst angehalten ist</string>
+    <string name="service_row_title">Dienst</string>
+    <string name="service_guide_title">OpenBoxAuto-Dienst</string>
+    <string name="service_guide_state_ready">Alles bereit</string>
+    <string name="service_guide_state_ready_text">Der Dienst läuft: Die Apps erscheinen von selbst im Auto. Er läuft auch ohne WLAN weiter, bis das Handy neu startet.</string>
+    <string name="service_guide_state_unpaired">Einmal koppeln</string>
+    <string name="service_guide_state_unpaired_text">Für den Auto-Bildschirm braucht OpenBoxAuto die Rechte des USB-Debuggings. Es holt sie sich selbst über „Debugging über WLAN“: einmal koppeln, im WLAN, ohne Computer oder andere Apps.</string>
+    <string name="service_guide_state_pc_text">Dieses Handy hat kein „Debugging über WLAN“ (kommt mit Android 11): Starte den Dienst nach jedem Neustart vom Computer mit dem Befehl unten.</string>
+    <string name="service_guide_state_down">Der Dienst ist angehalten</string>
+    <string name="service_guide_state_down_text">Er hält an, wenn das Handy neu startet. OpenBoxAuto startet ihn von selbst, sobald das Handy im WLAN ist; sonst tippe bei eingeschaltetem WLAN auf Starten.</string>
+    <string name="service_guide_prepare">Was du brauchst</string>
+    <string name="service_guide_wifi_title">WLAN an</string>
+    <string name="service_guide_wifi_text">„Debugging über WLAN“ funktioniert nur, wenn das Handy mit einem WLAN verbunden ist: Jedes Netz reicht, auch der Hotspot eines anderen Handys, Internet ist nicht nötig. Einmal gestartet läuft der Dienst ohne WLAN.</string>
+    <string name="service_guide_dev_title">Entwickleroptionen</string>
+    <string name="service_guide_dev_text">Sie müssen aktiviert sein. Bei Realme, OPPO und OnePlus auch „Berechtigungsüberwachung deaktivieren“ einschalten.</string>
+    <string name="service_guide_phone">Kopplung (einmal, am Handy)</string>
+    <string name="service_guide_phone_1">Tippe auf „Koppeln“: OpenBoxAuto zeigt eine Benachrichtigung und öffnet die Entwickleroptionen.</string>
+    <string name="service_guide_phone_2">Schalte „Debugging über WLAN“ ein, öffne es und wähle „Gerät über einen Kopplungscode koppeln“.</string>
+    <string name="service_guide_phone_3">Ziehe die Benachrichtigungsleiste herunter, tippe in der Benachrichtigung von OpenBoxAuto auf „Code eingeben“ und gib die 6 Ziffern ein. OpenBoxAuto koppelt sich und startet den Dienst von selbst.</string>
+    <string name="service_guide_dev_button">Debugging über WLAN</string>
+    <string name="service_guide_pc">Vom Computer (Android 10 oder ohne WLAN)</string>
+    <string name="service_guide_pc_1">Schließe das Handy bei aktiviertem USB-Debugging an den Computer an und führe diesen Befehl aus (adb nötig):</string>
+    <string name="service_guide_copy">Befehl kopieren</string>
+    <string name="service_guide_copied">Befehl kopiert</string>
+    <string name="service_guide_auto">Nach einem Neustart des Handys</string>
+    <string name="service_guide_auto_on">Er startet von selbst: Sobald das Handy mit einem WLAN verbunden ist, schaltet OpenBoxAuto „Debugging über WLAN“ wieder ein und startet den Dienst. Ohne WLAN wartet es; klappt es nicht, meldet es eine Benachrichtigung. Unter ColorOS den „Autostart“ von OpenBoxAuto erlauben.</string>
+    <string name="service_guide_auto_pending">Beim ersten Start gibt sich OpenBoxAuto die Berechtigung, „Debugging über WLAN“ wieder einzuschalten, und startet danach von selbst, sobald das Handy im WLAN ist.</string>
+    <string name="service_guide_auto_pc">Ohne „Debugging über WLAN“ geht das nicht: Starte ihn nach jedem Neustart vom Computer.</string>
+    <string name="adb_status_pairing">Kopplung…</string>
+    <string name="adb_status_starting">Dienst wird gestartet…</string>
+    <string name="adb_status_pc_only">Nicht aktiv: vom Computer starten</string>
+    <string name="adb_status_not_paired">Nicht mit „Debugging über WLAN“ gekoppelt</string>
+    <string name="adb_status_no_wifi">Angehalten: wartet auf WLAN</string>
+    <string name="adb_status_no_debug">Angehalten: „Debugging über WLAN“ ist aus</string>
+    <string name="adb_status_confirm">Wartet: auf dem Smartphone „In diesem Netzwerk immer zulassen“ ankreuzen und „Zulassen“ tippen</string>
+    <string name="adb_status_failed">Nicht gestartet: %1$s</string>
+    <string name="adb_status_stopped">Angehalten</string>
+    <string name="adb_error_no_port">„Debugging über WLAN“ nicht gefunden</string>
+    <string name="adb_error_no_binder">der Dienst hat nicht geantwortet</string>
+    <string name="adb_pair_channel">Kopplung mit „Debugging über WLAN“</string>
+    <string name="adb_pair_notif_title">OpenBoxAuto koppeln</string>
+    <string name="adb_pair_notif_text">Tippe unter „Debugging über WLAN“ auf „Gerät über einen Kopplungscode koppeln“, dann hier auf „Code eingeben“ und gib die 6 Ziffern ein.</string>
+    <string name="adb_pair_input">Code eingeben</string>
+    <string name="adb_pair_input_hint">Kopplungscode</string>
+    <string name="adb_pair_bad_code">Der Code hat 6 Ziffern: Versuche es erneut.</string>
+    <string name="adb_pair_working">Kopplung läuft…</string>
+    <string name="adb_pair_starting">Gekoppelt. Dienst wird gestartet…</string>
+    <string name="adb_pair_done_title">OpenBoxAuto ist bereit</string>
+    <string name="adb_pair_done_text">Dienst gestartet: Die Apps erscheinen im Auto. Du kannst die Entwickleroptionen schließen.</string>
+    <string name="adb_pair_wrong_code">Falscher Code. Prüfe ihn im Kopplungsfenster und gib ihn erneut ein.</string>
+    <string name="adb_pair_no_dialog">Kopplungsfenster nicht gefunden: Öffne „Gerät über einen Kopplungscode koppeln“ und gib den Code erneut ein.</string>
+    <string name="adb_pair_error">Kopplung fehlgeschlagen: %1$s</string>
+    <string name="adb_pair_button">Koppeln</string>
+    <string name="adb_start_button">Starten</string>
+    <string name="adb_pair_need_notifications">Erlaube die Benachrichtigungen von OpenBoxAuto: Der Kopplungscode wird in einer Benachrichtigung eingegeben.</string>
+</resources>

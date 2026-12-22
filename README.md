@@ -4,7 +4,7 @@
 
 # OpenBoxAuto
 
-**Any Android app on your car's screen, through Android Auto, without root.**
+**Any Android app on your car's screen, through Android Auto, without root and without other apps.**
 
 OpenBoxAuto turns your phone into an "AI box" like the Ottocast ones, with no extra hardware.
 Your phone, connected to the car with Android Auto, shows real phone apps on the car display,
@@ -74,15 +74,21 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   Portrait-only apps get the blurred background instead of black bars.
 - **Phone screen profiles.** While connected, the phone can switch off its panel, show its own
   dashboard or open an app of your choice.
-- **Shizuku watch.** After the phone restarts, and when the car connects, OpenBoxAuto checks
-  that Shizuku is running; if not, a notification opens a step-by-step guide to restart it.
+- **No helper apps.** The privileged part (virtual displays, touches) runs in OpenBoxAuto's own
+  process with the shell user's permissions, the same a computer gets over USB debugging.
+  OpenBoxAuto starts it by itself through the phone's **Wireless debugging**: you pair it once
+  by typing the pairing code into a notification, and after every phone restart it starts the
+  service again on its own as soon as the phone is on Wi-Fi. No Shizuku, no computer.
+- **Service watch.** After the phone restarts, and when the car connects, OpenBoxAuto checks
+  that its service is running and starts it; if it can't (no Wi-Fi, for example), a
+  notification opens a step-by-step guide.
 - **Backup and restore.** Save all settings (cards and layout, backgrounds and theme,
   destinations, favourites, auto start...) to a .zip file and restore them on a new phone or
   after reinstalling. Android widgets and permissions are not included: add them again.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
-- **Guided setup.** On first launch the phone app walks you through Shizuku, Android Auto's
-  developer mode, permissions and the recommended developer options, one step per screen, with
+- **Guided setup.** On first launch the phone app walks you through the Wireless debugging
+  pairing, Android Auto's developer mode, permissions and the recommended developer options, one step per screen, with
   a green tick for what it can check and a button to the right setting. Skip it any time and
   reopen it from Diagnostics.
 - **Update check (optional, off by default).** Once a day, looks for a newer version in the
@@ -90,8 +96,14 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 
 ## Requirements
 
-- Android 11 or later (only Android 11 tested so far).
-- [Shizuku](https://shizuku.rikka.app/), started over wireless debugging or from a PC with adb.
+- Android 11 or later (only Android 11 tested so far), with the developer options on.
+- A Wi-Fi network to pair and to start the service after a phone restart: any network will do,
+  even another phone's hotspot, and no internet is needed. Once started, the service keeps
+  running without Wi-Fi until the next restart. The first time on each Wi-Fi network (each
+  access point) Android asks whether to allow Wireless debugging there: tick **Always allow on
+  this network** and tap **Allow**, or the question comes back after every restart.
+- Android 10 has no Wireless debugging: there the service is started from a computer with one
+  adb command (shown in the app), after every restart.
 - Android Auto with developer mode and **Unknown sources** enabled (the app is not on the Play
   Store, and Android Auto only lists sideloaded apps with that option).
 
@@ -100,9 +112,13 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 1. **Android Auto developer mode:** Android Auto settings → tap **Version** ten times →
    ⋮ menu → Developer settings → enable **Unknown sources**.
 2. **Install the APK:** `adb install -r app-debug.apk` (or open it on the phone).
-3. **Shizuku:** install and start it, then in OpenBoxAuto tap **Connect Shizuku** →
-   **Allow all the time**. On Realme/ColorOS first enable *Disable permission monitoring* in
-   the developer options.
+3. **Pair with Wireless debugging (once):** in OpenBoxAuto tap **Pair**. A notification appears
+   and the developer options open: turn on **Wireless debugging**, open it, choose **Pair
+   device with pairing code**, then pull down the notification shade and type the 6-digit code
+   into OpenBoxAuto's notification. OpenBoxAuto pairs, starts its service and gives itself the
+   permission to turn Wireless debugging back on after a restart. On Realme/ColorOS first enable
+   *Disable permission monitoring* in the developer options, and allow OpenBoxAuto's *Auto
+   launch* so it can restart the service after a phone restart.
 4. **Recommended developer options:** *Stay awake while charging* (Android pauses apps on the
    car display when the phone screen is off) and *Force activities to be resizable* (apps adapt
    when you resize a split-screen pane).
@@ -146,9 +162,14 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 
 - **No DRM video without root.** Without root the service runs as the shell user: apps that
   protect their window (Netflix, Prime Video, Disney+) show black.
-- **Shizuku stops at every phone restart without root.** On Android 13+ Shizuku 13.6 can
-  start on boot by itself on a trusted Wi-Fi network; on Android 11 and 12 it has to be
-  restarted by hand (wireless debugging or adb) after each restart. OpenBoxAuto reminds you.
+- **The service needs Wi-Fi to start.** Android only runs Wireless debugging while the phone is
+  on a Wi-Fi network, turns it off at every restart and when the phone leaves Wi-Fi. The
+  service itself survives that, but after a restart it can only start again once the phone
+  joins a Wi-Fi network (OpenBoxAuto does it by itself and tells you if it can't). Without root
+  there is no other way to get the shell user's permissions.
+- Android may forget debugging authorizations that have not been used for a while (developer
+  option *Disable adb authorization timeout* turns that off). If OpenBoxAuto says it is no
+  longer paired, pair it again.
 - **Portrait-only apps** stay portrait, with side bands, on Android 11 (Android 12L+ could
   override that).
 - Waze does not share its turn-by-turn instructions with other apps: with Waze the navigation
@@ -170,8 +191,13 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 
 Built from scratch, with ideas from [AnyAuto](https://github.com/GitMag/AnyAuto) (Android Auto
 surface), [scrcpy](https://github.com/Genymobile/scrcpy) (virtual displays and input),
+[Shizuku](https://github.com/RikkaApps/Shizuku) (starting a shell-user process through Wireless
+debugging; OpenBoxAuto's own Kotlin implementation of adb's pairing protocol and of BoringSSL's
+SPAKE2, no code copied),
 [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) and
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
-[Open-Meteo](https://open-meteo.com/).
+[Open-Meteo](https://open-meteo.com/). On Android 11 the pairing uses
+[HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0) to read the
+TLS keying material from the system's Conscrypt: that call only became public in Android 12.
 
 The detailed development notes (in Italian) are in [README.it.md](README.it.md).

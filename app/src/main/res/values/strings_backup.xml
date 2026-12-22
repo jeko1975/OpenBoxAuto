@@ -16,7 +16,7 @@
     <string name="backup_done_file">File: %1$s</string>
     <string name="backup_done_images_skipped">Background images left out (the file would be too large): %1$d</string>
     <string name="backup_done_widgets">Android widgets cannot be saved: after restoring on another phone or after reinstalling, add them again from the widget list (%1$s).</string>
-    <string name="backup_note_permissions">Permissions (location, microphone, notifications, calendar) and Shizuku are not part of the settings: grant them again on the new phone.</string>
+    <string name="backup_note_permissions">Permissions (location, microphone, notifications, calendar) and the Wireless debugging pairing are not part of the settings: grant them again on the new phone.</string>
     <string name="backup_count_settings">Settings: %1$d</string>
     <string name="backup_count_car_cards">Car cards: %1$d</string>
     <string name="backup_count_phone_cards">Phone cards: %1$d</string>

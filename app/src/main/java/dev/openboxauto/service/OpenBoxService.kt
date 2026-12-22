@@ -19,7 +19,7 @@ import dev.openboxauto.IOpenBoxService
 import kotlin.system.exitProcess
 
 /**
- * Gira in un processo separato avviato da Shizuku, con l'utente shell (uid 2000): gli stessi
+ * Gira in un processo separato ([ShellMain]) con l'utente shell (uid 2000): gli stessi
  * permessi di adb. Non ha l'Application di OpenBoxAuto e usa API nascoste via riflessione
  * (nei processi avviati con app_process non sono bloccate), come fa scrcpy.
  *
@@ -34,7 +34,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     private var baseContext: Context? = null
     private val displays = mutableMapOf<Int, VirtualDisplay>()
 
-    /** Shizuku 13 passa un Context se la classe ha questo costruttore. */
+    /** [ShellMain] passa il contesto di sistema. */
     constructor(context: Context) : this() {
         baseContext = context
     }
@@ -156,6 +156,28 @@ class OpenBoxService() : IOpenBoxService.Stub() {
             taskRe.find(line)?.let { top[display] = it.groupValues[1] }
         }
         return top.entries.joinToString("\n") { "${it.key} ${it.value}" }
+    }
+
+    /**
+     * IIntentSender.send (oneway, unico metodo dell'interfaccia) chiamato da qui, quindi con
+     * l'uid della shell: le opzioni del mittente, compreso il display, si verificano su di lei.
+     */
+    override fun sendIntentSender(target: android.os.IBinder, fillIn: android.content.Intent?,
+                                  resolvedType: String?, options: android.os.Bundle?) {
+        val data = android.os.Parcel.obtain()
+        try {
+            data.writeInterfaceToken("android.content.IIntentSender")
+            data.writeInt(0) // code
+            if (fillIn != null) { data.writeInt(1); fillIn.writeToParcel(data, 0) } else data.writeInt(0)
+            data.writeString(resolvedType)
+            data.writeStrongBinder(null) // whitelistToken
+            data.writeStrongBinder(null) // finishedReceiver
+            data.writeString(null) // requiredPermission
+            if (options != null) { data.writeInt(1); options.writeToParcel(data, 0) } else data.writeInt(0)
+            target.transact(android.os.IBinder.FIRST_CALL_TRANSACTION, data, null, android.os.IBinder.FLAG_ONEWAY)
+        } finally {
+            data.recycle()
+        }
     }
 
     override fun injectMotion(

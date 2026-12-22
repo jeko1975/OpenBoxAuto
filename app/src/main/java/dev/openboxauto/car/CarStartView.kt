@@ -11,13 +11,13 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import dev.openboxauto.R
-import dev.openboxauto.ShizukuBridge
+import dev.openboxauto.ServiceBridge
 
 /**
- * Schermata d'attesa sull'auto finche' il servizio Shizuku non e' pronto (all'avvio della
+ * Schermata d'attesa sull'auto finche' il servizio non e' pronto (all'avvio della
  * sessione e dopo un'installazione). Prima c'era una pagina di prova con sei quadrati colorati
  * e una pallina: si vedeva per un attimo a ogni avvio. Ora: lo sfondo scelto, il nome e lo stato,
- * con l'indicazione di cosa fare se Shizuku non e' attivo.
+ * con l'indicazione di cosa fare se il servizio non e' attivo.
  */
 class CarStartView(context: Context) : FrameLayout(context) {
 
@@ -63,7 +63,7 @@ class CarStartView(context: Context) : FrameLayout(context) {
             setTextColor(0xFFB8C2CC.toInt())
             textSize = 14f
             gravity = Gravity.CENTER
-            // Shizuku fermo: perche' succede e cosa fare, con la guida nella notifica del telefono.
+            // Servizio fermo: perche' succede e cosa fare, con la guida nella notifica del telefono.
             maxWidth = dp(560)
             setPadding(dp(24), dp(8), dp(24), 0)
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xCC000000.toInt())
@@ -75,13 +75,11 @@ class CarStartView(context: Context) : FrameLayout(context) {
 
     private fun refresh() {
         status.text = when {
-            !ShizukuBridge.isRunning() -> context.getString(R.string.car_start_waiting_shizuku)
-            !ShizukuBridge.hasPermission() -> context.getString(R.string.car_start_waiting_permission)
+            !ServiceBridge.isRunning() -> context.getString(R.string.car_start_waiting_service)
             else -> context.getString(R.string.car_start_starting)
         }
         hint.text = when {
-            !ShizukuBridge.isRunning() -> context.getString(R.string.car_start_hint_shizuku)
-            !ShizukuBridge.hasPermission() -> context.getString(R.string.car_start_hint_permission)
+            !ServiceBridge.isRunning() -> context.getString(R.string.car_start_hint_service)
             else -> ""
         }
     }

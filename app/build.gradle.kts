@@ -54,5 +54,7 @@ android {
 dependencies {
     implementation("androidx.car.app:app:1.4.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")}
+    // Solo Android 11: per leggere dal TLS di sistema il materiale di chiave dell'accoppiamento
+    // del Debug wireless (adb/AdbPairing.kt). Libreria Apache-2.0 dentro l'APK, nessuna app esterna.
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
+}

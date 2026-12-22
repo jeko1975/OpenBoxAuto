@@ -1,9 +1,12 @@
 package dev.openboxauto;
 
+import android.content.Intent;
+import android.os.Bundle;
 import android.view.Surface;
 
-// Servizio che gira con i permessi di Shizuku (utente shell): crea il display dell'auto,
-// ci avvia le app e ci inietta i tocchi. I codici 16777114 e 1 li richiede Shizuku.
+// Servizio che gira come utente shell (processo ShellMain, avviato dall'app con il Debug
+// wireless o dal PC con adb): crea il display dell'auto, ci avvia le app e ci inietta i tocchi.
+// I codici 16777114 e 1 vengono dalle versioni con Shizuku: tenuti per non rinumerare.
 interface IOpenBoxService {
     void destroy() = 16777114;
     void exit() = 1;
@@ -37,4 +40,8 @@ interface IOpenBoxService {
     // Configurazione guidata: scrive un'impostazione globale fra quelle ammesse
     // (stay_on_while_plugged_in, force_resizable_activities). False se non ammessa o fallita.
     boolean putGlobalSetting(String key, String value) = 12;
+
+    // Widget dell'auto: invia la PendingIntent (il binder IIntentSender) come shell, con le
+    // opzioni (display di lancio) verificate sull'uid della shell. Vedi CarWidgetHost.
+    void sendIntentSender(IBinder target, in Intent fillIn, String resolvedType, in Bundle options) = 13;
 }

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Servizio di OpenBoxAuto: accoppiamento con il Debug wireless, avvio, avviso "servizio fermo" e guida
+     (adb/, ServiceWatch.kt, ServiceGuideActivity.kt). Francese. -->
+<resources>
+    <string name="service_channel">Service d\'OpenBoxAuto</string>
+    <string name="service_channel_desc">Prévient quand le service est arrêté et qu\'OpenBoxAuto ne peut pas fonctionner dans la voiture</string>
+    <string name="service_notif_title">Le service d\'OpenBoxAuto est arrêté : les applis ne s\'ouvrent pas dans la voiture</string>
+    <string name="service_notif_text">Il redémarre tout seul quand le téléphone est en Wi-Fi. Touchez pour le guide.</string>
+    <string name="service_notif_guide">Guide</string>
+    <string name="service_todo_down_title">Le service est arrêté</string>
+    <string name="service_todo_notif_title">Autoriser les notifications</string>
+    <string name="service_todo_notif_why">Pour saisir le code d\'association et pour l\'alerte quand le service est arrêté</string>
+    <string name="service_row_title">Service</string>
+    <string name="service_guide_title">Service d\'OpenBoxAuto</string>
+    <string name="service_guide_state_ready">Tout est prêt</string>
+    <string name="service_guide_state_ready_text">Le service tourne : les applis apparaîtront toutes seules dans la voiture. Il continue sans Wi-Fi jusqu\'au prochain redémarrage du téléphone.</string>
+    <string name="service_guide_state_unpaired">Associez une fois</string>
+    <string name="service_guide_state_unpaired_text">Pour créer l\'écran de la voiture, OpenBoxAuto a besoin des droits du débogage USB. Elle les obtient toute seule avec le Débogage sans fil : associez-la une fois, en Wi-Fi, sans ordinateur ni autre appli.</string>
+    <string name="service_guide_state_pc_text">Ce téléphone n\'a pas le Débogage sans fil (il arrive avec Android 11) : démarrez le service depuis un ordinateur avec la commande ci-dessous, après chaque redémarrage.</string>
+    <string name="service_guide_state_down">Le service est arrêté</string>
+    <string name="service_guide_state_down_text">Il s\'arrête quand le téléphone redémarre. OpenBoxAuto le relance toute seule dès que le téléphone est en Wi-Fi ; sinon touchez Démarrer avec le Wi-Fi activé.</string>
+    <string name="service_guide_prepare">Ce qu\'il faut</string>
+    <string name="service_guide_wifi_title">Wi-Fi activé</string>
+    <string name="service_guide_wifi_text">Le Débogage sans fil ne marche que si le téléphone est connecté à un réseau Wi-Fi : n\'importe lequel, même le partage de connexion d\'un autre téléphone, sans besoin d\'internet. Une fois lancé, le service tourne sans Wi-Fi.</string>
+    <string name="service_guide_dev_title">Options pour les développeurs</string>
+    <string name="service_guide_dev_text">Elles doivent être activées. Sur Realme, OPPO et OnePlus activez aussi « Désactiver la surveillance des autorisations ».</string>
+    <string name="service_guide_phone">Association (une fois, depuis le téléphone)</string>
+    <string name="service_guide_phone_1">Touchez « Associer » : OpenBoxAuto affiche une notification et ouvre les options pour les développeurs.</string>
+    <string name="service_guide_phone_2">Activez « Débogage sans fil », ouvrez-le et choisissez « Associer l\'appareil avec un code d\'association ».</string>
+    <string name="service_guide_phone_3">Ouvrez le volet des notifications, touchez « Saisir le code » dans la notification d\'OpenBoxAuto et tapez les 6 chiffres. OpenBoxAuto s\'associe et lance le service toute seule.</string>
+    <string name="service_guide_dev_button">Débogage sans fil</string>
+    <string name="service_guide_pc">Depuis un ordinateur (Android 10 ou sans Wi-Fi)</string>
+    <string name="service_guide_pc_1">Avec le débogage USB activé, branchez le téléphone à l\'ordinateur et lancez cette commande (adb requis) :</string>
+    <string name="service_guide_copy">Copier la commande</string>
+    <string name="service_guide_copied">Commande copiée</string>
+    <string name="service_guide_auto">Après un redémarrage du téléphone</string>
+    <string name="service_guide_auto_on">Il redémarre tout seul : dès que le téléphone rejoint un réseau Wi-Fi, OpenBoxAuto réactive le Débogage sans fil et lance le service. Sans Wi-Fi il attend ; s\'il n\'y arrive pas, une notification vous le dit. Sous ColorOS autorisez le « Démarrage automatique » d\'OpenBoxAuto.</string>
+    <string name="service_guide_auto_pending">Au premier lancement, OpenBoxAuto s\'accorde l\'autorisation de réactiver le Débogage sans fil, puis redémarre toute seule dès que le téléphone est en Wi-Fi.</string>
+    <string name="service_guide_auto_pc">Sans Débogage sans fil c\'est impossible : relancez-le depuis l\'ordinateur après chaque redémarrage.</string>
+    <string name="adb_status_pairing">Association…</string>
+    <string name="adb_status_starting">Démarrage du service…</string>
+    <string name="adb_status_pc_only">Inactif : lancez-le depuis un ordinateur</string>
+    <string name="adb_status_not_paired">Non associé au Débogage sans fil</string>
+    <string name="adb_status_no_wifi">Arrêté : en attente du Wi-Fi</string>
+    <string name="adb_status_no_debug">Arrêté : le Débogage sans fil est désactivé</string>
+    <string name="adb_status_confirm">En attente : sur le téléphone, cochez « Toujours autoriser sur ce réseau » et touchez « Autoriser »</string>
+    <string name="adb_status_failed">Non démarré : %1$s</string>
+    <string name="adb_status_stopped">Arrêté</string>
+    <string name="adb_error_no_port">Débogage sans fil introuvable</string>
+    <string name="adb_error_no_binder">le service n\'a pas répondu</string>
+    <string name="adb_pair_channel">Association au Débogage sans fil</string>
+    <string name="adb_pair_notif_title">Associer OpenBoxAuto</string>
+    <string name="adb_pair_notif_text">Dans Débogage sans fil, touchez « Associer l\'appareil avec un code d\'association », puis ici « Saisir le code » et tapez les 6 chiffres.</string>
+    <string name="adb_pair_input">Saisir le code</string>
+    <string name="adb_pair_input_hint">Code d\'association</string>
+    <string name="adb_pair_bad_code">Le code a 6 chiffres : réessayez.</string>
+    <string name="adb_pair_working">Association en cours…</string>
+    <string name="adb_pair_starting">Associé. Démarrage du service…</string>
+    <string name="adb_pair_done_title">OpenBoxAuto est prête</string>
+    <string name="adb_pair_done_text">Service démarré : les applis apparaîtront dans la voiture. Vous pouvez fermer les options pour les développeurs.</string>
+    <string name="adb_pair_wrong_code">Code incorrect. Vérifiez-le dans la fenêtre d\'association et saisissez-le de nouveau.</string>
+    <string name="adb_pair_no_dialog">Fenêtre d\'association introuvable : ouvrez « Associer l\'appareil avec un code d\'association » et saisissez de nouveau le code.</string>
+    <string name="adb_pair_error">Échec de l\'association : %1$s</string>
+    <string name="adb_pair_button">Associer</string>
+    <string name="adb_start_button">Démarrer</string>
+    <string name="adb_pair_need_notifications">Autorisez les notifications d\'OpenBoxAuto : le code d\'association se saisit dans une notification.</string>
+</resources>

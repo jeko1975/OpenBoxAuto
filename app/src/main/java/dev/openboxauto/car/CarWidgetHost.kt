@@ -27,9 +27,8 @@ import android.view.ViewGroup
 import android.widget.AbsListView
 import android.widget.FrameLayout
 import dev.openboxauto.Diag
-import dev.openboxauto.ShizukuBridge
+import dev.openboxauto.ServiceBridge
 import dev.openboxauto.WidgetPrefs
-import rikka.shizuku.ShizukuBinderWrapper
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -46,7 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * (ActivityStackSupervisor.isCallerAllowedToLaunchOnDisplay): inviata da noi, la PendingIntent
  * aprirebbe l'app sul telefono. Quindi il clic si intercetta (il contesto dei widget e'
  * [ClickContext], che riceve lo startIntentSender di RemoteViews) e, se apre un'attivita',
- * la PendingIntent si invia tramite Shizuku come shell, con setLaunchDisplayId sul display del
+ * la PendingIntent si invia dal servizio come shell, con setLaunchDisplayId sul display del
  * riquadro. Android puo' pero' bloccarla come "avvio dallo sfondo" (l'app del widget non e' in
  * primo piano e la shell non ha finestre): se entro poco il cruscotto non va in pausa, si apre
  * l'app del widget dalla sua schermata principale sullo stesso display, con il servizio.
@@ -206,8 +205,8 @@ object CarWidgetHost {
         val pi = fromParcel(sender) { PendingIntent.readPendingIntentOrNullFromParcel(it) } ?: return false
         // Trasmissioni e servizi: nessun display da scegliere, invio normale.
         if (isActivity(pi) != true) return false
-        if (!ShizukuBridge.hasPermission()) {
-            Diag.log("Widget: Shizuku non pronto, Android apre l'app dove vuole (forse sul telefono)")
+        if (!ServiceBridge.isRunning()) {
+            Diag.log("Widget: servizio non pronto, Android apre l'app dove vuole (forse sul telefono)")
             return false
         }
         val target = fromParcel(sender) { it.readStrongBinder() } ?: return false
@@ -231,7 +230,7 @@ object CarWidgetHost {
         activity.registerActivityLifecycleCallbacks(watch)
         Thread {
             val sent = runCatching { sendAsShell(target, fillIn, type, opts) }
-                .onFailure { Diag.error("widget: invio con Shizuku", it) }
+                .onFailure { Diag.error("widget: invio dal servizio", it) }
                 .isSuccess
             handler.postDelayed({
                 activity.unregisterActivityLifecycleCallbacks(watch)
@@ -251,7 +250,7 @@ object CarWidgetHost {
         sender: IntentSender, fillIn: Intent?, options: Bundle?,
     ) {
         val comp = creator?.let { activity.packageManager.getLaunchIntentForPackage(it)?.component }
-        val service = ShizukuBridge.service
+        val service = ServiceBridge.service
         if (comp != null && service != null) {
             Diag.log("Widget: Android ha bloccato l'apertura diretta, apro $creator dalla schermata principale")
             Thread { runCatching { service.launch(displayId, comp.flattenToString()) } }.start()
@@ -283,24 +282,9 @@ object CarWidgetHost {
         }
     }
 
-    /**
-     * IIntentSender.send (oneway, unico metodo dell'interfaccia) chiamato tramite Shizuku, quindi
-     * con l'uid della shell: le opzioni del mittente, compreso il display, si verificano su di lei.
-     */
+    /** Lo invia il servizio, con l'uid della shell ([IOpenBoxService.sendIntentSender]). */
     private fun sendAsShell(target: IBinder, fillIn: Intent?, type: String?, options: Bundle) {
-        val data = Parcel.obtain()
-        try {
-            data.writeInterfaceToken("android.content.IIntentSender")
-            data.writeInt(0) // code
-            if (fillIn != null) { data.writeInt(1); fillIn.writeToParcel(data, 0) } else data.writeInt(0)
-            data.writeString(type)
-            data.writeStrongBinder(null) // whitelistToken
-            data.writeStrongBinder(null) // finishedReceiver
-            data.writeString(null) // requiredPermission
-            data.writeInt(1); options.writeToParcel(data, 0)
-            ShizukuBinderWrapper(target).transact(IBinder.FIRST_CALL_TRANSACTION, data, null, IBinder.FLAG_ONEWAY)
-        } finally {
-            data.recycle()
-        }
+        val service = ServiceBridge.service ?: throw IllegalStateException("servizio non pronto")
+        service.sendIntentSender(target, fillIn, type, options)
     }
 }

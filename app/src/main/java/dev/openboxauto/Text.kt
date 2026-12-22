@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 
 // Testi tradotti da qualunque punto del codice dell'app.
 // La lingua e' quella del sistema Android se e' fra quelle dell'app (it, en, fr, de, es),
-// altrimenti l'inglese (values/). NON usarli nel servizio Shizuku (service/), che gira in un
+// altrimenti l'inglese (values/). NON usarli nel servizio (service/), che gira in un
 // altro processo senza OpenBoxApp.
 
 /** Testo tradotto: `tr(R.string.x)` o, con segnaposto `%1$s`, `tr(R.string.x, valore)`. */

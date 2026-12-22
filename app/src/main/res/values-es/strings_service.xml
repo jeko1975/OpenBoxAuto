@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Servizio di OpenBoxAuto: accoppiamento con il Debug wireless, avvio, avviso "servizio fermo" e guida
+     (adb/, ServiceWatch.kt, ServiceGuideActivity.kt). Spagnolo. -->
+<resources>
+    <string name="service_channel">Servicio de OpenBoxAuto</string>
+    <string name="service_channel_desc">Avisa cuando el servicio está detenido y OpenBoxAuto no puede funcionar en el coche</string>
+    <string name="service_notif_title">El servicio de OpenBoxAuto está detenido: las apps no se abren en el coche</string>
+    <string name="service_notif_text">Se reinicia solo cuando el teléfono está en una red Wi-Fi. Toca para ver la guía.</string>
+    <string name="service_notif_guide">Guía</string>
+    <string name="service_todo_down_title">El servicio está detenido</string>
+    <string name="service_todo_notif_title">Permitir notificaciones</string>
+    <string name="service_todo_notif_why">Para escribir el código de vinculación y para el aviso cuando el servicio está detenido</string>
+    <string name="service_row_title">Servicio</string>
+    <string name="service_guide_title">Servicio de OpenBoxAuto</string>
+    <string name="service_guide_state_ready">Todo listo</string>
+    <string name="service_guide_state_ready_text">El servicio está activo: las apps aparecerán solas en el coche. Sigue activo sin Wi-Fi hasta que el teléfono se reinicie.</string>
+    <string name="service_guide_state_unpaired">Vincula una vez</string>
+    <string name="service_guide_state_unpaired_text">Para crear la pantalla del coche OpenBoxAuto necesita los permisos de la depuración USB. Los obtiene sola con la Depuración inalámbrica: vincúlala una vez, con Wi-Fi, sin ordenador ni otras apps.</string>
+    <string name="service_guide_state_pc_text">Este teléfono no tiene Depuración inalámbrica (llega con Android 11): inicia el servicio desde un ordenador con el comando de abajo, después de cada reinicio.</string>
+    <string name="service_guide_state_down">El servicio está detenido</string>
+    <string name="service_guide_state_down_text">Se detiene cuando el teléfono se reinicia. OpenBoxAuto lo vuelve a iniciar sola en cuanto el teléfono está en Wi-Fi; si no, toca Iniciar con el Wi-Fi activado.</string>
+    <string name="service_guide_prepare">Qué necesitas</string>
+    <string name="service_guide_wifi_title">Wi-Fi activado</string>
+    <string name="service_guide_wifi_text">La Depuración inalámbrica solo funciona con el teléfono conectado a una red Wi-Fi: sirve cualquiera, incluso el punto de acceso de otro teléfono, y no hace falta internet. Una vez iniciado, el servicio sigue sin Wi-Fi.</string>
+    <string name="service_guide_dev_title">Opciones para desarrolladores</string>
+    <string name="service_guide_dev_text">Deben estar activadas. En Realme, OPPO y OnePlus activa también «Desactivar supervisión de permisos».</string>
+    <string name="service_guide_phone">Vinculación (una vez, desde el teléfono)</string>
+    <string name="service_guide_phone_1">Toca «Vincular»: OpenBoxAuto muestra una notificación y abre las opciones para desarrolladores.</string>
+    <string name="service_guide_phone_2">Activa «Depuración inalámbrica», ábrela y elige «Vincular dispositivo con un código de sincronización».</string>
+    <string name="service_guide_phone_3">Baja la barra de notificaciones, toca «Escribir el código» en la notificación de OpenBoxAuto e introduce los 6 dígitos. OpenBoxAuto se vincula e inicia el servicio sola.</string>
+    <string name="service_guide_dev_button">Depuración inalámbrica</string>
+    <string name="service_guide_pc">Desde un ordenador (Android 10 o sin Wi-Fi)</string>
+    <string name="service_guide_pc_1">Con la depuración USB activada, conecta el teléfono al ordenador y ejecuta este comando (necesitas adb):</string>
+    <string name="service_guide_copy">Copiar comando</string>
+    <string name="service_guide_copied">Comando copiado</string>
+    <string name="service_guide_auto">Después de reiniciar el teléfono</string>
+    <string name="service_guide_auto_on">Se reinicia solo: en cuanto el teléfono se conecta a una red Wi-Fi, OpenBoxAuto vuelve a activar la Depuración inalámbrica e inicia el servicio. Sin Wi-Fi espera; si no lo consigue, te avisa con una notificación. En ColorOS permite el «Inicio automático» de OpenBoxAuto.</string>
+    <string name="service_guide_auto_pending">En el primer inicio OpenBoxAuto se concede el permiso para volver a activar la Depuración inalámbrica y desde entonces se reinicia sola en cuanto el teléfono está en Wi-Fi.</string>
+    <string name="service_guide_auto_pc">Sin Depuración inalámbrica no puede: vuelve a iniciarlo desde el ordenador tras cada reinicio.</string>
+    <string name="adb_status_pairing">Vinculando…</string>
+    <string name="adb_status_starting">Iniciando el servicio…</string>
+    <string name="adb_status_pc_only">No activo: inícialo desde un ordenador</string>
+    <string name="adb_status_not_paired">No vinculado con la Depuración inalámbrica</string>
+    <string name="adb_status_no_wifi">Detenido: esperando Wi-Fi</string>
+    <string name="adb_status_no_debug">Detenido: la Depuración inalámbrica está desactivada</string>
+    <string name="adb_status_confirm">Esperando: en el teléfono marca «Permitir siempre en esta red» y toca «Permitir»</string>
+    <string name="adb_status_failed">No iniciado: %1$s</string>
+    <string name="adb_status_stopped">Detenido</string>
+    <string name="adb_error_no_port">Depuración inalámbrica no encontrada</string>
+    <string name="adb_error_no_binder">el servicio no ha respondido</string>
+    <string name="adb_pair_channel">Vinculación con la Depuración inalámbrica</string>
+    <string name="adb_pair_notif_title">Vincular OpenBoxAuto</string>
+    <string name="adb_pair_notif_text">En Depuración inalámbrica toca «Vincular dispositivo con un código de sincronización» y luego aquí «Escribir el código» con los 6 dígitos.</string>
+    <string name="adb_pair_input">Escribir el código</string>
+    <string name="adb_pair_input_hint">Código de vinculación</string>
+    <string name="adb_pair_bad_code">El código tiene 6 dígitos: inténtalo de nuevo.</string>
+    <string name="adb_pair_working">Vinculando…</string>
+    <string name="adb_pair_starting">Vinculado. Iniciando el servicio…</string>
+    <string name="adb_pair_done_title">OpenBoxAuto está lista</string>
+    <string name="adb_pair_done_text">Servicio iniciado: las apps aparecerán en el coche. Puedes cerrar las opciones para desarrolladores.</string>
+    <string name="adb_pair_wrong_code">Código incorrecto. Compruébalo en la ventana de vinculación y escríbelo de nuevo.</string>
+    <string name="adb_pair_no_dialog">No se encuentra la ventana de vinculación: abre «Vincular dispositivo con un código de sincronización» y escribe el código de nuevo.</string>
+    <string name="adb_pair_error">La vinculación ha fallado: %1$s</string>
+    <string name="adb_pair_button">Vincular</string>
+    <string name="adb_start_button">Iniciar</string>
+    <string name="adb_pair_need_notifications">Permite las notificaciones de OpenBoxAuto: el código de vinculación se escribe en una notificación.</string>
+</resources>

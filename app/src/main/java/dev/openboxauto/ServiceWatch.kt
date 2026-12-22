@@ -15,22 +15,26 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.car.app.connection.CarConnection
+import dev.openboxauto.adb.ServiceStarter
 
 /**
- * Avvisa sul telefono quando Shizuku e' fermo. Senza root Shizuku non sopravvive a un riavvio
- * del telefono (su Android 11 e 12 non ha l'avvio automatico) e prima ce ne si accorgeva solo
- * in auto, dalla pagina d'attesa ([dev.openboxauto.car.CarStartView]).
+ * Avvisa sul telefono quando il servizio di OpenBoxAuto e' fermo. Il processo del servizio non
+ * sopravvive a un riavvio del telefono: dopo l'accensione l'app lo riavvia da sola appena c'e'
+ * il Wi-Fi ([ServiceStarter.scheduleBootStart]); se non ci riesce (niente Wi-Fi, Debug wireless
+ * spento, accoppiamento revocato) lo dice qui, invece di farsene accorgere in auto dalla pagina
+ * d'attesa ([dev.openboxauto.car.CarStartView]).
  *
  * Controlli:
- * - dopo l'accensione del telefono ([ShizukuBootReceiver] → [ShizukuCheckJob], ~45 s dopo, per
- *   lasciare a Shizuku avviato da root o dall'avvio automatico di Android 13+ il tempo di partire);
+ * - dopo l'accensione del telefono ([BootReceiver] → [ServiceCheckJob], ~45 s dopo);
  * - quando l'auto si collega: dalla sessione di Android Auto e, se il processo e' vivo (lo tiene
  *   vivo l'accesso alle notifiche della scheda Musica), dal cambio di [CarConnection].
- * La notifica apre [ShizukuGuideActivity] e sparisce da sola appena Shizuku risponde.
+ * Prima di avvisare prova ad avviarlo. La notifica apre [ServiceGuideActivity] e sparisce da
+ * sola appena il servizio si collega.
  */
-object ShizukuWatch {
+object ServiceWatch {
 
-    private const val CHANNEL = "shizuku"
+    private const val CHANNEL = "service"
+    private const val OLD_CHANNEL = "shizuku"
     private const val NOTIFICATION_ID = 7301
     private const val JOB_ID = 7302
     private const val WAIT_BINDER_MS = 6_000L
@@ -38,11 +42,16 @@ object ShizukuWatch {
     private val handler = Handler(Looper.getMainLooper())
     private var lastConnected: Boolean? = null
 
-    /** Dall'Application: toglie la notifica appena Shizuku torna e segue il collegamento dell'auto. */
+    /** Dall'Application: toglie la notifica appena il servizio torna e segue il collegamento dell'auto. */
     fun init(app: Context) {
-        ShizukuBridge.addListener {
-            if (ShizukuBridge.isRunning()) handler.post { cancel(app) }
+        ServiceBridge.addListener {
+            if (ServiceBridge.isRunning()) handler.post { cancel(app) }
         }
+        // Processo dell'app appena nato senza servizio: un processo shell vivo lo riconsegna da
+        // solo in un paio di secondi; altrimenti, se c'e' il Debug wireless, lo avviamo noi.
+        handler.postDelayed({
+            if (!ServiceBridge.isRunning() && ServiceStarter.paired(app)) ServiceStarter.startAsync(app, "apertura dell'app")
+        }, 4_000L)
         runCatching {
             CarConnection(app).type.observeForever { type ->
                 val connected = type == CarConnection.CONNECTION_TYPE_PROJECTION ||
@@ -54,71 +63,77 @@ object ShizukuWatch {
     }
 
     /**
-     * Controlla fra qualche secondo: in un processo appena partito il binder di Shizuku arriva
-     * poco dopo (lo consegna Shizuku tramite il provider).
+     * Controlla fra qualche secondo: in un processo appena partito il binder del servizio arriva
+     * poco dopo (lo consegna il processo shell tramite [ShellBinderProvider]).
      */
     fun checkLater(context: Context, reason: String, delayMs: Long = WAIT_BINDER_MS) {
         val app = context.applicationContext
         handler.postDelayed({ checkNow(app, reason) }, delayMs)
     }
 
-    /** Se Shizuku non risponde mostra la notifica, altrimenti la toglie. */
+    /** Se il servizio non c'e' prova ad avviarlo e, se non riesce, mostra la notifica. */
     fun checkNow(context: Context, reason: String) {
-        if (ShizukuBridge.isRunning()) {
-            Diag.log("Controllo Shizuku ($reason): attivo")
-            cancel(context)
-        } else {
-            Diag.log("Controllo Shizuku ($reason): fermo, avviso sul telefono")
-            notifyDown(context)
+        val app = context.applicationContext
+        if (ServiceBridge.isRunning()) {
+            Diag.log("Controllo del servizio ($reason): attivo")
+            cancel(app)
+            return
+        }
+        ServiceStarter.startAsync(app, reason) { ok ->
+            if (ok) {
+                Diag.log("Controllo del servizio ($reason): avviato")
+                cancel(app)
+            } else {
+                Diag.log("Controllo del servizio ($reason): fermo, avviso sul telefono")
+                notifyDown(app)
+            }
         }
     }
 
     /** Dopo l'accensione: un lavoro di JobScheduler, perche' il processo puo' chiudersi prima. */
     fun scheduleBootCheck(context: Context, latencyMs: Long = 45_000L) {
         val js = context.getSystemService(JobScheduler::class.java) ?: return
-        val job = JobInfo.Builder(JOB_ID, ComponentName(context, ShizukuCheckJob::class.java))
+        val job = JobInfo.Builder(JOB_ID, ComponentName(context, ServiceCheckJob::class.java))
             .setMinimumLatency(latencyMs)
             .setOverrideDeadline(latencyMs + 60_000L)
             .build()
         val ok = js.schedule(job) == JobScheduler.RESULT_SUCCESS
-        Diag.log("Controllo di Shizuku dopo l'accensione fra ${latencyMs / 1000} s: ${if (ok) "programmato" else "rifiutato"}")
+        Diag.log("Controllo del servizio dopo l'accensione fra ${latencyMs / 1000} s: ${if (ok) "programmato" else "rifiutato"}")
     }
 
     private fun channel(context: Context): NotificationManager {
         val nm = context.getSystemService(NotificationManager::class.java)
+        // Il canale delle versioni con Shizuku: sostituito da questo.
+        if (nm.getNotificationChannel(OLD_CHANNEL) != null) nm.deleteNotificationChannel(OLD_CHANNEL)
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL,
-                context.getString(R.string.shizuku_channel), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = context.getString(R.string.shizuku_channel_desc)
+                context.getString(R.string.service_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.service_channel_desc)
             })
         }
         return nm
     }
 
-    private fun notifyDown(context: Context) {
+    fun notifyDown(context: Context) {
         val nm = channel(context)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val guide = PendingIntent.getActivity(context, 0,
-            Intent(context, ShizukuGuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+            Intent(context, ServiceGuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
         val builder = android.app.Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_link)
             .setColor(PhoneUi.AMBER)
-            .setContentTitle(context.getString(R.string.shizuku_notif_title))
-            .setContentText(context.getString(R.string.shizuku_notif_text))
-            .setStyle(android.app.Notification.BigTextStyle().bigText(context.getString(R.string.shizuku_notif_text)))
+            .setContentTitle(context.getString(R.string.service_notif_title))
+            .setContentText(ServiceStarter.statusText())
+            .setStyle(android.app.Notification.BigTextStyle().bigText(
+                ServiceStarter.statusText() + "\n" + context.getString(R.string.service_notif_text)))
             .setContentIntent(guide)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setCategory(android.app.Notification.CATEGORY_STATUS)
-        ShizukuGuideActivity.shizukuLaunchIntent(context)?.let { open ->
-            builder.addAction(android.app.Notification.Action.Builder(null,
-                context.getString(R.string.shizuku_open_app),
-                PendingIntent.getActivity(context, 1, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)).build())
-        }
         builder.addAction(android.app.Notification.Action.Builder(null,
-            context.getString(R.string.shizuku_notif_guide), guide).build())
+            context.getString(R.string.service_notif_guide), guide).build())
         if (!notificationsAllowed(context)) {
-            Diag.log("Avviso Shizuku non mostrato: notifiche di OpenBoxAuto spente (si accendono da \"Da sistemare\")")
+            Diag.log("Avviso «servizio fermo» non mostrato: notifiche di OpenBoxAuto spente (si accendono da \"Da sistemare\")")
             return
         }
         nm.notify(NOTIFICATION_ID, builder.build())
@@ -153,20 +168,21 @@ object ShizukuWatch {
  * anche il momento in cui l'utente puo' fare qualcosa. Su ColorOS serve che l'app abbia
  * l'«Avvio automatico» consentito (Impostazioni → App), altrimenti il sistema non la sveglia.
  */
-class ShizukuBootReceiver : BroadcastReceiver() {
+class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Diag.log("Telefono acceso (${intent.action?.substringAfterLast('.')})")
-        ShizukuWatch.scheduleBootCheck(context)
+        ServiceWatch.scheduleBootCheck(context)
+        ServiceStarter.scheduleBootStart(context)
     }
 }
 
 /** Il controllo programmato dopo l'accensione: aspetta qualche secondo il binder e decide. */
-class ShizukuCheckJob : JobService() {
+class ServiceCheckJob : JobService() {
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onStartJob(params: JobParameters): Boolean {
         handler.postDelayed({
-            ShizukuWatch.checkNow(this, "dopo l'accensione")
+            ServiceWatch.checkNow(this, "dopo l'accensione")
             jobFinished(params, false)
         }, 6_000L)
         return true

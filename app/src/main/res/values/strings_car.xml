@@ -37,11 +37,9 @@
     <string name="car_launcher_hint_toggle">Tap an app to add or remove it, then \"Done\".</string>
 
     <!-- Pagina d'attesa sull'auto (CarStartView) -->
-    <string name="car_start_waiting_shizuku">Shizuku is not running</string>
-    <string name="car_start_waiting_permission">Waiting for Shizuku permission</string>
+    <string name="car_start_waiting_service">OpenBoxAuto service is not running</string>
     <string name="car_start_starting">Starting…</string>
-    <string name="car_start_hint_shizuku">This happens after every phone restart. When parked, with Wi-Fi on, open Shizuku on the phone and start it: the guide is in OpenBoxAuto\'s notification. Apps will appear here on their own.</string>
-    <string name="car_start_hint_permission">Open OpenBoxAuto on the phone and allow Shizuku.</string>
+    <string name="car_start_hint_service">It stops when the phone restarts and starts again by itself once the phone is on Wi-Fi (another phone\'s hotspot works too). The guide is in OpenBoxAuto\'s notification on the phone. Apps will appear here on their own.</string>
 
     <!-- Schermo dell'auto (SurfaceRenderer) -->
     <string name="car_video_paused_title">Video paused while driving</string>

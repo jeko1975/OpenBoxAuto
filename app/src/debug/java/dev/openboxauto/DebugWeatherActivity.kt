@@ -26,10 +26,10 @@ class DebugWeatherActivity : Activity() {
             Weather.overrideForTest(intent.getIntExtra("code", 0), !intent.getBooleanExtra("night", false))
             Diag.log("Meteo di prova: tempo finto ${intent.getIntExtra("code", 0)}")
         }
-        val service = ShizukuBridge.service
+        val service = ServiceBridge.service
         when {
             displayId == null -> Diag.log("Meteo di prova: nessun display dell'auto (sessione di Android Auto attiva?)")
-            service == null -> Diag.log("Meteo di prova: servizio Shizuku non collegato")
+            service == null -> Diag.log("Meteo di prova: servizio non collegato")
             else -> {
                 val comp = CarWeatherActivity.component(pane)
                 Diag.log("Meteo di prova: $comp sul display $displayId")

@@ -16,7 +16,7 @@
     <string name="backup_done_file">Fichier : %1$s</string>
     <string name="backup_done_images_skipped">Images de fond laissées de côté (le fichier serait trop volumineux) : %1$d</string>
     <string name="backup_done_widgets">Les widgets Android ne peuvent pas être enregistrés : après une restauration sur un autre téléphone ou une réinstallation, ajoutez-les de nouveau depuis la liste des widgets (%1$s).</string>
-    <string name="backup_note_permissions">Les autorisations (position, micro, notifications, agenda) et Shizuku ne font pas partie des réglages : accordez-les de nouveau sur le nouveau téléphone.</string>
+    <string name="backup_note_permissions">Les autorisations (position, micro, notifications, agenda) et l\'association au Débogage sans fil ne font pas partie des réglages : refaites-les sur le nouveau téléphone.</string>
     <string name="backup_count_settings">Réglages : %1$d</string>
     <string name="backup_count_car_cards">Cartes de la voiture : %1$d</string>
     <string name="backup_count_phone_cards">Cartes du téléphone : %1$d</string>

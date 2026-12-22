@@ -32,11 +32,9 @@
     <string name="car_launcher_hint_none">Sin favoritos: toca «★ Favoritos» abajo y luego las apps.</string>
     <string name="car_launcher_hint_toggle">Toca una app para añadirla o quitarla y luego «Listo».</string>
 
-    <string name="car_start_waiting_shizuku">Shizuku no está activo</string>
-    <string name="car_start_waiting_permission">Esperando el permiso de Shizuku</string>
+    <string name="car_start_waiting_service">El servicio de OpenBoxAuto no está activo</string>
     <string name="car_start_starting">Iniciando…</string>
-    <string name="car_start_hint_shizuku">Pasa después de cada reinicio del teléfono. Con el coche parado y el Wi-Fi activado, abre Shizuku en el teléfono e inícialo: la guía está en la notificación de OpenBoxAuto. Las apps aparecerán aquí solas.</string>
-    <string name="car_start_hint_permission">Abre OpenBoxAuto en el teléfono y permite Shizuku.</string>
+    <string name="car_start_hint_service">Se detiene cuando el teléfono se reinicia y vuelve a arrancar solo en cuanto el teléfono está en Wi-Fi (sirve también el punto de acceso de otro teléfono). La guía está en la notificación de OpenBoxAuto en el teléfono. Las apps aparecerán aquí solas.</string>
 
     <string name="car_video_paused_title">Vídeo en pausa al conducir</string>
     <string name="car_video_paused_hint">El audio sigue. Visible de nuevo al parar.</string>

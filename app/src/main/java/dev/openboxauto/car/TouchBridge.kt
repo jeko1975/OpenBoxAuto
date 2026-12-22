@@ -8,7 +8,7 @@ import android.view.MotionEvent
 /**
  * Android Auto non passa i tocchi grezzi: manda gesti (tocco, scorrimento, fling, pinch).
  * Qui li ricostruiamo come sequenze DOWN/MOVE/UP, come fa AnyAuto, e li passiamo a `sink`:
- * la nostra vista (prototipo 1) o il servizio Shizuku che li inietta nel display (prototipo 2).
+ * la nostra vista (prototipo 1) o il servizio che li inietta nel display (prototipo 2).
  *
  * Uno scorrimento diventa un trascinamento che parte dal punto di ancoraggio (il centro
  * dell'area visibile) e finisce 250 ms dopo l'ultimo evento, oppure al fling.

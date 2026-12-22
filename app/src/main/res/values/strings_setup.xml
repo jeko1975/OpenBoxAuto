@@ -3,8 +3,8 @@
     <!-- Schermata principale del telefono (MainActivity) -->
     <string name="setup_todo_section">To fix · %1$d</string>
     <string name="setup_todo_fix">Fix</string>
-    <string name="setup_todo_shizuku_title">Connect Shizuku</string>
-    <string name="setup_todo_shizuku_why">Needed to show real apps in the car</string>
+    <string name="setup_todo_service_title">Pair OpenBoxAuto</string>
+    <string name="setup_todo_service_why">Once, with Wireless debugging: needed to show real apps in the car</string>
     <string name="setup_todo_location_title">Allow location</string>
     <string name="setup_todo_location_why">Weather, speed and video while driving</string>
     <string name="setup_todo_mic_title">Allow microphone</string>
@@ -14,9 +14,9 @@
     <string name="setup_todo_music_title">Turn on music</string>
     <string name="setup_todo_music_why">Title and controls in the Music card (notification access)</string>
 
-    <string name="setup_pill_shizuku_ready">Shizuku ready</string>
-    <string name="setup_pill_shizuku_off">Shizuku off</string>
-    <string name="setup_pill_shizuku_wait">Shizuku…</string>
+    <string name="setup_pill_service_ready">Service ready</string>
+    <string name="setup_pill_service_off">Service off</string>
+    <string name="setup_pill_service_wait">Service…</string>
     <string name="setup_car_projection">Car connected</string>
     <string name="setup_car_native">Automotive</string>
     <string name="setup_car_none">Car not connected</string>
@@ -82,10 +82,7 @@
     <string name="setup_log_title">Event log</string>
     <string name="setup_log_open">Tap to open</string>
     <string name="setup_log_close">Tap to close</string>
-    <string name="setup_shizuku_not_running">Shizuku not running</string>
-    <string name="setup_shizuku_need_permission">Shizuku running, permission needed</string>
-    <string name="setup_shizuku_starting">Shizuku authorized, service starting</string>
-    <string name="setup_shizuku_ready">Service ready</string>
+    <string name="setup_service_ready">Service ready</string>
 
     <string name="setup_cancel">Cancel</string>
     <string name="setup_save">Save</string>

@@ -33,7 +33,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.openboxauto.Diag
 import dev.openboxauto.R
-import dev.openboxauto.ShizukuBridge
+import dev.openboxauto.ServiceBridge
 import dev.openboxauto.Weather
 import java.util.Locale
 import kotlin.math.abs
@@ -169,7 +169,7 @@ open class CarWeatherActivity : Activity() {
     private fun close(why: String) {
         Diag.log("Meteo auto: chiudo ($why)")
         if (isTaskRoot) {
-            val service = ShizukuBridge.service
+            val service = ServiceBridge.service
             val displayId = CarPaneState.displayIdOf(this)
             if (service != null && displayId >= 0) {
                 val comp = CarDashboardActivity.component(pane)

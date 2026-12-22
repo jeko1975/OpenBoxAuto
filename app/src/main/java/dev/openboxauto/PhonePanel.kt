@@ -28,9 +28,9 @@ object PhonePanel {
 
     /** Fuori dal thread principale: e' una chiamata al servizio. */
     fun set(on: Boolean) {
-        val service = ShizukuBridge.service
+        val service = ServiceBridge.service
         if (service == null) {
-            Diag.log("Servizio Shizuku non pronto: non posso ${if (on) "accendere" else "spegnere"} il pannello")
+            Diag.log("Servizio non pronto: non posso ${if (on) "accendere" else "spegnere"} il pannello")
             return
         }
         Thread {

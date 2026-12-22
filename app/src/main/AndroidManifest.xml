@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Android Auto: template di navigazione = superficie libera su cui disegnare. -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
@@ -18,6 +19,8 @@
          BLUETOOTH serve fino ad Android 11; da 12 il nome del dispositivo non si legge. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- MulticastLock: la ricerca mDNS del Debug wireless anche a schermo spento. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <!-- Scheda "OBD" (obd/): collegamento a un adattatore ELM327 Bluetooth classico o LE.
          Fino ad Android 11 bastano BLUETOOTH e BLUETOOTH_ADMIN (normali: il secondo ferma e avvia
@@ -32,9 +35,14 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Solo per copiare lo sfondo del telefono come sfondo dell'auto (WallpaperManager lo chiede). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <!-- Avviso "Shizuku e' fermo" (ShizukuWatch.kt): controllo dopo l'accensione e notifica. -->
+    <!-- Dopo l'accensione: riavvio del servizio al primo Wi-Fi e avviso "servizio fermo" (ServiceWatch.kt). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Notifica discreta «Posizione dell'auto salvata» (Parking.kt) e avviso Shizuku; da Android 13 va concessa. -->
+    <!-- Riaccendere da soli il Debug wireless dopo un riavvio (adb/ServiceStarter.kt). Non si
+         chiede all'utente: se lo concede il processo del servizio con `pm grant` al primo avvio. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Notifica discreta «Posizione dell'auto salvata» (Parking.kt), codice di accoppiamento e
+         avviso "servizio fermo"; da Android 13 va concessa. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
@@ -52,8 +60,6 @@
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         </intent>
-        <!-- Guida di Shizuku: pulsante che apre l'app e comando di avvio dal PC. -->
-        <package android:name="moe.shizuku.privileged.api" />
         <!-- Tasti del volante (MediaRelay): riconoscere le app che sono gia' media di Android Auto. -->
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
@@ -106,15 +112,15 @@
             android:name=".WidgetCenterActivity"
             android:exported="false" />
 
-        <!-- Guida per riavviare Shizuku: si apre dalla notifica "Shizuku e' fermo". -->
+        <!-- Guida del servizio (accoppiamento, avvio, comando dal PC): dalla notifica "servizio fermo". -->
         <activity
-            android:name=".ShizukuGuideActivity"
+            android:name=".ServiceGuideActivity"
             android:exported="false"
-            android:label="@string/shizuku_guide_title" />
+            android:label="@string/service_guide_title" />
 
-        <!-- Dopo l'accensione controlla Shizuku (senza root si ferma a ogni riavvio). -->
+        <!-- Dopo l'accensione: riavvio del servizio al primo Wi-Fi e controllo. -->
         <receiver
-            android:name=".ShizukuBootReceiver"
+            android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -122,9 +128,17 @@
             </intent-filter>
         </receiver>
         <service
-            android:name=".ShizukuCheckJob"
+            android:name=".ServiceCheckJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name=".adb.ServiceStartJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Risposta diretta della notifica di accoppiamento (codice del Debug wireless). -->
+        <receiver
+            android:name=".adb.PairingReceiver"
+            android:exported="false" />
 
         <!-- Adattatore OBD e valori della scheda OBD. -->
         <activity
@@ -137,7 +151,7 @@
             android:exported="false"
             android:theme="@style/Theme.OpenBox.Car" />
 
-        <!-- Launcher sullo schermo dell'auto: lo avvia il servizio Shizuku sul display virtuale. -->
+        <!-- Launcher sullo schermo dell'auto: lo avvia il servizio sul display virtuale. -->
         <activity
             android:name=".car.CarLauncherActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
@@ -182,7 +196,7 @@
 
         <!-- Meteo a tutto schermo dell'auto (il Meteo di ColorOS e' solo verticale), uno per
              riquadro, nel task del cruscotto di quel riquadro: si apre sopra i widget e
-             Indietro ci torna. Esportata perche' la apre il servizio Shizuku con am start. -->
+             Indietro ci torna. Esportata perche' la apre il servizio con am start. -->
         <activity
             android:name=".car.CarWeatherActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
@@ -224,10 +238,11 @@
             </intent-filter>
         </service>
 
-        <!-- Shizuku consegna qui il proprio binder all'app. -->
+        <!-- Il processo del servizio (service/ShellMain.kt, utente shell) consegna qui il binder.
+             La permission la ha la shell, non le app; il provider controlla anche l'uid. -->
         <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
+            android:name=".ShellBinderProvider"
+            android:authorities="${applicationId}.shell"
             android:enabled="true"
             android:exported="true"
             android:multiprocess="false"

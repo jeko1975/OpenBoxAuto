@@ -30,7 +30,7 @@ import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.MediaListener
 import dev.openboxauto.R
-import dev.openboxauto.ShizukuBridge
+import dev.openboxauto.ServiceBridge
 import dev.openboxauto.Weather
 import dev.openboxauto.WidgetPrefs
 import java.text.SimpleDateFormat
@@ -927,7 +927,7 @@ open class CarDashboardActivity : Activity() {
 
     /** Meteo a tutto schermo nel riquadro di questo cruscotto (non va tra le recenti). */
     private fun openCarWeather() {
-        val service = ShizukuBridge.service ?: return openWeatherApp()
+        val service = ServiceBridge.service ?: return openWeatherApp()
         val displayId = display?.displayId ?: return
         val component = CarWeatherActivity.component(if (this is CarDashboardActivity2) 1 else 0)
         Diag.log("Scheda Meteo: schermata a tutto schermo")
@@ -1136,7 +1136,7 @@ open class CarDashboardActivity : Activity() {
             }.onFailure { Diag.error("navigazione", it) }
             return
         }
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         Thread {
             val out = runCatching { service.start(displayId, dev.openboxauto.Navigators.amArgs(this, p.address)) }
@@ -1311,7 +1311,7 @@ open class CarDashboardActivity : Activity() {
                 .onFailure { Diag.error("navigazione verso il parcheggio", it) }
             return
         }
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         Thread {
             val out = runCatching { service.start(displayId, dev.openboxauto.Parking.walkAmArgs(this, spot)) }
@@ -1603,7 +1603,7 @@ open class CarDashboardActivity : Activity() {
             }.onFailure { Diag.error("avvio di $component dal telefono", it) }
             return
         }
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         LauncherPrefs.addRecent(this, component)
         dev.openboxauto.AutoStartPrefs.recordLaunch(this, if (this is CarDashboardActivity2) 1 else 0, component)
@@ -1630,7 +1630,7 @@ open class CarDashboardActivity : Activity() {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             return
         }
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         val comp = CarLauncherActivity.component(if (this is CarDashboardActivity2) 1 else 0)
         Thread {
@@ -1640,7 +1640,7 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun openLauncher() {
-        val service = ShizukuBridge.service ?: return
+        val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         val comp = if (this is CarDashboardActivity2) CarLauncherActivity.component(1)
         else CarLauncherActivity.component(0)

@@ -26,7 +26,7 @@ import java.util.concurrent.CountDownLatch
  * Compone sullo schermo dell'auto uno o due display virtuali affiancati, con una barra
  * verticale fra i due.
  *
- * Ogni riquadro ha una SurfaceTexture: il servizio Shizuku ci aggancia un display virtuale
+ * Ogni riquadro ha una SurfaceTexture: il servizio ci aggancia un display virtuale
  * e le app ci disegnano dentro. Qui, su un thread OpenGL, le texture vengono copiate sulla
  * superficie di Android Auto. Cosi' i display non dipendono dalla superficie: se Android Auto
  * la toglie (cambio di app, perdita del fuoco video) le app restano aperte e alla nuova
