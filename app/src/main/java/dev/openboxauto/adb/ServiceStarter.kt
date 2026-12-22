@@ -191,8 +191,17 @@ object ServiceStarter {
         if (!wirelessDebuggingOn(context)) {
             if (canWriteSecureSettings(context)) {
                 Diag.log("Avvio del servizio: accendo il Debug wireless")
-                runCatching { Settings.Global.putInt(context.contentResolver, ADB_WIFI_ENABLED, 1) }
-                    .onFailure { Diag.error("accensione del Debug wireless", it) }
+                runCatching {
+                    // Android 17: «spento» qui vuol dire solo «nessuna porta annunciata in mDNS».
+                    // Dopo un riavvio dell'interfaccia (system_server ripartito, adbd no) il Debug
+                    // wireless resta acceso ma il suo annuncio sparisce (Pixel 7, 22/12/2026):
+                    // scrivere 1 non cambia nulla, lo si spegne prima e adbd si riannuncia.
+                    if (debugSettingsHidden) {
+                        Settings.Global.putInt(context.contentResolver, ADB_WIFI_ENABLED, 0)
+                        Thread.sleep(1_500)
+                    }
+                    Settings.Global.putInt(context.contentResolver, ADB_WIFI_ENABLED, 1)
+                }.onFailure { Diag.error("accensione del Debug wireless", it) }
                 if (!waitForConfirmation(context)) {
                     setState(State.NO_DEBUG)
                     return false
