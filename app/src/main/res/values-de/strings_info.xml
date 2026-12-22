@@ -102,6 +102,14 @@
     <string name="info_speed_led_hint">Lichterreihe von Grün bis Rot, wie ein Drehzahlmesser</string>
     <string name="info_speed_tape">Band</string>
     <string name="info_speed_tape_hint">Laufende Skala mit der Geschwindigkeit im Fenster, wie im Flugzeug</string>
+    <string name="info_speed_sign">Verkehrsschild</string>
+    <string name="info_speed_sign_hint">Die Geschwindigkeit in einem weißen Kreis mit rotem Rand, wie ein Tempolimit</string>
+    <string name="info_speed_sport">Sport</string>
+    <string name="info_speed_sport_hint">Schräge Ziffern und eine Reihe Pfeile, die aufleuchten</string>
+    <string name="info_speed_neon">Neon</string>
+    <string name="info_speed_neon_hint">Dünne leuchtende Ziffern in der Farbe der Geschwindigkeit</string>
+    <string name="info_speed_retro">Retro</string>
+    <string name="info_speed_retro_hint">Cremefarbenes Zifferblatt mit schwarzen Zahlen und rotem Zeiger</string>
     <string name="info_wstyle_sky">Himmel</string>
     <string name="info_wstyle_sky_hint">Animierter Himmel, Symbol, Temperatur und die nächsten Stunden</string>
     <string name="info_wstyle_big">Groß</string>

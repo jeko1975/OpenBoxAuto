@@ -38,6 +38,10 @@ object SpeedStyle {
         Style("digital", R.string.info_speed_digital, R.string.info_speed_digital_hint),
         Style("led", R.string.info_speed_led, R.string.info_speed_led_hint),
         Style("tape", R.string.info_speed_tape, R.string.info_speed_tape_hint),
+        Style("sign", R.string.info_speed_sign, R.string.info_speed_sign_hint),
+        Style("sport", R.string.info_speed_sport, R.string.info_speed_sport_hint),
+        Style("neon", R.string.info_speed_neon, R.string.info_speed_neon_hint),
+        Style("retro", R.string.info_speed_retro, R.string.info_speed_retro_hint),
     )
 
     /** Stile salvato; un valore sconosciuto torna all'arco. */
@@ -65,7 +69,8 @@ object SpeedStyle {
 }
 
 /**
- * Tachimetro nello stile [kind] ([SpeedStyle]): arco, lancetta, digitale, LED o nastro. La
+ * Tachimetro nello stile [kind] ([SpeedStyle]): arco, lancetta, digitale, LED, nastro, cartello,
+ * sportivo, neon o retro'. La
  * velocita' nuova ci arriva con un'animazione breve (lancetta e nastro scorrono). Fondo scala
  * 160 km/h o 100 mph ([miles]).
  */
@@ -86,7 +91,13 @@ class SpeedView(context: Context, private val kind: String, private val miles: B
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(if (kind == "digital" || kind == "led") "sans-serif-condensed" else "sans-serif-light", Typeface.NORMAL)
+        typeface = when (kind) {
+            "digital", "led" -> Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            "sign", "sport" -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            "neon" -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+            "retro" -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            else -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+        }
     }
     private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF8C96A3.toInt(); textAlign = Paint.Align.CENTER }
     private val rect = RectF()
@@ -133,6 +144,10 @@ class SpeedView(context: Context, private val kind: String, private val miles: B
             "digital" -> drawDigital(c)
             "led" -> drawLed(c)
             "tape" -> drawTape(c)
+            "sign" -> drawSign(c)
+            "sport" -> drawSport(c)
+            "neon" -> drawNeon(c)
+            "retro" -> drawRetro(c)
             else -> drawArc(c)
         }
     }
@@ -349,5 +364,143 @@ class SpeedView(context: Context, private val kind: String, private val miles: B
         c.drawPath(path, fill)
         small.textSize = max(10f * d, h * 0.1f)
         c.drawText(unit, rect.centerX(), min(h - 2 * d, rect.bottom + small.textSize * 1.3f), small)
+    }
+
+    // ---- cartello stradale: tondo bianco col bordo rosso, come un limite di velocita' ----
+
+    private fun drawSign(c: Canvas) {
+        val r = min(width, height) / 2f - 2 * d
+        if (r < 12 * d) return
+        val cx = width / 2f
+        val cy = height / 2f
+        // Oltre i 110 km/h il bordo pulsa piano, come un avviso.
+        val over = (kmh ?: 0f) >= 110f
+        fill.color = Color.WHITE
+        c.drawCircle(cx, cy, r, fill)
+        line.strokeCap = Paint.Cap.BUTT
+        line.strokeWidth = r * 0.2f
+        line.color = if (over) 0xFFE53935.toInt() else 0xFFD32F2F.toInt()
+        c.drawCircle(cx, cy, r - line.strokeWidth / 2, line)
+        text.color = 0xFF111111.toInt()
+        fit(text, r * 0.95f, r * 1.2f, if (valueText.length >= 3) "188" else "88")
+        c.drawText(valueText, cx, cy + text.textSize * 0.36f, text)
+        text.color = Color.WHITE
+        small.textSize = max(9f * d, r * 0.16f)
+        small.color = 0xFF555555.toInt()
+        c.drawText(unit, cx, cy + r * 0.58f, small)
+        small.color = 0xFF8C96A3.toInt()
+    }
+
+    // ---- sportivo: cifre inclinate e una fila di frecce che si accende ----
+
+    private fun drawSport(c: Canvas) {
+        val col = SpeedStyle.color(kmh)
+        fit(text, height * 0.6f, width * 0.6f)
+        text.textSkewX = -0.22f
+        val baseline = height * 0.6f
+        text.color = Color.WHITE
+        c.drawText(valueText, width / 2f, baseline, text)
+        text.textSkewX = 0f
+        small.textSize = max(10f * d, text.textSize * 0.2f)
+        small.textSkewX = -0.22f
+        c.drawText(unit.uppercase(), width / 2f, baseline + small.textSize * 1.3f, small)
+        small.textSkewX = 0f
+        // Frecce inclinate: si accendono col colore della velocita', l'ultima piu' viva.
+        val n = 12
+        val y0 = height - max(6f * d, height * 0.12f)
+        val h = max(5f * d, height * 0.1f)
+        val gap = 3 * d
+        val w = (width * 0.9f - gap * (n - 1)) / n
+        val x0 = width * 0.05f
+        val lit = ((shown / max) * n).coerceIn(0f, n.toFloat())
+        val path = android.graphics.Path()
+        for (i in 0 until n) {
+            val x = x0 + i * (w + gap)
+            path.reset()
+            path.moveTo(x, y0 + h); path.lineTo(x + w * 0.35f, y0); path.lineTo(x + w + w * 0.35f, y0); path.lineTo(x + w, y0 + h); path.close()
+            val on = i < floor(lit)
+            fill.color = if (on) colorAt((i + 1) * max / n) else 0x22FFFFFF
+            c.drawPath(path, fill)
+        }
+        fill.color = col
+    }
+
+    // ---- neon: cifre sottili luminose col colore della velocita' ----
+
+    private fun drawNeon(c: Canvas) {
+        val col = SpeedStyle.color(kmh)
+        fit(text, height * 0.72f, width * 0.7f)
+        val baseline = height / 2f + text.textSize * 0.3f
+        // Tubo al neon: contorno colorato con un alone ampio (ombra sfocata), poi l'anima chiara.
+        text.style = Paint.Style.STROKE
+        text.strokeWidth = 3f * d
+        text.color = col
+        text.setShadowLayer(14f * d, 0f, 0f, col)
+        c.drawText(valueText, width / 2f, baseline, text)
+        text.setShadowLayer(5f * d, 0f, 0f, col)
+        c.drawText(valueText, width / 2f, baseline, text)
+        text.clearShadowLayer()
+        text.strokeWidth = 1.2f * d
+        text.color = 0xEEFFFFFF.toInt()
+        c.drawText(valueText, width / 2f, baseline, text)
+        text.style = Paint.Style.FILL
+        text.color = Color.WHITE
+        small.textSize = max(10f * d, text.textSize * 0.18f)
+        small.color = col
+        c.drawText(unit, width / 2f, min(height - 2 * d, baseline + small.textSize * 1.5f), small)
+        small.color = 0xFF8C96A3.toInt()
+    }
+
+    // ---- retro': quadrante color crema, numeri neri, lancetta rossa ----
+
+    private fun drawRetro(c: Canvas) {
+        val r = min(width, height) / 2f - 2 * d
+        if (r < 16 * d) return
+        val cx = width / 2f
+        val cy = height / 2f
+        fill.color = 0xFFF1E6C8.toInt()
+        c.drawCircle(cx, cy, r, fill)
+        line.strokeCap = Paint.Cap.BUTT
+        line.strokeWidth = r * 0.06f
+        line.color = 0xFF8D6E3F.toInt()
+        c.drawCircle(cx, cy, r - line.strokeWidth / 2, line)
+        val major = if (miles) 10 else 20
+        small.textSize = r * 0.15f
+        small.color = 0xFF2B2118.toInt()
+        small.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        var u = 0
+        while (u <= max.toInt()) {
+            val big = u % major == 0
+            val a = Math.toRadians(150.0 + 240.0 * u / max)
+            val outer = r * 0.88f
+            val inner = outer - if (big) r * 0.12f else r * 0.06f
+            line.color = 0xFF2B2118.toInt()
+            line.strokeWidth = (if (big) 2f else 1f) * d
+            c.drawLine(cx + (cos(a) * inner).toFloat(), cy + (sin(a) * inner).toFloat(),
+                cx + (cos(a) * outer).toFloat(), cy + (sin(a) * outer).toFloat(), line)
+            if (big && u % (major * 2) == 0) {
+                val lr = inner - small.textSize * 0.85f
+                c.drawText("$u", cx + (cos(a) * lr).toFloat(), cy + (sin(a) * lr).toFloat() + small.textSize * 0.35f, small)
+            }
+            u += major / 2
+        }
+        small.typeface = Typeface.DEFAULT
+        // Valore in un riquadro come un contachilometri, sotto il perno.
+        text.textSize = r * 0.24f
+        text.color = 0xFF2B2118.toInt()
+        c.drawText(valueText, cx, cy + r * 0.5f, text)
+        small.textSize = r * 0.11f
+        c.drawText(unit, cx, cy + r * 0.5f + small.textSize * 1.3f, small)
+        small.color = 0xFF8C96A3.toInt()
+        text.color = Color.WHITE
+        val f = (shown / max).coerceIn(0f, 1.04f)
+        val a = Math.toRadians(150.0 + 240.0 * f)
+        line.color = 0xFFC62828.toInt()
+        line.strokeCap = Paint.Cap.ROUND
+        line.strokeWidth = max(2f * d, r * 0.03f)
+        c.drawLine(cx - (cos(a) * r * 0.15f).toFloat(), cy - (sin(a) * r * 0.15f).toFloat(),
+            cx + (cos(a) * r * 0.8f).toFloat(), cy + (sin(a) * r * 0.8f).toFloat(), line)
+        fill.color = 0xFF2B2118.toInt()
+        c.drawCircle(cx, cy, r * 0.07f, fill)
     }
 }

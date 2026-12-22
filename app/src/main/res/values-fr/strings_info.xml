@@ -102,6 +102,14 @@
     <string name="info_speed_led_hint">Rangée de voyants du vert au rouge, comme un compte-tours</string>
     <string name="info_speed_tape">Bande</string>
     <string name="info_speed_tape_hint">Échelle défilante avec la vitesse dans une fenêtre, comme en avion</string>
+    <string name="info_speed_sign">Panneau</string>
+    <string name="info_speed_sign_hint">La vitesse dans un cercle blanc bordé de rouge, comme une limitation de vitesse</string>
+    <string name="info_speed_sport">Sport</string>
+    <string name="info_speed_sport_hint">Chiffres inclinés et une rangée de flèches qui s\'allument</string>
+    <string name="info_speed_neon">Néon</string>
+    <string name="info_speed_neon_hint">Chiffres fins et lumineux de la couleur de la vitesse</string>
+    <string name="info_speed_retro">Rétro</string>
+    <string name="info_speed_retro_hint">Cadran crème avec chiffres noirs et aiguille rouge</string>
     <string name="info_wstyle_sky">Ciel</string>
     <string name="info_wstyle_sky_hint">Ciel animé, icône, température et les prochaines heures</string>
     <string name="info_wstyle_big">Grand</string>

@@ -74,7 +74,8 @@ show personal data.
   liquid, horizontal battery, vertical bar, segments, big number, always animated while
   visible (moving towards full while charging, slowly draining otherwise, pulsing below 20%),
   blue when plugged in. Speedometer: arc, needle dial, digital, LED rev-counter row, scrolling
-  tape. Weather: animated sky, big, hourly temperature chart with rain bars, large hour
+  tape, speed-limit road sign, sport (slanted digits and lighting arrows), glowing neon, retro
+  cream dial with a red needle. Weather: animated sky, big, hourly temperature chart with rain bars, large hour
   columns, minimal. Music: classic, full-card cover, spinning vinyl, bouncing equalizer,
   minimal. Trip: classic, tiles, rolling odometer, driving-time ring, bars.
   Agenda: list, next event (countdown, or a ring while it is on), timeline, calendar pages,

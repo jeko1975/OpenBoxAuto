@@ -102,6 +102,14 @@
     <string name="info_speed_led_hint">Fila di luci dal verde al rosso, come un contagiri</string>
     <string name="info_speed_tape">Nastro</string>
     <string name="info_speed_tape_hint">Scala che scorre con la velocità in una finestrella, come in aereo</string>
+    <string name="info_speed_sign">Cartello</string>
+    <string name="info_speed_sign_hint">La velocità in un tondo bianco col bordo rosso, come un limite di velocità</string>
+    <string name="info_speed_sport">Sportivo</string>
+    <string name="info_speed_sport_hint">Cifre inclinate e una fila di frecce che si accendono</string>
+    <string name="info_speed_neon">Neon</string>
+    <string name="info_speed_neon_hint">Cifre sottili luminose nel colore della velocità</string>
+    <string name="info_speed_retro">Retrò</string>
+    <string name="info_speed_retro_hint">Quadrante color crema con i numeri neri e la lancetta rossa</string>
     <string name="info_wstyle_sky">Cielo</string>
     <string name="info_wstyle_sky_hint">Cielo animato, icona, temperatura e le prossime ore</string>
     <string name="info_wstyle_big">Grande</string>

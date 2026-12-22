@@ -102,6 +102,14 @@
     <string name="info_speed_led_hint">Row of lights from green to red, like a rev counter</string>
     <string name="info_speed_tape">Tape</string>
     <string name="info_speed_tape_hint">Scrolling scale with the speed in a window, like aircraft</string>
+    <string name="info_speed_sign">Road sign</string>
+    <string name="info_speed_sign_hint">The speed in a white circle with a red border, like a speed limit sign</string>
+    <string name="info_speed_sport">Sport</string>
+    <string name="info_speed_sport_hint">Slanted digits and a row of arrows that light up</string>
+    <string name="info_speed_neon">Neon</string>
+    <string name="info_speed_neon_hint">Thin glowing digits in the colour of the speed</string>
+    <string name="info_speed_retro">Retro</string>
+    <string name="info_speed_retro_hint">Cream dial with black numbers and a red needle</string>
     <string name="info_wstyle_sky">Sky</string>
     <string name="info_wstyle_sky_hint">Animated sky, icon, temperature and the next hours</string>
     <string name="info_wstyle_big">Big</string>

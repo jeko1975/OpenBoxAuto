@@ -293,7 +293,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Configura sulla scheda Velocita' quando il permesso di posizione c'e'): Arco (come
       prima), Lancetta (quadrante con numeri, fasce verde/ambra/corallo e lancetta), Digitale
       (numero grande colorato con barra), LED (16 luci dal verde al rosso come un contagiri),
-      Nastro (scala che scorre con la velocita' in una finestrella, come in aereo). La
+      Nastro (scala che scorre con la velocita' in una finestrella, come in aereo), Cartello
+      (tondo bianco col bordo rosso, come un limite di velocita'), Sportivo (cifre inclinate e
+      frecce che si accendono), Neon (cifre luminose con l'alone nel colore della velocita'),
+      Retro' (quadrante crema, numeri neri e lancetta rossa). La
       velocita' nuova ci arriva in 600 ms (lancetta e nastro scorrono). In mph fondo scala 100
       e soglie convertite.
     - **Stili della scheda Meteo** (`car/WeatherStyle.kt`, impostazioni → Scheda Meteo, oppure

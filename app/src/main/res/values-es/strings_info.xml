@@ -102,6 +102,14 @@
     <string name="info_speed_led_hint">Fila de luces del verde al rojo, como un cuentarrevoluciones</string>
     <string name="info_speed_tape">Cinta</string>
     <string name="info_speed_tape_hint">Escala que se desplaza con la velocidad en una ventana, como en un avión</string>
+    <string name="info_speed_sign">Señal</string>
+    <string name="info_speed_sign_hint">La velocidad en un círculo blanco con borde rojo, como un límite de velocidad</string>
+    <string name="info_speed_sport">Deportivo</string>
+    <string name="info_speed_sport_hint">Dígitos inclinados y una fila de flechas que se encienden</string>
+    <string name="info_speed_neon">Neón</string>
+    <string name="info_speed_neon_hint">Dígitos finos y luminosos del color de la velocidad</string>
+    <string name="info_speed_retro">Retro</string>
+    <string name="info_speed_retro_hint">Esfera color crema con números negros y aguja roja</string>
     <string name="info_wstyle_sky">Cielo</string>
     <string name="info_wstyle_sky_hint">Cielo animado, icono, temperatura y las próximas horas</string>
     <string name="info_wstyle_big">Grande</string>
