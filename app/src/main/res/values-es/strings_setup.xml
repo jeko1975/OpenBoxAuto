@@ -34,6 +34,7 @@
     <string name="setup_battery_title">Batería del teléfono</string>
     <string name="setup_speed_title">Velocímetro</string>
     <string name="setup_weather_style_title">Tarjeta Tiempo</string>
+    <string name="setup_music_style_title">Tarjeta Música</string>
     <string name="setup_start_widgets_title">Empezar por los widgets</string>
     <string name="setup_start_widgets_off">En el coche se empieza por la cuadrícula de apps</string>
     <string name="setup_start_widgets_on">En el coche se empieza por las tarjetas; la cuadrícula está a un toque (Apps)</string>

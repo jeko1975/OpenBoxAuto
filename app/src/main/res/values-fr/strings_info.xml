@@ -112,6 +112,16 @@
     <string name="info_wstyle_hours_hint">Maintenant et les prochaines heures en grandes colonnes</string>
     <string name="info_wstyle_minimal">Épuré</string>
     <string name="info_wstyle_minimal_hint">Sans ciel : icône, température et une ligne, comme les autres cartes</string>
+    <string name="info_media_classic">Classique</string>
+    <string name="info_media_classic_hint">Pochette, titre, barre et commandes, fond teinté par la pochette</string>
+    <string name="info_media_cover">Pochette</string>
+    <string name="info_media_cover_hint">La pochette remplit la carte, titre et commandes par-dessus</string>
+    <string name="info_media_vinyl">Vinyle</string>
+    <string name="info_media_vinyl_hint">Un disque avec la pochette comme étiquette, qui tourne pendant la lecture</string>
+    <string name="info_media_bars">Égaliseur</string>
+    <string name="info_media_bars_hint">Grand titre et barres qui sautent pendant la lecture</string>
+    <string name="info_media_minimal">Épuré</string>
+    <string name="info_media_minimal_hint">Grand titre et grandes commandes, sans pochette</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

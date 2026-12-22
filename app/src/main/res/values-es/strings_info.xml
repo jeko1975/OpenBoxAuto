@@ -112,6 +112,16 @@
     <string name="info_wstyle_hours_hint">Ahora y las próximas horas en columnas grandes</string>
     <string name="info_wstyle_minimal">Sencillo</string>
     <string name="info_wstyle_minimal_hint">Sin cielo: icono, temperatura y una línea, como las demás tarjetas</string>
+    <string name="info_media_classic">Clásico</string>
+    <string name="info_media_classic_hint">Portada, título, barra y controles, fondo teñido por la portada</string>
+    <string name="info_media_cover">Portada</string>
+    <string name="info_media_cover_hint">La portada llena la tarjeta, título y controles encima</string>
+    <string name="info_media_vinyl">Vinilo</string>
+    <string name="info_media_vinyl_hint">Un disco con la portada como etiqueta, que gira mientras suena</string>
+    <string name="info_media_bars">Ecualizador</string>
+    <string name="info_media_bars_hint">Título grande y barras que saltan mientras suena</string>
+    <string name="info_media_minimal">Sencillo</string>
+    <string name="info_media_minimal_hint">Título grande y controles grandes, sin portada</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

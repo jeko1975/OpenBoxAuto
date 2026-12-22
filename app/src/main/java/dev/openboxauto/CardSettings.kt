@@ -14,6 +14,7 @@ import android.widget.Toast
 import dev.openboxauto.car.CarWidgetHost
 import dev.openboxauto.car.BatteryStyle
 import dev.openboxauto.car.ClockStyle
+import dev.openboxauto.car.MediaStyle
 import dev.openboxauto.car.SpeedStyle
 import dev.openboxauto.car.WeatherStyle
 
@@ -22,7 +23,8 @@ import dev.openboxauto.car.WeatherStyle
  * nell'elenco dei widget (per quelle dell'auto: Android Auto non passa la pressione prolungata).
  *
  * Widget Android: la loro schermata di configurazione, se il widget ne ha una.
- * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche;
+ * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche se
+ * manca, altrimenti stile;
  * Agenda → permesso del calendario; Meteo e Velocita' →
  * permesso di posizione se manca, altrimenti stile della scheda;
  * Parcheggio → permesso di posizione se manca, altrimenti cancellare il posto salvato;
@@ -50,7 +52,7 @@ object CardSettings {
             "phone" -> a.getString(R.string.dash_set_battery_style)
             "nav" -> a.getString(R.string.dash_set_destinations)
             "favorites" -> a.getString(R.string.dash_set_favorites)
-            "media" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_music_access)
+            "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_style else R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
             "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
@@ -86,7 +88,9 @@ object CardSettings {
             "favorites" -> a.startActivity(Intent(a, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_CHOOSE_FAVORITES, true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-            "media", "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            "media" -> if (MediaListener.isEnabled(a)) chooseMedia(a) { onChanged() }
+            else a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "calendar" -> a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
             "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseSpeed(a) { onChanged() }
             else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -213,7 +217,7 @@ object CardSettings {
         Diag.log("Scheda spostata ${if (dir < 0) "prima" else "dopo"}: ${label(a, key)}")
     }
 
-    // ---- stili: orologio, batteria, tachimetro, meteo ----
+    // ---- stili: orologio, batteria, tachimetro, meteo, musica ----
 
     fun chooseClock(a: Activity, onChosen: (ClockStyle.Style) -> Unit) {
         val styles = ClockStyle.all
@@ -254,6 +258,17 @@ object CardSettings {
             styles.indexOfFirst { it.id == WeatherStyle.get(a) }) { which ->
             WeatherStyle.set(a, styles[which].id)
             Diag.log("Meteo: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Stile della scheda Musica (auto e dashboard del telefono). */
+    fun chooseMedia(a: Activity, onChosen: (MediaStyle.Style) -> Unit) {
+        val styles = MediaStyle.all
+        chooseStyle(a, R.string.dash_set_music_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == MediaStyle.get(a) }) { which ->
+            MediaStyle.set(a, styles[which].id)
+            Diag.log("Musica: ${styles[which].label}")
             onChosen(styles[which])
         }
     }

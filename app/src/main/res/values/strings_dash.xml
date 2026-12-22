@@ -26,6 +26,7 @@
     <string name="dash_set_battery_style">Battery style</string>
     <string name="dash_set_speed_style">Speedometer style</string>
     <string name="dash_set_weather_style">Weather card style</string>
+    <string name="dash_set_music_style">Music card style</string>
     <string name="dash_set_destinations">Destination addresses</string>
     <string name="dash_set_favorites">Choose favorite apps</string>
     <string name="dash_set_music_access">Allow music access</string>

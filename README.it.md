@@ -283,8 +283,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       pioggia), Ore (adesso e le ore in colonne grandi, icona sopra la temperatura),
       Essenziale (senza cielo, sul fondo delle altre schede). Stessi dati di sempre
       (`Weather.cached()`), nessuna richiesta in piu'.
+    - **Stili della scheda Musica** (`car/MediaStyle.kt`, impostazioni → Scheda Musica, oppure
+      Configura sulla scheda quando l'accesso alle notifiche c'e'): Classico (come prima),
+      Copertina (la copertina riempie la scheda con una sfumatura scura, titolo e comandi
+      sopra), Vinile (disco con la copertina come etichetta, o l'icona dell'app, che gira a
+      60°/s mentre suona e si ferma in pausa), Equalizzatore (titolo grande e 7 barre che
+      saltano mentre suona, ferme e attenuate in pausa, nel colore della copertina; non e' lo
+      spettro vero: servirebbe il microfono), Essenziale (titolo grande, niente copertina ne'
+      barra, comandi grandi col Play in un tondo). Provati in pausa sul DHU; in riproduzione
+      no (Spotify non riparte da `cmd media_session` e non ho voluto far suonare il telefono).
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

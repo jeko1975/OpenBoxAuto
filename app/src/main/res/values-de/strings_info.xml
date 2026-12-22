@@ -112,6 +112,16 @@
     <string name="info_wstyle_hours_hint">Jetzt und die nächsten Stunden in großen Spalten</string>
     <string name="info_wstyle_minimal">Schlicht</string>
     <string name="info_wstyle_minimal_hint">Ohne Himmel: Symbol, Temperatur und eine Zeile wie die anderen Karten</string>
+    <string name="info_media_classic">Klassisch</string>
+    <string name="info_media_classic_hint">Cover, Titel, Fortschrittsbalken und Tasten, Hintergrund in der Farbe des Covers</string>
+    <string name="info_media_cover">Cover</string>
+    <string name="info_media_cover_hint">Das Cover füllt die ganze Karte, Titel und Tasten darüber</string>
+    <string name="info_media_vinyl">Schallplatte</string>
+    <string name="info_media_vinyl_hint">Eine Platte mit dem Cover als Etikett, die sich beim Abspielen dreht</string>
+    <string name="info_media_bars">Equalizer</string>
+    <string name="info_media_bars_hint">Großer Titel und Balken, die beim Abspielen hüpfen</string>
+    <string name="info_media_minimal">Schlicht</string>
+    <string name="info_media_minimal_hint">Großer Titel und große Tasten, ohne Cover</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

@@ -88,6 +88,12 @@ open class CarDashboardActivity : Activity() {
     private var mediaCardView: LinearLayout? = null
     private var mediaTint = 0
     private var mediaPlay: TextView? = null
+    /** Stile della scheda Musica ([MediaStyle]) e le sue viste animate. */
+    private var mediaStyle = "classic"
+    private var mediaVinyl: VinylView? = null
+    private var mediaEq: EqualizerView? = null
+    private var mediaCoverArt: android.graphics.Bitmap? = null
+    private var mediaIcon: Pair<String, android.graphics.Bitmap?>? = null
     private var speedValue: SpeedView? = null
     private var speedMiles = false
     private var phoneBattery: BatteryView? = null
@@ -425,7 +431,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -539,6 +545,7 @@ open class CarDashboardActivity : Activity() {
         weatherSky?.stop(); weatherSky = null; weatherChart = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
+        mediaVinyl = null; mediaEq = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; parkingUpdate = null; trip = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
@@ -1045,58 +1052,109 @@ open class CarDashboardActivity : Activity() {
         if (cn != null) openApp(cn.flattenToString()) else Diag.log("Nessuna app orologio")
     }
 
+    /**
+     * Scheda Musica nello stile scelto ([MediaStyle]): Classico (copertina, titolo, barra,
+     * comandi; fondo tinto dalla copertina), Copertina (a tutta scheda, testi sopra), Vinile
+     * (disco che gira mentre suona), Equalizzatore (barre che saltano), Essenziale (titolo e
+     * comandi grandi). [updateMedia] riempie le viste che lo stile ha creato.
+     */
     private fun mediaCard() = card(getString(R.string.dash_card_music), 0xFF5EE0A0.toInt()).apply {
         mediaCardView = this
         mediaTint = 0
-        val row = LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            // Copertina o titolo: apre l'app che sta suonando.
+        mediaCoverArt = null
+        val style = MediaStyle.get(context)
+        mediaStyle = style
+        val cover = style == "cover"
+        if (cover) (getChildAt(0) as? TextView)?.let { shade(it) }
+        // Titolo, artista e app (tocco: apre l'app che sta suonando).
+        fun texts(titleSp: Float, padStart: Int) = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(padStart), 0, 0, 0)
+            mediaTitle = TextView(context).apply {
+                setTextColor(Color.WHITE); textSize = titleSp; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                if (style == "minimal" || style == "bars") typeface = Typeface.DEFAULT_BOLD
+                if (cover) shade(this)
+            }.also { addView(it) }
+            mediaArtist = small(if (cover) SKY_TEXT else MUTED).also { it.maxLines = 1; if (cover) shade(it); addView(it) }
+            // Nell'essenziale e sulla copertina (gia' piena) niente riga dell'app.
+            if (style != "minimal" && !cover) mediaApp = small(if (cover) SKY_TEXT else MUTED)
+                .also { it.maxLines = 1; it.textSize = 11f; if (cover) shade(it); addView(it) }
             setOnClickListener { openMediaApp() }
         }
-        mediaArt = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = GradientDrawable().apply { setColor(0xFF2A2F36.toInt()); cornerRadius = dp(10).toFloat() }
-            clipToOutline = true
+        when (style) {
+            "cover" -> {
+                addView(View(context), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+                addView(texts(15f, 0))
+            }
+            "vinyl" -> addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                mediaVinyl = VinylView(context).also { addView(it, LinearLayout.LayoutParams(dp(64), dp(64))) }
+                addView(texts(15f, 12), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                setOnClickListener { openMediaApp() }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            "bars" -> addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(texts(17f, 0), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                mediaEq = EqualizerView(context).also {
+                    addView(it, LinearLayout.LayoutParams(dp(64), dp(44)).apply { marginStart = dp(10) })
+                }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            "minimal" -> addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(texts(20f, 0), LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            else -> {
+                val row = LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    // Copertina o titolo: apre l'app che sta suonando.
+                    setOnClickListener { openMediaApp() }
+                }
+                mediaArt = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    background = GradientDrawable().apply { setColor(0xFF2A2F36.toInt()); cornerRadius = dp(10).toFloat() }
+                    clipToOutline = true
+                }
+                row.addView(mediaArt, LinearLayout.LayoutParams(dp(56), dp(56)))
+                row.addView(texts(15f, 10), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            }
         }
-        row.addView(mediaArt, LinearLayout.LayoutParams(dp(56), dp(56)))
-        val texts = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), 0, 0, 0)
+        // Avanzamento: barra sottile e tempi ai lati (nell'essenziale niente barra).
+        if (style != "minimal") {
+            val progressRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+            mediaPos = small(if (cover) SKY_TEXT else MUTED).apply { textSize = 11f; maxLines = 1; if (cover) shade(this) }.also { progressRow.addView(it) }
+            mediaBar = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 1000
+                progressTintList = android.content.res.ColorStateList.valueOf(if (cover) Color.WHITE else 0xFF5EE0A0.toInt())
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x33FFFFFF)
+            }
+            progressRow.addView(mediaBar, LinearLayout.LayoutParams(0, dp(4), 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
+            mediaDur = small(if (cover) SKY_TEXT else MUTED).apply { textSize = 11f; maxLines = 1; if (cover) shade(this) }.also { progressRow.addView(it) }
+            addView(progressRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         }
-        mediaTitle = TextView(context).apply {
-            setTextColor(Color.WHITE); textSize = 15f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-        }.also { texts.addView(it) }
-        mediaArtist = small().also { it.maxLines = 1; texts.addView(it) }
-        mediaApp = small().also { it.maxLines = 1; it.textSize = 11f; texts.addView(it) }
-        row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        // Avanzamento: barra sottile e tempi ai lati.
-        val progressRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        mediaPos = small().apply { textSize = 11f; maxLines = 1 }.also { progressRow.addView(it) }
-        mediaBar = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 1000
-            progressTintList = android.content.res.ColorStateList.valueOf(0xFF5EE0A0.toInt())
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x33FFFFFF)
-        }
-        progressRow.addView(mediaBar, LinearLayout.LayoutParams(0, dp(4), 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
-        mediaDur = small().apply { textSize = 11f; maxLines = 1 }.also { progressRow.addView(it) }
-        addView(progressRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        // Comandi: nell'essenziale piu' grandi, con il tasto centrale in un tondo.
+        val big = style == "minimal"
         val controls = LinearLayout(context).apply { gravity = Gravity.CENTER }
         fun ctl(label: String, action: () -> Unit) = TextView(context).apply {
-            text = label; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            text = label; textSize = if (big) 26f else 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            if (cover) shade(this)
             setOnClickListener { action() }
         }
+        val h = dp(if (big) 48 else 40)
         controls.addView(ctl("⏮") { media { it.transportControls.skipToPrevious() } },
-            LinearLayout.LayoutParams(0, dp(40), 1f))
+            LinearLayout.LayoutParams(0, h, 1f))
         mediaPlay = ctl("⏯") {
             media {
                 if (it.playbackState?.state == PlaybackState.STATE_PLAYING) it.transportControls.pause()
                 else it.transportControls.play()
             }
+        }.apply {
+            if (big) background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x335EE0A0) }
         }
-        controls.addView(mediaPlay, LinearLayout.LayoutParams(0, dp(40), 1f))
+        controls.addView(mediaPlay, if (big) LinearLayout.LayoutParams(h, h).apply { marginStart = dp(16); marginEnd = dp(16) }
+            else LinearLayout.LayoutParams(0, h, 1f))
         controls.addView(ctl("⏭") { media { it.transportControls.skipToNext() } },
-            LinearLayout.LayoutParams(0, dp(40), 1f))
+            LinearLayout.LayoutParams(0, h, 1f))
         addView(controls)
     }
 
@@ -1522,6 +1580,8 @@ open class CarDashboardActivity : Activity() {
             mediaArt?.setPadding(dp(14), dp(14), dp(14), dp(14))
             mediaBar?.progress = 0
             mediaPos?.text = ""; mediaDur?.text = ""
+            mediaVinyl?.set(null, false)
+            mediaEq?.setPlaying(false)
             tintMediaCard(null)
         }
         if (!MediaListener.isEnabled(this)) { idle(getString(R.string.dash_music_off), getString(R.string.dash_music_enable)); return }
@@ -1546,7 +1606,11 @@ open class CarDashboardActivity : Activity() {
         else mediaArt?.setImageDrawable(runCatching { packageManager.getApplicationIcon(c.packageName) }.getOrNull())
         tintMediaCard(art)
         val state = c.playbackState
-        mediaPlay?.text = if (state?.state == PlaybackState.STATE_PLAYING) "⏸" else "▶"
+        val playing = state?.state == PlaybackState.STATE_PLAYING
+        mediaPlay?.text = if (playing) "⏸" else "▶"
+        // Vinile: senza copertina l'etichetta e' l'icona dell'app.
+        mediaVinyl?.set(art ?: appIconBitmap(c.packageName), playing)
+        mediaEq?.setPlaying(playing)
         // Posizione stimata: quella dell'ultimo aggiornamento + il tempo passato, se suona.
         val duration = md.getLong(MediaMetadata.METADATA_KEY_DURATION)
         if (state != null && duration > 0) {
@@ -1564,6 +1628,23 @@ open class CarDashboardActivity : Activity() {
         }
     }
 
+    /** Icona dell'app in bitmap (etichetta del vinile senza copertina), tenuta finche' l'app e' la stessa. */
+    private fun appIconBitmap(pkg: String): android.graphics.Bitmap? {
+        mediaIcon?.let { if (it.first == pkg) return it.second }
+        val bmp = runCatching {
+            val icon = packageManager.getApplicationIcon(pkg)
+            val side = dp(96)
+            android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888).also {
+                val cv = android.graphics.Canvas(it)
+                cv.drawColor(0xFF2A2F36.toInt())
+                icon.setBounds(side / 6, side / 6, side * 5 / 6, side * 5 / 6)
+                icon.draw(cv)
+            }
+        }.getOrNull()
+        mediaIcon = pkg to bmp
+        return bmp
+    }
+
     private fun mmss(ms: Long): String {
         val s = ms / 1000
         return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
@@ -1572,6 +1653,14 @@ open class CarDashboardActivity : Activity() {
     /** Sfondo della scheda tinto col colore medio della copertina (scurito); senza copertina, quello di serie. */
     private fun tintMediaCard(art: android.graphics.Bitmap?) {
         val view = mediaCardView ?: return
+        if (mediaStyle == "cover") {
+            // Copertina a tutta scheda: si ridisegna solo quando cambia la copertina.
+            if (art === mediaCoverArt && view.background is CoverDrawable) return
+            mediaCoverArt = art
+            view.background = CoverDrawable(art, dp(18).toFloat(), intArrayOf(CARD, CARD_2))
+            view.clipToOutline = true
+            return
+        }
         val color = art?.let {
             runCatching {
                 val one = android.graphics.Bitmap.createScaledBitmap(it, 1, 1, true)
@@ -1582,6 +1671,8 @@ open class CarDashboardActivity : Activity() {
         } ?: 0
         if (color == mediaTint) return
         mediaTint = color
+        // Equalizzatore nel colore della copertina, schiarito perche' si veda sul fondo.
+        mediaEq?.color = if (color == 0) 0xFF5EE0A0.toInt() else blend(color, Color.WHITE, 0.35f)
         val top = if (color == 0) CARD else blend(color, 0xFF000000.toInt(), 0.55f)
         val bottom = if (color == 0) CARD_2 else blend(color, 0xFF000000.toInt(), 0.78f)
         view.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(top, bottom))

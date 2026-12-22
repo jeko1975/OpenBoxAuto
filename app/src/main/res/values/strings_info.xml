@@ -112,6 +112,16 @@
     <string name="info_wstyle_hours_hint">Now and the next hours in large columns</string>
     <string name="info_wstyle_minimal">Minimal</string>
     <string name="info_wstyle_minimal_hint">No sky: icon, temperature and one line, like the other cards</string>
+    <string name="info_media_classic">Classic</string>
+    <string name="info_media_classic_hint">Cover, title, progress bar and controls, background tinted by the cover</string>
+    <string name="info_media_cover">Cover</string>
+    <string name="info_media_cover_hint">The cover fills the whole card, title and controls on top</string>
+    <string name="info_media_vinyl">Vinyl</string>
+    <string name="info_media_vinyl_hint">A record with the cover as its label, spinning while music plays</string>
+    <string name="info_media_bars">Equalizer</string>
+    <string name="info_media_bars_hint">Large title and bars that bounce while music plays</string>
+    <string name="info_media_minimal">Minimal</string>
+    <string name="info_media_minimal_hint">Large title and large controls, no cover</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

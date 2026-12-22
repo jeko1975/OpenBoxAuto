@@ -26,6 +26,7 @@
     <string name="dash_set_battery_style">Akkustil</string>
     <string name="dash_set_speed_style">Tachostil</string>
     <string name="dash_set_weather_style">Stil der Wetterkarte</string>
+    <string name="dash_set_music_style">Stil der Musikkarte</string>
     <string name="dash_set_destinations">Zieladressen</string>
     <string name="dash_set_favorites">Lieblings-Apps wählen</string>
     <string name="dash_set_music_access">Musikzugriff erlauben</string>

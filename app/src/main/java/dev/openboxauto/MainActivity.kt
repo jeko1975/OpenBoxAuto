@@ -209,6 +209,11 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.WeatherStyle.label(this)) {
             CardSettings.chooseWeather(this) { weatherRow.subtitle.text = it.label }
         }
+        lateinit var musicRow: PhoneUi.Row
+        musicRow = PhoneUi.row(car, R.drawable.ic_music, PhoneUi.GREEN, getString(R.string.setup_music_style_title),
+            dev.openboxauto.car.MediaStyle.label(this)) {
+            CardSettings.chooseMedia(this) { musicRow.subtitle.text = it.label }
+        }
         PhoneUi.switchRow(car, R.drawable.ic_dashboard, PhoneUi.GREEN, getString(R.string.setup_start_widgets_title),
             getString(R.string.setup_start_widgets_off), WidgetPrefs.startWithWidgets(this),
             subtitleOn = getString(R.string.setup_start_widgets_on)) {
@@ -496,6 +501,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("debug_battery")?.let { dev.openboxauto.car.BatteryStyle.set(this, it) }
         i.getStringExtra("debug_speed")?.let { dev.openboxauto.car.SpeedStyle.set(this, it) }
         i.getStringExtra("debug_weather")?.let { dev.openboxauto.car.WeatherStyle.set(this, it) }
+        i.getStringExtra("debug_music")?.let { dev.openboxauto.car.MediaStyle.set(this, it) }
         // Ripristino da un file senza il selettore (che non accetta i tocchi di adb), es.
         // --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/b.zip
         i.getStringExtra("debug_restore")?.let { backup.load(android.net.Uri.parse(it)) }

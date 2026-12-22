@@ -112,6 +112,16 @@
     <string name="info_wstyle_hours_hint">Adesso e le prossime ore in colonne grandi</string>
     <string name="info_wstyle_minimal">Essenziale</string>
     <string name="info_wstyle_minimal_hint">Senza cielo: icona, temperatura e una riga, come le altre schede</string>
+    <string name="info_media_classic">Classico</string>
+    <string name="info_media_classic_hint">Copertina, titolo, barra e comandi, fondo tinto dalla copertina</string>
+    <string name="info_media_cover">Copertina</string>
+    <string name="info_media_cover_hint">La copertina riempie la scheda, titolo e comandi sopra</string>
+    <string name="info_media_vinyl">Vinile</string>
+    <string name="info_media_vinyl_hint">Un disco con la copertina come etichetta, che gira mentre suona</string>
+    <string name="info_media_bars">Equalizzatore</string>
+    <string name="info_media_bars_hint">Titolo grande e barre che saltano mentre suona</string>
+    <string name="info_media_minimal">Essenziale</string>
+    <string name="info_media_minimal_hint">Titolo grande e comandi grandi, senza copertina</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>
