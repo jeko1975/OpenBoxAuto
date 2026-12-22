@@ -101,7 +101,7 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
 
     private fun speed(kmh: Float?, miles: Boolean): String {
         kmh ?: return "—"
-        return if (miles) "${(kmh / 1.609344f).roundToInt()} mph" else "${kmh.roundToInt()} km/h"
+        return if (miles) "${(kmh / Trip.KM_PER_MILE).roundToInt()} mph" else "${kmh.roundToInt()} km/h"
     }
 
     /**

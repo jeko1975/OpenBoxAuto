@@ -40,7 +40,7 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   the car.
 - **Trip card.** Since the car was connected: distance (filtered GPS), driving and total time,
   average and top speed; after disconnecting it shows the last trip. Kilometres or miles
-  depending on the region. Uses the GPS the app already listens to, no extra one.
+  depending on the region, and the speed card follows (km/h or mph). Uses the GPS the app already listens to, no extra one.
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
   navigation card shows the next turn, distance and arrival time, with an animated arrow.
 - **Next turn on the instrument cluster.** OpenBoxAuto passes Google Maps' next turn to Android

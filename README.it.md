@@ -531,7 +531,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           quindi dopo lo scollegamento la scheda dice «Ultimo viaggio» con gli orari.
         - Larga (da 300 dp) chilometri a sinistra e righe a destra; stretta in colonna, e le
           righe che non stanno nelle celle basse si tralasciano. Miglia e mph con la regione
-          US, GB, LR, MM.
+          US, GB, LR, MM (`Trip.miles()`); con la stessa regola anche la scheda Velocita'
+          passa a mph, con l'arco fino a 100 mph invece di 160 km/h (colori alle stesse soglie).
         - Prova in debug: `DebugDriveActivity --ei kmh 60 --ez route true` finge un percorso
           (una posizione al secondo in curva larga, ogni 20 una imprecisa, ogni 30 un salto di
           3 km: nel registro «Viaggio finito: … posizioni scartate N»); `--ei kmh -1 --ez route

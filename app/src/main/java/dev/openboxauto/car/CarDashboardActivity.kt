@@ -36,6 +36,7 @@ import dev.openboxauto.WidgetPrefs
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Schermata a widget per lo schermo dell'auto: schede con ora, meteo, musica, velocita',
@@ -81,6 +82,7 @@ open class CarDashboardActivity : Activity() {
     private var mediaTint = 0
     private var mediaPlay: TextView? = null
     private var speedValue: ArcGauge? = null
+    private var speedMiles = false
     private var phoneBattery: ArcGauge? = null
     private var phoneBatterySub: TextView? = null
     private var agendaList: LinearLayout? = null
@@ -420,7 +422,7 @@ open class CarDashboardActivity : Activity() {
     private val locationListener = LocationListener { loc ->
         lastLocation = loc
         parkingUpdate?.invoke()
-        showSpeed(if (loc.hasSpeed()) (loc.speed * 3.6f).toInt() else null)
+        showSpeed(if (loc.hasSpeed()) loc.speed * 3.6f else null)
         if (Weather.cached() == null) refreshWeather()
     }
 
@@ -1000,24 +1002,29 @@ open class CarDashboardActivity : Activity() {
         addView(controls)
     }
 
-    /** Contachilometri ad arco (0-160 km/h); il colore passa da verde ad ambra a corallo. */
+    /**
+     * Contachilometri ad arco (0-160 km/h, 0-100 mph dove si usano le miglia, come la scheda
+     * Viaggio); il colore passa da verde ad ambra a corallo alle stesse soglie in km/h.
+     */
     private fun speedCard() = card(getString(R.string.dash_card_speed), 0xFFFF7A6B.toInt()).apply {
-        speedValue = ArcGauge(context).apply { unitText = "km/h"; color = SPEED_LOW }
+        speedMiles = dev.openboxauto.Trip.miles()
+        speedValue = ArcGauge(context).apply { unitText = if (speedMiles) "mph" else "km/h"; color = SPEED_LOW }
             .also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)) }
         if (!hasLocation()) addView(small().apply {
             text = getString(R.string.dash_allow_location_phone); gravity = Gravity.CENTER
         })
     }
 
-    private fun showSpeed(kmh: Int?) {
+    private fun showSpeed(kmh: Float?) {
         val g = speedValue ?: return
-        g.valueText = kmh?.toString() ?: "--"
+        val shown = kmh?.let { if (speedMiles) it / dev.openboxauto.Trip.KM_PER_MILE else it }?.roundToInt()
+        g.valueText = shown?.toString() ?: "--"
         g.color = when {
-            kmh == null || kmh < 60 -> SPEED_LOW
-            kmh < 110 -> 0xFFFFC857.toInt()
+            kmh == null || kmh < 60f -> SPEED_LOW
+            kmh < 110f -> 0xFFFFC857.toInt()
             else -> 0xFFFF7A6B.toInt()
         }
-        g.setFraction((kmh ?: 0) / 160f)
+        g.setFraction((shown ?: 0) / if (speedMiles) 100f else 160f)
     }
 
     /** Prossimi impegni del calendario (fino a 3), aggiornati ogni minuto. */
