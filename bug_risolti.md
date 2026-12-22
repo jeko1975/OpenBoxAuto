@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-22 — Build di debug di GitHub segnate come fallite (commit 11e1035)
+- **Sintomo**: su GitHub Actions alcune esecuzioni di «Build debug» comparivano con la X rossa
+  («Canceling since a higher priority waiting request for build-refs/heads/main exists»).
+- **Causa**: `build.yml` aveva `concurrency` con `cancel-in-progress: true`: con le sessioni
+  parallele che spingevano su main a pochi secondi l'una dall'altra, ogni push annullava la
+  build del precedente. Il codice compilava: erano annullamenti, non errori.
+- **Correzione**: tolto il gruppo di concorrenza, ogni push ha la sua build; i push che
+  toccano solo `*.md` o `docs/` non la avviano, per i minuti di Actions del repository privato.
+  La «Release» fallita del 21/12 invece e' voluta: mancano i secret della firma.
+
 ## 2026-12-21 — Pagina d'attesa dell'auto con i testi in colonna (commit 98419d7)
 - **Sintomo**: senza Shizuku pronto la pagina d'attesa mostrava «OpenBo» troncato e il
   suggerimento una parola per riga, in un riquadro stretto quanto l'icona.
