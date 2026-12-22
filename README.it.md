@@ -413,7 +413,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         subito, senza ricollegare l'auto (`Compositor.setScale`). Costo misurato col
         cruscotto aperto: SurfaceFlinger ~62% contro ~52%. Provato sul telefono e sul DHU,
         tocchi compresi.
-    - **Dopo la 0.18.0**:
+    - **0.19.0** (22/12/2026; il servizio parte dall'app con il Debug wireless, senza Shizuku):
       - **Pubblicazione su GitHub** (vedi «Pubblicare» piu' sotto): GitHub Actions compila
         l'APK di debug a ogni push su main (`.github/workflows/build.yml`, artefatto
         scaricabile dall'esecuzione) e, a ogni tag `v*`, una release firmata con la chiave dei
@@ -871,15 +871,17 @@ L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
 ## Pubblicare (GitHub Actions)
 
 - **Debug**: ogni push su main avvia «Build debug» (`.github/workflows/build.yml`, JDK 21,
-  Android SDK e Gradle 8.11.1 preparati dal runner, niente `E:\Android`). L'APK sta negli
+  Android SDK e Gradle 8.11.1 preparati dal runner, niente `E:\Android`). I push che toccano
+  solo file `.md` o `docs/` non la avviano, e una build in corso non viene annullata dal push
+  successivo: prima con le spinte ravvicinate risultavano build annullate con la X rossa. L'APK sta negli
   artefatti dell'esecuzione (Actions → l'esecuzione → Artifacts), o:
   `gh run download --repo jeko1975/OpenBoxAuto -n OpenBoxAuto-<versione>-debug-<sha7>`.
   La chiave di debug del runner cambia ogni volta: non si installa sopra un APK compilato in
   locale (prima `adb uninstall dev.openboxauto`, che cancella le impostazioni dell'app).
-- **Release**: un tag `v<versionName>` (es. `v0.18.0`, deve coincidere con `versionName`)
+- **Release**: un tag `v<versionName>` (es. `v0.19.0`, deve coincidere con `versionName`)
   avvia «Release» (`release.yml`): firma con la chiave dei secret, verifica con `apksigner` che
   non sia quella di debug e pubblica `OpenBoxAuto-<versione>.apk` e il suo `.sha256` nelle
-  Release, con le note generate dai commit. Un tag con `-` (es. `v0.19.0-beta1`) esce come
+  Release, con le note generate dai commit. Un tag con `-` (es. `v0.20.0-beta1`) esce come
   pre-release. Da Actions → Release → Run workflow su main fa la stessa prova senza
   pubblicare (APK firmato fra gli artefatti).
 - **Firma**: `app/build.gradle.kts` legge `OPENBOX_KEYSTORE_FILE`, `OPENBOX_KEYSTORE_PASSWORD`,
@@ -918,7 +920,7 @@ gestore delle password insieme alle due password).
    del keystore.
 4. Cancella il file `.b64` temporaneo (il `.jks` resta, con la sua copia di riserva).
 5. Prova senza pubblicare: Actions → Release → Run workflow; poi la prima release vera con
-   `git tag v0.18.0` e `git push origin v0.18.0`.
+   `git tag v0.19.0` e `git push origin v0.19.0`.
 
 ## Provare senza auto: Desktop Head Unit
 
