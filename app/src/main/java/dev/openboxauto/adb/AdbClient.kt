@@ -84,7 +84,10 @@ class AdbClient(private val host: String, private val port: Int, private val key
                     write(out, A_OKAY, local, msg.arg0, ByteArray(0))
                 }
                 A_CLSE -> {
-                    if (remote != 0) write(out, A_CLSE, local, remote, ByteArray(0))
+                    // CLSE senza OKAY: adbd ha rifiutato il flusso (visto il 22/12 subito dopo
+                    // un aggiornamento dell'app), il comando non e' partito.
+                    if (remote == 0) throw IOException("adbd ha rifiutato il comando")
+                    write(out, A_CLSE, local, remote, ByteArray(0))
                     return text.toString()
                 }
             }

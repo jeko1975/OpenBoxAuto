@@ -198,27 +198,38 @@ object ServiceStarter {
                 tr(R.string.adb_error_no_port))
             return false
         }
-        try {
-            AdbClient("127.0.0.1", port, AdbKey.get(context)).use { adb ->
-                adb.connect()
-                if (!canWriteSecureSettings(context)) {
-                    val out = adb.shell("pm grant ${BuildConfig.APPLICATION_ID} ${Manifest.permission.WRITE_SECURE_SETTINGS} 2>&1").trim()
-                    Diag.log("Permesso WRITE_SECURE_SETTINGS: ${out.ifEmpty { "concesso" }}")
+        // Due tentativi: il primo comando dopo un aggiornamento dell'app e' stato rifiutato da
+        // adbd una volta (22/12), il secondo, due secondi dopo, e' andato.
+        for (attempt in 1..2) {
+            try {
+                AdbClient("127.0.0.1", port, AdbKey.get(context)).use { adb ->
+                    adb.connect()
+                    if (!canWriteSecureSettings(context)) {
+                        val out = adb.shell("pm grant ${BuildConfig.APPLICATION_ID} ${Manifest.permission.WRITE_SECURE_SETTINGS} 2>&1").trim()
+                        Diag.log("Permesso WRITE_SECURE_SETTINGS: ${out.ifEmpty { "concesso" }}")
+                    }
+                    val out = adb.shell(launchCommand(context)).trim()
+                    if (out.isNotEmpty()) Diag.log("Avvio del processo del servizio: $out")
                 }
-                val out = adb.shell(launchCommand(context)).trim()
-                if (out.isNotEmpty()) Diag.log("Avvio del processo del servizio: $out")
+                if (waitForService(10_000)) return finished(true)
+                if (attempt == 2) return finished(false)
+                Diag.log("Avvio del servizio: il processo non risponde, riprovo")
+            } catch (e: AdbClient.NotPairedException) {
+                Diag.log("Avvio del servizio: adbd non riconosce la chiave (${e.message})")
+                setPaired(context, false)
+                setState(State.NOT_PAIRED)
+                return false
+            } catch (t: Throwable) {
+                if (attempt == 2) {
+                    Diag.error("avvio del servizio", t)
+                    setState(State.FAILED, t.message ?: t.javaClass.simpleName)
+                    return false
+                }
+                Diag.log("Avvio del servizio: ${t.message ?: t.javaClass.simpleName}, riprovo")
             }
-        } catch (e: AdbClient.NotPairedException) {
-            Diag.log("Avvio del servizio: adbd non riconosce la chiave (${e.message})")
-            setPaired(context, false)
-            setState(State.NOT_PAIRED)
-            return false
-        } catch (t: Throwable) {
-            Diag.error("avvio del servizio", t)
-            setState(State.FAILED, t.message ?: t.javaClass.simpleName)
-            return false
+            Thread.sleep(2_000)
         }
-        return finished(waitForService(10_000))
+        return finished(false)
     }
 
     /**

@@ -828,6 +828,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
             nell'avviso («spunta Consenti sempre su questa rete e tocca Consenti») e aspetta la
             risposta fino a 2 minuti. La fiducia e' per access point (BSSID, si legge in
             `dumpsys adb`): un ripetitore o l'altra banda dello stesso router la chiedono di nuovo.
+          - subito dopo un aggiornamento dell'app adbd ha rifiutato una volta il comando di
+            avvio (CLSE senza OKAY), che il client prendeva per riuscito: ora e' un errore e
+            l'avvio riprova una volta dopo 2 s (al secondo tentativo e' partito).
           - La porta di adbd (`service.adb.tls.port`) non e' leggibile dalle app (SELinux,
             `adbd_prop`): resta mDNS.
         - Prove (build di debug): `am start -n dev.openboxauto/.DebugServiceActivity --es pair
