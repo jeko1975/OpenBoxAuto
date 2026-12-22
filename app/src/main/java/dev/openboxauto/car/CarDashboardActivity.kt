@@ -396,6 +396,9 @@ open class CarDashboardActivity : Activity() {
             status?.update()
             parkingUpdate?.invoke()
             trip?.update()
+            // Prove: la velocita' finta di DebugDriveActivity anche sul tachimetro.
+            dev.openboxauto.DrivingPrefs.simulatedKmh(this@CarDashboardActivity)
+                .takeIf { it >= 0 }?.let { showSpeed(it.toFloat()) }
             handler.postDelayed(this, 1000)
         }
     }
@@ -422,7 +425,7 @@ open class CarDashboardActivity : Activity() {
     private val locationListener = LocationListener { loc ->
         lastLocation = loc
         parkingUpdate?.invoke()
-        showSpeed(if (loc.hasSpeed()) loc.speed * 3.6f else null)
+        if (dev.openboxauto.DrivingPrefs.simulatedKmh(this) < 0) showSpeed(if (loc.hasSpeed()) loc.speed * 3.6f else null)
         if (Weather.cached() == null) refreshWeather()
     }
 
