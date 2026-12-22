@@ -47,6 +47,10 @@ show personal data.
 
 ![The nine sizes of the Favorites card on the car dashboard](docs/screenshots/favorites-sizes.png)
 
+Choosing a card style with animated previews (speedometer, Large panes, made-up data):
+
+![Grid of the ten speedometer styles, each drawn as a small animated card, the chosen one framed in blue](docs/screenshots/style-previews.png)
+
 ## Features
 
 - **Phone apps on the car screen.** Apps run on a virtual display sized to the car screen;
@@ -86,6 +90,13 @@ show personal data.
   reflections (on top of the 1x/2x/3x sizes and edge bars). Destinations: buttons, list, round,
   green road signs, highlight. Navigation: classic, sign, approach ring, road, head-up. OBD card: classic, gauges,
   bars, LCD digits, warning-light tiles. Chosen in the phone settings, they apply to the car and to the phone dashboard at once.
+- **Animated style previews.** Choosing a card style (Configure on the card, in the car or on
+  the phone, or the style rows in the phone settings) shows a grid of small cards instead of a
+  list of names: each one is the real card in that style, scaled down, with made-up data
+  (never your Wi-Fi, calendar, music, places or apps), so hands, sky, vinyl, equalizer,
+  charging battery and navigation arrow move as on the dashboard. The chosen style has a blue
+  frame; a tap picks one. The grid has as many columns as fit (fewer in split screen) and
+  scrolls; the animations stop when it closes. The full-screen OBD dashboard styles too.
 - **Default music app.** Pick one in the phone settings («Default music app») or in Configure
   on the Music card, among the installed music apps (Android Auto media apps, music apps and
   apps already seen playing). When nothing is playing the card shows its icon and name with

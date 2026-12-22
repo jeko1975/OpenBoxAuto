@@ -44,6 +44,11 @@ schede con dati personali.
 
 ![Le nove misure della scheda Preferiti sul cruscotto dell'auto](docs/screenshots/favorites-sizes.png)
 
+La scelta dello stile di una scheda con le anteprime animate (tachimetro, riquadri grandi, dati
+inventati):
+
+![Griglia dei dieci stili del tachimetro, ognuno disegnato come una piccola scheda animata, quello scelto col bordo azzurro](docs/screenshots/style-previews.png)
+
 ## Cosa deve fare
 
 - **Schermo dell'auto**: un launcher con le app del telefono, che girano su un display virtuale
@@ -1165,6 +1170,23 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         debug_music_app com.spotify.music` (`""` = nessuna). Provato sul DHU col Pixel 7 il
         22/12 con Spotify fermata (force-stop): scheda a riposo nei cinque stili, tocco che apre
         Spotify nel riquadro, play che la fa suonare e la scheda che passa al brano.
+      - **Anteprime animate degli stili** (`car/StylePicker.kt`, `car/StylePreviews.kt`): la
+        scelta dello stile di una scheda (Configura sulla scheda, sull'auto e sul telefono, e le
+        righe di stile nelle impostazioni) non e' piu' un elenco di nomi ma una griglia di
+        schede in miniatura, ognuna disegnata nel suo stile con le stesse viste del cruscotto
+        (quadranti, cielo, vinile, equalizzatore, batteria in carica, frecce della navigazione,
+        lancette OBD) alla misura di una scheda vera e rimpicciolita, col nome sotto; quella
+        scelta ha il bordo azzurro e il tocco sceglie. I dati sono inventati (ora vera a parte):
+        mai Wi-Fi, agenda, musica, posizione, indirizzi o app dell'utente, cosi' le schermate
+        restano pubblicabili. Un battito al secondo muove ora, velocita', manovra e valori OBD;
+        alla chiusura le viste si staccano e tutto si ferma. Colonne secondo la larghezza del
+        riquadro (5 con «Riquadri grandi», 4 senza, 2 nello schermo diviso o sul telefono) e
+        griglia che scorre fino allo stile scelto. Vale per tutte le schede con stili e per il
+        cruscotto OBD a tutto schermo; la misura dei Preferiti e l'app musicale restano elenchi.
+        Provato sul DHU col Pixel 7 il 22/12: tutte e 14 le scelte, con «Riquadri grandi»
+        acceso e spento e nello schermo diviso. Con le 10 anteprime della Velocita' aperte il
+        cruscotto dietro resta a ~31 fotogrammi al secondo come senza (CPU del processo da ~38%
+        a ~44%).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

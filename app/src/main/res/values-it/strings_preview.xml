@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Impegni finti delle anteprime degli stili dell'Agenda (mai quelli veri dell'utente). -->
+    <string name="preview_event_1">Riunione</string>
+    <string name="preview_event_2">Dentista</string>
+    <string name="preview_event_3">Cena con gli amici</string>
+</resources>

@@ -30,7 +30,9 @@ import kotlin.math.roundToInt
  * Questo e' lo stile classico; negli altri ([TripStyle]) il contenuto lo disegna [TripView] e
  * qui resta solo il titolo (viaggio in corso o ultimo).
  */
-class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> TextView, style: String = "classic") {
+class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> TextView, style: String = "classic",
+               /** Dati da mostrare: di base il viaggio vero; le anteprime degli stili ne passano uno finto. */
+               private val source: ((Context) -> Trip.Snapshot?)? = null) {
 
     private val context: Context = view.context
     private val title = view.getChildAt(0) as? TextView
@@ -68,7 +70,7 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
     private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
     fun update() {
-        val s = Trip.snapshot(context)
+        val s = source?.invoke(context) ?: Trip.snapshot(context)
         title?.text = context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last)
             .uppercase(Locale.getDefault())
         drawn?.let { it.set(s, Trip.miles(view.context)); return }

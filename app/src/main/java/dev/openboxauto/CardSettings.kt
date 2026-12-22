@@ -21,6 +21,8 @@ import dev.openboxauto.car.ParkingStyle
 import dev.openboxauto.car.StatusStyle
 import dev.openboxauto.car.TripStyle
 import dev.openboxauto.car.SpeedStyle
+import dev.openboxauto.car.StylePicker
+import dev.openboxauto.car.StylePreviews
 import dev.openboxauto.car.WeatherStyle
 
 /**
@@ -232,7 +234,7 @@ object CardSettings {
     fun chooseClock(a: Activity, onChosen: (ClockStyle.Style) -> Unit) {
         val styles = ClockStyle.all
         chooseStyle(a, R.string.dash_set_clock_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == ClockStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == ClockStyle.get(a) }, { c, i -> StylePreviews.clock(c, styles[i].id) }) { which ->
             ClockStyle.set(a, styles[which].id)
             Diag.log("Orologio: ${styles[which].label}")
             onChosen(styles[which])
@@ -243,7 +245,7 @@ object CardSettings {
     fun chooseBattery(a: Activity, onChosen: (BatteryStyle.Style) -> Unit) {
         val styles = BatteryStyle.all
         chooseStyle(a, R.string.dash_set_battery_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == BatteryStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == BatteryStyle.get(a) }, { c, i -> StylePreviews.battery(c, styles[i].id) }) { which ->
             BatteryStyle.set(a, styles[which].id)
             Diag.log("Batteria: ${styles[which].label}")
             onChosen(styles[which])
@@ -254,7 +256,7 @@ object CardSettings {
     fun chooseSpeed(a: Activity, onChosen: (SpeedStyle.Style) -> Unit) {
         val styles = SpeedStyle.all
         chooseStyle(a, R.string.dash_set_speed_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == SpeedStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == SpeedStyle.get(a) }, { c, i -> StylePreviews.speed(c, styles[i].id) }) { which ->
             SpeedStyle.set(a, styles[which].id)
             Diag.log("Tachimetro: ${styles[which].label}")
             onChosen(styles[which])
@@ -265,7 +267,7 @@ object CardSettings {
     fun chooseWeather(a: Activity, onChosen: (WeatherStyle.Style) -> Unit) {
         val styles = WeatherStyle.all
         chooseStyle(a, R.string.dash_set_weather_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == WeatherStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == WeatherStyle.get(a) }, { c, i -> StylePreviews.weather(c, styles[i].id) }) { which ->
             WeatherStyle.set(a, styles[which].id)
             Diag.log("Meteo: ${styles[which].label}")
             onChosen(styles[which])
@@ -276,7 +278,7 @@ object CardSettings {
     fun chooseTrip(a: Activity, onChosen: (TripStyle.Style) -> Unit) {
         val styles = TripStyle.all
         chooseStyle(a, R.string.dash_set_trip_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == TripStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == TripStyle.get(a) }, { c, i -> StylePreviews.trip(c, styles[i].id) }) { which ->
             TripStyle.set(a, styles[which].id)
             Diag.log("Viaggio: ${styles[which].label}")
             onChosen(styles[which])
@@ -287,7 +289,7 @@ object CardSettings {
     fun chooseAgenda(a: Activity, onChosen: (AgendaStyle.Style) -> Unit) {
         val styles = AgendaStyle.all
         chooseStyle(a, R.string.dash_set_agenda_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == AgendaStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == AgendaStyle.get(a) }, { c, i -> StylePreviews.agenda(c, styles[i].id) }) { which ->
             AgendaStyle.set(a, styles[which].id)
             Diag.log("Agenda: ${styles[which].label}")
             onChosen(styles[which])
@@ -308,7 +310,7 @@ object CardSettings {
     fun chooseParking(a: Activity, onChosen: (ParkingStyle.Style) -> Unit) {
         val styles = ParkingStyle.all
         chooseStyle(a, R.string.dash_set_parking_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == ParkingStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == ParkingStyle.get(a) }, { c, i -> StylePreviews.parking(c, styles[i].id) }) { which ->
             ParkingStyle.set(a, styles[which].id)
             Diag.log("Parcheggio: ${styles[which].label}")
             onChosen(styles[which])
@@ -319,7 +321,7 @@ object CardSettings {
     fun chooseStatus(a: Activity, onChosen: (StatusStyle.Style) -> Unit) {
         val styles = StatusStyle.all
         chooseStyle(a, R.string.dash_set_status_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == StatusStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == StatusStyle.get(a) }, { c, i -> StylePreviews.status(c, styles[i].id) }) { which ->
             StatusStyle.set(a, styles[which].id)
             Diag.log("Stato: ${styles[which].label}")
             onChosen(styles[which])
@@ -330,7 +332,7 @@ object CardSettings {
     fun chooseMedia(a: Activity, onChosen: (MediaStyle.Style) -> Unit) {
         val styles = MediaStyle.all
         chooseStyle(a, R.string.dash_set_music_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == MediaStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == MediaStyle.get(a) }, { c, i -> StylePreviews.media(c, styles[i].id) }) { which ->
             MediaStyle.set(a, styles[which].id)
             Diag.log("Musica: ${styles[which].label}")
             onChosen(styles[which])
@@ -399,15 +401,24 @@ object CardSettings {
     fun chooseFavoritesStyle(a: Activity, onChosen: (dev.openboxauto.car.FavoritesStyle.Style) -> Unit) {
         val styles = dev.openboxauto.car.FavoritesStyle.all
         chooseStyle(a, R.string.dash_set_favorites_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == dev.openboxauto.car.FavoritesStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == dev.openboxauto.car.FavoritesStyle.get(a) }, { c, i -> StylePreviews.favorites(c, styles[i].id) }) { which ->
             dev.openboxauto.car.FavoritesStyle.set(a, styles[which].id)
             Diag.log("Stile Preferiti: ${styles[which].label}")
             onChosen(styles[which])
         }
     }
 
-    /** Scelta singola con nome in chiaro e spiegazione sotto, piu' piccola e grigia. */
-    private fun chooseStyle(a: Activity, title: Int, items: List<Pair<String, String>>, current: Int, onChosen: (Int) -> Unit) {
+    /**
+     * Scelta singola. Con [preview] una griglia di anteprime animate degli stili ([StylePicker]);
+     * senza, l'elenco col nome in chiaro e la spiegazione sotto, piu' piccola e grigia.
+     */
+    private fun chooseStyle(a: Activity, title: Int, items: List<Pair<String, String>>, current: Int,
+                            preview: ((android.content.Context, Int) -> dev.openboxauto.car.Preview)? = null,
+                            onChosen: (Int) -> Unit) {
+        if (preview != null) {
+            runCatching { StylePicker.show(a, title, items, current, preview, onChosen); return }
+                .onFailure { Diag.error("anteprime degli stili", it) }
+        }
         AlertDialog.Builder(a)
             .setTitle(title)
             .setSingleChoiceItems(items.map { (label, hint) ->
@@ -456,7 +467,7 @@ object CardSettings {
     fun chooseObdCardStyle(a: Activity, onChosen: (dev.openboxauto.car.ObdCardStyle.Style) -> Unit) {
         val styles = dev.openboxauto.car.ObdCardStyle.all
         chooseStyle(a, R.string.dash_set_obd_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == dev.openboxauto.car.ObdCardStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == dev.openboxauto.car.ObdCardStyle.get(a) }, { c, i -> StylePreviews.obdCard(c, styles[i].id) }) { which ->
             dev.openboxauto.car.ObdCardStyle.set(a, styles[which].id)
             Diag.log("Stile scheda OBD: ${styles[which].label}")
             onChosen(styles[which])
@@ -467,7 +478,7 @@ object CardSettings {
     fun chooseNavStyle(a: Activity, onChosen: (dev.openboxauto.car.NavStyle.Style) -> Unit) {
         val styles = dev.openboxauto.car.NavStyle.all
         chooseStyle(a, R.string.dash_set_nav_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == dev.openboxauto.car.NavStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == dev.openboxauto.car.NavStyle.get(a) }, { c, i -> StylePreviews.nav(c, styles[i].id) }) { which ->
             dev.openboxauto.car.NavStyle.set(a, styles[which].id)
             Diag.log("Stile Navigazione: ${styles[which].label}")
             onChosen(styles[which])
@@ -478,7 +489,7 @@ object CardSettings {
     fun chooseDestinationsStyle(a: Activity, onChosen: (dev.openboxauto.car.DestinationsStyle.Style) -> Unit) {
         val styles = dev.openboxauto.car.DestinationsStyle.all
         chooseStyle(a, R.string.dash_set_destinations_style, styles.map { it.label to it.hint },
-            styles.indexOfFirst { it.id == dev.openboxauto.car.DestinationsStyle.get(a) }) { which ->
+            styles.indexOfFirst { it.id == dev.openboxauto.car.DestinationsStyle.get(a) }, { c, i -> StylePreviews.destinations(c, styles[i].id) }) { which ->
             dev.openboxauto.car.DestinationsStyle.set(a, styles[which].id)
             Diag.log("Stile Destinazioni: ${styles[which].label}")
             onChosen(styles[which])

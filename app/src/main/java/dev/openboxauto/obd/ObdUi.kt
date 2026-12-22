@@ -211,26 +211,16 @@ object ObdUi {
         dialog.show()
     }
 
-    /** Stile del cruscotto OBD a tutto schermo, con la spiegazione sotto ogni nome. */
+    /** Stile del cruscotto OBD a tutto schermo: griglia di anteprime animate ([dev.openboxauto.car.StylePicker]). */
     fun chooseDashStyle(a: Activity, onChosen: (ObdDashStyle.Style) -> Unit) {
         val styles = ObdDashStyle.all
-        val items = styles.map { st ->
-            android.text.SpannableString("${st.label}\n${st.hint}").apply {
-                val from = st.label.length + 1
-                setSpan(android.text.style.RelativeSizeSpan(0.8f), from, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(android.text.style.ForegroundColorSpan(OFF), from, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
+        dev.openboxauto.car.StylePicker.show(a, R.string.obd_dash_style_title, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == ObdDashStyle.get(a) },
+            { c, i -> dev.openboxauto.car.StylePreviews.obdDash(c, styles[i].id) }) { which ->
+            ObdDashStyle.set(a, styles[which].id)
+            Diag.log("Cruscotto OBD: stile ${styles[which].id}")
+            onChosen(styles[which])
         }
-        AlertDialog.Builder(a)
-            .setTitle(R.string.obd_dash_style_title)
-            .setSingleChoiceItems(items.toTypedArray<CharSequence>(), styles.indexOfFirst { it.id == ObdDashStyle.get(a) }) { d, which ->
-                ObdDashStyle.set(a, styles[which].id)
-                Diag.log("Cruscotto OBD: stile ${styles[which].id}")
-                onChosen(styles[which])
-                d.dismiss()
-            }
-            .setNegativeButton(R.string.obd_cancel, null)
-            .show()
     }
 
     fun valuesLabel(a: Activity): String = ObdPrefs.values(a).joinToString(", ") { it.label }
