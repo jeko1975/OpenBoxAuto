@@ -187,6 +187,16 @@
     <string name="info_dest_signs_hint">Panneaux routiers verts avec une flèche qui avance un peu</string>
     <string name="info_dest_hero">En vedette</string>
     <string name="info_dest_hero_hint">La première en grand avec l\'adresse, les autres petites à côté</string>
+    <string name="info_navs_classic">Classique</string>
+    <string name="info_navs_classic_hint">Flèche animée, distance et rue, comme toujours</string>
+    <string name="info_navs_banner">Panneau</string>
+    <string name="info_navs_banner_hint">Une bande pleine avec la flèche blanche et la distance en grand, l\'arrivée dessous</string>
+    <string name="info_navs_ring">Approche</string>
+    <string name="info_navs_ring_hint">La flèche dans un anneau qui se remplit à mesure que le virage approche</string>
+    <string name="info_navs_road">Route</string>
+    <string name="info_navs_road_hint">Une route en perspective avec la ligne centrale qui défile et la flèche au bout</string>
+    <string name="info_navs_hud">Tête haute</string>
+    <string name="info_navs_hud_hint">Grande distance lumineuse et une barre qui se remplit près du virage</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

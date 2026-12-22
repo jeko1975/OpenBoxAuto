@@ -187,6 +187,16 @@
     <string name="info_dest_signs_hint">Señales de tráfico verdes con una flecha que avanza un poco</string>
     <string name="info_dest_hero">Destacado</string>
     <string name="info_dest_hero_hint">El primero grande con la dirección, los demás pequeños al lado</string>
+    <string name="info_navs_classic">Clásico</string>
+    <string name="info_navs_classic_hint">Flecha animada, distancia y calle, como siempre</string>
+    <string name="info_navs_banner">Cartel</string>
+    <string name="info_navs_banner_hint">Una franja de color con la flecha blanca y la distancia grande, llegada debajo</string>
+    <string name="info_navs_ring">Aproximación</string>
+    <string name="info_navs_ring_hint">La flecha en un anillo que se llena a medida que se acerca el giro</string>
+    <string name="info_navs_road">Carretera</string>
+    <string name="info_navs_road_hint">Una carretera en perspectiva con la línea central en movimiento y la flecha al fondo</string>
+    <string name="info_navs_hud">Head-up</string>
+    <string name="info_navs_hud_hint">Distancia grande y luminosa y una barra que se llena cerca del giro</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

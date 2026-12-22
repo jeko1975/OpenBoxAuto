@@ -324,6 +324,12 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.DestinationsStyle.label(this)) {
             CardSettings.chooseDestinationsStyle(this) { destStyleRow.subtitle.text = it.label }
         }
+        // Stile della scheda Navigazione (car/NavStyle.kt).
+        lateinit var navStyleRow: PhoneUi.Row
+        navStyleRow = PhoneUi.row(dest, R.drawable.ic_navigation, PhoneUi.GREEN, getString(R.string.dash_set_nav_style),
+            dev.openboxauto.car.NavStyle.label(this)) {
+            CardSettings.chooseNavStyle(this) { navStyleRow.subtitle.text = it.label }
+        }
         // Navigatore in cui partono le Destinazioni (Maps o Waze).
         lateinit var navRow: PhoneUi.Row
         navRow = PhoneUi.row(dest, R.drawable.ic_navigation, PhoneUi.GREEN, getString(R.string.nav_app_title),
@@ -543,6 +549,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("debug_parking")?.let { dev.openboxauto.car.ParkingStyle.set(this, it) }
         i.getStringExtra("debug_status")?.let { dev.openboxauto.car.StatusStyle.set(this, it) }
         i.getStringExtra("debug_favorites")?.let { dev.openboxauto.car.FavoritesSize.set(this, it) }
+        i.getStringExtra("debug_nav_style")?.let { dev.openboxauto.car.NavStyle.set(this, it) }
         i.getStringExtra("debug_destinations_style")?.let { dev.openboxauto.car.DestinationsStyle.set(this, it) }
         i.getStringExtra("debug_favorites_style")?.let { dev.openboxauto.car.FavoritesStyle.set(this, it) }
         // Ripristino da un file senza il selettore (che non accetta i tocchi di adb), es.

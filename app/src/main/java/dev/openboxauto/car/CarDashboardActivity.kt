@@ -443,7 +443,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -1409,6 +1409,20 @@ open class CarDashboardActivity : Activity() {
      * cosi' build() la ricrea senza lasciare ascoltatori appesi e non servono altri agganci.
      */
     private fun navInfoCard() = card(getString(R.string.dash_card_navigation), dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR).apply {
+        // Stili disegnati ([NavStyle]): la stessa manovra, la disegna NavStyleView.
+        val style = NavStyle.get(context)
+        if (style != "classic") {
+            val drawn = NavStyleView(context, style, dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR)
+            addView(drawn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+            val update: () -> Unit = { showNavStyled(drawn) }
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { dev.openboxauto.NavInfo.addListener(update); update() }
+                override fun onViewDetachedFromWindow(v: View) { dev.openboxauto.NavInfo.removeListener(update) }
+            })
+            update()
+            setOnClickListener { openNavigator() }
+            return@apply
+        }
         // Freccia animata durante la navigazione (onda e respiro, piu' rapidi a manovra vicina).
         val arrow = NavArrowView(context).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -1447,6 +1461,34 @@ open class CarDashboardActivity : Activity() {
         })
         update()
         setOnClickListener { openNavigator() }
+    }
+
+    /** Come [showNavInfo], per gli stili disegnati: testi e freccia (gia' colorata) alla vista. */
+    private fun showNavStyled(v: NavStyleView) {
+        val s = dev.openboxauto.NavInfo.current
+        fun turn(color: Int) = getDrawable(dev.openboxauto.R.drawable.ic_turn)?.mutate()?.apply { setTint(color) }
+        if (s == null) {
+            val off = !MediaListener.isEnabled(this)
+            val waze = !off && dev.openboxauto.NavInfo.wazeOpen
+            v.set(false, getString(when {
+                off -> R.string.dash_nav_notif_off
+                waze -> R.string.nav_waze_open
+                else -> R.string.dash_nav_none
+            }), getString(when {
+                off -> R.string.dash_nav_enable_notif
+                waze -> R.string.nav_waze_no_turns
+                phone -> R.string.dash_nav_start_phone
+                else -> R.string.dash_nav_start_car
+            }), "", turn(Color.WHITE))
+            return
+        }
+        val d = s.arrow?.let { runCatching { it.loadDrawable(this) }.getOrNull() }?.mutate()
+        // Sagoma su fondo trasparente (quella di Maps): bianca; con un fondo pieno com'e'.
+        val shape = d != null && runCatching {
+            (d as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { Color.alpha(it.getPixel(0, 0)) == 0 } ?: true
+        }.getOrDefault(true)
+        if (shape) d?.setTint(Color.WHITE)
+        v.set(true, s.distance.ifEmpty { "—" }, s.street, s.arrival, d ?: turn(Color.WHITE))
     }
 
     private fun showNavInfo(arrow: NavArrowView, distance: TextView, street: TextView, arrival: TextView) {

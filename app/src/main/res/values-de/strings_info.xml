@@ -187,6 +187,16 @@
     <string name="info_dest_signs_hint">Grüne Wegweiser mit einem Pfeil, der nach vorn zuckt</string>
     <string name="info_dest_hero">Hervorgehoben</string>
     <string name="info_dest_hero_hint">Das erste groß mit Adresse, die anderen klein daneben</string>
+    <string name="info_navs_classic">Klassisch</string>
+    <string name="info_navs_classic_hint">Animierter Pfeil, Entfernung und Straße, wie immer</string>
+    <string name="info_navs_banner">Schild</string>
+    <string name="info_navs_banner_hint">Ein farbiges Band mit weißem Pfeil und großer Entfernung, Ankunft darunter</string>
+    <string name="info_navs_ring">Annäherung</string>
+    <string name="info_navs_ring_hint">Der Pfeil in einem Ring, der sich füllt, je näher die Abbiegung kommt</string>
+    <string name="info_navs_road">Straße</string>
+    <string name="info_navs_road_hint">Eine Straße in Perspektive mit laufender Mittellinie und dem Pfeil am Ende</string>
+    <string name="info_navs_hud">Head-up</string>
+    <string name="info_navs_hud_hint">Große leuchtende Entfernung und ein Balken, der sich vor der Abbiegung füllt</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

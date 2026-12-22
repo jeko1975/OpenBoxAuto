@@ -135,4 +135,5 @@
     <string name="dash_set_favorites_style">Favorites card style</string>
     <string name="dash_set_destinations_style">Destinations card style</string>
     <string name="dash_set_destinations_card">Addresses and style</string>
+    <string name="dash_set_nav_style">Navigation card style</string>
 </resources>

@@ -187,6 +187,16 @@
     <string name="info_dest_signs_hint">Green road signs with an arrow that nudges forward</string>
     <string name="info_dest_hero">Highlight</string>
     <string name="info_dest_hero_hint">The first one large with its address, the others small beside it</string>
+    <string name="info_navs_classic">Classic</string>
+    <string name="info_navs_classic_hint">Animated arrow, distance and street, as always</string>
+    <string name="info_navs_banner">Sign</string>
+    <string name="info_navs_banner_hint">A solid band with the white arrow and large distance, arrival below</string>
+    <string name="info_navs_ring">Approach</string>
+    <string name="info_navs_ring_hint">The arrow in a ring that fills up as the turn gets closer</string>
+    <string name="info_navs_road">Road</string>
+    <string name="info_navs_road_hint">A road in perspective with moving lane marks and the arrow at the end</string>
+    <string name="info_navs_hud">Head-up</string>
+    <string name="info_navs_hud_hint">Large glowing distance and a bar that fills up near the turn</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

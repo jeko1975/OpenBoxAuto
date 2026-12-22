@@ -364,8 +364,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       (cartelli stradali verdi con la freccia che accenna ad avanzare) e In evidenza (la prima
       destinazione grande con l'indirizzo, le altre piccole accanto o sotto). Al tocco la
       destinazione si schiaccia e la navigazione parte come prima.
+    - **Stili della scheda Navigazione** (`car/NavStyle.kt`, impostazioni → Destinazioni rapide →
+      Stile della scheda Navigazione, oppure Configura sulla scheda): Classico (freccia animata),
+      Insegna (fascia piena con la freccia bianca e la distanza grande, l'arrivo in una striscia
+      sotto), Avvicinamento (la freccia in un anello che si riempie man mano che la svolta si
+      avvicina), Strada (strada in prospettiva con la mezzeria che scorre e la freccia in fondo)
+      e Display (distanza grande e luminosa e una barra a tacche). L'avvicinamento si misura
+      dalla distanza piu' lunga vista per la stessa via; sotto i 300 m l'anello e la distanza
+      pulsano. Prova senza guidare: `DebugNavActivity --es distance "'900 m'"`, poi `'250 m'`.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --es favorites_style bubbles --es destinations_style signs --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --es favorites_style bubbles --es destinations_style signs --es nav_style ring --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

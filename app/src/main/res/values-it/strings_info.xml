@@ -187,6 +187,16 @@
     <string name="info_dest_signs_hint">Cartelli stradali verdi con la freccia che accenna ad avanzare</string>
     <string name="info_dest_hero">In evidenza</string>
     <string name="info_dest_hero_hint">La prima grande con l\'indirizzo, le altre piccole accanto</string>
+    <string name="info_navs_classic">Classico</string>
+    <string name="info_navs_classic_hint">Freccia animata, distanza e via, come sempre</string>
+    <string name="info_navs_banner">Insegna</string>
+    <string name="info_navs_banner_hint">Una fascia piena con la freccia bianca e la distanza grande, l\'arrivo sotto</string>
+    <string name="info_navs_ring">Avvicinamento</string>
+    <string name="info_navs_ring_hint">La freccia in un anello che si riempie man mano che la svolta si avvicina</string>
+    <string name="info_navs_road">Strada</string>
+    <string name="info_navs_road_hint">Una strada in prospettiva con la mezzeria che scorre e la freccia in fondo</string>
+    <string name="info_navs_hud">Display</string>
+    <string name="info_navs_hud_hint">La distanza grande e luminosa e una barra che si riempie vicino alla svolta</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

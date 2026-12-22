@@ -58,7 +58,7 @@ object CardSettings {
             "nav" -> a.getString(R.string.dash_set_destinations_card)
             "favorites" -> a.getString(R.string.dash_set_favorites_card)
             "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_style else R.string.dash_set_music_access)
-            "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
+            "navinfo" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_nav_style else R.string.dash_set_notif_access)
             "calendar" -> a.getString(if (granted(a, Manifest.permission.READ_CALENDAR)) R.string.dash_set_agenda_style else R.string.dash_set_calendar)
             "trip" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_trip_style else R.string.dash_set_location)
             "weather" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_weather_style else R.string.dash_set_location)
@@ -95,7 +95,8 @@ object CardSettings {
             }, onChanged = onChanged)
             "media" -> if (MediaListener.isEnabled(a)) chooseMedia(a) { onChanged() }
             else a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            "navinfo" -> a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            "navinfo" -> if (MediaListener.isEnabled(a)) chooseNavStyle(a) { onChanged() }
+            else a.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) chooseAgenda(a) { onChanged() }
             else a.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 4)
             "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseSpeed(a) { onChanged() }
@@ -409,6 +410,17 @@ object CardSettings {
             }
             .setNegativeButton(R.string.dash_close, null)
             .show()
+    }
+
+    /** Stile della scheda Navigazione (auto e dashboard del telefono). */
+    fun chooseNavStyle(a: Activity, onChosen: (dev.openboxauto.car.NavStyle.Style) -> Unit) {
+        val styles = dev.openboxauto.car.NavStyle.all
+        chooseStyle(a, R.string.dash_set_nav_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == dev.openboxauto.car.NavStyle.get(a) }) { which ->
+            dev.openboxauto.car.NavStyle.set(a, styles[which].id)
+            Diag.log("Stile Navigazione: ${styles[which].label}")
+            onChosen(styles[which])
+        }
     }
 
     /** Stile della scheda Destinazioni (auto e dashboard del telefono). */
