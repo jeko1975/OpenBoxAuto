@@ -291,7 +291,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       davanti alla percentuale.
     - **Stili del tachimetro** (`car/SpeedStyle.kt`, impostazioni → Tachimetro, oppure
       Configura sulla scheda Velocita' quando il permesso di posizione c'e'): Arco (come
-      prima), Lancetta (quadrante con numeri, fasce verde/ambra/corallo e lancetta), Digitale
+      prima), Lancetta (quadrante con numeri, fasce verde/ambra/corallo e lancetta), Quadrante auto (fondo nero, ghiera
+      cromata, tacche rosse oltre i 130 km/h, lancetta rossa e velocita' in cifre in una
+      finestrella), Digitale
       (numero grande colorato con barra), LED (16 luci dal verde al rosso come un contagiri),
       Nastro (scala che scorre con la velocita' in una finestrella, come in aereo), Cartello
       (tondo bianco col bordo rosso, come un limite di velocita'), Sportivo (cifre inclinate e

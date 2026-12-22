@@ -96,6 +96,8 @@
     <string name="info_speed_arc_hint">Offener Bogen mit der Geschwindigkeit in der Mitte</string>
     <string name="info_speed_needle">Zeiger</string>
     <string name="info_speed_needle_hint">Zifferblatt mit Zahlen, Farbbereichen und Zeiger</string>
+    <string name="info_speed_car">Autotacho</string>
+    <string name="info_speed_car_hint">Schwarzes Zifferblatt mit Chromring, roter Nadel und der Geschwindigkeit in Ziffern, wie im Kombiinstrument</string>
     <string name="info_speed_digital">Digital</string>
     <string name="info_speed_digital_hint">Große farbige Zahl mit dünnem Balken</string>
     <string name="info_speed_led">LED</string>

@@ -73,7 +73,8 @@ show personal data.
   LED display, neon. Phone battery: ring,
   liquid, horizontal battery, vertical bar, segments, big number, always animated while
   visible (moving towards full while charging, slowly draining otherwise, pulsing below 20%),
-  blue when plugged in. Speedometer: arc, needle dial, digital, LED rev-counter row, scrolling
+  blue when plugged in. Speedometer: arc, needle dial, car dial (black face,
+  chrome bezel, red needle, speed in digits), digital, LED rev-counter row, scrolling
   tape, speed-limit road sign, sport (slanted digits and lighting arrows), glowing neon, retro
   cream dial with a red needle. Weather: animated sky, big, hourly temperature chart with rain bars, large hour
   columns, minimal. Music: classic, full-card cover, spinning vinyl, bouncing equalizer,

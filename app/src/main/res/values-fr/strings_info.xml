@@ -96,6 +96,8 @@
     <string name="info_speed_arc_hint">Arc ouvert avec la vitesse au centre</string>
     <string name="info_speed_needle">Aiguille</string>
     <string name="info_speed_needle_hint">Cadran avec chiffres, bandes de couleur et aiguille</string>
+    <string name="info_speed_car">Compteur auto</string>
+    <string name="info_speed_car_hint">Cadran noir avec lunette chromée, aiguille rouge et la vitesse en chiffres, comme le tableau de bord</string>
     <string name="info_speed_digital">Numérique</string>
     <string name="info_speed_digital_hint">Grand chiffre coloré avec une barre fine</string>
     <string name="info_speed_led">LED</string>

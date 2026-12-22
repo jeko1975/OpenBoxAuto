@@ -35,6 +35,7 @@ object SpeedStyle {
     val all = listOf(
         Style("arc", R.string.info_speed_arc, R.string.info_speed_arc_hint),
         Style("needle", R.string.info_speed_needle, R.string.info_speed_needle_hint),
+        Style("car", R.string.info_speed_car, R.string.info_speed_car_hint),
         Style("digital", R.string.info_speed_digital, R.string.info_speed_digital_hint),
         Style("led", R.string.info_speed_led, R.string.info_speed_led_hint),
         Style("tape", R.string.info_speed_tape, R.string.info_speed_tape_hint),
@@ -69,7 +70,7 @@ object SpeedStyle {
 }
 
 /**
- * Tachimetro nello stile [kind] ([SpeedStyle]): arco, lancetta, digitale, LED, nastro, cartello,
+ * Tachimetro nello stile [kind] ([SpeedStyle]): arco, lancetta, quadrante d'auto, digitale, LED, nastro, cartello,
  * sportivo, neon o retro'. La
  * velocita' nuova ci arriva con un'animazione breve (lancetta e nastro scorrono). Fondo scala
  * 160 km/h o 100 mph ([miles]).
@@ -148,6 +149,7 @@ class SpeedView(context: Context, private val kind: String, private val miles: B
             "sport" -> drawSport(c)
             "neon" -> drawNeon(c)
             "retro" -> drawRetro(c)
+            "car" -> drawCar(c)
             else -> drawArc(c)
         }
     }
@@ -502,5 +504,103 @@ class SpeedView(context: Context, private val kind: String, private val miles: B
             cx + (cos(a) * r * 0.8f).toFloat(), cy + (sin(a) * r * 0.8f).toFloat(), line)
         fill.color = 0xFF2B2118.toInt()
         c.drawCircle(cx, cy, r * 0.07f, fill)
+    }
+
+    // ---- quadrante d'auto: fondo nero, ghiera cromata, lancetta rossa e velocita' in cifre ----
+
+    private val chrome = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val needlePath = android.graphics.Path()
+
+    private fun drawCar(c: Canvas) {
+        val r = min(width, height) / 2f - 2 * d
+        if (r < 18 * d) return
+        val cx = width / 2f
+        val cy = height / 2f
+        // Fondo con un leggero chiaro al centro e ghiera cromata.
+        fill.shader = android.graphics.RadialGradient(cx, cy - r * 0.2f, r * 1.1f,
+            0xFF262A31.toInt(), 0xFF0A0B0D.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, r, fill)
+        fill.shader = null
+        chrome.strokeWidth = max(2f * d, r * 0.06f)
+        chrome.shader = android.graphics.SweepGradient(cx, cy,
+            intArrayOf(0xFFE8EBEF.toInt(), 0xFF6B7078.toInt(), 0xFFF5F6F8.toInt(), 0xFF5A5F66.toInt(), 0xFFE8EBEF.toInt()), null)
+        c.drawCircle(cx, cy, r - chrome.strokeWidth / 2, chrome)
+        chrome.shader = null
+        // Scala su 270 gradi: tacche ogni 5 (km/h) o 5 (mph), numeri ogni 20 (10 in mph);
+        // le tacche oltre i 130 km/h sono rosse come la zona alta del contagiri.
+        val start = 135f
+        val sweep = 270f
+        val step = 5
+        val numEvery = if (miles) 10 else 20
+        val redFrom = 130f / kmPerUnit
+        val face = r - chrome.strokeWidth - 2 * d
+        small.typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        small.textSize = r * 0.15f
+        var u = 0
+        while (u <= max.toInt()) {
+            val a = Math.toRadians((start + sweep * u / max).toDouble())
+            val num = u % numEvery == 0
+            val mid = u % (numEvery / 2) == 0
+            val len = if (num) r * 0.13f else if (mid) r * 0.09f else r * 0.05f
+            val red = u >= redFrom
+            line.strokeCap = Paint.Cap.BUTT
+            line.strokeWidth = (if (num) 2.2f else if (mid) 1.6f else 1f) * d
+            line.color = if (red) 0xFFE53935.toInt() else if (num) Color.WHITE else 0xAAFFFFFF.toInt()
+            c.drawLine(cx + (cos(a) * (face - len)).toFloat(), cy + (sin(a) * (face - len)).toFloat(),
+                cx + (cos(a) * face).toFloat(), cy + (sin(a) * face).toFloat(), line)
+            if (num) {
+                val lr = face - len - small.textSize * 0.85f
+                small.color = if (red) 0xFFFF6E6E.toInt() else Color.WHITE
+                c.drawText("$u", cx + (cos(a) * lr).toFloat(), cy + (sin(a) * lr).toFloat() + small.textSize * 0.36f, small)
+            }
+            u += step
+        }
+        // Unita' sopra il perno, velocita' in cifre sotto.
+        small.typeface = Typeface.DEFAULT
+        small.color = 0xFF9AA3AD.toInt()
+        small.textSize = r * 0.1f
+        c.drawText(unit, cx, cy - r * 0.3f, small)
+        drawSpeedWindow(c, cx, cy + r * 0.45f, r)
+        small.color = 0xFF8C96A3.toInt()
+        // Lancetta affusolata rossa con un alone, poi il coprimozzo.
+        val f = (shown / max).coerceIn(0f, 1.03f)
+        c.save()
+        c.rotate(start + sweep * f, cx, cy)
+        val len = face - r * 0.04f
+        val w = max(1.6f * d, r * 0.035f)
+        needlePath.reset()
+        needlePath.moveTo(cx - r * 0.16f, cy - w)
+        needlePath.lineTo(cx + len, cy - w * 0.25f)
+        needlePath.lineTo(cx + len, cy + w * 0.25f)
+        needlePath.lineTo(cx - r * 0.16f, cy + w)
+        needlePath.close()
+        fill.color = 0xFFFF3B30.toInt()
+        fill.setShadowLayer(4f * d, 0f, 0f, 0xAAFF3B30.toInt())
+        c.drawPath(needlePath, fill)
+        fill.clearShadowLayer()
+        c.restore()
+        fill.color = 0xFF15171A.toInt()
+        c.drawCircle(cx, cy, r * 0.1f, fill)
+        chrome.strokeWidth = max(1f * d, r * 0.025f)
+        chrome.color = 0xFF8A9099.toInt()
+        c.drawCircle(cx, cy, r * 0.1f, chrome)
+    }
+
+    /** Velocita' in cifre in una finestrella scura sotto il perno, come i display dei cruscotti. */
+    private fun drawSpeedWindow(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val ww = r * 0.62f
+        val wh = r * 0.3f
+        rect.set(cx - ww / 2, cy - wh / 2, cx + ww / 2, cy + wh / 2)
+        fill.color = 0xFF000000.toInt()
+        c.drawRoundRect(rect, 3 * d, 3 * d, fill)
+        line.color = 0xFF3A3F46.toInt()
+        line.strokeWidth = 1f * d
+        c.drawRoundRect(rect, 3 * d, 3 * d, line)
+        text.typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        fit(text, wh * 0.82f, ww * 0.86f)
+        text.color = SpeedStyle.color(kmh)
+        c.drawText(valueText, cx, cy + text.textSize * 0.36f, text)
+        text.color = Color.WHITE
+        text.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
     }
 }

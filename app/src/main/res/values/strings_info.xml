@@ -96,6 +96,8 @@
     <string name="info_speed_arc_hint">Open arc with the speed in the middle</string>
     <string name="info_speed_needle">Needle</string>
     <string name="info_speed_needle_hint">Dial with numbers, coloured bands and a needle</string>
+    <string name="info_speed_car">Car dial</string>
+    <string name="info_speed_car_hint">Black dial with chrome bezel, red needle and the speed in digits, like a car\'s instrument cluster</string>
     <string name="info_speed_digital">Digital</string>
     <string name="info_speed_digital_hint">Large coloured number with a thin bar</string>
     <string name="info_speed_led">LED</string>

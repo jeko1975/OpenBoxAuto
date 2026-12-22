@@ -96,6 +96,8 @@
     <string name="info_speed_arc_hint">Arco abierto con la velocidad en el centro</string>
     <string name="info_speed_needle">Aguja</string>
     <string name="info_speed_needle_hint">Esfera con números, franjas de color y aguja</string>
+    <string name="info_speed_car">Velocímetro de coche</string>
+    <string name="info_speed_car_hint">Esfera negra con bisel cromado, aguja roja y la velocidad en cifras, como el cuadro del coche</string>
     <string name="info_speed_digital">Digital</string>
     <string name="info_speed_digital_hint">Número grande de color con una barra fina</string>
     <string name="info_speed_led">LED</string>

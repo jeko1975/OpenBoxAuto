@@ -15,7 +15,7 @@ import android.os.Bundle
  *                         (una posizione al secondo; ogni 20 una imprecisa, ogni 30 un salto)
  * --ez miles true|false   miglia e mph nelle schede Viaggio e Velocita' anche fuori da US/GB
  *                         (vale alla prossima apertura del cruscotto)
- * --es speed_style arc|needle|digital|led|tape|sign|sport|neon|retro   stile del tachimetro
+ * --es speed_style arc|needle|car|digital|led|tape|sign|sport|neon|retro   stile del tachimetro
  * --es battery_style ring|liquid|cell|bar|segments|number   stile della batteria
  * --es weather_style sky|big|chart|hours|minimal   stile della scheda Meteo
  * --es media_style classic|cover|vinyl|bars|minimal   stile della scheda Musica

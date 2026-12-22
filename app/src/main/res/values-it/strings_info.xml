@@ -96,6 +96,8 @@
     <string name="info_speed_arc_hint">Arco aperto con la velocità al centro</string>
     <string name="info_speed_needle">Lancetta</string>
     <string name="info_speed_needle_hint">Quadrante con i numeri, le fasce colorate e la lancetta</string>
+    <string name="info_speed_car">Quadrante auto</string>
+    <string name="info_speed_car_hint">Quadrante nero con ghiera cromata, lancetta rossa e la velocità in cifre, come il cruscotto dell\'auto</string>
     <string name="info_speed_digital">Digitale</string>
     <string name="info_speed_digital_hint">Numero grande colorato con una barra sottile</string>
     <string name="info_speed_led">LED</string>
