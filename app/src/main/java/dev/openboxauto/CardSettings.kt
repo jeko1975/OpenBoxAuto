@@ -15,6 +15,7 @@ import dev.openboxauto.car.CarWidgetHost
 import dev.openboxauto.car.BatteryStyle
 import dev.openboxauto.car.ClockStyle
 import dev.openboxauto.car.MediaStyle
+import dev.openboxauto.car.TripStyle
 import dev.openboxauto.car.SpeedStyle
 import dev.openboxauto.car.WeatherStyle
 
@@ -25,7 +26,7 @@ import dev.openboxauto.car.WeatherStyle
  * Widget Android: la loro schermata di configurazione, se il widget ne ha una.
  * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche se
  * manca, altrimenti stile;
- * Agenda → permesso del calendario; Meteo e Velocita' →
+ * Agenda → permesso del calendario; Meteo, Velocita' e Viaggio →
  * permesso di posizione se manca, altrimenti stile della scheda;
  * Parcheggio → permesso di posizione se manca, altrimenti cancellare il posto salvato;
  * Preferiti → scelta delle app; Telefono → stile della batteria. Stato non ha impostazioni.
@@ -55,7 +56,7 @@ object CardSettings {
             "media" -> a.getString(if (MediaListener.isEnabled(a)) R.string.dash_set_music_style else R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
-            "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
+            "trip" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_trip_style else R.string.dash_set_location)
             "weather" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_weather_style else R.string.dash_set_location)
             "speed" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_speed_style else R.string.dash_set_location)
             "parking" -> when {
@@ -98,7 +99,8 @@ object CardSettings {
             "weather" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseWeather(a) { onChanged() }
             else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
-            "trip" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+            "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseTrip(a) { onChanged() }
+            else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
             "parking" -> if (!granted(a, Manifest.permission.ACCESS_FINE_LOCATION))
                 a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -258,6 +260,17 @@ object CardSettings {
             styles.indexOfFirst { it.id == WeatherStyle.get(a) }) { which ->
             WeatherStyle.set(a, styles[which].id)
             Diag.log("Meteo: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Stile della scheda Viaggio (auto e dashboard del telefono). */
+    fun chooseTrip(a: Activity, onChosen: (TripStyle.Style) -> Unit) {
+        val styles = TripStyle.all
+        chooseStyle(a, R.string.dash_set_trip_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == TripStyle.get(a) }) { which ->
+            TripStyle.set(a, styles[which].id)
+            Diag.log("Viaggio: ${styles[which].label}")
             onChosen(styles[which])
         }
     }

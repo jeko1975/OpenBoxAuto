@@ -122,6 +122,16 @@
     <string name="info_media_bars_hint">Titolo grande e barre che saltano mentre suona</string>
     <string name="info_media_minimal">Essenziale</string>
     <string name="info_media_minimal_hint">Titolo grande e comandi grandi, senza copertina</string>
+    <string name="info_trip_classic">Classico</string>
+    <string name="info_trip_classic_hint">Chilometri grandi e righe di guida, totale, media e massima</string>
+    <string name="info_trip_tiles">Riquadri</string>
+    <string name="info_trip_tiles_hint">Chilometri, guida, media e massima in quattro riquadri</string>
+    <string name="info_trip_odometer">Contachilometri</string>
+    <string name="info_trip_odometer_hint">Rulli che girano come il contachilometri dell\'auto, decimi in evidenza</string>
+    <string name="info_trip_ring">Anello</string>
+    <string name="info_trip_ring_hint">Un anello con la parte del tempo passata a guidare, chilometri al centro</string>
+    <string name="info_trip_bars">Barre</string>
+    <string name="info_trip_bars_hint">Guida, media e massima in barre</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

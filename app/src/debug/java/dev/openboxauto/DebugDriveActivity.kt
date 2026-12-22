@@ -19,6 +19,7 @@ import android.os.Bundle
  * --es battery_style ring|liquid|cell|bar|segments|number   stile della batteria
  * --es weather_style sky|big|chart|hours|minimal   stile della scheda Meteo
  * --es media_style classic|cover|vinyl|bars|minimal   stile della scheda Musica
+ * --es trip_style classic|tiles|odometer|ring|bars   stile della scheda Viaggio
  * --es clock_style digital|seconds|analog|minimal|flip|rings|stacked|segment|neon   stile della scheda Ora
  *                         (senza portare in primo piano le impostazioni sul telefono)
  */
@@ -39,6 +40,7 @@ class DebugDriveActivity : Activity() {
         intent.getStringExtra("weather_style")?.let { dev.openboxauto.car.WeatherStyle.set(this, it) }
         intent.getStringExtra("clock_style")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }
         intent.getStringExtra("media_style")?.let { dev.openboxauto.car.MediaStyle.set(this, it) }
+        intent.getStringExtra("trip_style")?.let { dev.openboxauto.car.TripStyle.set(this, it) }
         finish()
     }
 }

@@ -35,6 +35,7 @@
     <string name="setup_speed_title">Tacho</string>
     <string name="setup_weather_style_title">Wetterkarte</string>
     <string name="setup_music_style_title">Musikkarte</string>
+    <string name="setup_trip_style_title">Fahrtkarte</string>
     <string name="setup_start_widgets_title">Mit Widgets starten</string>
     <string name="setup_start_widgets_off">Im Auto startet das App-Raster</string>
     <string name="setup_start_widgets_on">Im Auto starten die Karten; das Raster ist einen Tipp entfernt (Apps)</string>

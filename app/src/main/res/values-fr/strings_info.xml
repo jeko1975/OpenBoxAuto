@@ -122,6 +122,16 @@
     <string name="info_media_bars_hint">Grand titre et barres qui sautent pendant la lecture</string>
     <string name="info_media_minimal">Épuré</string>
     <string name="info_media_minimal_hint">Grand titre et grandes commandes, sans pochette</string>
+    <string name="info_trip_classic">Classique</string>
+    <string name="info_trip_classic_hint">Grande distance et lignes conduite, total, moyenne et maximum</string>
+    <string name="info_trip_tiles">Tuiles</string>
+    <string name="info_trip_tiles_hint">Distance, conduite, moyenne et maximum dans quatre tuiles</string>
+    <string name="info_trip_odometer">Compteur</string>
+    <string name="info_trip_odometer_hint">Rouleaux qui tournent comme le compteur de la voiture, dixièmes en évidence</string>
+    <string name="info_trip_ring">Anneau</string>
+    <string name="info_trip_ring_hint">Un anneau avec la part du temps passée à conduire, distance au centre</string>
+    <string name="info_trip_bars">Barres</string>
+    <string name="info_trip_bars_hint">Conduite, moyenne et maximum en barres</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

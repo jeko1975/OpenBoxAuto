@@ -290,10 +290,19 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       60°/s mentre suona e si ferma in pausa), Equalizzatore (titolo grande e 7 barre che
       saltano mentre suona, ferme e attenuate in pausa, nel colore della copertina; non e' lo
       spettro vero: servirebbe il microfono), Essenziale (titolo grande, niente copertina ne'
-      barra, comandi grandi col Play in un tondo). Provati in pausa sul DHU; in riproduzione
-      no (Spotify non riparte da `cmd media_session` e non ho voluto far suonare il telefono).
+      barra, comandi grandi col Play in un tondo). Provati sul DHU in pausa e in riproduzione
+      (Spotify non riparte da `cmd media_session`: si preme Play sulla scheda; sotto Android
+      Auto il volume della musica del telefono non si cambia, si abbassa quello del PC).
+    - **Stili della scheda Viaggio** (`car/TripStyle.kt`, impostazioni → Scheda Viaggio, oppure
+      Configura sulla scheda quando la posizione e' concessa): Classico (come prima, `TripCard`),
+      Riquadri (distanza, guida, media e massima in quattro riquadri; la massima nel colore del
+      tachimetro), Contachilometri (rulli: i decimi girano col valore, le cifre a sinistra solo
+      al passaggio 9→0, come quelli dell'auto), Anello (la parte del tempo passata a guidare,
+      chilometri al centro e righe accanto), Barre (guida su totale, media e massima su 160 km/h).
+      I numeri nuovi arrivano in 0,9 s. Per provarli con dei valori: `--ei kmh 130 --ez route true`
+      (percorso finto), poi `--ei kmh -1 --ez route false`.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

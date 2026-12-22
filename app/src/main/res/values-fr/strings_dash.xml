@@ -27,6 +27,7 @@
     <string name="dash_set_speed_style">Style du compteur</string>
     <string name="dash_set_weather_style">Style de la carte Météo</string>
     <string name="dash_set_music_style">Style de la carte Musique</string>
+    <string name="dash_set_trip_style">Style de la carte Trajet</string>
     <string name="dash_set_destinations">Adresses des destinations</string>
     <string name="dash_set_favorites">Choisir les apps favorites</string>
     <string name="dash_set_music_access">Autoriser l\'accès à la musique</string>

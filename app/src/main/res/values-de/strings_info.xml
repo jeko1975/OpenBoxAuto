@@ -122,6 +122,16 @@
     <string name="info_media_bars_hint">Großer Titel und Balken, die beim Abspielen hüpfen</string>
     <string name="info_media_minimal">Schlicht</string>
     <string name="info_media_minimal_hint">Großer Titel und große Tasten, ohne Cover</string>
+    <string name="info_trip_classic">Klassisch</string>
+    <string name="info_trip_classic_hint">Große Strecke und Zeilen für Fahrzeit, Gesamt, Schnitt und Höchstwert</string>
+    <string name="info_trip_tiles">Kacheln</string>
+    <string name="info_trip_tiles_hint">Strecke, Fahrzeit, Schnitt und Höchstwert in vier Kacheln</string>
+    <string name="info_trip_odometer">Kilometerzähler</string>
+    <string name="info_trip_odometer_hint">Rollende Ziffern wie beim Kilometerzähler, Zehntel hervorgehoben</string>
+    <string name="info_trip_ring">Ring</string>
+    <string name="info_trip_ring_hint">Ein Ring mit dem Anteil der Fahrzeit, Strecke in der Mitte</string>
+    <string name="info_trip_bars">Balken</string>
+    <string name="info_trip_bars_hint">Fahrzeit, Schnitt und Höchstwert als Balken</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

@@ -4,6 +4,7 @@
     <string name="dash_widget_trip">Viaggio (dal collegamento dell\'auto)</string>
     <string name="dash_card_trip">Viaggio</string>
     <string name="dash_card_trip_last">Ultimo viaggio</string>
+    <string name="trip_distance">Distanza</string>
     <string name="trip_driving">Guida</string>
     <string name="trip_total">Totale</string>
     <string name="trip_avg">Media</string>

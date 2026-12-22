@@ -122,6 +122,16 @@
     <string name="info_media_bars_hint">Título grande y barras que saltan mientras suena</string>
     <string name="info_media_minimal">Sencillo</string>
     <string name="info_media_minimal_hint">Título grande y controles grandes, sin portada</string>
+    <string name="info_trip_classic">Clásico</string>
+    <string name="info_trip_classic_hint">Distancia grande y filas de conducción, total, media y máxima</string>
+    <string name="info_trip_tiles">Recuadros</string>
+    <string name="info_trip_tiles_hint">Distancia, conducción, media y máxima en cuatro recuadros</string>
+    <string name="info_trip_odometer">Cuentakilómetros</string>
+    <string name="info_trip_odometer_hint">Rodillos que giran como el cuentakilómetros del coche, décimas destacadas</string>
+    <string name="info_trip_ring">Anillo</string>
+    <string name="info_trip_ring_hint">Un anillo con la parte del tiempo conduciendo, distancia en el centro</string>
+    <string name="info_trip_bars">Barras</string>
+    <string name="info_trip_bars_hint">Conducción, media y máxima en barras</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

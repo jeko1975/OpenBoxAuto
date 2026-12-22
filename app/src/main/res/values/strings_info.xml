@@ -122,6 +122,16 @@
     <string name="info_media_bars_hint">Large title and bars that bounce while music plays</string>
     <string name="info_media_minimal">Minimal</string>
     <string name="info_media_minimal_hint">Large title and large controls, no cover</string>
+    <string name="info_trip_classic">Classic</string>
+    <string name="info_trip_classic_hint">Large distance and driving, total, average and top speed rows</string>
+    <string name="info_trip_tiles">Tiles</string>
+    <string name="info_trip_tiles_hint">Distance, driving time, average and top speed in four tiles</string>
+    <string name="info_trip_odometer">Odometer</string>
+    <string name="info_trip_odometer_hint">Rolling digits like the car\'s odometer, tenths highlighted</string>
+    <string name="info_trip_ring">Ring</string>
+    <string name="info_trip_ring_hint">A ring showing how much of the time was spent driving, distance in the middle</string>
+    <string name="info_trip_bars">Bars</string>
+    <string name="info_trip_bars_hint">Driving time, average and top speed as bars</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

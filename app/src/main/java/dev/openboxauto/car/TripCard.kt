@@ -26,8 +26,11 @@ import kotlin.math.roundToInt
  * Si adatta alla cella: larga (da [WIDE_DP]) i chilometri stanno a sinistra e le righe a
  * destra; stretta tutto in colonna, e le righe che non ci stanno (celle basse) si tralasciano
  * dall'ultima, invece di uscire dalla scheda. Nelle celle grandi la ingrandisce CardGrid.
+ *
+ * Questo e' lo stile classico; negli altri ([TripStyle]) il contenuto lo disegna [TripView] e
+ * qui resta solo il titolo (viaggio in corso o ultimo).
  */
-class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> TextView) {
+class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> TextView, style: String = "classic") {
 
     private val context: Context = view.context
     private val title = view.getChildAt(0) as? TextView
@@ -50,11 +53,15 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
         }
     }
 
+    private val drawn = if (style == "classic") null
+        else TripView(context, style, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR)
+
     init {
         body.addView(distance)
         body.addView(sub)
         rows.forEach { body.addView(it) }
-        view.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        view.addView(drawn ?: body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+            .apply { if (drawn != null) topMargin = dp(4) })
         update()
     }
 
@@ -64,6 +71,7 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
         val s = Trip.snapshot(context)
         title?.text = context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last)
             .uppercase(Locale.getDefault())
+        drawn?.let { it.set(s, Trip.miles(view.context)); return }
         body.empty = s == null
         if (s == null) {
             distance.text = context.getString(R.string.trip_none)
