@@ -82,6 +82,11 @@ class ObdSettingsActivity : Activity() {
             ObdUi.valuesLabel(this)) {
             ObdUi.chooseValues(this) { valuesRow?.subtitle?.text = ObdUi.valuesLabel(this) }
         }
+        var cardStyleRow: PhoneUi.Row? = null
+        cardStyleRow = PhoneUi.row(card, R.drawable.ic_obd, ObdUi.ACCENT, getString(R.string.dash_set_obd_style),
+            dev.openboxauto.car.ObdCardStyle.label(this)) {
+            CardSettings.chooseObdCardStyle(this) { st -> cardStyleRow?.subtitle?.text = st.label }
+        }
         var styleRow: PhoneUi.Row? = null
         styleRow = PhoneUi.row(card, R.drawable.ic_speed, PhoneUi.BLUE, getString(R.string.obd_dash_style_title),
             dev.openboxauto.obd.ObdDashStyle.style(this).label) {

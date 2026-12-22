@@ -197,6 +197,16 @@
     <string name="info_navs_road_hint">A road in perspective with moving lane marks and the arrow at the end</string>
     <string name="info_navs_hud">Head-up</string>
     <string name="info_navs_hud_hint">Large glowing distance and a bar that fills up near the turn</string>
+    <string name="info_obdc_classic">Classic</string>
+    <string name="info_obdc_classic_hint">Large numbers, as always</string>
+    <string name="info_obdc_gauges">Gauges</string>
+    <string name="info_obdc_gauges_hint">An arc gauge for each value, number in the middle</string>
+    <string name="info_obdc_bars">Bars</string>
+    <string name="info_obdc_bars_hint">One row per value with a bar that fills up</string>
+    <string name="info_obdc_digital">Digital</string>
+    <string name="info_obdc_digital_hint">LCD panels with green digits</string>
+    <string name="info_obdc_lights">Warning lights</string>
+    <string name="info_obdc_lights_hint">Tiles coloured by state: normal, cold, warning, alarm</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

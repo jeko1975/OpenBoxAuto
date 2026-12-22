@@ -197,6 +197,16 @@
     <string name="info_navs_road_hint">Eine Straße in Perspektive mit laufender Mittellinie und dem Pfeil am Ende</string>
     <string name="info_navs_hud">Head-up</string>
     <string name="info_navs_hud_hint">Große leuchtende Entfernung und ein Balken, der sich vor der Abbiegung füllt</string>
+    <string name="info_obdc_classic">Klassisch</string>
+    <string name="info_obdc_classic_hint">Große Zahlen, wie immer</string>
+    <string name="info_obdc_gauges">Rundinstrumente</string>
+    <string name="info_obdc_gauges_hint">Ein Bogeninstrument pro Wert, Zahl in der Mitte</string>
+    <string name="info_obdc_bars">Balken</string>
+    <string name="info_obdc_bars_hint">Eine Zeile pro Wert mit einem Balken, der sich füllt</string>
+    <string name="info_obdc_digital">Digital</string>
+    <string name="info_obdc_digital_hint">LCD-Felder mit grünen Ziffern</string>
+    <string name="info_obdc_lights">Warnleuchten</string>
+    <string name="info_obdc_lights_hint">Kacheln in der Farbe des Zustands: normal, kalt, Achtung, Alarm</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

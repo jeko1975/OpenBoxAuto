@@ -197,6 +197,16 @@
     <string name="info_navs_road_hint">Una strada in prospettiva con la mezzeria che scorre e la freccia in fondo</string>
     <string name="info_navs_hud">Display</string>
     <string name="info_navs_hud_hint">La distanza grande e luminosa e una barra che si riempie vicino alla svolta</string>
+    <string name="info_obdc_classic">Classico</string>
+    <string name="info_obdc_classic_hint">Numeri grandi, come sempre</string>
+    <string name="info_obdc_gauges">Quadranti</string>
+    <string name="info_obdc_gauges_hint">Un quadrante ad arco per valore, il numero al centro</string>
+    <string name="info_obdc_bars">Barre</string>
+    <string name="info_obdc_bars_hint">Una riga per valore con una barra che si riempie</string>
+    <string name="info_obdc_digital">Digitale</string>
+    <string name="info_obdc_digital_hint">Pannelli a cristalli liquidi con le cifre verdi</string>
+    <string name="info_obdc_lights">Spie</string>
+    <string name="info_obdc_lights_hint">Riquadri colorati secondo lo stato: normale, freddo, attenzione, allarme</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

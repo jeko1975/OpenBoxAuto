@@ -412,6 +412,30 @@ object CardSettings {
             .show()
     }
 
+    /** Configura della scheda OBD sull'auto: i valori o lo stile (l'adattatore si sceglie sul telefono). */
+    fun obdMenu(a: Activity, onChanged: () -> Unit) {
+        AlertDialog.Builder(a)
+            .setTitle(R.string.obd_card)
+            .setItems(arrayOf(a.getString(R.string.obd_values_title),
+                "${a.getString(R.string.dash_set_obd_style)}: ${dev.openboxauto.car.ObdCardStyle.label(a)}")) { _, which ->
+                if (which == 0) dev.openboxauto.obd.ObdUi.chooseValues(a) { onChanged() }
+                else chooseObdCardStyle(a) { onChanged() }
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Stile della scheda OBD (auto e dashboard del telefono). */
+    fun chooseObdCardStyle(a: Activity, onChosen: (dev.openboxauto.car.ObdCardStyle.Style) -> Unit) {
+        val styles = dev.openboxauto.car.ObdCardStyle.all
+        chooseStyle(a, R.string.dash_set_obd_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == dev.openboxauto.car.ObdCardStyle.get(a) }) { which ->
+            dev.openboxauto.car.ObdCardStyle.set(a, styles[which].id)
+            Diag.log("Stile scheda OBD: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
     /** Stile della scheda Navigazione (auto e dashboard del telefono). */
     fun chooseNavStyle(a: Activity, onChosen: (dev.openboxauto.car.NavStyle.Style) -> Unit) {
         val styles = dev.openboxauto.car.NavStyle.all

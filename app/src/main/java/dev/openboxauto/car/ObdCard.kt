@@ -51,12 +51,14 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
     private var maxSp = 38f
     private val tag = "scheda@${System.identityHashCode(this)}"
     private val update: () -> Unit = { show() }
+    /** Stili disegnati ([ObdCardStyle]): i valori li disegna questa vista al posto della griglia. */
+    private val drawn: ObdValuesView? = ObdCardStyle.get(activity).takeIf { it != "classic" }?.let { ObdValuesView(activity, it) }
 
     init {
         view.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(2)
         })
-        view.addView(grid, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) })
+        view.addView(drawn ?: grid, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) })
         view.addView(hint, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         // Sonda invisibile: sa se la scheda e' davvero sullo schermo (anche la finestra).
         view.addView(object : View(activity) {
@@ -108,13 +110,19 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
         }
         if (advice != null) {
             grid.visibility = View.GONE
+            drawn?.visibility = View.GONE
             hint.visibility = View.VISIBLE
             hint.text = advice
             return
         }
         hint.visibility = View.GONE
-        grid.visibility = View.VISIBLE
         val pids = ObdUi.cardValues(activity, s)
+        if (drawn != null) {
+            drawn.visibility = View.VISIBLE
+            drawn.set(pids, s.values)
+            return
+        }
+        grid.visibility = View.VISIBLE
         val key = pids.joinToString(",") { it.hex }
         if (key != shownKey) build(pids)
         for ((pid, tv) in cells) {

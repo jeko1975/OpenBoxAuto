@@ -136,4 +136,5 @@
     <string name="dash_set_destinations_style">Stil der Zielkarte</string>
     <string name="dash_set_destinations_card">Adressen und Stil</string>
     <string name="dash_set_nav_style">Stil der Navigationskarte</string>
+    <string name="dash_set_obd_style">Stil der OBD-Karte</string>
 </resources>

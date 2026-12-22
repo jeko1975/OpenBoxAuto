@@ -197,6 +197,16 @@
     <string name="info_navs_road_hint">Una carretera en perspectiva con la línea central en movimiento y la flecha al fondo</string>
     <string name="info_navs_hud">Head-up</string>
     <string name="info_navs_hud_hint">Distancia grande y luminosa y una barra que se llena cerca del giro</string>
+    <string name="info_obdc_classic">Clásico</string>
+    <string name="info_obdc_classic_hint">Números grandes, como siempre</string>
+    <string name="info_obdc_gauges">Relojes</string>
+    <string name="info_obdc_gauges_hint">Un reloj en arco por valor, el número en el centro</string>
+    <string name="info_obdc_bars">Barras</string>
+    <string name="info_obdc_bars_hint">Una fila por valor con una barra que se llena</string>
+    <string name="info_obdc_digital">Digital</string>
+    <string name="info_obdc_digital_hint">Paneles de cristal líquido con dígitos verdes</string>
+    <string name="info_obdc_lights">Testigos</string>
+    <string name="info_obdc_lights_hint">Recuadros coloreados según el estado: normal, frío, atención, alarma</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

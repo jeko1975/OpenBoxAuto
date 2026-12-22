@@ -372,8 +372,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       e Display (distanza grande e luminosa e una barra a tacche). L'avvicinamento si misura
       dalla distanza piu' lunga vista per la stessa via; sotto i 300 m l'anello e la distanza
       pulsano. Prova senza guidare: `DebugNavActivity --es distance "'900 m'"`, poi `'250 m'`.
+    - **Stili della scheda OBD** (`car/ObdCardStyle.kt`, impostazioni OBD → Stile della scheda
+      OBD, oppure Configura sulla scheda sull'auto): Classico (numeri grandi), Quadranti (un
+      quadrante ad arco per valore), Barre (una riga per valore con la barra), Digitale
+      (pannelli a cristalli liquidi con le «88» spente dietro) e Spie (riquadri del colore
+      dello stato: azzurro motore freddo, ambra attenzione, rosso allarme, come batteria sotto
+      12,4 V, carburante sotto il 20%, liquido oltre 98 °C). I numeri scorrono verso la lettura
+      nuova. Diversi dagli stili del cruscotto OBD a tutto schermo. Prova col simulatore:
+      `DebugObdActivity --es source sim`.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --es favorites_style bubbles --es destinations_style signs --es nav_style ring --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --es favorites_style bubbles --es destinations_style signs --es nav_style ring --es obd_card_style gauges --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.
