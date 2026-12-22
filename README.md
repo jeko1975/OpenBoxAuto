@@ -187,9 +187,13 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 - The OBD card supports classic Bluetooth (SPP) and Bluetooth LE ELM327 adapters, not Wi-Fi
   ones yet; it has been tested with the built-in simulator, not yet with a real adapter.
 - **Android 17:** if OpenBoxAuto's process is killed while it is projecting (force stop, an
-  APK update, a crash), SurfaceFlinger aborts and the phone's interface restarts ("You can't
-  generate an SkSurface for a read-only texture"). Disconnecting the car normally is fine.
-  Under investigation.
+  APK update, a crash), Android Auto hands the restarted app the same car surface, still
+  attached to the dead process, and never detaches it. A virtual display on that surface made
+  SurfaceFlinger abort ("You can't generate an SkSurface for a read-only texture") and the
+  phone's interface restart. OpenBoxAuto now checks the surface with EGL first and detaches the
+  dead producer itself (`car/SurfaceProbe.kt`); tested on a Pixel 7: no crash, the dashboard
+  comes back in about 2 s. If detaching ever fails the car screen just freezes on the last
+  frame: switch to another Android Auto app and back to get a fresh surface.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
 - The update check reads the GitHub Releases API, which only works once the repository is
   public and has a release; until then it reports that no release is available.

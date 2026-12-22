@@ -1012,10 +1012,23 @@ app, Maps in un riquadro, schermo diviso e tocchi funzionano. Differenze da Andr
   (`ServiceStarter.debugSettingsHidden`);
 - `InputManager.getInstance()` non esiste piu': i tocchi passano da `InputManagerGlobal`
   (senza, nessun tocco arrivava ai riquadri);
-- **problema aperto**: se il processo dell'app muore mentre proietta (arresto forzato,
-  aggiornamento dell'APK, crash) SurfaceFlinger si ferma con «You can't generate an SkSurface
-  for a read-only texture» e l'interfaccia del telefono si riavvia. Succede anche con i display
-  del servizio gia' chiusi; la disconnessione normale dell'auto non lo provoca.
+- se il processo dell'app muore mentre proietta (arresto forzato, aggiornamento dell'APK,
+  crash) Android Auto la riavvia subito e le ripassa la stessa superficie, che pero' resta
+  agganciata con EGL al processo morto: Android Auto non la stacca piu' (provato oltre 70 s).
+  La pagina d'attesa, un display virtuale su quella superficie, faceva fermare SurfaceFlinger
+  («You can't generate an SkSurface for a read-only texture»: crea il display anche se
+  l'aggancio fallisce, poi disegna nei buffer del vecchio produttore, che ha in cache in sola
+  lettura) e l'interfaccia del telefono si riavviava. Ora `car/SurfaceProbe.kt` prova
+  l'aggancio con EGL prima di creare il display; se dopo mezzo secondo la superficie e' ancora
+  occupata stacca il vecchio produttore (`IGraphicBufferProducer.disconnect` con l'API EGL sul
+  binder della superficie, quello che Android Auto avrebbe dovuto fare alla morte del
+  processo). Provato il 22/12 sul Pixel 7 col DHU: `am force-stop` col compositore attivo e
+  aggiornamento dell'APK durante la proiezione; SurfaceFlinger resta su, lo stacco riesce in
+  ~0,5 s e il cruscotto torna da solo in ~2 s. Se lo stacco non riuscisse lo schermo dell'auto
+  resta fermo sull'ultima immagine (niente crash): basta aprire un'altra app di Android Auto e
+  tornare, che la superficie si rifa' nuova. Il difetto e' di Android (Android Auto che non
+  stacca il produttore morto e SurfaceFlinger che si ferma invece di rifiutare il display):
+  non provato con altre app Car App Library, per non riavviare di nuovo il telefono.
 
 Impostazioni usate sul Pixel: *Forza attivita' ridimensionabili* acceso, *Disattiva timeout
 autorizzazione adb* acceso (`adb_allowed_connection_time=0`), *Mantieni attivo durante la

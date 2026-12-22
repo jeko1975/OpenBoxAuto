@@ -55,6 +55,10 @@ class SurfaceRenderer(
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
     private var view: CarStartView? = null
+    /** Cambia a ogni pagina d'attesa chiesta o tolta: quella in attesa della superficie decade. */
+    @Volatile private var testPageToken = 0
+    /** Compositore ritentato dopo aver liberato la superficie: oltre [MAX_COMPOSITOR_RETRIES] basta. */
+    private var compositorRetries = 0
 
     private var width = 0
     private var height = 0
@@ -327,6 +331,7 @@ class SurfaceRenderer(
                 // Col dock acceso i riquadri lasciano libera la sua colonna a destra.
                 val dockOn = DockPrefs.enabled(carContext)
                 c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi), dockReserve(dockOn))
+                compositorRetries = 0
                 rail.setDock(dockOn)
                 rail.setSurface(width, height, dpi)
                 banner.setSurface(width, height, dpi, dockReserve(dockOn))
@@ -581,6 +586,7 @@ class SurfaceRenderer(
 
     companion object {
         private const val GUARD_PERIOD_MS = 2_000L
+        private const val MAX_COMPOSITOR_RETRIES = 2
 
         /** Sessione dell'auto attiva, per DebugVoiceActivity. */
         @Volatile
@@ -718,7 +724,43 @@ class SurfaceRenderer(
 
     // ---- pagina d'attesa (servizio non ancora pronto) ----
 
+    /**
+     * La pagina d'attesa e' un display virtuale sulla superficie dell'auto: prima si aspetta che la
+     * superficie sia libera ([SurfaceProbe]), altrimenti dopo un crash dell'app SurfaceFlinger di
+     * Android 17 si ferma e riavvia l'interfaccia del telefono.
+     */
     private fun showTestPage(surface: Surface, dpi: Int) {
+        val token = ++testPageToken
+        val wanted = { testPageToken == token && compositor == null }
+        Thread({
+            val start = System.currentTimeMillis()
+            val free = SurfaceProbe.waitFree(surface, stillWanted = wanted)
+            val waited = System.currentTimeMillis() - start
+            mainHandler.post {
+                if (!wanted()) return@post
+                if (!free) {
+                    // Resta nera finche' Android Auto non da' un'altra superficie (un'altra app e
+                    // ritorno): meglio che far ripartire l'interfaccia del telefono.
+                    Diag.log("Superficie dell'auto ancora occupata dopo $waited ms: pagina d'attesa saltata")
+                    return@post
+                }
+                if (waited >= 100) Diag.log("Superficie dell'auto libera dopo $waited ms")
+                // Servizio pronto ma compositore fallito sulla superficie occupata (o servizio
+                // arrivato nell'attesa): ora che e' libera ci riprova lui.
+                val sc = container
+                if (ServiceBridge.service != null && sc != null && sc.surface === surface &&
+                    compositorRetries < MAX_COMPOSITOR_RETRIES
+                ) {
+                    compositorRetries++
+                    onSurfaceAvailable(sc)
+                    return@post
+                }
+                createTestPage(surface, dpi)
+            }
+        }, "obx-test-page").start()
+    }
+
+    private fun createTestPage(surface: Surface, dpi: Int) {
         try {
             val dm = carContext.getSystemService(DisplayManager::class.java)
             val vd = dm.createVirtualDisplay(
@@ -743,6 +785,7 @@ class SurfaceRenderer(
     }
 
     private fun releaseTestPage() {
+        testPageToken++ // annulla una pagina d'attesa ancora in attesa della superficie
         try {
             presentation?.dismiss()
         } catch (t: Throwable) {
