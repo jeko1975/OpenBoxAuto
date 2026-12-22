@@ -1,5 +1,21 @@
 # Bug risolti
 
+## 2026-12-22 — Android 17: nessun tocco nei riquadri (commit e1cf54d)
+- **Sintomo**: sul Pixel 7 (Android 17) cruscotto e app si vedevano sul DHU ma nessun tocco
+  arrivava ai riquadri; nel registro `NoSuchMethodException: InputManager.getInstance`.
+- **Causa**: Android 17 ha tolto `InputManager.getInstance()`, che `OpenBoxService` usava per
+  iniettare gli eventi.
+- **Correzione**: se manca si usa `InputManagerGlobal.getInstance().injectInputEvent` (c'e' da
+  Android 14). Provato sul DHU: griglia, filtri, Maps nel riquadro e nello schermo diviso.
+
+## 2026-12-22 — Android 17: guida con le opzioni sviluppatore «spente» (commit e1cf54d)
+- **Sintomo**: la guida iniziale sul Pixel 7 chiedeva di attivare le opzioni sviluppatore, gia'
+  attive.
+- **Causa**: da Android 17 le app leggono 0 per `development_settings_enabled`, `adb_enabled` e
+  `adb_wifi_enabled` (dalla shell 1).
+- **Correzione**: le opzioni sviluppatore contano come attive se il servizio e' collegato; il
+  Debug wireless si riconosce dalla porta annunciata con mDNS (`ServiceStarter.debugSettingsHidden`).
+
 ## 2026-12-22 — Build di debug di GitHub segnate come fallite (commit 11e1035)
 - **Sintomo**: su GitHub Actions alcune esecuzioni di «Build debug» comparivano con la X rossa
   («Canceling since a higher priority waiting request for build-refs/heads/main exists»).
