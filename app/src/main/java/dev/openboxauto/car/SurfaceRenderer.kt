@@ -471,6 +471,18 @@ class SurfaceRenderer(
             CarPaneState.Shown.OTHER -> WidgetPrefs.startWithWidgets(carContext)
         }
 
+    /**
+     * True se nel riquadro attivo c'e' un'app (non i widget ne' la griglia): il pulsante in alto
+     * della barra di Android Auto diventa «Indietro». Con lo schermo diviso conta il riquadro
+     * attivo, cioe' quello toccato per ultimo.
+     */
+    val focusedShowsApp: Boolean
+        get() {
+            val c = compositor ?: return false
+            if (c.displayId(c.focusedPane) < 0) return false
+            return focusedShown() == CarPaneState.Shown.OTHER
+        }
+
     /** Pulsante della barra di Android Auto e voce "altro" della linguetta. */
     fun openOther() {
         val apps = otherShowsApps

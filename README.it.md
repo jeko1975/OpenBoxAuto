@@ -1060,6 +1060,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Garage**: le auto con targa, marca, modello, telaio e scadenze (bollo, assicurazione,
         revisione, tagliando), con promemoria sul telefono a 30, 7 e 1 giorno.
       - **Cruscotto dell'auto**: righe intere, niente schede tagliate in fondo.
+    - **Dopo la 0.20.0** (in corso):
+      - **Indietro in alto**: dentro un'app (non i widget ne' la griglia) il pulsante della
+        barra di Android Auto in alto a destra diventa «Indietro», con la freccia e la scritta, e
+        manda Back all'app del riquadro attivo (`MainScreen.kt`, `focusedShowsApp` in
+        `SurfaceRenderer.kt`). Tornati al cruscotto o alla griglia torna «App»/«Widget»; con lo
+        schermo diviso vale per il riquadro toccato per ultimo. Android Auto ammette un solo
+        pulsante con la scritta in quella barra: «Home» compare solo nella pagina d'attesa, dove
+        non ci sono app, quindi i due non si incontrano mai. Provato sul DHU col Pixel 7 il 22/12
+        con la Calcolatrice: Indietro fino al cruscotto, schermo diviso (Indietro chiude solo
+        l'app di destra, a sinistra torna «App») e «Riquadri grandi» acceso.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

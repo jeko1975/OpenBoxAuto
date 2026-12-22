@@ -105,6 +105,9 @@ The OBD screens use the built-in ELM327 simulator. On the phone:
   from Open-Meteo.
 - **App grid.** All your apps with categories and favourites.
 - **Side rail.** A pull-out rail for split, apps/widgets, edit mode and voice commands.
+- **Back at the top.** Inside an app, the Android Auto button in the top-right corner
+  becomes **Back** and sends Back to the app of the active pane; on the dashboard and the app
+  grid it is Apps/Widgets again.
 - **Voice commands.** "Open YouTube", "split", "widgets"... in all supported languages.
 - **Message alerts.** When a message arrives on the phone (WhatsApp, Telegram, Messages,
   Signal...), a strip at the top of the car screen shows the app, the sender and the first words

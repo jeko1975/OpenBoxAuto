@@ -19,8 +19,9 @@ import dev.openboxauto.tr
  * ([NavRail]): i pulsanti di Android Auto, grandi e con il testo, coprivano la parte alta delle
  * app. Android Auto pero' esige almeno un'azione nella sua barra e la mostra qualche secondo dopo
  * ogni tocco: resta solo «App»/«Widget» (il microfono e' nella linguetta),
- * piccolo nell'angolo in alto a destra. Senza servizio (pagina d'attesa) c'e' anche Home,
- * perche' li' la linguetta non c'e'.
+ * piccolo nell'angolo in alto a destra. Dentro un'app (non i widget ne' la griglia) quel
+ * pulsante diventa «Indietro» e manda Back all'app del riquadro attivo. Senza servizio
+ * (pagina d'attesa) c'e' anche Home, perche' li' la linguetta non c'e'.
  */
 class MainScreen(
     carContext: CarContext,
@@ -35,11 +36,22 @@ class MainScreen(
     override fun onGetTemplate(): Template {
         // App o Widget secondo cosa mostra il riquadro attivo (griglia sopra i widget, widget
         // sopra la griglia). Era il microfono, che c'e' gia' nella linguetta ("Voce").
-        val icon = if (renderer.otherShowsApps) R.drawable.ic_apps else R.drawable.ic_widgets
-        val apps = Action.Builder()
-            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, icon)).build())
-            .setOnClickListener { renderer.openOther() }
-            .build()
+        // Dentro un'app il pulsante in alto e' «Indietro», con la scritta: Android Auto ammette
+        // un solo titolo nella barra e qui Home (l'altro titolo) non c'e' mai, perche' Home
+        // compare solo senza compositore, quando non c'e' nemmeno un'app nei riquadri.
+        val apps = if (renderer.focusedShowsApp) {
+            Action.Builder()
+                .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_back)).build())
+                .setTitle(tr(R.string.car_rail_back))
+                .setOnClickListener { renderer.back() }
+                .build()
+        } else {
+            val icon = if (renderer.otherShowsApps) R.drawable.ic_apps else R.drawable.ic_widgets
+            Action.Builder()
+                .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, icon)).build())
+                .setOnClickListener { renderer.openOther() }
+                .build()
+        }
         val strip = ActionStrip.Builder()
         if (!renderer.canSplit) {
             strip.addAction(
