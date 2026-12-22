@@ -15,6 +15,7 @@ import dev.openboxauto.car.CarWidgetHost
 import dev.openboxauto.car.BatteryStyle
 import dev.openboxauto.car.ClockStyle
 import dev.openboxauto.car.SpeedStyle
+import dev.openboxauto.car.WeatherStyle
 
 /**
  * Impostazioni di una scheda, aperte tenendola premuta sulla dashboard del telefono o con ⚙
@@ -22,8 +23,8 @@ import dev.openboxauto.car.SpeedStyle
  *
  * Widget Android: la loro schermata di configurazione, se il widget ne ha una.
  * Schede nostre: Ora → stile; Destinazioni → indirizzi; Musica → accesso alle notifiche;
- * Agenda → permesso del calendario; Meteo → permesso di posizione se manca; Velocita' →
- * permesso di posizione se manca, altrimenti stile del tachimetro;
+ * Agenda → permesso del calendario; Meteo e Velocita' →
+ * permesso di posizione se manca, altrimenti stile della scheda;
  * Parcheggio → permesso di posizione se manca, altrimenti cancellare il posto salvato;
  * Preferiti → scelta delle app; Telefono → stile della batteria. Stato non ha impostazioni.
  */
@@ -52,7 +53,8 @@ object CardSettings {
             "media" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_music_access)
             "navinfo" -> if (MediaListener.isEnabled(a)) null else a.getString(R.string.dash_set_notif_access)
             "calendar" -> if (granted(a, Manifest.permission.READ_CALENDAR)) null else a.getString(R.string.dash_set_calendar)
-            "weather", "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
+            "trip" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) null else a.getString(R.string.dash_set_location)
+            "weather" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_weather_style else R.string.dash_set_location)
             "speed" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_speed_style else R.string.dash_set_location)
             "parking" -> when {
                 !granted(a, Manifest.permission.ACCESS_FINE_LOCATION) -> a.getString(R.string.dash_set_location)
@@ -89,7 +91,10 @@ object CardSettings {
             "speed" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseSpeed(a) { onChanged() }
             else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
-            "weather", "trip" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+            "weather" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) chooseWeather(a) { onChanged() }
+            else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            "trip" -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
             "parking" -> if (!granted(a, Manifest.permission.ACCESS_FINE_LOCATION))
                 a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -208,7 +213,7 @@ object CardSettings {
         Diag.log("Scheda spostata ${if (dir < 0) "prima" else "dopo"}: ${label(a, key)}")
     }
 
-    // ---- stili: orologio, batteria, tachimetro ----
+    // ---- stili: orologio, batteria, tachimetro, meteo ----
 
     fun chooseClock(a: Activity, onChosen: (ClockStyle.Style) -> Unit) {
         val styles = ClockStyle.all
@@ -238,6 +243,17 @@ object CardSettings {
             styles.indexOfFirst { it.id == SpeedStyle.get(a) }) { which ->
             SpeedStyle.set(a, styles[which].id)
             Diag.log("Tachimetro: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Stile della scheda Meteo (auto e dashboard del telefono). */
+    fun chooseWeather(a: Activity, onChosen: (WeatherStyle.Style) -> Unit) {
+        val styles = WeatherStyle.all
+        chooseStyle(a, R.string.dash_set_weather_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == WeatherStyle.get(a) }) { which ->
+            WeatherStyle.set(a, styles[which].id)
+            Diag.log("Meteo: ${styles[which].label}")
             onChosen(styles[which])
         }
     }

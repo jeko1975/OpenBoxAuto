@@ -25,6 +25,7 @@
     <string name="dash_set_clock_style">Estilo del reloj</string>
     <string name="dash_set_battery_style">Estilo de la batería</string>
     <string name="dash_set_speed_style">Estilo del velocímetro</string>
+    <string name="dash_set_weather_style">Estilo de la tarjeta Tiempo</string>
     <string name="dash_set_destinations">Direcciones de destino</string>
     <string name="dash_set_favorites">Elegir apps favoritas</string>
     <string name="dash_set_music_access">Permitir acceso a la música</string>

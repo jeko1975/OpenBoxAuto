@@ -276,8 +276,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Nastro (scala che scorre con la velocita' in una finestrella, come in aereo). La
       velocita' nuova ci arriva in 600 ms (lancetta e nastro scorrono). In mph fondo scala 100
       e soglie convertite.
+    - **Stili della scheda Meteo** (`car/WeatherStyle.kt`, impostazioni → Scheda Meteo, oppure
+      Configura sulla scheda quando il permesso di posizione c'e'): Cielo (come prima),
+      Grande (icona animata e temperatura grandi), Grafico (curva delle temperature di adesso
+      e delle 4 ore dopo, area sfumata, icone animate sui punti, barrette azzurre della
+      pioggia), Ore (adesso e le ore in colonne grandi, icona sopra la temperatura),
+      Essenziale (senza cielo, sul fondo delle altre schede). Stessi dati di sempre
+      (`Weather.cached()`), nessuna richiesta in piu'.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.
@@ -301,9 +308,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - Il menu offre: Configura (se c'e'), Togli da questa dashboard e, sul telefono,
         Scegli e ordina le schede.
       - Cosa configura ogni scheda: widget Android → la loro schermata di configurazione
-        (se il widget ne ha una); Ora → stile; Telefono → stile della batteria; Velocita' →
-        stile del tachimetro (permesso di posizione, se manca); Destinazioni → indirizzi;
-        Preferiti → scelta delle app; Musica, Agenda e Meteo → accesso o permesso, solo se manca.
+        (se il widget ne ha una); Ora → stile; Telefono → stile della batteria; Velocita' e
+        Meteo → stile della scheda (prima il permesso di posizione, se manca); Destinazioni →
+        indirizzi; Preferiti → scelta delle app; Musica e Agenda → accesso o permesso, solo se manca.
       - Le stesse impostazioni sono anche sotto ⚙ nell'elenco Widget del telefono, per auto
         e telefono.
       Provato sull'emulatore (Modifica → Ora → stile) e sul telefono (pressione prolungata,

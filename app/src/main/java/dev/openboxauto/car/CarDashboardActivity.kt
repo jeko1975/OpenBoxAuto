@@ -74,6 +74,11 @@ open class CarDashboardActivity : Activity() {
     private var weatherHours: LinearLayout? = null
     /** Cielo dietro la scheda Meteo (SkyDrawable) e quando ha cominciato a muoversi. */
     private var weatherSky: SkyDrawable? = null
+    /** Grafico delle ore (stile "chart") e misure delle colonnine delle ore (stile "hours"). */
+    private var weatherChart: WeatherChartView? = null
+    private var weatherHourIcon = 22
+    private var weatherHourText = 12f
+    private var weatherHourNow = false
     private var skyAnimFrom = 0L
     /** Tempo e giorno/notte disegnati: se cambiano il cielo si muove di nuovo. */
     private var skyKey: String? = null
@@ -420,7 +425,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -531,7 +536,7 @@ open class CarDashboardActivity : Activity() {
     private fun build() {
         if (!::content.isInitialized) return
         clockTime = null; clockDate = null; clockFace = null; weatherMain = null; weatherIcon = null; weatherSub = null; weatherHours = null
-        weatherSky?.stop(); weatherSky = null
+        weatherSky?.stop(); weatherSky = null; weatherChart = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; parkingUpdate = null; trip = null
@@ -895,24 +900,77 @@ open class CarDashboardActivity : Activity() {
         setOnClickListener { openClockApp() }
     }
 
+    /**
+     * Scheda Meteo nello stile scelto ([WeatherStyle]): Cielo (icona, temperatura, riga e
+     * prossime ore sul cielo animato), Grande, Grafico delle ore, Ore grandi, Essenziale (sul
+     * fondo delle altre schede). [showWeather] riempie le viste che lo stile ha creato.
+     */
     private fun weatherCard() = card(getString(R.string.dash_card_weather), 0xFFFFC857.toInt()).apply {
-        // Sfondo: il cielo del tempo che fa (come la schermata Meteo), angoli tagliati dal contorno.
-        weatherSky = SkyDrawable(dp(18).toFloat(), intArrayOf(CARD, CARD_2)).also { background = it }
-        clipToOutline = true
-        (getChildAt(0) as? TextView)?.let { shade(it) }
-        // Icona animata (sempre in movimento mentre il cruscotto si vede) accanto alla temperatura.
-        addView(LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            weatherIcon = WeatherIconView(context).also {
-                addView(it, LinearLayout.LayoutParams(dp(50), dp(50)).apply { rightMargin = dp(8) })
+        val style = WeatherStyle.get(context)
+        weatherHourIcon = 22; weatherHourText = 12f; weatherHourNow = false
+        if (style != "minimal") {
+            // Sfondo: il cielo del tempo che fa (come la schermata Meteo), angoli tagliati dal contorno.
+            weatherSky = SkyDrawable(dp(18).toFloat(), intArrayOf(CARD, CARD_2)).also { background = it }
+            clipToOutline = true
+            (getChildAt(0) as? TextView)?.let { shade(it) }
+        }
+        fun iconView(side: Int, margin: Int) = WeatherIconView(context).also { weatherIcon = it }
+            .let { it to LinearLayout.LayoutParams(dp(side), dp(side)).apply { rightMargin = dp(margin) } }
+        when (style) {
+            "big" -> addView(LinearLayout(context).apply {
+                // Icona grande a sinistra, temperatura grande e riga sotto a destra.
+                gravity = Gravity.CENTER_VERTICAL
+                iconView(76, 10).let { (v, lp) -> addView(v, lp) }
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    weatherMain = big(46f).also { shade(it); addView(it) }
+                    weatherSub = small(SKY_TEXT).also { shade(it); addView(it) }
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            "chart" -> {
+                addView(LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    iconView(30, 6).let { (v, lp) -> addView(v, lp) }
+                    weatherMain = big(24f).also { shade(it); addView(it) }
+                    weatherSub = small(SKY_TEXT).apply { maxLines = 1; setPadding(dp(8), 0, 0, 0); shade(this) }
+                        .also { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
+                })
+                weatherChart = WeatherChartView(context).also {
+                    addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(2) })
+                }
             }
-            weatherMain = big(34f).also { shade(it); addView(it) }
-        })
-        weatherSub = small(SKY_TEXT).also { it.maxLines = 1; shade(it); addView(it) }
-        // Prossime ore: colonnine "16" sopra "☁ 8°".
-        weatherHours = LinearLayout(context).also {
-            addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+            "hours" -> {
+                // Adesso e le prossime ore in colonne grandi, la riga sotto.
+                weatherHourIcon = 34; weatherHourText = 16f; weatherHourNow = true
+                weatherHours = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }.also {
+                    addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+                }
+                weatherSub = small(SKY_TEXT).also { it.maxLines = 1; it.gravity = Gravity.CENTER; shade(it); addView(it) }
+            }
+            "minimal" -> addView(LinearLayout(context).apply {
+                // Sobria: niente cielo ne' ore, temperatura e due righe.
+                gravity = Gravity.CENTER_VERTICAL
+                iconView(42, 10).let { (v, lp) -> addView(v, lp) }
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    weatherMain = big(36f).also { addView(it) }
+                    weatherSub = small().also { addView(it) }
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            else -> {
+                // Icona animata (sempre in movimento mentre il cruscotto si vede) accanto alla temperatura.
+                addView(LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    iconView(50, 8).let { (v, lp) -> addView(v, lp) }
+                    weatherMain = big(34f).also { shade(it); addView(it) }
+                })
+                weatherSub = small(SKY_TEXT).also { it.maxLines = 1; shade(it); addView(it) }
+                // Prossime ore: colonnine "16" sopra "☁ 8°".
+                weatherHours = LinearLayout(context).also {
+                    addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+                }
+            }
         }
         // Sull'auto la nostra schermata a tutto schermo (il Meteo di ColorOS e' solo
         // verticale); sul telefono l'app meteo di sistema.
@@ -1528,38 +1586,46 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun showWeather() {
+        // Nessuna vista del meteo: la scheda non c'e'.
+        if (weatherMain == null && weatherSub == null && weatherHours == null && weatherChart == null) return
         val w = Weather.cached()
-        val main = weatherMain ?: return
+        weatherChart?.set(w)
         if (w == null) {
             weatherIcon?.visibility = View.GONE
-            main.text = "--°"
+            weatherMain?.text = "--°"
             weatherSub?.text = getString(if (hasLocation()) R.string.dash_waiting_location else R.string.dash_allow_location_phone)
+            weatherHours?.removeAllViews()
             updateSky()
             return
         }
         weatherIcon?.let { it.visibility = View.VISIBLE; it.setWeather(w.code, w.isDay) }
-        main.text = "${w.temperature.toInt()}°"
+        weatherMain?.text = "${w.temperature.toInt()}°"
         weatherSub?.text = listOfNotNull(
             w.description, "${w.min.toInt()}°/${w.max.toInt()}°", w.place
         ).joinToString(" · ")
         updateSky()
         val row = weatherHours ?: return
         row.removeAllViews()
-        w.hours.forEach { h ->
+        // Stile "Ore grandi": prima colonna l'adesso.
+        val now = if (weatherHourNow) listOf(Weather.Hour(getString(R.string.info_weather_now), w.temperature, w.code, -1, w.isDay)) else emptyList()
+        (now + w.hours).forEach { h ->
             row.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(small(SKY_TEXT).apply { text = h.label; textSize = 10f; maxLines = 1; shade(this) })
-                // Icona animata come quella grande, poi la temperatura.
+                addView(small(SKY_TEXT).apply { text = h.label; textSize = weatherHourText * 0.8f; maxLines = 1; shade(this)
+                    if (weatherHourNow) gravity = Gravity.CENTER })
+                // Icona animata come quella grande, poi la temperatura (nello stile "Ore" sotto).
                 addView(LinearLayout(context).apply {
-                    gravity = Gravity.CENTER_VERTICAL
+                    gravity = Gravity.CENTER
+                    if (weatherHourNow) orientation = LinearLayout.VERTICAL
                     addView(WeatherIconView(context).apply { setWeather(h.code, h.isDay) },
-                        LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(3) })
+                        LinearLayout.LayoutParams(dp(weatherHourIcon), dp(weatherHourIcon)).apply { rightMargin = dp(3) })
                     addView(TextView(context).apply {
                         text = "${h.temperature.toInt()}°"
                         // Pioggia probabile: temperatura in azzurro.
                         setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
-                        textSize = 12f
+                        textSize = weatherHourText
+                        if (weatherHourNow) gravity = Gravity.CENTER
                         maxLines = 1
                         shade(this)
                     })

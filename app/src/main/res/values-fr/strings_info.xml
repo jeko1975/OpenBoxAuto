@@ -94,6 +94,16 @@
     <string name="info_speed_led_hint">Rangée de voyants du vert au rouge, comme un compte-tours</string>
     <string name="info_speed_tape">Bande</string>
     <string name="info_speed_tape_hint">Échelle défilante avec la vitesse dans une fenêtre, comme en avion</string>
+    <string name="info_wstyle_sky">Ciel</string>
+    <string name="info_wstyle_sky_hint">Ciel animé, icône, température et les prochaines heures</string>
+    <string name="info_wstyle_big">Grand</string>
+    <string name="info_wstyle_big_hint">Grande icône animée et grande température</string>
+    <string name="info_wstyle_chart">Graphique</string>
+    <string name="info_wstyle_chart_hint">Courbe des températures des prochaines heures, avec la pluie</string>
+    <string name="info_wstyle_hours">Heures</string>
+    <string name="info_wstyle_hours_hint">Maintenant et les prochaines heures en grandes colonnes</string>
+    <string name="info_wstyle_minimal">Épuré</string>
+    <string name="info_wstyle_minimal_hint">Sans ciel : icône, température et une ligne, comme les autres cartes</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

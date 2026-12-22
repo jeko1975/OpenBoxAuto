@@ -94,6 +94,16 @@
     <string name="info_speed_led_hint">Row of lights from green to red, like a rev counter</string>
     <string name="info_speed_tape">Tape</string>
     <string name="info_speed_tape_hint">Scrolling scale with the speed in a window, like aircraft</string>
+    <string name="info_wstyle_sky">Sky</string>
+    <string name="info_wstyle_sky_hint">Animated sky, icon, temperature and the next hours</string>
+    <string name="info_wstyle_big">Big</string>
+    <string name="info_wstyle_big_hint">Large animated icon and large temperature</string>
+    <string name="info_wstyle_chart">Chart</string>
+    <string name="info_wstyle_chart_hint">Temperature curve for the next hours, with rain bars</string>
+    <string name="info_wstyle_hours">Hours</string>
+    <string name="info_wstyle_hours_hint">Now and the next hours in large columns</string>
+    <string name="info_wstyle_minimal">Minimal</string>
+    <string name="info_wstyle_minimal_hint">No sky: icon, temperature and one line, like the other cards</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

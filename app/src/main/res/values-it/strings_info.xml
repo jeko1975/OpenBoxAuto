@@ -94,6 +94,16 @@
     <string name="info_speed_led_hint">Fila di luci dal verde al rosso, come un contagiri</string>
     <string name="info_speed_tape">Nastro</string>
     <string name="info_speed_tape_hint">Scala che scorre con la velocità in una finestrella, come in aereo</string>
+    <string name="info_wstyle_sky">Cielo</string>
+    <string name="info_wstyle_sky_hint">Cielo animato, icona, temperatura e le prossime ore</string>
+    <string name="info_wstyle_big">Grande</string>
+    <string name="info_wstyle_big_hint">Icona animata grande e temperatura grande</string>
+    <string name="info_wstyle_chart">Grafico</string>
+    <string name="info_wstyle_chart_hint">Curva delle temperature delle prossime ore, con la pioggia</string>
+    <string name="info_wstyle_hours">Ore</string>
+    <string name="info_wstyle_hours_hint">Adesso e le prossime ore in colonne grandi</string>
+    <string name="info_wstyle_minimal">Essenziale</string>
+    <string name="info_wstyle_minimal_hint">Senza cielo: icona, temperatura e una riga, come le altre schede</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

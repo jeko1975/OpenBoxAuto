@@ -44,7 +44,8 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   liquid, horizontal battery, vertical bar, segments, big number, always animated while
   visible (moving towards full while charging, slowly draining otherwise, pulsing below 20%),
   blue when plugged in. Speedometer: arc, needle dial, digital, LED rev-counter row, scrolling
-  tape. Chosen in the phone settings, they apply to the car and to the phone dashboard at once.
+  tape. Weather: animated sky, big, hourly temperature chart with rain bars, large hour
+  columns, minimal. Chosen in the phone settings, they apply to the car and to the phone dashboard at once.
 - **Trip card.** Since the car was connected: distance (filtered GPS), driving and total time,
   average and top speed; after disconnecting it shows the last trip. Kilometres or miles
   depending on the region, and the speed card follows (km/h or mph). Uses the GPS the app
