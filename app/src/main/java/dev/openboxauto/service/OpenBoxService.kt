@@ -7,6 +7,7 @@ import android.hardware.display.VirtualDisplay
 import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -34,6 +35,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     private var baseContext: Context? = null
     private val displays = mutableMapOf<Int, VirtualDisplay>()
+    private val wakeLocks = mutableMapOf<Int, PowerManager.WakeLock>()
 
     /** [ShellMain] passa il contesto di sistema. */
     constructor(context: Context) : this() {
@@ -70,6 +72,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     fun releaseAll(reason: String) {
         // Mai lasciare il telefono con il pannello spento quando l'app o il servizio si chiudono.
         if (panelOff) setPhonePanel(true)
+        synchronized(wakeLocks) { wakeLocks.values.toList().also { wakeLocks.clear() } }
+            .forEach { runCatching { it.release() } }
         val all = synchronized(displays) { displays.values.toList().also { displays.clear() } }
         all.forEach { runCatching { it.release() } }
         if (all.isNotEmpty()) Log.i(TAG, "${all.size} display rilasciati ($reason)")
@@ -94,9 +98,11 @@ class OpenBoxService() : IOpenBoxService.Stub() {
             add(base)
         }
         var made: VirtualDisplay? = null
+        var ownGroup = false
         for ((i, flags) in attempts.withIndex()) {
             try {
                 made = dm.createVirtualDisplay(NAME, width, height, dpi, surface, flags)
+                ownGroup = flags and FLAG_OWN_DISPLAY_GROUP != 0
                 break
             } catch (e: SecurityException) {
                 if (i == attempts.lastIndex) throw e
@@ -107,10 +113,40 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         val id = vd.display.displayId
         synchronized(displays) { displays[id] = vd }
         Log.i(TAG, "display $id ${width}x$height $dpi dpi, flags=${vd.display.flags}")
+        if (ownGroup) keepAwake(id)
         return id
     }
 
+    /**
+     * Un display col gruppo proprio (OWN_DISPLAY_GROUP) ha anche una veglia propria: senza
+     * nessuno che lo tenga sveglio si addormenta col timeout dello schermo del telefono e
+     * sull'auto il riquadro diventa nero dopo 15 s (Pixel 7 con «Resta attivo» spento,
+     * 22/12/2026: dumpsys power, gruppo in mWakefulness=0). Un wake lock dello schermo legato
+     * al solo display (PowerManager.newWakeLock con displayId, nascosto, Android 13+) lo tiene
+     * acceso finche' esiste, e lo sveglia se nasce col telefono gia' spento; il pannello del
+     * telefono resta libero di spegnersi.
+     */
+    private fun keepAwake(displayId: Int) {
+        runCatching {
+            val pm = shellContext().getSystemService(Context.POWER_SERVICE) as PowerManager
+            val m = PowerManager::class.java.getMethod("newWakeLock",
+                Int::class.javaPrimitiveType, String::class.java, Int::class.javaPrimitiveType)
+            @Suppress("DEPRECATION")
+            val level = PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP
+            val wl = m.invoke(pm, level, "OpenBoxAuto:display$displayId", displayId) as PowerManager.WakeLock
+            wl.setReferenceCounted(false)
+            wl.acquire()
+            synchronized(wakeLocks) { wakeLocks.put(displayId, wl) }?.release()
+            Log.i(TAG, "display $displayId: tenuto sveglio")
+        }.onFailure { Log.w(TAG, "display $displayId: wake lock non preso (${it.javaClass.simpleName}: ${it.message})", it) }
+    }
+
+    private fun letSleep(displayId: Int) {
+        synchronized(wakeLocks) { wakeLocks.remove(displayId) }?.let { runCatching { it.release() } }
+    }
+
     override fun releaseDisplay(displayId: Int) {
+        letSleep(displayId)
         synchronized(displays) { displays.remove(displayId) }?.release()
         Log.i(TAG, "display $displayId rilasciato")
     }
@@ -287,11 +323,14 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
     }
 
+    /** Contesto che si presenta come "com.android.shell" (il pacchetto dell'uid 2000). */
+    private fun shellContext(): Context = object : ContextWrapper(baseContext ?: systemContext()) {
+        override fun getPackageName() = SHELL_PACKAGE
+        override fun getOpPackageName() = SHELL_PACKAGE
+    }
+
     private fun displayManager(): DisplayManager {
-        val ctx = object : ContextWrapper(baseContext ?: systemContext()) {
-            override fun getPackageName() = SHELL_PACKAGE
-            override fun getOpPackageName() = SHELL_PACKAGE
-        }
+        val ctx = shellContext()
         val ctor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
         ctor.isAccessible = true
         return ctor.newInstance(ctx)
