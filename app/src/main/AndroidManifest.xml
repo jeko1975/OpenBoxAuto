@@ -153,6 +153,12 @@
             android:name=".GarageCarActivity"
             android:exported="false" />
 
+        <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
+        <service
+            android:name=".GarageReminderJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <activity
             android:name=".StandbyActivity"
             android:excludeFromRecents="true"

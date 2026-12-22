@@ -26,7 +26,7 @@
     <string name="garage_insurance">Assicurazione</string>
     <string name="garage_inspection">Revisione</string>
     <string name="garage_service">Tagliando</string>
-    <string name="garage_deadlines_hint">Le scadenze entro 30 giorni e quelle passate compaiono in cima al garage e nella pagina principale.</string>
+    <string name="garage_deadlines_hint">Le scadenze entro 30 giorni e quelle passate compaiono in cima al garage e nella pagina principale; una notifica sul telefono le ricorda 30, 7 e 1 giorno prima, il giorno stesso e quando sono passate.</string>
     <string name="garage_clear">Togli</string>
     <string name="garage_save">Salva</string>
     <string name="garage_remove">Togli dal garage</string>
@@ -34,6 +34,8 @@
     <string name="garage_vin_invalid">Il telaio ha 17 lettere e cifre (niente I, O e Q)</string>
     <string name="garage_vin_hint">Lo legge l\'adattatore OBD o lo copi dal libretto</string>
     <string name="garage_due_today">%s, scade oggi</string>
+    <string name="garage_channel">Scadenze del garage</string>
+    <string name="garage_channel_desc">Bollo, assicurazione, revisione e tagliando delle tue auto</string>
     <plurals name="garage_due_in">
         <item quantity="one">%1$s, fra %2$d giorno</item>
         <item quantity="many">%1$s, fra %2$d giorni</item>

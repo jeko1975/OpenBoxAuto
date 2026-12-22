@@ -48,6 +48,7 @@ class GarageCarActivity : Activity() {
     private fun update(change: (Garage.Car) -> Garage.Car) {
         val c = car ?: return
         Garage.put(this, change(c))
+        GarageReminder.check(this) // una scadenza vicina avvisa subito, una tolta sparisce
         build()
     }
 
@@ -274,6 +275,7 @@ class GarageCarActivity : Activity() {
             .setMessage(getString(R.string.garage_remove_confirm, c.title(this)))
             .setPositiveButton(R.string.garage_remove) { _, _ ->
                 Garage.remove(this, c.id)
+                GarageReminder.check(this)
                 finish()
             }
             .setNegativeButton(R.string.obd_cancel, null)

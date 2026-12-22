@@ -143,13 +143,13 @@ object ServiceWatch {
      * Le notifiche dell'app (e del canale) sono accese? Su ColorOS le app installate da adb o
      * fuori dal Play Store partono spesso con le notifiche spente (importance NONE).
      */
-    fun notificationsAllowed(context: Context): Boolean {
+    fun notificationsAllowed(context: Context, channel: String = CHANNEL): Boolean {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return false
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED) return false
         if (!nm.areNotificationsEnabled()) return false
-        return nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        return nm.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     /** Dove accenderle: il permesso (Android 13+) o le impostazioni delle notifiche dell'app. */

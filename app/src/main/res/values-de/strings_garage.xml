@@ -26,7 +26,7 @@
     <string name="garage_insurance">Versicherung</string>
     <string name="garage_inspection">Hauptuntersuchung (TÜV)</string>
     <string name="garage_service">Inspektion</string>
-    <string name="garage_deadlines_hint">Fristen in den nächsten 30 Tagen und abgelaufene erscheinen oben in der Garage und auf der Hauptseite.</string>
+    <string name="garage_deadlines_hint">Fristen in den nächsten 30 Tagen und abgelaufene erscheinen oben in der Garage und auf der Hauptseite; eine Benachrichtigung erinnert 30, 7 und 1 Tag vorher, am Tag selbst und nach Ablauf.</string>
     <string name="garage_clear">Entfernen</string>
     <string name="garage_save">Speichern</string>
     <string name="garage_remove">Aus der Garage entfernen</string>
@@ -34,6 +34,8 @@
     <string name="garage_vin_invalid">Eine VIN hat 17 Buchstaben und Ziffern (ohne I, O und Q)</string>
     <string name="garage_vin_hint">Liest der OBD-Adapter, oder aus dem Fahrzeugschein abschreiben</string>
     <string name="garage_due_today">%s, heute fällig</string>
+    <string name="garage_channel">Fristen der Garage</string>
+    <string name="garage_channel_desc">Kfz-Steuer, Versicherung, Hauptuntersuchung und Inspektion deiner Autos</string>
     <plurals name="garage_due_in">
         <item quantity="one">%1$s, in %2$d Tag</item>
         <item quantity="other">%1$s, in %2$d Tagen</item>

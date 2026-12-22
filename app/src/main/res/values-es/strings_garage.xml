@@ -26,7 +26,7 @@
     <string name="garage_insurance">Seguro</string>
     <string name="garage_inspection">ITV</string>
     <string name="garage_service">Revisión del taller</string>
-    <string name="garage_deadlines_hint">Los vencimientos de los próximos 30 días y los pasados aparecen arriba en el garaje y en la página principal.</string>
+    <string name="garage_deadlines_hint">Los vencimientos de los próximos 30 días y los pasados aparecen arriba en el garaje y en la página principal; una notificación los recuerda 30, 7 y 1 día antes, el mismo día y cuando han pasado.</string>
     <string name="garage_clear">Quitar</string>
     <string name="garage_save">Guardar</string>
     <string name="garage_remove">Quitar del garaje</string>
@@ -34,6 +34,8 @@
     <string name="garage_vin_invalid">Un VIN tiene 17 letras y cifras (sin I, O ni Q)</string>
     <string name="garage_vin_hint">Lo lee el adaptador OBD o se copia del permiso de circulación</string>
     <string name="garage_due_today">%s, vence hoy</string>
+    <string name="garage_channel">Vencimientos del garaje</string>
+    <string name="garage_channel_desc">Impuesto, seguro, ITV y revisión de tus coches</string>
     <plurals name="garage_due_in">
         <item quantity="one">%1$s, dentro de %2$d día</item>
         <item quantity="many">%1$s, dentro de %2$d días</item>

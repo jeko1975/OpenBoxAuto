@@ -26,7 +26,7 @@
     <string name="garage_insurance">Insurance</string>
     <string name="garage_inspection">Roadworthiness test</string>
     <string name="garage_service">Service</string>
-    <string name="garage_deadlines_hint">Due dates within 30 days and past ones are shown at the top of the garage and on the main page.</string>
+    <string name="garage_deadlines_hint">Due dates within 30 days and past ones are shown at the top of the garage and on the main page; a phone notification reminds you 30, 7 and 1 day before, on the day and once it has passed.</string>
     <string name="garage_clear">Remove</string>
     <string name="garage_save">Save</string>
     <string name="garage_remove">Remove from the garage</string>
@@ -34,6 +34,8 @@
     <string name="garage_vin_invalid">A VIN has 17 letters and digits (no I, O or Q)</string>
     <string name="garage_vin_hint">Read by the OBD adapter or copied from the registration document</string>
     <string name="garage_due_today">%s, due today</string>
+    <string name="garage_channel">Garage due dates</string>
+    <string name="garage_channel_desc">Road tax, insurance, roadworthiness test and service of your cars</string>
     <plurals name="garage_due_in">
         <item quantity="one">%1$s, in %2$d day</item>
         <item quantity="other">%1$s, in %2$d days</item>

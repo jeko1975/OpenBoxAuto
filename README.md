@@ -68,7 +68,8 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   online with the car's make and model. The VIN is read (read-only) and decoded offline.
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
   adapter and due dates (road tax, insurance, roadworthiness test, service). Due dates within
-  30 days are shown in the garage and on the main page. Switch the car in use with a tap, or
+  30 days are shown in the garage and on the main page, and a phone notification reminds you
+  30, 7 and 1 day before, on the day and once overdue. Switch the car in use with a tap, or
   automatically when the OBD adapter reads another car's VIN.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data

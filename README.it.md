@@ -771,6 +771,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           si tengono solo le voci della marca esatta, e per le marche scritte nel codice vPIC
           non si interroga (per Geely ha moto e «1 series...»). La prima versione teneva marca,
           modello, anno e telaio in chiavi sole (`obd_make`...): diventano la prima auto.
+        - **Promemoria delle scadenze** (`GarageReminder.kt`, canale «Scadenze del garage»): una
+          notifica sul telefono a 30, 7 e 1 giorno, il giorno stesso e quando la scadenza e'
+          passata, una volta per soglia (`garage_notified`, fuori dal backup); toccata apre l'auto.
+          Controllo con un lavoro periodico di JobScheduler (ogni 12 ore, persistente: resta dopo
+          un riavvio), all'avvio dell'app e subito quando si cambia una scadenza; una scadenza
+          tolta o spostata toglie la sua notifica. Provato il 22/12 sul Realme: bollo a domani →
+          notifica subito, il lavoro forzato (`cmd jobscheduler run -f dev.openboxauto 7310`) non
+          la ripete, il tocco apre l'auto.
         - Provato il 22/12 col simulatore sul Realme, in italiano: telaio letto e decodificato
           (Geely, Cina, 2025), auto spostata dalle chiavi vecchie al garage, ricerca della marca
           («gee» → Geely) e dei modelli (Starray), targa, bollo «fra 9 giorni» in cima al garage
