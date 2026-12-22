@@ -13,8 +13,9 @@ import kotlin.math.roundToInt
  * dell'utente: le righe in piu' si vedono scorrendo, o finiscono nella pagina dopo).
  * Una scheda occupa 1 cella, ma i widget Android grandi possono prenderne 2 in larghezza
  * e/o 2 in altezza, e la scheda Preferiti fino a 3 in larghezza o in altezza ([Span]). Le schede seguono l'ordine scelto sul telefono, riga per riga:
- * ognuna va nel primo posto libero dopo la precedente, quindi accanto a una scheda alta le
- * successive riempiono anche la seconda riga.
+ * ognuna va nel primo posto libero dall'alto in cui sta, quindi accanto a una scheda alta le
+ * successive riempiono anche la seconda riga, e il buco lasciato da una scheda larga che non
+ * stava in fondo a una riga lo riempie la prima scheda dopo che ci sta.
  *
  * Schede ingrandite: con [zoomH] > 0, una scheda in una cella piu' grande della sua misura
  * naturale (alta [zoomH], larga almeno [zoomMinW]) non si allunga e basta, lasciando testi e
@@ -123,7 +124,9 @@ class CardGrid(
         const val MAX_ROW_SPAN = 3
 
         /**
-         * Posti delle schede, nell'ordine: ognuna nel primo posto libero dopo la precedente.
+         * Posti delle schede, nell'ordine: ognuna nel primo posto libero, dall'alto della pagina,
+         * in cui sta. Prima si partiva dalla scheda precedente, e una scheda larga 2 o 3 che non
+         * stava in fondo a una riga lasciava li' un buco vuoto (Preferiti 2x, DHU, 22/12/2026).
          * Con [pageRows] > 0 le schede vanno a pagine di quelle righe: una scheda che non sta
          * nelle righe rimaste apre la pagina dopo (e una alta 2 con 1 riga per pagina si abbassa).
          * La griglia di una pagina, con solo le sue schede, ritrova gli stessi posti.
@@ -138,6 +141,7 @@ class CardGrid(
             for ((colSpan, rowSpan) in spans) {
                 val w = colSpan.coerceIn(1, cols)
                 val h = rowSpan.coerceIn(1, if (pageRows > 0) minOf(MAX_ROW_SPAN, pageRows) else MAX_ROW_SPAN)
+                r = 0; c = 0
                 while (true) {
                     if (c + w > cols) { r++; c = 0; continue }
                     if (pageRows > 0 && r + h > pageRows) {
@@ -151,7 +155,6 @@ class CardGrid(
                 while (busy.size < r + h) busy.add(BooleanArray(cols))
                 for (rr in r until r + h) for (cc in c until c + w) busy[rr][cc] = true
                 out.add(Cell(page, r, c, w, h))
-                c += w
             }
             return out
         }
