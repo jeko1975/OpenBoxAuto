@@ -50,6 +50,8 @@ open class CarDashboardActivity : Activity() {
     private lateinit var content: LinearLayout
     private var carBar: LinearLayout? = null
     private var scrollView: ScrollView? = null
+    /** Griglia delle schede sull'auto in scorrimento (null a pagine e sul telefono): passo delle righe. */
+    private var carGrid: CardGrid? = null
     /** Pagine delle schede nella modalita' «A pagine» (solo auto), null nello scorrimento. */
     private var pager: CardPager? = null
     /** Pagina mostrata: resta la stessa quando build() ricostruisce le schede. */
@@ -438,7 +440,16 @@ open class CarDashboardActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(10))
         }
-        val scroll = ScrollView(this).apply {
+        // Sull'auto lo scorrimento si ferma a righe intere (niente schede tagliate).
+        val scroll = (if (phone) ScrollView(this) else RowSnapScrollView(this).apply {
+            step = { carGrid?.takeIf { it.visibleRows > 0 }?.rowStep ?: 0 }
+            page = { carGrid?.visibleRows ?: 1 }
+            // Margini sopra e sotto sulla ScrollView, che li ritaglia: nel contenuto erano piu'
+            // larghi dello spazio fra le righe e, scorrendo, spuntava il bordo della riga vicina.
+            content.setPadding(dp(10), 0, dp(10), 0)
+            setPadding(0, dp(8), 0, dp(10))
+            clipToPadding = true
+        }).apply {
             isVerticalScrollBarEnabled = false
             fitsSystemWindows = phone
             addView(content)
@@ -583,6 +594,7 @@ open class CarDashboardActivity : Activity() {
             loggedLayout = layout
             Diag.log("Cruscotto: $layout (riquadro largo $widthDp dp)")
         }
+        carGrid = null
         if (paged) {
             buildPages(cards, cols, rows)
             updateClock(); updateMedia(); updatePhone(); showWeather()
@@ -596,11 +608,9 @@ open class CarDashboardActivity : Activity() {
         // Telefono: la scheda trascinata (e la sua ombra) puo' uscire dai bordi della griglia.
         if (phone) { grid.clipChildren = false; content.clipChildren = false }
         // Auto: righe allungate fino al fondo dello schermo (sul telefono si scorre).
-        if (!phone) grid.availableHeight = {
-            val sv = scrollView
-            if (sv == null) 0 else sv.height - content.paddingTop - content.paddingBottom
-        }
+        if (!phone) grid.availableHeight = { visibleHeight() }
         cards.forEach { grid.addView(it) }
+        if (!phone) carGrid = grid
         content.addView(grid, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         updateClock(); updateMedia(); updatePhone(); showWeather()
@@ -609,7 +619,8 @@ open class CarDashboardActivity : Activity() {
     /** Altezza visibile delle schede (finestra del cruscotto). */
     private fun visibleHeight(): Int {
         val sv = scrollView
-        return if (sv == null) 0 else sv.height - content.paddingTop - content.paddingBottom
+        return if (sv == null) 0 else
+            sv.height - sv.paddingTop - sv.paddingBottom - content.paddingTop - content.paddingBottom
     }
 
     /**

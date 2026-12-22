@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
+import kotlin.math.roundToInt
 
 /**
  * Griglia delle schede della schermata a widget: colonne di uguale larghezza e righe alte
@@ -75,14 +76,32 @@ class CardGrid(
     /** Altezza delle righe: [cellH], allungata se tutte le righe stanno nello spazio dato. */
     private var rowH = cellH
 
+    /** Una riga piu' lo spazio sotto: il passo dello scorrimento a righe ([RowSnapScrollView]). */
+    val rowStep: Int get() = rowH + gap
+
+    /** Righe intere che si vedono insieme (0 = altezza da riempire non data, come sul telefono). */
+    var visibleRows = 0
+        private set
+
     private fun rowHeight(): Int {
         val avail = availableHeight() - paddingTop - paddingBottom
         if (fixedRows > 0) {
+            visibleRows = fixedRows
             if (avail <= 0) return cellH
             return maxOf(minRowH, (avail - gap * (fixedRows - 1)) / fixedRows)
         }
+        visibleRows = 0
         if (rows <= 0 || avail <= 0) return cellH
-        return maxOf(cellH, (avail - gap * (rows - 1)) / rows)
+        val stretched = (avail - gap * (rows - 1)) / rows
+        if (stretched >= cellH) { visibleRows = rows; return stretched }
+        // Piu' righe di quante ne stanno: prima le righe restavano alte cellH e l'ultima visibile
+        // usciva tagliata a meta' (DHU, 22/12/2026). Ora tante righe intere quante ne stanno
+        // (arrotondando, purche' non scendano sotto 4/5 di cellH), allungate fino a riempire
+        // esattamente l'altezza; le altre si vedono scorrendo, a righe intere.
+        var fit = ((avail + gap).toFloat() / (cellH + gap)).roundToInt().coerceAtLeast(1)
+        if (fit > 1 && (avail - gap * (fit - 1)) / fit < cellH * 4 / 5) fit--
+        visibleRows = fit
+        return (avail - gap * (fit - 1)) / fit
     }
 
     private fun place() {
