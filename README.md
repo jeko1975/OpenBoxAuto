@@ -63,6 +63,11 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
   Signal...), a strip at the top of the car screen shows the app, the sender and the first words
   for a few seconds; tap it to open the app. While driving it shows only app and sender. It can
   be switched off, and you choose which apps alert.
+- **Steering-wheel buttons for other apps (optional, off by default).** Android Auto sends the
+  wheel's media buttons only to its own media apps. When this is on, OpenBoxAuto shows up as a
+  media source with the title of whatever plays in a pane (YouTube, a browser, a radio app) and
+  passes play, pause, next and previous on to it. Next/previous only work if that app supports
+  them (YouTube ignores them for a single video).
 - **Driving safety.** Video apps are hidden while the car is moving (can be changed).
 - **Themes and night mode.** Car backgrounds and scenes, following the car's day/night mode.
   Portrait-only apps get the blurred background instead of black bars.

@@ -718,6 +718,39 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Con `DebugDriveActivity --ei kmh -1` (ritorno al GPS) resta l'ultimo stato finche' il
           GPS non da' una velocita': al chiuso l'auto resta «in movimento». Per tornare fermi
           prima `--ei kmh 0`, poi `-1`.
+      - **Tasti del volante per le altre app** (`MediaRelay.kt`, `MediaRelayService`), **spento di
+        base** (telefono, sezione auto). Android Auto manda i tasti media del volante e i comandi
+        della sua scheda Musica solo a un'app media per Android Auto (MediaBrowserService +
+        `<uses name="media"/>`): YouTube, un browser o una radio aperti in un riquadro non lo
+        sono e il volante non li comandava. Acceso, OpenBoxAuto diventa una sorgente media: una
+        `MediaSession` propria copia titolo, copertina e stato dell'app che suona davvero
+        (sessioni attive lette con l'accesso alle notifiche, come la scheda Musica) e le inoltra
+        play, pausa, avanti, indietro, stop e posizione.
+        - L'app comandata e' quella in riproduzione, se no l'ultima scelta. Restano fuori le app
+          che sono gia' media per Android Auto (Spotify, YouTube Music...: meta-data
+          `com.google.android.gms.car.application` e un MediaBrowserService), che Android Auto
+          comanda da se'. Nella scheda Musica di Android Auto, alla voce OpenBoxAuto, l'elenco
+          delle app che hanno una sessione: un tocco sceglie quale comandare.
+        - Il servizio e' `enabled="false"` nel manifest e l'interruttore lo accende e spegne
+          (`setComponentEnabledSetting`): da spento OpenBoxAuto non compare tra le sorgenti media
+          di Android Auto. `onGetRoot` risponde solo ad Android Auto, all'Assistente e a
+          OpenBoxAuto stesso. La sessione vive finche' l'auto e' collegata (`OpenBoxSession`).
+        - Audio focus: nessuno, OpenBoxAuto non riproduce niente. Con due app che suonano
+          Android Auto sceglie tra le sorgenti, e nel registro di gearhead si vede «Multiple
+          playing browser services ... choosing dev.openboxauto».
+        - Registro: «Tasti del volante: comandano <pacchetto>», «Volante: tasto KEYCODE_... →
+          <pacchetto>», «Volante/Android Auto: <comando> → <pacchetto>».
+        - Provato il 22/12 sul Realme e sul DHU, con YouTube nel riquadro: Android Auto prende
+          OpenBoxAuto come app in riproduzione con il titolo del video; `keycode
+          media_play_pause`, `media_pause` e `media_play` nella console del DHU mettono in pausa
+          e fanno ripartire YouTube (stato 3 ↔ 2). `media_next` e `media_previous` arrivano a
+          YouTube ma con un video singolo non fanno nulla: YouTube non dichiara SKIP_NEXT/PREV
+          e ignora i tasti. Non provati a mano i pulsanti della scheda Musica di Android Auto
+          (stessi comandi, via `onPlay`/`onPause`/`onSkipTo...`).
+        - Per scrivere nella console del DHU da uno script serve lanciarlo con lo stdin in una
+          pipe (es. Python `subprocess.Popen(..., stdin=PIPE, creationflags=CREATE_NEW_CONSOLE)`
+          e righe `keycode media_play_pause`); `cmd media_session` dalla shell non arriva alla
+          sessione.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
