@@ -443,7 +443,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -1626,8 +1626,12 @@ open class CarDashboardActivity : Activity() {
             .take(slots - 1 - favs.size) else emptyList()
         // Posto minimo di un'app: sul telefono un po' meno, cosi' la scheda larga ne tiene 5 come prima.
         val strip = FavoritesStrip(context, vertical, fixed, dp(if (vertical) 70 else if (phone) 64 else 72), lines = if (bar) 1 else rows)
-        fun cell(icon: android.graphics.drawable.Drawable?, label: CharSequence, muted: Boolean, onClick: () -> Unit) =
-            LinearLayout(context).apply {
+        // Stile delle app ([FavoritesStyle]): il classico e' la cella di sempre, gli altri li disegna FavoriteCellView.
+        val style = FavoritesStyle.get(context)
+        fun cell(key: String, icon: android.graphics.drawable.Drawable?, label: CharSequence, muted: Boolean, onClick: () -> Unit): View =
+            if (style != "classic") FavoriteCellView(context, style, icon, label, FavoritesStyle.colorOf(key, icon), muted)
+                .apply { setOnClickListener { onClick() } }
+            else LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 // Larga quanto la cella (al massimo 44 dp): nelle schede strette (4 colonne,
@@ -1646,10 +1650,13 @@ open class CarDashboardActivity : Activity() {
             }
         (favs.map { it to false } + recents.map { it to true }).forEach { (comp, recent) ->
             val info = pm.getActivityInfo(android.content.ComponentName.unflattenFromString(comp)!!, 0)
-            strip.add(cell(info.loadIcon(pm), info.loadLabel(pm), recent) { openApp(comp) },
+            strip.add(cell(comp, info.loadIcon(pm), info.loadLabel(pm), recent) { openApp(comp) },
                 if (recent) FavoritesStrip.Kind.RECENT else FavoritesStrip.Kind.FAVORITE)
         }
-        if (favs.size < slots) {
+        if (favs.size < slots && style != "classic") {
+            strip.add(FavoriteCellView(context, style, null, getString(R.string.dash_choose), FavoritesStyle.GREY, false, plus = true)
+                .apply { setOnClickListener { editFavorites() } }, FavoritesStrip.Kind.PLUS)
+        } else if (favs.size < slots) {
             val plus = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL; setColor(0x1FFFFFFF); setStroke(dp(1), 0x40FFFFFF)
             }

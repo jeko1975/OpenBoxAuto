@@ -167,6 +167,16 @@
     <string name="info_sstyle_gauges_hint">Ringe für belegten RAM und Speicher, Signalbalken, Punkte für den Rest</string>
     <string name="info_sstyle_lights">Kontrollleuchten</string>
     <string name="info_sstyle_lights_hint">Symbole leuchten wie die Kontrollleuchten im Auto, grau wenn aus</string>
+    <string name="info_fav_classic">Klassisch</string>
+    <string name="info_fav_classic_hint">Symbol und Name, wie immer</string>
+    <string name="info_fav_icons">Nur Symbole</string>
+    <string name="info_fav_icons_hint">Größere Symbole, ohne Namen</string>
+    <string name="info_fav_bubbles">Blasen</string>
+    <string name="info_fav_bubbles_hint">Jedes Symbol in einem Kreis in seiner Farbe, Name darunter</string>
+    <string name="info_fav_tiles">Kacheln</string>
+    <string name="info_fav_tiles_hint">Eine Kachel in der Farbe des Symbols, Symbol und Name</string>
+    <string name="info_fav_dock">Dock</string>
+    <string name="info_fav_dock_hint">Symbole auf einer Ablage mit Spiegelung, ein Punkt unter zuletzt genutzten Apps</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

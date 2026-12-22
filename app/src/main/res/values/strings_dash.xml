@@ -132,4 +132,5 @@
     <string name="fav_size_top_hint">As wide as the dashboard, apps in a row; the other cards below</string>
     <string name="fav_size_bottom">Horizontal bar, bottom</string>
     <string name="fav_size_bottom_hint">As wide as the dashboard, apps in a row; the other cards above</string>
+    <string name="dash_set_favorites_style">Favorites card style</string>
 </resources>

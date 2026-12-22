@@ -167,6 +167,16 @@
     <string name="info_sstyle_gauges_hint">Anelli di RAM e spazio occupati, tacche del segnale, pallini per il resto</string>
     <string name="info_sstyle_lights">Spie</string>
     <string name="info_sstyle_lights_hint">Icone accese come le spie del cruscotto dell\'auto, grigie se spente</string>
+    <string name="info_fav_classic">Classico</string>
+    <string name="info_fav_classic_hint">Icona e nome, come sempre</string>
+    <string name="info_fav_icons">Solo icone</string>
+    <string name="info_fav_icons_hint">Icone più grandi, senza nome</string>
+    <string name="info_fav_bubbles">Bolle</string>
+    <string name="info_fav_bubbles_hint">Ogni icona in un tondo del suo colore, nome sotto</string>
+    <string name="info_fav_tiles">Riquadri</string>
+    <string name="info_fav_tiles_hint">Un riquadro sfumato nel colore dell\'icona, icona e nome</string>
+    <string name="info_fav_dock">Dock</string>
+    <string name="info_fav_dock_hint">Icone su una mensola col riflesso, un puntino sotto le app recenti</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

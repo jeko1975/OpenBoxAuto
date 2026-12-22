@@ -72,7 +72,8 @@ The OBD screens use the built-in ELM327 simulator. On the phone:
   Agenda: list, next event (countdown, or a ring while it is on), timeline, calendar pages,
   tiles. Parking: classic, compass arrow, radar, blue P sign, minutes on foot.
   Status: list, tiles, quick-settings buttons, gauges (RAM/storage rings, signal bars),
-  dashboard warning lights. Chosen in the phone settings, they apply to the car and to the phone dashboard at once.
+  dashboard warning lights. Favorites: classic, icons only, colour bubbles, tiles, dock with
+  reflections (on top of the 1x/2x/3x sizes and edge bars). Chosen in the phone settings, they apply to the car and to the phone dashboard at once.
 - **Trip card.** Since the car was connected: distance (filtered GPS), driving and total time,
   average and top speed; after disconnecting it shows the last trip. Kilometres or miles
   depending on the region, and the speed card follows (km/h or mph). Uses the GPS the app

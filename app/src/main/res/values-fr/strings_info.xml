@@ -167,6 +167,16 @@
     <string name="info_sstyle_gauges_hint">Anneaux de RAM et stockage occupés, barres de signal, points pour le reste</string>
     <string name="info_sstyle_lights">Voyants</string>
     <string name="info_sstyle_lights_hint">Icônes allumées comme les voyants du tableau de bord, grises si éteintes</string>
+    <string name="info_fav_classic">Classique</string>
+    <string name="info_fav_classic_hint">Icône et nom, comme toujours</string>
+    <string name="info_fav_icons">Icônes seules</string>
+    <string name="info_fav_icons_hint">Icônes plus grandes, sans nom</string>
+    <string name="info_fav_bubbles">Bulles</string>
+    <string name="info_fav_bubbles_hint">Chaque icône dans un cercle de sa couleur, nom dessous</string>
+    <string name="info_fav_tiles">Tuiles</string>
+    <string name="info_fav_tiles_hint">Une tuile dégradée dans la couleur de l\'icône, icône et nom</string>
+    <string name="info_fav_dock">Dock</string>
+    <string name="info_fav_dock_hint">Icônes sur une étagère avec leur reflet, un point sous les apps récentes</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

@@ -132,4 +132,5 @@
     <string name="fav_size_top_hint">Ancha como el panel, apps en fila; las demás tarjetas debajo</string>
     <string name="fav_size_bottom">Barra horizontal abajo</string>
     <string name="fav_size_bottom_hint">Ancha como el panel, apps en fila; las demás tarjetas encima</string>
+    <string name="dash_set_favorites_style">Estilo de la tarjeta Favoritos</string>
 </resources>

@@ -246,6 +246,11 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.FavoritesSize.label(this)) {
             CardSettings.chooseFavoritesSize(this) { favSizeRow.subtitle.text = it.label }
         }
+        lateinit var favStyleRow: PhoneUi.Row
+        favStyleRow = PhoneUi.row(car, R.drawable.ic_star, 0xFFFF9BD2.toInt(), getString(R.string.dash_set_favorites_style),
+            dev.openboxauto.car.FavoritesStyle.label(this)) {
+            CardSettings.chooseFavoritesStyle(this) { favStyleRow.subtitle.text = it.label }
+        }
         autoStartRow = PhoneUi.row(car, R.drawable.ic_play, PhoneUi.CORAL, getString(R.string.setup_autostart_title),
             AutoStartPrefs.describe(this)) {
             AutoStartDialog.show(this) { autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this) }
@@ -532,6 +537,7 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("debug_parking")?.let { dev.openboxauto.car.ParkingStyle.set(this, it) }
         i.getStringExtra("debug_status")?.let { dev.openboxauto.car.StatusStyle.set(this, it) }
         i.getStringExtra("debug_favorites")?.let { dev.openboxauto.car.FavoritesSize.set(this, it) }
+        i.getStringExtra("debug_favorites_style")?.let { dev.openboxauto.car.FavoritesStyle.set(this, it) }
         // Ripristino da un file senza il selettore (che non accetta i tocchi di adb), es.
         // --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/b.zip
         i.getStringExtra("debug_restore")?.let { backup.load(android.net.Uri.parse(it)) }

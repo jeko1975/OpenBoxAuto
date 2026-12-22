@@ -342,8 +342,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Wi-Fi, Bluetooth e GPS), Spie (Wi-Fi, Bluetooth, rete e GPS accese come le spie del
       cruscotto, con l'alone; spente in grigio; sotto rete e memoria libera). Le letture sono le
       stesse dell'elenco, ogni 3 s; anelli e tacche arrivano ai valori nuovi animati.
+    - **Stili della scheda Preferiti** (`car/FavoritesStyle.kt`, impostazioni → Stile della scheda
+      Preferiti, oppure Configura sulla scheda → terza voce): decidono com'e' fatta ogni app,
+      mentre quante ne stanno e dove le decide la misura (1x/2x/3x, barre). Classico (icona e
+      nome), Solo icone (piu' grandi, senza nome), Bolle (icona in un tondo del suo colore),
+      Riquadri (riquadro sfumato nel colore dell'icona), Dock (mensola col riflesso e un
+      puntino sotto le app recenti). Il colore di ogni app e' la media dei pixel saturi della
+      sua icona. Al tocco l'app si schiaccia e rimbalza. Si adattano alle celle e alle barre:
+      dove l'altezza non basta il nome si toglie.
     - Prova in debug senza aprire le impostazioni (non copre l'app aperta sul telefono):
-      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --ei kmh 72`;
+      `am start -n dev.openboxauto/.DebugDriveActivity --es battery_style liquid --es speed_style led --es weather_style chart --es media_style vinyl --es trip_style odometer --es agenda_style timeline --es parking_style radar --es status_style gauges --es favorites_style bubbles --ei kmh 72`;
       livello e carica finti con `dumpsys battery set level 15`, `dumpsys battery unplug`,
       `dumpsys battery set ac 1` + `set status 2`, alla fine `dumpsys battery reset`.
       Provati tutti sul Pixel 7 col DHU (22/12), in carica e in scarica.

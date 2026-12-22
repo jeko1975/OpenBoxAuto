@@ -167,6 +167,16 @@
     <string name="info_sstyle_gauges_hint">Anillos de RAM y espacio ocupados, barras de señal, puntos para el resto</string>
     <string name="info_sstyle_lights">Testigos</string>
     <string name="info_sstyle_lights_hint">Iconos encendidos como los testigos del salpicadero, grises si están apagados</string>
+    <string name="info_fav_classic">Clásico</string>
+    <string name="info_fav_classic_hint">Icono y nombre, como siempre</string>
+    <string name="info_fav_icons">Solo iconos</string>
+    <string name="info_fav_icons_hint">Iconos más grandes, sin nombre</string>
+    <string name="info_fav_bubbles">Burbujas</string>
+    <string name="info_fav_bubbles_hint">Cada icono en un círculo de su color, nombre debajo</string>
+    <string name="info_fav_tiles">Recuadros</string>
+    <string name="info_fav_tiles_hint">Un recuadro degradado en el color del icono, icono y nombre</string>
+    <string name="info_fav_dock">Dock</string>
+    <string name="info_fav_dock_hint">Iconos sobre un estante con su reflejo, un punto bajo las apps recientes</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

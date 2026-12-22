@@ -167,6 +167,16 @@
     <string name="info_sstyle_gauges_hint">Rings for used RAM and storage, signal bars, dots for the rest</string>
     <string name="info_sstyle_lights">Warning lights</string>
     <string name="info_sstyle_lights_hint">Icons lit like the car\'s dashboard lights, grey when off</string>
+    <string name="info_fav_classic">Classic</string>
+    <string name="info_fav_classic_hint">Icon and name, as always</string>
+    <string name="info_fav_icons">Icons only</string>
+    <string name="info_fav_icons_hint">Larger icons, no names</string>
+    <string name="info_fav_bubbles">Bubbles</string>
+    <string name="info_fav_bubbles_hint">Each icon in a circle of its own colour, name below</string>
+    <string name="info_fav_tiles">Tiles</string>
+    <string name="info_fav_tiles_hint">A tile shaded in the icon\'s colour, icon and name</string>
+    <string name="info_fav_dock">Dock</string>
+    <string name="info_fav_dock_hint">Icons on a shelf with their reflection, a dot under recent apps</string>
     <!-- Direzione da cui soffia il vento, da nord in senso orario (8 voci). -->
     <string-array name="info_wind_directions">
         <item>N</item>

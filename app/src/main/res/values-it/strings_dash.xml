@@ -132,4 +132,5 @@
     <string name="fav_size_top_hint">Larga quanto il cruscotto, app in riga; le altre schede sotto</string>
     <string name="fav_size_bottom">Barra orizzontale sotto</string>
     <string name="fav_size_bottom_hint">Larga quanto il cruscotto, app in riga; le altre schede sopra</string>
+    <string name="dash_set_favorites_style">Stile della scheda Preferiti</string>
 </resources>

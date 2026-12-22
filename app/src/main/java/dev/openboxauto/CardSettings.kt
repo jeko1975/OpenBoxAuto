@@ -344,8 +344,13 @@ object CardSettings {
         AlertDialog.Builder(a)
             .setTitle(R.string.dash_card_favorites)
             .setItems(arrayOf(a.getString(R.string.dash_set_favorites),
-                "${a.getString(R.string.fav_size_title)}: ${FavoritesSize.label(a)}")) { _, which ->
-                if (which == 0) onApps() else chooseFavoritesSize(a) { onChanged() }
+                "${a.getString(R.string.fav_size_title)}: ${FavoritesSize.label(a)}",
+                "${a.getString(R.string.dash_set_favorites_style)}: ${dev.openboxauto.car.FavoritesStyle.label(a)}")) { _, which ->
+                when (which) {
+                    0 -> onApps()
+                    1 -> chooseFavoritesSize(a) { onChanged() }
+                    else -> chooseFavoritesStyle(a) { onChanged() }
+                }
             }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()
@@ -359,6 +364,17 @@ object CardSettings {
             FavoritesSize.set(a, sizes[which].id)
             Diag.log("Preferiti: ${sizes[which].label}")
             onChosen(sizes[which])
+        }
+    }
+
+    /** Stile delle app nella scheda Preferiti (auto e dashboard del telefono). */
+    fun chooseFavoritesStyle(a: Activity, onChosen: (dev.openboxauto.car.FavoritesStyle.Style) -> Unit) {
+        val styles = dev.openboxauto.car.FavoritesStyle.all
+        chooseStyle(a, R.string.dash_set_favorites_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == dev.openboxauto.car.FavoritesStyle.get(a) }) { which ->
+            dev.openboxauto.car.FavoritesStyle.set(a, styles[which].id)
+            Diag.log("Stile Preferiti: ${styles[which].label}")
+            onChosen(styles[which])
         }
     }
 
