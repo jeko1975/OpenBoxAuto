@@ -103,7 +103,16 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     override fun resizeDisplay(displayId: Int, width: Int, height: Int, dpi: Int) {
         val vd = synchronized(displays) { displays[displayId] } ?: return
+        val old = vd.display?.let { d -> android.graphics.Point().also { d.getRealSize(it) } }
         vd.resize(width, height, dpi)
+        // Cambia solo la densita' (zoom, riquadri grandi): l'area non cambia, niente stacco.
+        // Lo stacco spegne il display per un attimo e su Android 17 il blocco «Display-off»
+        // che il sistema mette allo spegnimento a volte resta dopo la riaccensione: le app
+        // del riquadro restano ferme e il riquadro nero (provato sul Pixel 7, 2 volte su 6).
+        if (old != null && old.x == width && old.y == height) {
+            Log.i(TAG, "display $displayId: densita' $dpi")
+            return
+        }
         // Senza riagganciare la superficie SurfaceFlinger continua a disegnare nella vecchia
         // area: il contenuto resta schiacciato (stesso trucco di scrcpy).
         // Lo stacco e il riaggancio vanno in due passaggi distinti del DisplayManager,
