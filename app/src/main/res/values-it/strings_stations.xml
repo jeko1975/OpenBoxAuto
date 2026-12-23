@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scheda Distributori del cruscotto (obd/FuelStops.kt, car/FuelStopsCard.kt). -->
+<resources>
+    <string name="stations_widget">Distributori (i più convenienti vicini, solo Italia)</string>
+    <string name="stations_card">Distributori</string>
+    <string name="stations_set_card">Ordine e raggio</string>
+    <string name="stations_set_order">Ordine</string>
+    <string name="stations_by_price">Prima i meno cari</string>
+    <string name="stations_by_distance">Prima i più vicini</string>
+    <string name="stations_set_radius">Raggio in linea d\'aria</string>
+    <string name="stations_set_fuel">Carburante (garage)</string>
+    <string name="stations_fuel_unset">non scelto</string>
+    <string name="stations_within">entro %1$s in linea d\'aria</string>
+    <string name="stations_data_of">dati del %1$s</string>
+    <string name="stations_self">Self</string>
+    <string name="stations_served">Servito</string>
+    <string name="stations_highway">autostrada</string>
+    <string name="stations_days_ago">%1$d giorni fa</string>
+    <string name="stations_alert">Naviga: %1$s, %2$s in linea d\'aria</string>
+    <string name="stations_no_fuel">Manca il carburante dell\'auto: sceglilo nel garage sul telefono</string>
+    <string name="stations_no_fuel_here">Manca il carburante dell\'auto: tocca qui per sceglierlo nel garage</string>
+    <string name="stations_not_covered">Non ci sono prezzi per questo carburante: %1$s</string>
+    <string name="stations_no_permission">Manca il permesso di posizione: consentilo sul telefono</string>
+    <string name="stations_no_position">Aspetto la posizione</string>
+    <string name="stations_outside">I prezzi ci sono solo per l\'Italia</string>
+    <string name="stations_no_network">Senza rete: i prezzi non sono ancora stati scaricati</string>
+    <string name="stations_downloading">Scarico i prezzi…</string>
+    <string name="stations_no_data">Prezzi non ancora disponibili: riprovo fra poco</string>
+    <string name="stations_empty">Nessun distributore con un prezzo recente entro %1$s</string>
+</resources>

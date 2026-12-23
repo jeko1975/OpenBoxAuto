@@ -35,7 +35,7 @@ class MessageBanner(
     /** Tocco sulla striscia: apre l'app del messaggio. */
     private val onOpen: (String) -> Unit,
     /** Tocco su un avviso OBD. */
-    private val onOpenObd: () -> Unit,
+    private val onOpenObd: (ObdAlert) -> Unit,
     /** Disegno nuovo: (bitmap, x, y) o null per toglierla. */
     private val onRender: (Bitmap?, Int, Int) -> Unit,
 ) {
@@ -54,6 +54,9 @@ class MessageBanner(
     private val alerts = ArrayDeque<ObdAlert>()
     private var laterMessage: MessageAlerts.Message? = null
     private var rect = RectF()
+    /** Seconda riga dell'avviso del carburante: il distributore a cui porta il tocco, null = nessuno. */
+    var fuelDetail: String? = null
+        set(v) { field = v; refresh() }
 
     private fun px(dp: Float) = dp * scale
 
@@ -136,17 +139,18 @@ class MessageBanner(
     /** Tocco sullo schermo dell'auto: true se era sulla striscia (non va alle app). */
     fun onClick(x: Float, y: Float): Boolean {
         val msg = message
-        if (msg == null && alert == null) return false
+        val obd = alert
+        if (msg == null && obd == null) return false
         // Un po' di margine: in auto si tocca al volo.
         val m = px(6f)
         if (x < rect.left - m || x > rect.right + m || y < rect.top - m || y > rect.bottom + m) return false
         if (msg != null) Diag.log("Avviso del messaggio toccato: apro ${msg.pkg}")
         else {
-            Diag.log("Avviso OBD toccato: apro il cruscotto OBD")
+            Diag.log("Avviso OBD toccato (${obd?.kind})")
             alerts.clear() // il cruscotto li mostra tutti
         }
         next()
-        if (msg != null) onOpen(msg.pkg) else onOpenObd()
+        if (msg != null) onOpen(msg.pkg) else if (obd != null) onOpenObd(obd)
         return true
     }
 
@@ -239,7 +243,8 @@ class MessageBanner(
         if (tw > room) title.textSize = (title.textSize * room / tw * 0.97f).coerceAtLeast(px(14f))
         c.drawText(ellipsize(name, title, room), tx, h / 2 - px(3f), title)
         body.textSize = px(13f)
-        c.drawText(ellipsize(ObdAlerts.detail(a), body, room), tx, h / 2 + px(17f), body)
+        val detail = fuelDetail?.takeIf { a.kind == dev.openboxauto.obd.ObdAlertKind.FUEL } ?: ObdAlerts.detail(a)
+        c.drawText(ellipsize(detail, body, room), tx, h / 2 + px(17f), body)
     }
 
     private fun drawMessage(c: Canvas, msg: MessageAlerts.Message, w: Int, h: Int) {

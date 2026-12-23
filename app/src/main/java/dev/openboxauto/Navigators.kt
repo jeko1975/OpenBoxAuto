@@ -51,22 +51,37 @@ object Navigators {
         App.WAZE -> Uri.parse("waze://?q=" + Uri.encode(address) + "&navigate=yes")
     }
 
+    /** Come sopra, verso un punto (i distributori: coordinate pubbliche dei dati del MIMIT). */
+    fun navigationUri(app: App, lat: Double, lon: Double): Uri = when (app) {
+        App.MAPS -> Uri.parse("google.navigation:q=$lat,$lon")
+        App.WAZE -> Uri.parse("waze://?ll=$lat,$lon&navigate=yes")
+    }
+
     /** Intent per il telefono: col pacchetto, cosi' non chiede con quale app aprirlo. */
-    fun intent(context: Context, address: String): Intent {
+    fun intent(context: Context, address: String): Intent = intent(context) { navigationUri(it, address) }
+    fun intent(context: Context, lat: Double, lon: Double): Intent = intent(context) { navigationUri(it, lat, lon) }
+
+    private fun intent(context: Context, uri: (App) -> Uri): Intent {
         val app = preferred(context)
-        return Intent(Intent.ACTION_VIEW, navigationUri(app, address)).apply {
+        return Intent(Intent.ACTION_VIEW, uri(app)).apply {
             if (isInstalled(context, app)) setPackage(app.pkg)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
 
     /** Stesso intent come argomenti di `am start` (auto, nel riquadro della scheda). */
-    fun amArgs(context: Context, address: String): List<String> {
+    fun amArgs(context: Context, address: String): List<String> = amArgs(context) { navigationUri(it, address) }
+    fun amArgs(context: Context, lat: Double, lon: Double): List<String> = amArgs(context) { navigationUri(it, lat, lon) }
+
+    private fun amArgs(context: Context, uri: (App) -> Uri): List<String> {
         val app = preferred(context)
         val pkg = if (isInstalled(context, app)) listOf("-p", app.pkg) else emptyList()
-        return listOf("-a", "android.intent.action.VIEW", "-d", navigationUri(app, address).toString()) +
+        return listOf("-a", "android.intent.action.VIEW", "-d", uri(app).toString()) +
             pkg + listOf("-f", "0x10000000")
     }
+
+    /** Risposta di `am start` da scrivere nel registro, senza la destinazione. */
+    fun withoutPlace(out: String): String = out.replace(Regex("dat=\\S+"), "dat=...")
 
     /**
      * App da aprire toccando la scheda «Navigazione»: quella che sta navigando, se si sa,

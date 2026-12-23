@@ -33,6 +33,10 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es fuel_price 1.85           prezzo al litro della scheda Consumi ("" lo toglie)
  * --es fuel_style numbers|bar|chart   stile della scheda Consumi
  * --es mimit_at 45.46,9.19       scarica i prezzi MIMIT vicino a un punto e li scrive nel registro
+ * --es at 45.46,9.19             posizione inventata per i distributori ("" torna a quella vera)
+ * --ez stations_card true        accende la scheda Distributori su auto e telefono (false la spegne)
+ * --es car_cards stations,fuel    solo queste schede sull'auto (per le prove: poi si rimettono le preferenze)
+ * --es stations_order price|distance --ei stations_radius 5|10|20|50
  * --ez fuel_reset true           azzera il viaggio dei consumi
  */
 class DebugObdActivity : Activity() {
@@ -91,6 +95,21 @@ class DebugObdActivity : Activity() {
             Thread { runCatching { dev.openboxauto.obd.FuelPrices.update(app, lat, lon) }
                 .onFailure { Diag.error("prezzi MIMIT di prova", it) } }.start()
         }
+        i.getStringExtra("at")?.let { s ->
+            dev.openboxauto.obd.FuelPrices.testPosition = s.split(",").mapNotNull { it.trim().toDoubleOrNull() }.takeIf { it.size == 2 }?.let { (la, lo) -> la to lo }
+        }
+        if (i.hasExtra("stations_card")) {
+            val on = i.getBooleanExtra("stations_card", true)
+            for (phone in listOf(false, true)) {
+                val items = WidgetPrefs.layout(this, phone)
+                WidgetPrefs.setLayout(this, if (on) items.filter { it.first != "stations" } + ("stations" to true)
+                    else items.map { if (it.first == "stations") it.first to false else it }, phone)
+            }
+            Diag.log("Distributori di prova: scheda ${if (on) "accesa" else "spenta"}")
+        }
+        i.getStringExtra("car_cards")?.let { WidgetPrefs.setEnabled(this, it.split(",")) }
+        i.getStringExtra("stations_order")?.let { dev.openboxauto.obd.FuelStops.setByPrice(this, it != "distance") }
+        if (i.hasExtra("stations_radius")) dev.openboxauto.obd.FuelStops.setRadius(this, i.getIntExtra("stations_radius", 10))
         if (i.getBooleanExtra("fuel_reset", false)) dev.openboxauto.obd.FuelTrip.reset(this)
         if (i.hasExtra("card")) {
             val on = i.getBooleanExtra("card", true)

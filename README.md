@@ -213,6 +213,12 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   with its date on the card); a price you type in always wins, and elsewhere it is the only way.
   The whole national files are downloaded and distances are worked out on the phone: your
   location is never sent. Source: MIMIT (Italian Ministry of Enterprises), IODL 2.0 licence.
+- **Fuel stations card (Italy only, off by default).** The 3 to 5 cheapest stations nearby for the
+  fuel of your car, with price, brand, self-service or attended, date of the price and distance as
+  the crow flies. Sort by price or distance, choose the radius, tap one to navigate there with
+  Google Maps or Waze. Prices older than 8 days are marked. It uses the same daily download as the
+  Fuel card, filtered on the phone. With the card on, the low-fuel alert leads to the nearest
+  station that is not expensive.
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
   adapter, fuel, tank and displacement, and due dates (road tax, insurance, roadworthiness test, service). Due dates within
   30 days are shown in the garage and on the main page, and a phone notification reminds you

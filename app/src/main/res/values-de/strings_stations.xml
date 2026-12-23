@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scheda Distributori del cruscotto (obd/FuelStops.kt, car/FuelStopsCard.kt). -->
+<resources>
+    <string name="stations_widget">Tankstellen (die günstigsten in der Nähe, nur Italien)</string>
+    <string name="stations_card">Tankstellen</string>
+    <string name="stations_set_card">Reihenfolge und Umkreis</string>
+    <string name="stations_set_order">Reihenfolge</string>
+    <string name="stations_by_price">Günstigste zuerst</string>
+    <string name="stations_by_distance">Nächste zuerst</string>
+    <string name="stations_set_radius">Umkreis (Luftlinie)</string>
+    <string name="stations_set_fuel">Kraftstoff (Garage)</string>
+    <string name="stations_fuel_unset">nicht gewählt</string>
+    <string name="stations_within">im Umkreis von %1$s Luftlinie</string>
+    <string name="stations_data_of">Daten vom %1$s</string>
+    <string name="stations_self">Selbstbedienung</string>
+    <string name="stations_served">Mit Bedienung</string>
+    <string name="stations_highway">Autobahn</string>
+    <string name="stations_days_ago">vor %1$d Tagen</string>
+    <string name="stations_alert">Navigieren: %1$s, %2$s Luftlinie</string>
+    <string name="stations_no_fuel">Der Kraftstoff des Autos fehlt: in der Garage auf dem Handy auswählen</string>
+    <string name="stations_no_fuel_here">Der Kraftstoff des Autos fehlt: hier tippen und in der Garage auswählen</string>
+    <string name="stations_not_covered">Keine Preise für diesen Kraftstoff: %1$s</string>
+    <string name="stations_no_permission">Die Standortberechtigung fehlt: auf dem Handy erlauben</string>
+    <string name="stations_no_position">Warte auf den Standort</string>
+    <string name="stations_outside">Preise gibt es nur für Italien</string>
+    <string name="stations_no_network">Kein Netz: Preise noch nicht geladen</string>
+    <string name="stations_downloading">Preise werden geladen…</string>
+    <string name="stations_no_data">Preise noch nicht verfügbar: neuer Versuch in Kürze</string>
+    <string name="stations_empty">Keine Tankstelle mit aktuellem Preis im Umkreis von %1$s</string>
+</resources>

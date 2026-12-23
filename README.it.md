@@ -1404,8 +1404,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           fuori da 1-3,5 €, GPL da 0,4-2 €). La scheda scrive il giorno dei dati accanto a
           «Costo»; senza rete vale l'ultimo prezzo trovato.
           La posizione non esce dal telefono: si scaricano i due file nazionali interi (7,5 MB, il
-          server non comprime), letti a righe senza salvarli; restano solo mediana, giorno e
-          numero di distributori. Una volta al giorno; su rete a consumo solo se il prezzo ha piu'
+          server non comprime), letti a righe; restano mediana, giorno, numero di distributori e,
+          dalla 0.23.0, una copia ridotta di tutta Italia per la scheda Distributori. Una volta al giorno; su rete a consumo solo se il prezzo ha piu'
           di 3 giorni; dopo un errore si riprova dopo un'ora. Se separatore o intestazione
           cambiano (il 10/02/2026 da «;» a «|») il download fallisce e resta il prezzo vecchio.
           Prova: `DebugObdActivity --es mimit_at 45.46,9.19` scrive le mediane nel registro.
@@ -1575,6 +1575,44 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         riuscito, non che manca la release; la riga «Apri la dashboard» spiega il collegamento
         (icona dell'app tenuta premuta) al posto della vecchia icona «OpenBox Dashboard». Compilato,
         NON guardato su un telefono.
+        passi nuovi di `release.yml` sono provati sul PC; la pubblicazione vera si vedra' col
+        prossimo tag.
+      - **Scheda Distributori** (`obd/FuelStations.kt` calcolo, `obd/FuelStops.kt`,
+        `car/FuelStopsCard.kt`, `strings_stations.xml`, id `stations`, spenta di base, solo
+        Italia): da 3 a 5 distributori fra i piu' convenienti per il carburante dell'auto in uso,
+        con prezzo, insegna, self o servito, giorno del prezzo e distanza **in linea d'aria** (lo
+        scrive la scheda). Un tocco apre il navigatore scelto (Maps o Waze) verso le coordinate
+        del distributore. Configura: ordine per prezzo o per distanza, raggio 5, 10, 20 o 50 km,
+        e sul telefono il carburante nel garage.
+        - **Dati**: lo stesso scaricamento dei prezzi MIMIT della scheda Consumi, una volta sola
+          per tutte e due e con le stesse regole (una volta al giorno, ogni 3 giorni su rete a
+          consumo, un'ora dopo un errore). Anche su rete a consumo la prima volta si scarica
+          subito. Sul telefono resta una copia ridotta di tutta Italia (`mimit_stations.gz`, fuori
+          dal backup): non dice dove si e', e spostandosi l'elenco cambia senza rete.
+        - **Carburante** dal garage o dal PID 51; se nessuno lo dice la scheda lo chiede, non
+          suppone benzina. Lo stesso per permesso, posizione (non piu' vecchia di un'ora), rete,
+          e fuori dall'Italia.
+        - **Prezzi vecchi**: oltre 8 giorni (l'obbligo e' settimanale) il prezzo e' spento, il suo
+          tempo in ambra e nell'ordine per prezzo va in fondo; oltre 30 giorni non si mostra.
+          L'eta' si conta da oggi, non dal giorno dei dati. Fuori anche i prezzi sotto l'85% della
+          mediana della zona: sono errori di chi li comunica e sarebbero sempre i primi. Le
+          stazioni in autostrada sono segnate.
+        - **Avviso del carburante basso**: con la scheda accesa la seconda riga propone il piu'
+          vicino fra quelli non piu' cari della mediana (prezzo fresco, non in autostrada, almeno
+          entro 10 km) e il tocco ci porta. Se non c'e', o a scheda spenta, il tocco apre il
+          cruscotto OBD come prima. Soglie e regole degli avvisi non cambiano.
+        - Chiavi: `stations_order`, `stations_radius`. Prove: `DebugObdActivity --es at 45.46,9.19`
+          (posizione inventata), `--ez stations_card true`, `--es stations_order distance`,
+          `--ei stations_radius 20`. Test: `FuelStationsTest`.
+        - Provato il 23/12 sul DHU col Pixel 7, dati veri e posizione inventata: elenco per prezzo e
+          per distanza (gli stessi distributori calcolati a parte sugli stessi file), prezzo
+          vecchio, menu, i messaggi senza carburante, con un carburante senza prezzi, fuori
+          dall'Italia e senza distributori nel raggio; l'avviso del carburante col simulatore OBD
+          e il suo tocco. Maps riceve le coordinate giuste, ma su quel telefono non ha il permesso
+          di posizione e il percorso non parte. **Non provato**: in auto, Waze, senza rete, con
+          una rete a consumo.
+
+          <img src="docs/screenshots/fuel-stations.png" alt="Scheda Distributori: cinque distributori con prezzo, insegna, self o servito, giorno del prezzo e distanza in linea d'aria" width="237">
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

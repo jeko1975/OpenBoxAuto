@@ -69,6 +69,7 @@ object CardSettings {
                 else R.string.dash_set_location)
             "obd" -> a.getString(R.string.obd_set_card)
             "fuel" -> a.getString(R.string.fuel_set_card)
+            "stations" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.stations_set_card else R.string.dash_set_location)
             "status" -> a.getString(R.string.dash_set_status_style)
             else -> null
         }
@@ -123,6 +124,9 @@ object CardSettings {
                 .show()
             "obd" -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
             "fuel" -> fuelMenu(a, onChanged)
+            "stations" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) stationsMenu(a, onChanged)
+            else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION), 2)
             "status" -> chooseStatus(a) { onChanged() }
         }
         return true
@@ -620,6 +624,38 @@ object CardSettings {
             .setPositiveButton(R.string.fuel_reset_now) { _, _ ->
                 dev.openboxauto.obd.FuelTrip.reset(a)
                 onChanged()
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    // ---- distributori ----
+
+    /** Configura della scheda Distributori: ordine, raggio e, sul telefono, il carburante nel garage. */
+    private fun stationsMenu(a: Activity, onChanged: () -> Unit) {
+        val stops = dev.openboxauto.obd.FuelStops
+        fun km(v: Int) = dev.openboxauto.car.FuelStopsCard.distance(a, v.toDouble(), 0)
+        val orders = arrayOf(a.getString(R.string.stations_by_price), a.getString(R.string.stations_by_distance))
+        fun choose(title: Int, items: Array<String>, current: Int, onChosen: (Int) -> Unit) = AlertDialog.Builder(a)
+            .setTitle(title)
+            .setSingleChoiceItems(items, current) { d, which -> onChosen(which); d.dismiss(); onChanged() }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+        val items = listOfNotNull(
+            "${a.getString(R.string.stations_set_order)}: ${orders[if (stops.byPrice(a)) 0 else 1]}",
+            "${a.getString(R.string.stations_set_radius)}: ${km(stops.radius(a))}",
+            "${a.getString(R.string.stations_set_fuel)}: ${stops.fuel(a)?.label ?: a.getString(R.string.stations_fuel_unset)}".takeIf { !onCar(a) },
+        )
+        AlertDialog.Builder(a)
+            .setTitle(R.string.stations_card)
+            .setItems(items.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> choose(R.string.stations_set_order, orders, if (stops.byPrice(a)) 0 else 1) { stops.setByPrice(a, it == 0) }
+                    1 -> choose(R.string.stations_set_radius, stops.radii.map { km(it) }.toTypedArray(), stops.radii.indexOf(stops.radius(a))) {
+                        stops.setRadius(a, stops.radii[it])
+                    }
+                    2 -> dev.openboxauto.car.FuelStopsCard.openGarage(a)
+                }
             }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scheda Distributori del cruscotto (obd/FuelStops.kt, car/FuelStopsCard.kt). -->
+<resources>
+    <string name="stations_widget">Stations-service (les moins chères à proximité, Italie seulement)</string>
+    <string name="stations_card">Stations-service</string>
+    <string name="stations_set_card">Ordre et rayon</string>
+    <string name="stations_set_order">Ordre</string>
+    <string name="stations_by_price">Les moins chères d\'abord</string>
+    <string name="stations_by_distance">Les plus proches d\'abord</string>
+    <string name="stations_set_radius">Rayon à vol d\'oiseau</string>
+    <string name="stations_set_fuel">Carburant (garage)</string>
+    <string name="stations_fuel_unset">non choisi</string>
+    <string name="stations_within">à %1$s à vol d\'oiseau</string>
+    <string name="stations_data_of">données du %1$s</string>
+    <string name="stations_self">Libre-service</string>
+    <string name="stations_served">Avec service</string>
+    <string name="stations_highway">autoroute</string>
+    <string name="stations_days_ago">il y a %1$d jours</string>
+    <string name="stations_alert">Y aller : %1$s, %2$s à vol d\'oiseau</string>
+    <string name="stations_no_fuel">Le carburant de la voiture manque : choisissez-le dans le garage sur le téléphone</string>
+    <string name="stations_no_fuel_here">Le carburant de la voiture manque : touchez ici pour le choisir dans le garage</string>
+    <string name="stations_not_covered">Pas de prix pour ce carburant : %1$s</string>
+    <string name="stations_no_permission">L\'autorisation de position manque : accordez-la sur le téléphone</string>
+    <string name="stations_no_position">En attente de la position</string>
+    <string name="stations_outside">Les prix n\'existent que pour l\'Italie</string>
+    <string name="stations_no_network">Pas de réseau : les prix ne sont pas encore téléchargés</string>
+    <string name="stations_downloading">Téléchargement des prix…</string>
+    <string name="stations_no_data">Prix pas encore disponibles : nouvel essai sous peu</string>
+    <string name="stations_empty">Aucune station avec un prix récent à moins de %1$s</string>
+</resources>

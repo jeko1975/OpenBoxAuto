@@ -115,6 +115,7 @@ open class CarDashboardActivity : Activity() {
     private var parkingUpdate: (() -> Unit)? = null
     private var trip: TripCard? = null
     private var fuel: FuelCard? = null
+    private var stations: FuelStopsCard? = null
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
@@ -460,6 +461,7 @@ open class CarDashboardActivity : Activity() {
             parkingUpdate?.invoke()
             trip?.update()
             fuel?.update()
+            stations?.update()
             // Tachimetro: la velocita' finta delle prove (DebugDriveActivity), se no quella
             // dell'OBD quando l'adattatore e' collegato; il GPS solo senza nessuna delle due.
             val sim = dev.openboxauto.DrivingPrefs.simulatedKmh(this@CarDashboardActivity)
@@ -609,7 +611,7 @@ open class CarDashboardActivity : Activity() {
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         mediaVinyl = null; mediaEq = null; mediaTitleIconPkg = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null; fuel = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null; fuel = null; stations = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
@@ -674,6 +676,7 @@ open class CarDashboardActivity : Activity() {
                 "parking" -> parkingCard()
                 "obd" -> ObdCard(this, card(getString(R.string.obd_card), dev.openboxauto.obd.ObdUi.ACCENT), phone).view
                 "fuel" -> FuelCard(this, card(getString(R.string.fuel_card), FuelStyle.ACCENT), phone).also { fuel = it }.view
+                "stations" -> FuelStopsCard(this, card(getString(R.string.stations_card), FuelStopsCard.ACCENT), phone) { navigate(it) }.also { stations = it }.view
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -1434,19 +1437,29 @@ open class CarDashboardActivity : Activity() {
 
     private fun navigate(p: dev.openboxauto.Destinations.Place) {
         Diag.log("Navigazione verso ${p.label}")
+        navigate({ dev.openboxauto.Navigators.intent(this, p.address) }) { dev.openboxauto.Navigators.amArgs(this, p.address) }
+    }
+
+    /** Distributore della scheda «Distributori»: verso le sue coordinate, che nel registro non vanno. */
+    private fun navigate(s: dev.openboxauto.obd.FuelStop) {
+        Diag.log("Navigazione verso un distributore")
+        navigate({ dev.openboxauto.Navigators.intent(this, s.station.lat, s.station.lon) }) {
+            dev.openboxauto.Navigators.amArgs(this, s.station.lat, s.station.lon)
+        }
+    }
+
+    /** Nel navigatore preferito (Maps o Waze, scelto sul telefono): [intent] sul telefono, [amArgs] sull'auto. */
+    private fun navigate(intent: () -> Intent, amArgs: () -> List<String>) {
         if (phone) {
-            runCatching {
-                // Nel navigatore preferito (Maps o Waze, scelto sul telefono).
-                startActivity(dev.openboxauto.Navigators.intent(this, p.address))
-            }.onFailure { Diag.error("navigazione", it) }
+            runCatching { startActivity(intent()) }.onFailure { Diag.error("navigazione", it) }
             return
         }
         val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         Thread {
-            val out = runCatching { service.start(displayId, dev.openboxauto.Navigators.amArgs(this, p.address)) }
+            val out = runCatching { service.start(displayId, amArgs()) }
                 .getOrElse { "errore: ${it.message}" }
-            Diag.log("Navigazione su $displayId: $out")
+            Diag.log("Navigazione su $displayId: ${dev.openboxauto.Navigators.withoutPlace(out)}")
         }.start()
     }
 
@@ -2133,7 +2146,7 @@ open class CarDashboardActivity : Activity() {
         private const val FAV_BAR_H_DP = 96
         /** Posti al massimo nelle barre e nelle schede che si adattano (quanti ne stanno). */
         private const val FAV_MAX_SLOTS = 16
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel", "stations")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()

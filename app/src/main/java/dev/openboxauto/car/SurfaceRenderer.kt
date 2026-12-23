@@ -264,7 +264,7 @@ class SurfaceRenderer(
 
     // Avvisi dei messaggi e dell'OBD: dichiarati prima di init, perche' addObserver chiama onCreate subito
     // (la sessione e' gia' CREATED) e onCreate registra messageListener.
-    private val banner: MessageBanner = MessageBanner(carContext, { motion.moving }, { pkg -> openApp(pkg) }, { openObd() }) { bitmap, x, y ->
+    private val banner: MessageBanner = MessageBanner(carContext, { motion.moving }, { pkg -> openApp(pkg) }, { a -> openAlert(a) }) { bitmap, x, y ->
         val c = compositor
         if (c != null) c.setBanner(bitmap, x, y) else bitmap?.recycle()
     }
@@ -280,6 +280,7 @@ class SurfaceRenderer(
      * non sono pronte) appena si torna qui, purche' sia ancora fresco. Il suono parte comunque.
      */
     private val obdAlertListener: (dev.openboxauto.obd.ObdAlert) -> Unit = { a ->
+        if (a.kind == dev.openboxauto.obd.ObdAlertKind.FUEL) findFuelStop()
         if (onScreen) banner.show(a) else {
             obdWaiting.removeAll { it.second.kind == a.kind }
             obdWaiting += android.os.SystemClock.elapsedRealtime() to a
@@ -289,11 +290,40 @@ class SurfaceRenderer(
 
     private fun showWaitingAlerts() {
         val now = android.os.SystemClock.elapsedRealtime()
-        obdWaiting.filter { now - it.first < OBD_WAIT_MS }.forEach { banner.show(it.second) }
+        obdWaiting.filter { now - it.first < OBD_WAIT_MS }.forEach {
+            if (it.second.kind == dev.openboxauto.obd.ObdAlertKind.FUEL) findFuelStop() // intanto ci si e' mossi
+            banner.show(it.second)
+        }
         obdWaiting.clear()
     }
 
-    /** Tocco su un avviso OBD: il cruscotto OBD nel riquadro attivo. */
+    /** Distributore proposto dall'avviso del carburante ([dev.openboxauto.obd.FuelStops]), con la scheda Distributori accesa. */
+    private var fuelStop: dev.openboxauto.obd.FuelStop? = null
+
+    /** Lo cerca a parte: la striscia compare subito e la seconda riga si aggiorna quando c'e'. */
+    private fun findFuelStop() {
+        fuelStop = null
+        banner.fuelDetail = null
+        dev.openboxauto.obd.FuelStops.forLowFuel(carContext) { stop ->
+            fuelStop = stop
+            banner.fuelDetail = stop?.let { tr(R.string.stations_alert, it.station.brand, FuelStopsCard.distance(carContext, it.km)) }
+        }
+    }
+
+    /** Tocco su un avviso OBD: verso il distributore scritto sulla striscia, se no il cruscotto OBD. */
+    private fun openAlert(a: dev.openboxauto.obd.ObdAlert) {
+        val stop = fuelStop.takeIf { a.kind == dev.openboxauto.obd.ObdAlertKind.FUEL } ?: return openObd()
+        val id = compositor?.let { it.displayId(it.focusedPane) } ?: return
+        val service = ServiceBridge.service ?: return
+        if (id < 0) return
+        launcher.execute {
+            val out = runCatching { service.start(id, dev.openboxauto.Navigators.amArgs(carContext, stop.station.lat, stop.station.lon)) }
+                .getOrElse { "errore: ${it.message}" }
+            Diag.log("Navigazione verso un distributore su $id: ${dev.openboxauto.Navigators.withoutPlace(out)}")
+        }
+    }
+
+    /** Il cruscotto OBD nel riquadro attivo. */
     private fun openObd() = showOnFocused { CarObdActivity.component(it) }
 
     init {

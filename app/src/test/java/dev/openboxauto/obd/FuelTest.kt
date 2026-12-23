@@ -170,24 +170,26 @@ class FuelTest {
 
     @Test fun distributoriVicini() {
         // Punto inventato in mezzo al mare: 0,1 gradi di latitudine = 11,1 km.
-        val near = FuelPrices.nearStations(csv(*stationHead,
+        val near = MimitData.readStations(csv(*stationHead,
             "1|G|B|S|Nome|Via|C|P|40.0|12.0",
             "2|G|B|S|Nome | con | sbarre|Via|C|P|40.1|12.0",
             "3|G|B|S|Lontano|Via|C|P|41.0|12.0",
             "4|G|B|S|Senza posto|Via|C|P||",
-            "5|G|B|S|Rovinato|Via|C|P|NaN|12.0", "", "6"), 40.0, 12.0)
+            "5|G|B|S|Rovinato|Via|C|P|NaN|12.0", "", "6")).mapValues { it.value.km(40.0, 12.0) }.filterValues { it <= MimitData.FAR_KM }
         assertEquals(setOf("1", "2"), near.keys)
         assertEquals(0.0, near.getValue("1"), 1e-9)
         assertEquals(11.13, near.getValue("2"), 0.01)
-        assertThrows(IOException::class.java) { FuelPrices.nearStations(csv("<html>", "manutenzione"), 40.0, 12.0) }
-        assertThrows(IOException::class.java) { FuelPrices.nearStations(csv(stationHead[0], "altro|formato"), 40.0, 12.0) }
-        assertThrows(IOException::class.java) { FuelPrices.nearStations(csv(), 40.0, 12.0) }
+        assertThrows(IOException::class.java) { MimitData.readStations(csv("<html>", "manutenzione")) }
+        assertThrows(IOException::class.java) { MimitData.readStations(csv(stationHead[0], "altro|formato")) }
+        assertThrows(IOException::class.java) { MimitData.readStations(csv()) }
     }
 
     @Test fun mediane() {
         val near = mapOf("1" to 1.0, "2" to 2.0, "3" to 3.0, "4" to 20.0)
+            .mapValues { (_, km) -> FuelStation(40.0 + km / FuelStation.KM_PER_DEG, 12.0, "B", false, emptyList()) }
+        fun medians(prices: BufferedReader) = MimitData.medians(MimitData.readPrices(prices, near), 40.0, 12.0)
         val d = "20/12/2026 08:00:00"
-        val m = FuelPrices.medians(csv(*priceHead,
+        val m = medians(csv(*priceHead,
             "1|Benzina|1.80|1|$d", "1|Benzina|1.75|1|$d", // lo stesso impianto conta una volta, al meno caro
             "2|Benzina|1.85|1|$d", "3|Benzina|1.95|1|$d",
             "4|Benzina|1.10|1|$d", // lontano: bastano i tre vicini
@@ -196,12 +198,12 @@ class FuelTest {
             "1|Benzina speciale|1.70|1|$d", "9|Benzina|1.60|1|$d",
             "1|Gasolio|1.70|1|$d", "4|Gasolio|1.60|1|$d", // meno di tre vicini: si allarga
             "2|Gasolio|1.00|1|01/12/2026 08:00:00", // comunicato da troppo
-            "1|GPL|0.70|0|$d", "rovinata", "1|GPL"), near)
+            "1|GPL|0.70|0|$d", "rovinata", "1|GPL"))
         assertEquals(FuelPrices.Price(1.85, LocalDate.of(2026, 12, 21), 3, 10), m[FuelType.PETROL])
         assertEquals(1.65, m.getValue(FuelType.DIESEL).perLiter, 1e-9)
         assertEquals(25, m.getValue(FuelType.DIESEL).km)
         assertEquals(0.70, m.getValue(FuelType.LPG).perLiter, 1e-9)
-        assertEquals(emptyMap<FuelType, Any>(), FuelPrices.medians(csv(*priceHead), near)) // nessun prezzo: niente, non zero
+        assertEquals(emptyMap<FuelType, Any>(), medians(csv(*priceHead))) // nessun prezzo: niente, non zero
     }
 
     // ---- viaggio ----
