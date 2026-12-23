@@ -242,7 +242,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   diagnosis. A tap opens the OBD dashboard. If another Android Auto app is in front, the chime
   plays at once and the strip shows when you come back. Tested with the simulator, not yet in a car.
 - **Trip alerts.** On the same strip, after engine faults and speed cameras: *possible ice* when the
-  outside temperature is 3 °C or less (adjustable), from the car's sensor or, if it has none, from
+  outside temperature is 3 °C (37 °F) or less (adjustable), from the car's sensor or, if it has none, from
   recent weather, and the strip says which; *hot phone* when Android starts slowing it down (animated
   backgrounds pause until it cools, your settings stay as they are); and a *break reminder* after two
   hours of driving, reset by a stop of at least 15 minutes. It is a timer, it does not detect
@@ -283,6 +283,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   with its date on the card); a price you type in always wins, and elsewhere it is the only way.
   The whole national files are downloaded and distances are worked out on the phone: your
   location is never sent. Source: MIMIT (Italian Ministry of Enterprises), IODL 2.0 licence.
+- **Celsius or Fahrenheit.** *Temperature* in the phone settings (also under *OBD adapter* and in *Configure* on
+  the Fuel card): automatic, °C or °F, for weather, OBD values, gauges, alerts and their limits, the mechanic's
+  report and the voice. Automatic follows Android's regional preferences (Android 14 and later), otherwise the
+  phone's country, not its language. Saved data, recordings and CSV files stay in Celsius.
 - **Fuel log.** For each car in the garage, write down fill-ups (two of volume, price and total are enough) and get
   the real consumption from one full tank to the next, spending by month and year and cost per km or mile. Partial
   fill-ups are added to the next full tank; a missing one, an odometer going backwards or an unbelievable figure is

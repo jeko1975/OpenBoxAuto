@@ -34,6 +34,8 @@ import android.widget.TextView
 import dev.openboxauto.Diag
 import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
+import dev.openboxauto.TempUnit
+import dev.openboxauto.Temperature
 import dev.openboxauto.Weather
 import dev.openboxauto.WeatherKeeper
 import java.util.Locale
@@ -89,13 +91,16 @@ open class CarWeatherActivity : Activity() {
     private var downX = 0f
     private var downY = 0f
     private var downAt = 0L
+    /** Unita' delle temperature con cui e' disegnata la schermata. */
+    private var unit = TempUnit.CELSIUS
 
     private val tick = object : Runnable {
         override fun run() {
             // Ogni minuto: sfondo (giorno/notte dell'auto, velo notturno) e, se e' ora, i dati.
             updateBackdrop()
             refresh(false)
-            if (oldShown != Weather.stale()) render()
+            // Dato diventato vecchio, o unita' cambiata dal telefono.
+            if (oldShown != Weather.stale() || Temperature.unit(this@CarWeatherActivity) != unit) render()
             handler.postDelayed(this, 60_000L)
         }
     }
@@ -226,6 +231,7 @@ open class CarWeatherActivity : Activity() {
         val w = root.width
         val h = root.height
         if (w == 0 || h == 0) return
+        unit = Temperature.unit(this)
         val wDp = w / density
         val hDp = h / density
         scale = (hDp / 400f).coerceIn(0.8f, 1.3f) * (if (wDp < 600) 0.9f else 1f)
@@ -272,7 +278,7 @@ open class CarWeatherActivity : Activity() {
         // Prossime ore: grafico nello spazio che resta.
         val hoursFit = (innerW / px(HOUR_MIN_DP)).coerceIn(4, MAX_HOURS).coerceAtMost(f.hours.size)
         if (hoursFit > 0) {
-            val chart = HoursChart(this, f.hours.take(hoursFit), density * scale).apply { background = panel() }
+            val chart = HoursChart(this, f.hours.take(hoursFit), density * scale, unit).apply { background = panel() }
             content.addView(chart, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
                 .apply { topMargin = px(8f) })
         }
@@ -294,13 +300,13 @@ open class CarWeatherActivity : Activity() {
             // Icona animata grande, come quelle dei giorni e delle ore.
             addView(WeatherIconView(context).apply { setWeather(c.code, c.isDay) },
                 LinearLayout.LayoutParams(px(64f), px(64f)))
-            addView(text("${c.temperature.roundToInt()}°", 80f, Color.WHITE, LIGHT).apply {
+            addView(text(unit.degrees(c.temperature), 80f, Color.WHITE, LIGHT).apply {
                 setPadding(px(8f), 0, 0, 0)
             })
         })
         addView(text(Weather.describe(c.code), 23f, Color.WHITE, MEDIUM).apply { maxLines = 1 })
-        val range = today?.let { getString(R.string.info_weather_min_max, it.min.roundToInt(), it.max.roundToInt()) }
-        addView(text(listOfNotNull(getString(R.string.info_weather_feels_like, c.feelsLike.roundToInt()), range).joinToString(" · "), 16f, SOFT)
+        val range = today?.let { getString(R.string.info_weather_min_max, unit.whole(it.min), unit.whole(it.max)) }
+        addView(text(listOfNotNull(getString(R.string.info_weather_feels_like, unit.whole(c.feelsLike)), range).joinToString(" · "), 16f, SOFT)
             .apply { maxLines = 1 })
     }
 
@@ -318,8 +324,8 @@ open class CarWeatherActivity : Activity() {
                 // Icona animata come nella scheda del cruscotto (sempre in movimento mentre si vede).
                 addView(WeatherIconView(context).apply { phase = i * 0.45f; setWeather(d.code, true) },
                     LinearLayout.LayoutParams(px(36f), px(36f)).apply { topMargin = px(2f); bottomMargin = px(2f) })
-                addView(text("${d.max.roundToInt()}°", 21f, Color.WHITE, MEDIUM))
-                addView(text("${d.min.roundToInt()}°", 17f, MUTED))
+                addView(text(unit.degrees(d.max), 21f, Color.WHITE, MEDIUM))
+                addView(text(unit.degrees(d.min), 17f, MUTED))
                 addView(text(if (d.rain >= 0) "${d.rain}%" else " ", 14f, if (d.rain >= 40) RAIN_TEXT else MUTED))
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                 leftMargin = px(2f); rightMargin = px(2f)
@@ -450,7 +456,7 @@ class CarWeatherActivity2 : CarWeatherActivity()
  * seguono l'altezza della vista, senza superare la scala dei testi della schermata.
  */
 @SuppressLint("ViewConstructor")
-private class HoursChart(context: Context, private val hours: List<Weather.HourItem>, private val unitMax: Float) : View(context) {
+private class HoursChart(context: Context, private val hours: List<Weather.HourItem>, private val unitMax: Float, private val unit: TempUnit) : View(context) {
 
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFE3E9F0.toInt(); textAlign = Paint.Align.CENTER
@@ -564,7 +570,7 @@ private class HoursChart(context: Context, private val hours: List<Weather.HourI
             val x = xOf(i)
             val y = yOf(hr.temperature)
             canvas.drawCircle(x, y, 4.5f * u, dot)
-            canvas.drawText("${hr.temperature.roundToInt()}°", x, y - u * 9, temp)
+            canvas.drawText(unit.degrees(hr.temperature), x, y - u * 9, temp)
         }
 
         // Barre della pioggia: altezza = probabilita'; percentuale sopra dalla soglia del 10%.

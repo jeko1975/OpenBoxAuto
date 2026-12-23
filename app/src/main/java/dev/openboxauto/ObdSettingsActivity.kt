@@ -105,6 +105,9 @@ class ObdSettingsActivity : Activity() {
             dev.openboxauto.obd.ObdDashStyle.style(this).label) {
             ObdUi.chooseDashStyle(this) { st -> styleRow?.subtitle?.text = st.label }
         }
+        PhoneUi.row(card, R.drawable.ic_thermo, PhoneUi.CORAL, getString(R.string.temp_unit_title), Temperature.label(this)) {
+            Temperature.choose(this) { build() } // cambiano anche le soglie degli avvisi
+        }
         PhoneUi.addSection(page, card)
 
         // ---- storico: batteria, guasti e registrazioni ----
@@ -267,12 +270,12 @@ class ObdSettingsActivity : Activity() {
     private fun alertLabel(s: ObdAlerts.Setting): String =
         if (ObdAlerts.on(this, s)) alertChoice(s, ObdAlerts.limit(this, s)) else getString(R.string.obd_alert_off)
 
-    private fun alertChoice(s: ObdAlerts.Setting, v: Double) = getString(s.summary, "${s.pid.format(v)} ${s.pid.unit}")
+    private fun alertChoice(s: ObdAlerts.Setting, v: Double) =
+        getString(s.summary, if (s.pid.temperature) Temperature.unit(this).limit(v) else s.pid.text(v))
 
     /** Soglia di un avviso, o spento. */
     private fun chooseAlert(s: ObdAlerts.Setting, done: () -> Unit) {
-        // Anche una soglia che non e' fra le proposte (un backup di un'altra versione).
-        val values = (s.choices + ObdAlerts.limit(this, s)).distinct().sorted()
+        val values = ObdAlerts.choices(this, s)
         val items = listOf(getString(R.string.obd_alert_off)) + values.map { v ->
             alertChoice(s, v) + if (v == s.default) " · " + getString(R.string.obd_alert_default) else ""
         }

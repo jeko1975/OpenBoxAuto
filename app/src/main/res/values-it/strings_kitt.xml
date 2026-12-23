@@ -4,7 +4,7 @@
     <string name="kitt_tts_lang">it-IT</string>
     <string name="kitt_say_speed">Velocità %1$d chilometri orari.</string>
     <string name="kitt_say_rpm">Motore a %1$d giri.</string>
-    <string name="kitt_say_coolant">Temperatura del motore %1$d gradi.</string>
+    <string name="kitt_say_coolant">Temperatura del motore %1$s.</string>
     <string name="kitt_say_ok">Tutti i sistemi sono operativi.</string>
     <string name="kitt_say_warning">Attenzione: controlla le spie.</string>
     <string name="kitt_say_no_obd">Non sento l\'auto. Scegli l\'adattatore OBD sul telefono.</string>
@@ -34,9 +34,9 @@
     <string name="kitt_say_service">La pressione dell\'olio non è fra i dati OBD. Il prossimo tagliando è il %1$s, fra %2$d giorni.</string>
     <string name="kitt_say_service_late">La pressione dell\'olio non è fra i dati OBD. Il tagliando era da fare il %1$s.</string>
     <string name="kitt_say_service_unset">La pressione dell\'olio non è fra i dati OBD. Scrivi la data del tagliando nel garage e te lo ricordo.</string>
-    <string name="kitt_say_oil">Temperatura dell\'olio %1$d gradi.</string>
-    <string name="kitt_say_oil_coolant">L\'auto non dà la temperatura dell\'olio. Il liquido è a %1$d gradi.</string>
-    <string name="kitt_say_catalyst">Temperatura del catalizzatore %1$d gradi.</string>
+    <string name="kitt_say_oil">Temperatura dell\'olio %1$s.</string>
+    <string name="kitt_say_oil_coolant">L\'auto non dà la temperatura dell\'olio. Il liquido è a %1$s.</string>
+    <string name="kitt_say_catalyst">Temperatura del catalizzatore %1$s.</string>
     <string name="kitt_say_fuel_level">Carburante al %1$d per cento.</string>
     <string name="kitt_say_fuel_range">Autonomia %1$s.</string>
     <string name="kitt_say_fuel_avg">Consumo medio %1$s.</string>

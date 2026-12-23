@@ -204,6 +204,8 @@ class ObdCard(private val activity: Activity, val view: LinearLayout, private va
             val sample = when (pid) {
                 dev.openboxauto.obd.ObdPid.RPM -> "8888"
                 dev.openboxauto.obd.ObdPid.VOLTAGE -> "88,8"
+                // Il catalizzatore in marcia passa i 1000 °F.
+                dev.openboxauto.obd.ObdPid.CATALYST -> if (dev.openboxauto.Temperature.unit == dev.openboxauto.TempUnit.FAHRENHEIT) "8888" else "888"
                 else -> "888"
             }
             var size = best

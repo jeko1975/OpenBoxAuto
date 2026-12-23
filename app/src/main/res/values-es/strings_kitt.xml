@@ -4,7 +4,7 @@
     <string name="kitt_tts_lang">es-ES</string>
     <string name="kitt_say_speed">Velocidad %1$d kilómetros por hora.</string>
     <string name="kitt_say_rpm">Motor a %1$d revoluciones.</string>
-    <string name="kitt_say_coolant">Temperatura del motor %1$d grados.</string>
+    <string name="kitt_say_coolant">Temperatura del motor %1$s.</string>
     <string name="kitt_say_ok">Todos los sistemas están operativos.</string>
     <string name="kitt_say_warning">Atención: revisa los testigos.</string>
     <string name="kitt_say_no_obd">No oigo el coche. Elige el adaptador OBD en el teléfono.</string>
@@ -34,9 +34,9 @@
     <string name="kitt_say_service">La presión del aceite no está entre los datos OBD. La próxima revisión es el %1$s, dentro de %2$d días.</string>
     <string name="kitt_say_service_late">La presión del aceite no está entre los datos OBD. La revisión tocaba el %1$s.</string>
     <string name="kitt_say_service_unset">La presión del aceite no está entre los datos OBD. Escribe la fecha de la revisión en el garaje y te la recuerdo.</string>
-    <string name="kitt_say_oil">Temperatura del aceite %1$d grados.</string>
-    <string name="kitt_say_oil_coolant">El coche no da la temperatura del aceite. El refrigerante está a %1$d grados.</string>
-    <string name="kitt_say_catalyst">Temperatura del catalizador %1$d grados.</string>
+    <string name="kitt_say_oil">Temperatura del aceite %1$s.</string>
+    <string name="kitt_say_oil_coolant">El coche no da la temperatura del aceite. El refrigerante está a %1$s.</string>
+    <string name="kitt_say_catalyst">Temperatura del catalizador %1$s.</string>
     <string name="kitt_say_fuel_level">Combustible al %1$d por ciento.</string>
     <string name="kitt_say_fuel_range">Autonomía %1$s.</string>
     <string name="kitt_say_fuel_avg">Consumo medio %1$s.</string>

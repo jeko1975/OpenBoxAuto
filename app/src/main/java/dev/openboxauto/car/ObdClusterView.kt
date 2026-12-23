@@ -634,7 +634,7 @@ class ObdClusterView(context: Context) : View(context) {
         val parts = ArrayList<String>()
         if (has[IS]) parts += tr(R.string.kitt_say_speed, target[IS].roundToInt())
         if (has[IR]) parts += tr(R.string.kitt_say_rpm, target[IR].roundToInt())
-        if (has[IC]) parts += tr(R.string.kitt_say_coolant, target[IC].roundToInt())
+        if (has[IC]) parts += tr(R.string.kitt_say_coolant, dev.openboxauto.Temperature.unit.spoken(target[IC].toDouble()))
         parts += tr(if (lamps().isEmpty()) R.string.kitt_say_ok else R.string.kitt_say_warning)
         return parts.joinToString(" ")
     }
@@ -1140,8 +1140,8 @@ class ObdClusterView(context: Context) : View(context) {
             c.drawLine(cx - bw / 2, h * 0.72f, cx - bw / 2 + bw * frac(IR), h * 0.72f, line)
         }
         val bits = listOfNotNull(
-            st.values[ObdPid.COOLANT.pid]?.let { "${ObdPid.COOLANT.format(it)} ${ObdPid.COOLANT.unit}" },
-            st.values[ObdPid.FUEL.pid]?.let { "${ObdPid.FUEL.format(it)} ${ObdPid.FUEL.unit}" },
+            st.values[ObdPid.COOLANT.pid]?.let { ObdPid.COOLANT.text(it) },
+            st.values[ObdPid.FUEL.pid]?.let { ObdPid.FUEL.text(it) },
             clock(),
         )
         val line = bits.joinToString("   ·   ")

@@ -2,6 +2,8 @@ package dev.openboxauto.obd
 
 import androidx.annotation.StringRes
 import dev.openboxauto.R
+import dev.openboxauto.TempUnit
+import dev.openboxauto.Temperature
 import dev.openboxauto.tr
 import java.util.Locale
 
@@ -12,6 +14,7 @@ class FreezePid(
     private val unit: () -> String,
     private val bytes: Int,
     private val decimals: Int,
+    private val format: (Double) -> String = { String.format(Locale.getDefault(), "%.${decimals}f", it) },
     private val decode: (IntArray) -> Double,
 ) {
     val label: String get() = tr(labelRes)
@@ -20,21 +23,21 @@ class FreezePid(
     fun text(data: List<Int>): String? {
         if (data.size < bytes) return null
         val u = unit()
-        return String.format(Locale.getDefault(), "%.${decimals}f", decode(data.toIntArray())) + if (u.isEmpty()) "" else " $u"
+        return format(decode(data.toIntArray())) + if (u.isEmpty()) "" else " $u"
     }
 
     companion object {
         private fun trim(it: IntArray) = (it[0] - 128) * 100.0 / 128
 
         /** Prima i valori che si vedono anche dal vivo, poi quelli utili solo a capire un guasto. */
-        val ALL: List<FreezePid> = ObdPid.entries.filter { it.did == 0 }.map { p -> FreezePid(p.pid, p.labelRes, { p.unit }, p.bytes, p.decimals, p.decode) } + listOf(
-            FreezePid(0x06, R.string.obd_diag_stft1, { "%" }, 1, 1, ::trim),
-            FreezePid(0x07, R.string.obd_diag_ltft1, { "%" }, 1, 1, ::trim),
-            FreezePid(0x08, R.string.obd_diag_stft2, { "%" }, 1, 1, ::trim),
-            FreezePid(0x09, R.string.obd_diag_ltft2, { "%" }, 1, 1, ::trim),
-            FreezePid(0x0E, R.string.obd_diag_timing, { "°" }, 1, 1, { it[0] / 2.0 - 64 }),
-            FreezePid(0x23, R.string.obd_diag_rail, { "bar" }, 2, 0, { (it[0] * 256 + it[1]) / 10.0 }),
-            FreezePid(0x1F, R.string.obd_diag_runtime, { "min" }, 2, 0, { (it[0] * 256 + it[1]) / 60.0 }),
+        val ALL: List<FreezePid> = ObdPid.entries.filter { it.did == 0 }.map { p -> FreezePid(p.pid, p.labelRes, { p.unit }, p.bytes, p.decimals, { p.format(it) }, p.decode) } + listOf(
+            FreezePid(0x06, R.string.obd_diag_stft1, { "%" }, 1, 1, decode = ::trim),
+            FreezePid(0x07, R.string.obd_diag_ltft1, { "%" }, 1, 1, decode = ::trim),
+            FreezePid(0x08, R.string.obd_diag_stft2, { "%" }, 1, 1, decode = ::trim),
+            FreezePid(0x09, R.string.obd_diag_ltft2, { "%" }, 1, 1, decode = ::trim),
+            FreezePid(0x0E, R.string.obd_diag_timing, { "°" }, 1, 1) { it[0] / 2.0 - 64 },
+            FreezePid(0x23, R.string.obd_diag_rail, { "bar" }, 2, 0) { (it[0] * 256 + it[1]) / 10.0 },
+            FreezePid(0x1F, R.string.obd_diag_runtime, { "min" }, 2, 0) { (it[0] * 256 + it[1]) / 60.0 },
         )
 
         val PIDS: Set<Int> = ALL.map { it.pid }.toSet()
@@ -119,8 +122,10 @@ object ObdDiagInfo {
             uas.scale >= 0.01 -> 2
             else -> 3
         }
-        fun n(raw: Int) = String.format(Locale.getDefault(), "%.${decimals}f", t.scaled(raw))
-        return tr(R.string.obd_test_values, n(t.value) + if (uas.unit.isEmpty()) "" else " ${uas.unit}", n(t.min), n(t.max))
+        val temp = Temperature.unit.takeIf { uas.unit == TempUnit.CELSIUS.symbol }
+        val unit = temp?.symbol ?: uas.unit
+        fun n(raw: Int) = t.scaled(raw)?.let { temp?.number(it, decimals) ?: String.format(Locale.getDefault(), "%.${decimals}f", it) }.orEmpty()
+        return tr(R.string.obd_test_values, n(t.value) + if (unit.isEmpty()) "" else " $unit", n(t.min), n(t.max))
     }
 
     /** Perche' una lettura non ha dato niente; null se e' andata bene. */

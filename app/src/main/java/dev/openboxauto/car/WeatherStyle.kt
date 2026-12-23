@@ -150,10 +150,11 @@ class WeatherChartView(context: Context) : View(context) {
         area.shader = LinearGradient(0f, curveTop, 0f, curveBottom, 0x55FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
         c.drawPath(fillPath, area)
         c.drawPath(path, curve)
+        val unit = dev.openboxauto.Temperature.unit(context)
         points.forEachIndexed { i, p ->
             val py = y(p.temp)
             c.drawCircle(x(i), py, 3.2f * d, dot)
-            c.drawText("${p.temp.toInt()}°", x(i), min(py - 6 * d, curveTop - 2 * d).coerceAtLeast(icon + temp.textSize), temp)
+            c.drawText(unit.cardDegrees(p.temp), x(i), min(py - 6 * d, curveTop - 2 * d).coerceAtLeast(icon + temp.textSize), temp)
             c.save()
             c.translate(x(i) - icon / 2, 0f)
             painter.draw(c, p.code, p.isDay, icon, clock.t + i * 0.7f)

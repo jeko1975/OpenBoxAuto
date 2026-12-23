@@ -23,6 +23,7 @@ import dev.openboxauto.MusicApp
 import dev.openboxauto.NavInfo
 import dev.openboxauto.Navigators
 import dev.openboxauto.R
+import dev.openboxauto.Temperature
 import dev.openboxauto.cams.SpeedCamEngine
 import dev.openboxauto.cams.SpeedCams
 import dev.openboxauto.obd.FuelData
@@ -126,7 +127,7 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
 
     private val connected get() = st.status == Obd.Status.CONNECTED
     private fun value(p: ObdPid): Double? = if (connected) st.values[p.pid] else null
-    private fun shown(p: ObdPid, v: Double) = "${p.format(v)} ${p.unit}"
+    private fun shown(p: ObdPid, v: Double) = p.text(v)
 
     private fun level(p: ObdPid): ObdLimits.Level? =
         value(p)?.let { ObdAlerts.limits(activity).level(p, it, value(ObdPid.RPM)) }
@@ -246,18 +247,18 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
     private fun oil() {
         val v = value(ObdPid.OIL)
         if (v != null) {
-            say(tr(R.string.kitt_say_oil, v.roundToInt()))
+            say(tr(R.string.kitt_say_oil, Temperature.unit.spoken(v)))
             note { value(ObdPid.OIL)?.let { "OIL ${shown(ObdPid.OIL, it)}" } ?: "OIL --" }
             return
         }
         val c = value(ObdPid.COOLANT) ?: return missing(ObdPid.OIL.label)
-        say(tr(R.string.kitt_say_oil_coolant, c.roundToInt()))
+        say(tr(R.string.kitt_say_oil_coolant, Temperature.unit.spoken(c)))
         note { "OIL -- · ${ObdPid.COOLANT.label} ${shown(ObdPid.COOLANT, value(ObdPid.COOLANT) ?: c)}" }
     }
 
     private fun catalyst() {
         val v = value(ObdPid.CATALYST) ?: return missing(ObdPid.CATALYST.label)
-        say(tr(R.string.kitt_say_catalyst, v.roundToInt()))
+        say(tr(R.string.kitt_say_catalyst, Temperature.unit.spoken(v)))
         note { value(ObdPid.CATALYST)?.let { "EGT ${shown(ObdPid.CATALYST, it)}" } ?: "EGT --" }
     }
 

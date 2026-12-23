@@ -1928,7 +1928,6 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           - Servono tre letture in mezzo minuto. Dopo, tace finche' non risale di 2 °C per tre minuti di marcia: da
             fermi il sensore vicino al motore segna piu' del vero, e quella non e' una risalita.
           - Il meteo si aggiornava solo mentre si vedeva il cruscotto; dalla 0.28.0 anche con un'altra app davanti.
-          - In °C come tutta l'app, che non ha i Fahrenheit.
         - **Telefono caldo** (`drive/HeatRule.kt`, `car/AnimationSaver.kt`): un avviso quando Android dice che il telefono
           comincia a rallentare (stato termico «moderato») o la batteria arriva a 45 °C; uno solo in piu' se peggiora
           («grave», o 50 °C). Per 15 secondi almeno, e non lo si ridice prima di 20 minuti.
@@ -2112,6 +2111,21 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           aggiornato quando torna; DHU staccato e riattaccato senza nuove richieste; scheda e avviso spenti, nessuna
           richiesta. L'eta' del dato era finta: **da provare in auto** un viaggio di piu' di mezz'ora con Maps davanti,
           la quota del GPS in salita, le gallerie. Non provati sul telefono il risparmio dati e il sensore dell'auto (solo nei test).
+      - **Celsius o Fahrenheit** (`Temperature.kt`, `strings_temperature.xml`): voce «Temperatura» nella configurazione,
+        nella pagina OBD e nel menu della scheda Consumi: automatica, °C o °F. In automatico vale la preferenza di
+        Android dove c'e' (da Android 14), se no il paese del telefono, mai la sola lingua: Stati Uniti e pochi altri in
+        °F, Regno Unito e Italia in °C.
+        - **Un formato solo**: schede, schermata Meteo, quadro OBD in tutti gli stili, K.I.T.T., avvisi scritti e a voce, storico
+          guasti, grafici delle registrazioni, rapporto PDF. Un test cerca nel codice i «°C» scritti a mano altrove.
+        - **La conversione e' solo in uscita**: soglie, registri, storico, registrazioni e backup restano in Celsius. Il CSV
+          e' uguale a prima, in °C, con l'unita' nell'intestazione.
+        - **Soglie**: in °F il ghiaccio va da 32 a 40, il liquido da 210 a 250. Cambiare unita' non le sposta: 40 °F
+          si salva come 4,5 °C e si mostra cosi'. L'arrotondamento al mezzo grado fa scattare l'avviso proprio al numero scritto.
+        - Prova: `DebugObdActivity --es temp auto|c|f`.
+        - Prove: `TemperatureTest`, `ReportTest`; il 23/12 sul Realme col simulatore OBD (sei stili del quadro, soglie, guasti,
+          grafico, PDF) e sul DHU (cinque stili della scheda Meteo e cinque della scheda OBD, schermata Meteo, avvisi di liquido e
+          ghiaccio, cambio di unita' a schermo acceso). **Non provati**: in auto; la preferenza di Android 14 e un telefono di un
+          altro paese, solo nei test; le frasi a voce, solo nel testo.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

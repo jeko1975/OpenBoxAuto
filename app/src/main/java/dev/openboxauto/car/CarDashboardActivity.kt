@@ -485,7 +485,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             (k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true && !dev.openboxauto.ParkTimer.isQuiet(k))) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -2036,9 +2036,10 @@ open class CarDashboardActivity : Activity() {
             return
         }
         weatherIcon?.let { it.visibility = View.VISIBLE; it.setWeather(w.code, w.isDay) }
-        weatherMain?.text = "${w.temperature.toInt()}°"
+        val unit = dev.openboxauto.Temperature.unit(this)
+        weatherMain?.text = unit.cardDegrees(w.temperature)
         weatherSub?.text = listOfNotNull(
-            w.description, "${w.min.toInt()}°/${w.max.toInt()}°", w.place
+            w.description, "${unit.cardDegrees(w.min)}/${unit.cardDegrees(w.max)}", w.place
         ).joinToString(" · ")
         // Vecchio (senza rete): prima di tutto di quando e', in ambra come nella schermata Meteo.
         weatherSubColor = weatherSubColor ?: weatherSub?.textColors
@@ -2064,7 +2065,7 @@ open class CarDashboardActivity : Activity() {
                     addView(WeatherIconView(context).apply { setWeather(h.code, h.isDay) },
                         LinearLayout.LayoutParams(dp(weatherHourIcon), dp(weatherHourIcon)).apply { rightMargin = dp(3) })
                     addView(TextView(context).apply {
-                        text = "${h.temperature.toInt()}°"
+                        text = unit.cardDegrees(h.temperature)
                         // Pioggia probabile: temperatura in azzurro.
                         setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
                         textSize = weatherHourText

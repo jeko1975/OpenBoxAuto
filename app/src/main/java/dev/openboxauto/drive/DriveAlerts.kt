@@ -17,6 +17,8 @@ import dev.openboxauto.BuildConfig
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
+import dev.openboxauto.TempUnit
+import dev.openboxauto.Temperature
 import dev.openboxauto.Weather
 import dev.openboxauto.car.AnimationSaver
 import dev.openboxauto.car.CarVoice
@@ -53,7 +55,8 @@ object DriveAlerts {
     private const val KEY_SOUND = "drive_alert_sound"
 
     const val ICE_DEFAULT = 3.0
-    val ICE_CHOICES = listOf(0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
+    private val ICE_CHOICES = listOf(0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
+    private val ICE_FAHRENHEIT = listOf(32, 34, 36, 38, 40)
 
     const val BREAK_DEFAULT = 120
     /** Minuti di guida. */
@@ -80,6 +83,9 @@ object DriveAlerts {
     fun setIce(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_ICE_ON, on).apply()
     fun iceLimit(context: Context): Double = prefs(context).getFloat(KEY_ICE, ICE_DEFAULT.toFloat()).toDouble()
     fun setIceLimit(context: Context, celsius: Double) = prefs(context).edit().putFloat(KEY_ICE, celsius.toFloat()).apply()
+    /** Soglie da proporre, in Celsius, nell'unita' scelta; quella in uso c'e' sempre. */
+    fun iceChoices(context: Context): List<Double> =
+        Temperature.unit(context).limits(ICE_CHOICES, ICE_FAHRENHEIT, ICE_DEFAULT, iceLimit(context))
 
     fun heatOn(context: Context) = prefs(context).getBoolean(KEY_HEAT_ON, true)
     fun setHeat(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_HEAT_ON, on).apply()
@@ -263,14 +269,16 @@ object DriveAlerts {
         else -> R.string.drive_alert_ice_weather
     })
 
-    fun value(a: ObdAlert): String = if (a.kind == ObdAlertKind.BREAK) {
+    fun value(a: ObdAlert, temp: TempUnit = Temperature.unit): String = if (a.kind == ObdAlertKind.BREAK) {
         val min = a.value?.toInt() ?: 0
         if (min % 60 == 0) "${min / 60} h" else tr(R.string.trip_hm, min / 60, min % 60)
-    } else a.value?.let { "${ObdPid.AMBIENT.format(it)} ${ObdPid.AMBIENT.unit}" }.orEmpty()
+    } else a.value?.let { ObdPid.AMBIENT.text(it, temp) }.orEmpty()
 
     /** La frase detta a voce. */
     private fun spoken(a: ObdAlert): String = when (a.kind) {
-        ObdAlertKind.ICE -> tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_say_car else R.string.drive_alert_ice_say_weather, value(a))
+        ObdAlertKind.ICE -> tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_say_car else R.string.drive_alert_ice_say_weather,
+            // «3 °C» le voci lo leggono bene; i Fahrenheit si scrivono per esteso.
+            a.value?.takeIf { Temperature.unit == TempUnit.FAHRENHEIT }?.let(TempUnit.FAHRENHEIT::spoken) ?: value(a))
         ObdAlertKind.BREAK -> tr(R.string.drive_alert_break_say, duration(a.value?.toInt() ?: 0))
         else -> "${title(a)}. ${detail(a)}."
     }

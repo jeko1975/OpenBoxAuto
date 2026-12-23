@@ -226,6 +226,9 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.WeatherStyle.label(this)) {
             CardSettings.chooseWeather(this) { weatherRow.subtitle.text = it.label }
         }
+        tempRow = PhoneUi.row(car, R.drawable.ic_thermo, PhoneUi.CORAL, getString(R.string.temp_unit_title), Temperature.label(this)) {
+            Temperature.choose(this) { showTemperatureUnit() }
+        }
         lateinit var musicRow: PhoneUi.Row
         musicRow = PhoneUi.row(car, R.drawable.ic_music, PhoneUi.GREEN, getString(R.string.setup_music_style_title),
             dev.openboxauto.car.MediaStyle.label(this)) {
@@ -335,7 +338,7 @@ class MainActivity : ComponentActivity() {
 
         // ---- avvisi autovelox ----
         dev.openboxauto.cams.SpeedCamUi(this).addSection(page)
-        dev.openboxauto.drive.DriveAlertsUi(this).addSection(page)
+        driveAlerts.addSection(page)
 
         // ---- telefono ----
         val phone = PhoneUi.section(this, getString(R.string.setup_section_phone))
@@ -834,8 +837,18 @@ class MainActivity : ComponentActivity() {
             .onFailure { Diag.error("apertura $url", it) }
     }
 
+    private var tempRow: PhoneUi.Row? = null
+    private val driveAlerts = dev.openboxauto.drive.DriveAlertsUi(this)
+
+    /** Unita' delle temperature e soglia del ghiaccio scritta con quella. */
+    private fun showTemperatureUnit() {
+        tempRow?.subtitle?.text = Temperature.label(this)
+        driveAlerts.refresh()
+    }
+
     override fun onResume() {
         super.onResume()
+        showTemperatureUnit()
         if (UpdateCheck.due(this)) checkUpdates(manual = false)
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)
         msgVoiceRow?.subtitle?.text = MessageVoicePrefs.describe(this)

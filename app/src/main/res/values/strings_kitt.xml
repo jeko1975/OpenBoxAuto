@@ -4,7 +4,7 @@
     <string name="kitt_tts_lang">en-US</string>
     <string name="kitt_say_speed">Speed %1$d kilometres per hour.</string>
     <string name="kitt_say_rpm">Engine at %1$d revs.</string>
-    <string name="kitt_say_coolant">Engine temperature %1$d degrees.</string>
+    <string name="kitt_say_coolant">Engine temperature %1$s.</string>
     <string name="kitt_say_ok">All systems are operational.</string>
     <string name="kitt_say_warning">Warning: check the warning lights.</string>
     <string name="kitt_say_no_obd">I can\'t hear the car. Choose the OBD adapter on the phone.</string>
@@ -34,9 +34,9 @@
     <string name="kitt_say_service">Oil pressure is not among the OBD values. The next service is on %1$s, in %2$d days.</string>
     <string name="kitt_say_service_late">Oil pressure is not among the OBD values. The service was due on %1$s.</string>
     <string name="kitt_say_service_unset">Oil pressure is not among the OBD values. Add the service date in the garage and I will remind you.</string>
-    <string name="kitt_say_oil">Oil temperature %1$d degrees.</string>
-    <string name="kitt_say_oil_coolant">The car does not provide the oil temperature. Coolant at %1$d degrees.</string>
-    <string name="kitt_say_catalyst">Catalyst temperature %1$d degrees.</string>
+    <string name="kitt_say_oil">Oil temperature %1$s.</string>
+    <string name="kitt_say_oil_coolant">The car does not provide the oil temperature. Coolant at %1$s.</string>
+    <string name="kitt_say_catalyst">Catalyst temperature %1$s.</string>
     <string name="kitt_say_fuel_level">Fuel at %1$d percent.</string>
     <string name="kitt_say_fuel_range">Range %1$s.</string>
     <string name="kitt_say_fuel_avg">Average consumption %1$s.</string>

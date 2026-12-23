@@ -486,7 +486,7 @@ object CardSettings {
     private fun onCar(a: Activity) = a is dev.openboxauto.car.CarDashboardActivity && a !is dev.openboxauto.car.PhoneDashboardActivity
 
     /**
-     * Configura della scheda Consumi: stile, prezzo, unita', azzeramento del viaggio; sul
+     * Configura della scheda Consumi: stile, prezzo, unita' (anche delle temperature), azzeramento del viaggio; sul
      * telefono anche adattatore e garage (serbatoio, carburante, cilindrata).
      */
     fun fuelMenu(a: Activity, onChanged: () -> Unit) {
@@ -500,6 +500,7 @@ object CardSettings {
                     (it.day?.let { d -> " · MIMIT ${dev.openboxauto.obd.FuelPrefs.shortDay(d)}" } ?: "")
             } ?: a.getString(if (dev.openboxauto.obd.FuelPrices.enabled(a)) R.string.fuel_price_waiting else R.string.fuel_price_unset)),
             "${a.getString(R.string.fuel_set_unit)}: ${dev.openboxauto.obd.FuelPrefs.unitLabel(a, dev.openboxauto.obd.FuelPrefs.unitChoice(a))}",
+            "${a.getString(R.string.temp_unit_title)}: ${Temperature.label(a)}",
             "${a.getString(R.string.fuel_set_reset)}: ${a.getString(if (dev.openboxauto.obd.FuelPrefs.autoReset(a)) R.string.fuel_reset_auto else R.string.fuel_reset_manual)}",
             a.getString(R.string.fuel_reset_now),
             a.getString(R.string.fuel_set_garage).takeIf { phone },
@@ -513,12 +514,13 @@ object CardSettings {
                     0 -> chooseFuelStyle(a) { onChanged() }
                     1 -> chooseFuelPrice(a, onChanged)
                     2 -> chooseFuelUnit(a, onChanged)
-                    3 -> chooseFuelReset(a, onChanged)
-                    4 -> confirmFuelReset(a, onChanged)
-                    5 -> a.startActivity(Garage.current(a)?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
+                    3 -> Temperature.choose(a, onChanged)
+                    4 -> chooseFuelReset(a, onChanged)
+                    5 -> confirmFuelReset(a, onChanged)
+                    6 -> a.startActivity(Garage.current(a)?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
                         ?: Intent(a, GarageActivity::class.java))
-                    6 -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
-                    7 -> Garage.current(a)?.let { a.startActivity(RefuelActivity.intent(a, it.id)) }
+                    7 -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
+                    8 -> Garage.current(a)?.let { a.startActivity(RefuelActivity.intent(a, it.id)) }
                 }
             }
             .setNegativeButton(R.string.dash_cancel, null)

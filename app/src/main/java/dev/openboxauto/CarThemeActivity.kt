@@ -302,7 +302,7 @@ class CarThemeActivity : ComponentActivity() {
         // Stessi colori per tipo di CarDashboardActivity (Ora, Meteo).
         box.addView(mini(getString(R.string.car_theme_preview_time), 0xFF7FB2FF.toInt(), "12:34"),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(8) })
-        box.addView(mini(getString(R.string.car_theme_preview_weather), 0xFFFFC857.toInt(), "☀ 18°"),
+        box.addView(mini(getString(R.string.car_theme_preview_weather), 0xFFFFC857.toInt(), "☀ " + Temperature.unit(this).degrees(18.0)),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         return box
     }

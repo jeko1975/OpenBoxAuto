@@ -1,5 +1,7 @@
 package dev.openboxauto.obd
 
+import dev.openboxauto.TempUnit
+
 /**
  * Diagnosi OBD secondo lo standard SAE J1979: dati e decodificatori, senza Android (si provano
  * coi test unitari, app/src/test). I testi stanno in [ObdDiagInfo], le richieste in [Elm327].
@@ -115,7 +117,7 @@ class Uas(val scale: Double, val unit: String, val offset: Double = 0.0) {
             0x0B to Uas(0.001, "V"), 0x0C to Uas(0.01, "V"), 0x0D to Uas(0.00390625, "mA"),
             0x0E to Uas(0.001, "A"), 0x0F to Uas(0.01, "A"), 0x10 to Uas(1.0, "ms"), 0x11 to Uas(0.1, "s"),
             0x12 to Uas(1.0, "s"), 0x13 to Uas(1.0, "mΩ"), 0x14 to Uas(1.0, "Ω"), 0x15 to Uas(1.0, "kΩ"),
-            0x16 to Uas(0.1, "°C", -40.0), 0x17 to Uas(0.01, "kPa"), 0x18 to Uas(0.0117, "kPa"),
+            0x16 to Uas(0.1, TempUnit.CELSIUS.symbol, -40.0), 0x17 to Uas(0.01, "kPa"), 0x18 to Uas(0.0117, "kPa"),
             0x19 to Uas(0.079, "kPa"), 0x1A to Uas(1.0, "kPa"), 0x1B to Uas(10.0, "kPa"), 0x1C to Uas(0.01, "°"),
             0x1D to Uas(0.5, "°"), 0x1E to Uas(0.0000305, ""), 0x1F to Uas(0.05, ""), 0x20 to Uas(0.00390625, ""),
             0x21 to Uas(0.001, "Hz"), 0x22 to Uas(1.0, "Hz"), 0x23 to Uas(1.0, "kHz"), 0x24 to Uas(1.0, ""),
@@ -127,7 +129,7 @@ class Uas(val scale: Double, val unit: String, val offset: Double = 0.0) {
             0x81 to Uas(1.0, ""), 0x82 to Uas(0.1, ""), 0x83 to Uas(0.01, ""), 0x84 to Uas(0.001, ""),
             0x85 to Uas(0.0000305, ""), 0x86 to Uas(0.000305, ""), 0x8A to Uas(0.122, "mV"), 0x8B to Uas(0.001, "V"),
             0x8C to Uas(0.01, "V"), 0x8D to Uas(0.00390625, "mA"), 0x8E to Uas(0.001, "A"), 0x90 to Uas(1.0, "ms"),
-            0x96 to Uas(0.1, "°C"), 0x99 to Uas(0.1, "kPa"), 0x9C to Uas(0.01, "°"), 0x9D to Uas(0.5, "°"),
+            0x96 to Uas(0.1, TempUnit.CELSIUS.symbol), 0x99 to Uas(0.1, "kPa"), 0x9C to Uas(0.01, "°"), 0x9D to Uas(0.5, "°"),
             0xA8 to Uas(1.0, "g/s"), 0xA9 to Uas(0.25, "Pa/s"), 0xAD to Uas(0.01, "mg"), 0xAE to Uas(0.1, "mg"),
             0xAF to Uas(0.01, "%"), 0xB0 to Uas(0.003052, "%"), 0xB1 to Uas(2.0, "mV/s"), 0xFC to Uas(0.01, "kPa"),
             0xFD to Uas(0.001, "kPa"), 0xFE to Uas(0.25, "Pa"),

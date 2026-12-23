@@ -24,6 +24,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --ez dtc false                 auto finta senza codici di errore e con la spia spenta
  * --es diag <nome>              come risponde l'auto finta alla diagnosi: faults, clean, unsupported,
  *                                diesel, multi, mixed, clone, can29, kline, iso (obd/SimulatedDiag.kt); riparte il collegamento
+ * --es temp auto|c|f             unita' delle temperature
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez start true                auto finta a motore spento che si avvia dopo 25 s (storico della batteria); riparte il collegamento
  * --ez psa true                  auto finta PSA diesel, coi dati propri di obd/Psa.kt; riparte il collegamento
@@ -58,6 +59,7 @@ class DebugObdActivity : Activity() {
             SimulatorTransport.supported = list.split(",").mapNotNull { it.trim().toIntOrNull(16) }.toSet() + ObdPid.MONITOR_STATUS
             Diag.log("OBD di prova: PID dell'auto finta $list")
         }
+        i.getStringExtra("temp")?.let { k -> Temperature.Choice.entries.firstOrNull { it.key == k }?.let { Temperature.setChoice(this, it) } }
         if (i.hasExtra("parked")) SimulatorTransport.parked = i.getBooleanExtra("parked", false)
         i.getStringExtra("force")?.let { list ->
             SimulatorTransport.forced = list.split(",").mapNotNull { e ->

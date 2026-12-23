@@ -202,7 +202,7 @@ class ObdRecordingActivity : Activity() {
     }
 
     private fun label(pid: Int) = ObdPid.of(pid)?.label ?: "%02X".format(pid)
-    private fun value(pid: Int, v: Double) = ObdPid.of(pid)?.let { "${it.format(v)} ${it.unit}".trim() } ?: "$v"
+    private fun value(pid: Int, v: Double) = ObdPid.of(pid)?.text(v)?.trim() ?: "$v"
     private fun num(v: Double) = "%.1f".format(Locale.getDefault(), v)
     private fun clock(r: ObdRecFile.Recording, t: Long): String =
         DateTimeFormatter.ofPattern("HH:mm:ss").format(Instant.ofEpochMilli(r.header.start + t).atZone(ZoneId.systemDefault()))
@@ -341,7 +341,7 @@ class ObdRecordingActivity : Activity() {
 
     internal fun csv(r: ObdRecFile.Recording, out: Appendable, headers: List<String>) =
         ObdRecCsv.write(r, out, Locale.getDefault(), ZoneId.systemDefault(), headers,
-            { p -> ObdPid.of(p)?.let { if (it.unit.isBlank()) it.label else "${it.label} (${it.unit})" } ?: "%02X".format(p) },
+            { p -> ObdPid.of(p)?.fileLabel ?: "%02X".format(p) },
             { p -> when (val d = ObdPid.of(p)?.decimals ?: 2) { 0 -> if (p == ObdPid.SPEED.pid || p == ObdPid.COOLANT.pid) 0 else 1; else -> maxOf(d, 2) } })
 
     private fun exported(uri: Uri, ok: Boolean) {

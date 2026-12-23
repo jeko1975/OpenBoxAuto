@@ -4,6 +4,8 @@ import dev.openboxauto.CarKm
 import dev.openboxauto.FakeContext
 import dev.openboxauto.Garage
 import dev.openboxauto.R
+import dev.openboxauto.TempUnit
+import dev.openboxauto.Temperature
 import dev.openboxauto.TripPeriod
 import dev.openboxauto.TripRate
 import dev.openboxauto.TripRecord
@@ -45,7 +47,7 @@ class ReportTest {
     private val locale = Locale.getDefault()
 
     @Before fun prima() { context = FakeContext(tmp.newFolder()); language("it") }
-    @After fun dopo() { trForTests = null; Locale.setDefault(locale) }
+    @After fun dopo() { Temperature.forTests = null; trForTests = null; Locale.setDefault(locale) }
 
     // ---- testi veri ----
 
@@ -119,6 +121,16 @@ class ReportTest {
             language(l)
             for (n in listOf(0, 2, 11, 40)) check(pages(data(rich(n), plate = true, vin = true, battery = battery())))
             check(pages(data(FaultLog())))
+        }
+    }
+
+    /** I dati salvati al guasto seguono l'unita' scelta e la scrivono sempre. */
+    @Test fun temperatureNellUnitaScelta() {
+        for ((unit, shown) in listOf(TempUnit.CELSIUS to "90 °C", TempUnit.FAHRENHEIT to "194 °F")) {
+            Temperature.forTests = unit
+            val p = pages(data())
+            check(p)
+            assertTrue(text(p).contains(shown))
         }
     }
 

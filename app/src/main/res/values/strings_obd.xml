@@ -14,7 +14,6 @@
     <string name="obd_pid_intake">Intake air</string>
     <string name="obd_unit_kmh" translatable="false">km/h</string>
     <string name="obd_unit_rpm">rpm</string>
-    <string name="obd_unit_celsius" translatable="false">°C</string>
     <string name="obd_unit_percent" translatable="false">%</string>
     <string name="obd_unit_volt" translatable="false">V</string>
     <string name="obd_unit_kpa" translatable="false">kPa</string>

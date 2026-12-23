@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unita' delle temperature (Temperature.kt). -->
+<resources>
+    <string name="temp_unit_title">Temperatur</string>
+    <string name="temp_unit_auto">Automatisch (%1$s)</string>
+    <!-- A voce, in fondo a una frase di K.I.T.T. o dell'avviso ghiaccio. -->
+    <string name="temp_say_degrees">%1$d Grad</string>
+    <string name="temp_say_fahrenheit">%1$d Grad Fahrenheit</string>
+</resources>

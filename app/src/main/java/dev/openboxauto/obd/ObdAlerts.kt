@@ -9,6 +9,8 @@ import dev.openboxauto.Diag
 import dev.openboxauto.Garage
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
+import dev.openboxauto.TempUnit
+import dev.openboxauto.Temperature
 import dev.openboxauto.car.KittSfx
 import dev.openboxauto.drive.DriveAlerts
 import dev.openboxauto.tr
@@ -59,6 +61,13 @@ object ObdAlerts {
     fun limit(context: Context, s: Setting): Double =
         // I float della preferenza (11.8f = 11.80000019) tornano ai valori proposti.
         prefs(context).getFloat(s.key, s.default.toFloat()).let { Math.round(it * 10) / 10.0 }
+
+    /** Soglie da proporre per [s], in Celsius per il liquido; quella in uso c'e' sempre, anche se viene da un altro backup. */
+    fun choices(context: Context, s: Setting): List<Double> =
+        if (s.pid.temperature) Temperature.unit(context).limits(s.choices, COOLANT_FAHRENHEIT, s.default, limit(context, s))
+        else (s.choices + limit(context, s)).distinct().sorted()
+
+    private val COOLANT_FAHRENHEIT = listOf(210, 220, 230, 240, 250)
 
     /** [limit] null = avviso spento; la soglia resta, perche' vale anche per i colori. */
     fun set(context: Context, s: Setting, limit: Double?) {
@@ -152,7 +161,7 @@ object ObdAlerts {
 
     /** Manda un avviso alla striscia, senza suono. */
     fun post(a: ObdAlert) {
-        Diag.log("Avviso ${if (a.kind.car) "OBD" else "di viaggio"}: ${title(a)} ${value(a)} (${detail(a)})")
+        Diag.log("Avviso ${if (a.kind.car) "OBD" else "di viaggio"}: ${title(a)} ${value(a, TempUnit.CELSIUS)} (${detail(a)})")
         listeners.toList().forEach { l -> runCatching { l(a) }.onFailure { Diag.error("avviso OBD", it) } }
     }
 
@@ -190,8 +199,8 @@ object ObdAlerts {
     })
 
     /** Il valore in grande: "113 °C", "11,6 V", "P0420 +1"; vuoto per la spia. */
-    fun value(a: ObdAlert): String {
-        if (!a.kind.car) return DriveAlerts.value(a)
+    fun value(a: ObdAlert, temp: TempUnit = Temperature.unit): String {
+        if (!a.kind.car) return DriveAlerts.value(a, temp)
         val pid = when (a.kind) {
             ObdAlertKind.COOLANT -> ObdPid.COOLANT
             ObdAlertKind.VOLT_LOW_OFF, ObdAlertKind.VOLT_LOW_ON, ObdAlertKind.VOLT_HIGH -> ObdPid.VOLTAGE
@@ -199,7 +208,7 @@ object ObdAlerts {
             ObdAlertKind.DTC -> return a.codes.first() + if (a.codes.size > 1) " +${a.codes.size - 1}" else ""
             else -> return ""
         }
-        return a.value?.let { "${pid.format(it)} ${pid.unit}" }.orEmpty()
+        return a.value?.let { pid.text(it, temp) }.orEmpty()
     }
 
     fun icon(a: ObdAlert): Int = when (a.kind) {

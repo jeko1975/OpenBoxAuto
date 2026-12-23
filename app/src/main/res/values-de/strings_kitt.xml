@@ -4,7 +4,7 @@
     <string name="kitt_tts_lang">de-DE</string>
     <string name="kitt_say_speed">Geschwindigkeit %1$d Kilometer pro Stunde.</string>
     <string name="kitt_say_rpm">Motor bei %1$d Umdrehungen.</string>
-    <string name="kitt_say_coolant">Motortemperatur %1$d Grad.</string>
+    <string name="kitt_say_coolant">Motortemperatur %1$s.</string>
     <string name="kitt_say_ok">Alle Systeme sind betriebsbereit.</string>
     <string name="kitt_say_warning">Achtung: Kontrollleuchten prüfen.</string>
     <string name="kitt_say_no_obd">Ich höre das Auto nicht. Wähle den OBD-Adapter auf dem Telefon.</string>
@@ -34,9 +34,9 @@
     <string name="kitt_say_service">Der Öldruck gehört nicht zu den OBD-Werten. Der nächste Service ist am %1$s, in %2$d Tagen.</string>
     <string name="kitt_say_service_late">Der Öldruck gehört nicht zu den OBD-Werten. Der Service war am %1$s fällig.</string>
     <string name="kitt_say_service_unset">Der Öldruck gehört nicht zu den OBD-Werten. Trage das Servicedatum in der Garage ein, dann erinnere ich dich.</string>
-    <string name="kitt_say_oil">Öltemperatur %1$d Grad.</string>
-    <string name="kitt_say_oil_coolant">Das Auto liefert die Öltemperatur nicht. Kühlmittel bei %1$d Grad.</string>
-    <string name="kitt_say_catalyst">Katalysatortemperatur %1$d Grad.</string>
+    <string name="kitt_say_oil">Öltemperatur %1$s.</string>
+    <string name="kitt_say_oil_coolant">Das Auto liefert die Öltemperatur nicht. Kühlmittel bei %1$s.</string>
+    <string name="kitt_say_catalyst">Katalysatortemperatur %1$s.</string>
     <string name="kitt_say_fuel_level">Kraftstoff bei %1$d Prozent.</string>
     <string name="kitt_say_fuel_range">Reichweite %1$s.</string>
     <string name="kitt_say_fuel_avg">Durchschnittsverbrauch %1$s.</string>

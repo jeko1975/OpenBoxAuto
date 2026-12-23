@@ -30,5 +30,8 @@ class OpenBoxApp : Application() {
         /** L'applicazione, per leggere i testi tradotti da oggetti senza Context (vedi [tr]). */
         lateinit var instance: OpenBoxApp
             private set
+
+        /** Null sul PC, nei test. */
+        val orNull: OpenBoxApp? get() = if (::instance.isInitialized) instance else null
     }
 }
