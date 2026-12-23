@@ -1624,9 +1624,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           per distanza (gli stessi distributori calcolati a parte sugli stessi file), prezzo
           vecchio, menu, i messaggi senza carburante, con un carburante senza prezzi, fuori
           dall'Italia e senza distributori nel raggio; l'avviso del carburante col simulatore OBD
-          e il suo tocco. Maps riceve le coordinate giuste, ma su quel telefono non ha il permesso
-          di posizione e il percorso non parte. **Non provato**: in auto, Waze, senza rete, con
-          una rete a consumo.
+          e il suo tocco (Maps riceve le coordinate giuste, ma su quel telefono non ha il permesso
+          di posizione). Sulla dashboard del telefono del Realme (Android 11): scaricamento, elenco,
+          tocco che fa partire la navigazione in Maps, scelta del carburante nel garage; lo stesso
+          indirizzo in Waze fa partire il percorso. **Non provato**: in auto, senza rete, con una
+          rete a consumo.
 
           <img src="docs/screenshots/fuel-stations.png" alt="Scheda Distributori: cinque distributori con prezzo, insegna, self o servito, giorno del prezzo e distanza in linea d'aria" width="237">
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
