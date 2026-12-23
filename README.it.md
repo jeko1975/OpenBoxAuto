@@ -5,8 +5,8 @@
 # OpenBoxAuto
 
 <p align="center">
-  <a href="docs/demo/openboxauto-demo.mp4"><img src="docs/demo/openboxauto-demo.webp" width="800" alt="Anteprima animata di OpenBoxAuto sullo schermo dell'auto: cruscotto a schede, Google Maps, schermo diviso con la Calcolatrice, prossima svolta, strumenti OBD, stile K.I.T.T., codici di errore spiegati, stili delle schede"></a>
-  <br><a href="docs/demo/openboxauto-demo.mp4"><b>▶ Guarda il video intero</b></a> (55 s, senza audio)
+  <img src="docs/demo/openboxauto-demo.webp" width="800" alt="Dimostrazione animata di OpenBoxAuto sullo schermo dell'auto: cruscotto a schede, Google Maps, schermo diviso con la Calcolatrice, prossima svolta, strumenti OBD, stile K.I.T.T., codici di errore spiegati, stili delle schede">
+  <br><a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo.mp4">Scarica il video</a> (MP4, 55 s, senza audio, 10 MB)
   <br><sub>Ripreso sul Desktop Head Unit di Google, l'emulatore dello schermo dell'auto, con dati di prova; i valori OBD sono simulati.</sub>
 </p>
 
