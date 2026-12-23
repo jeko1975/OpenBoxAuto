@@ -13,17 +13,22 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToLong
 
 /**
  * Promemoria delle scadenze del [Garage] sul telefono: una notifica quando mancano 30, 7 e 1
  * giorno, il giorno stesso e quando e' passata, una volta per soglia ([KEY_NOTIFIED]). Toccata
  * apre l'auto. Il controllo e' un lavoro periodico di JobScheduler (persistente: resta dopo un
  * riavvio) e si rifa' subito quando si cambia una scadenza.
+ *
+ * Le voci di manutenzione ([Upkeep]) avvisano quando mancano i chilometri del preavviso e quando sono
+ * passate, piu' le soglie in giorni se contano anche i mesi. Con l'auto collegata non si avvisa di
+ * niente: si guida. Il controllo si rifa' alla fine del viaggio ([TripLog]).
  */
 object GarageReminder {
     private const val CHANNEL = "garage"
     private const val JOB_ID = 7310
-    /** Soglie gia' avvisate: "id auto|scadenza|data|soglia". Stato, fuori dal backup. */
+    /** Soglie gia' avvisate: "id auto|scadenza|data o km|soglia". Stato, fuori dal backup. */
     const val KEY_NOTIFIED = "garage_notified"
 
     /** Dall'Application: programma il controllo periodico se non c'e' gia'. */
@@ -48,31 +53,60 @@ object GarageReminder {
         else -> null
     }
 
-    private fun notificationId(car: Garage.Car, d: Garage.Deadline) = (car.id + "|" + d.json).hashCode()
+    /** Una scadenza con le soglie raggiunte ([keys]); [id] e' "id auto|scadenza". */
+    internal class Entry(val id: String, val car: Garage.Car, val keys: List<String>, val notice: GarageUi.Notice)
+
+    private fun upkeepId(i: Upkeep.Item) = "${i.car.id}|u:${i.upkeep.id}"
+
+    /** Soglie raggiunte da una voce di manutenzione: una per i chilometri, una per i giorni. */
+    internal fun upkeepKeys(i: Upkeep.Item, warnKm: Double): List<String> {
+        val left = i.due.kmLeft?.roundToLong()
+        val km = if (left == null || left > warnKm) null
+            else "${upkeepId(i)}|${i.upkeep.dueKm?.roundToLong()} km|${if (left < 0) "passata" else "vicina"}"
+        return listOfNotNull(km, i.due.daysLeft?.let(::stage)?.let { "${upkeepId(i)}|${i.due.date}|$it" })
+    }
+
+    /** Tutto quello che c'e' da segnalare adesso, a data e a chilometri. */
+    internal fun entries(context: Context): List<Entry> = Garage.cars(context).flatMap { car ->
+        Garage.Deadline.entries.mapNotNull { d ->
+            val date = car.deadlines[d] ?: return@mapNotNull null
+            val st = stage(Garage.daysLeft(date)) ?: return@mapNotNull null
+            val id = "${car.id}|${d.json}"
+            Entry(id, car, listOf("$id|$date|$st"), GarageUi.Notice(car, context.getString(d.labelRes), GarageUi.dueText(context, date), Garage.daysLeft(date) < 0))
+        } + Upkeep.of(context, car).filter { it.due.state >= Upkeep.State.SOON }.map { i ->
+            Entry(upkeepId(i), car, upkeepKeys(i, Upkeep.warnKm(context)), GarageUi.Notice(car, i.upkeep.title(context), UpkeepUi.dueText(context, i), i.due.state == Upkeep.State.OVER))
+        }
+    }
+
+    /**
+     * Quali scadenze ([now]: id e soglie raggiunte) avvisano adesso, e le soglie da ricordare come avvisate. Con
+     * l'auto collegata nessuna: le soglie nuove non si segnano, cosi' l'avviso arriva alla fine.
+     */
+    internal fun choose(now: Map<String, List<String>>, notified: Set<String>, connected: Boolean): Pair<Set<String>, Set<String>> {
+        val all = now.values.flatten().toSet()
+        if (connected) return emptySet<String>() to all.intersect(notified)
+        return now.filterValues { keys -> keys.any { it !in notified } }.keys to all
+    }
 
     /** Avvisa delle soglie nuove e toglie le notifiche di scadenze cambiate o tolte. */
+    @Synchronized
     fun check(context: Context) {
         val app = context.applicationContext
         val prefs = LauncherPrefs.prefs(app)
         val nm = channel(app)
         val notified = prefs.getStringSet(KEY_NOTIFIED, emptySet()).orEmpty()
-        val keep = mutableSetOf<String>()
         var shown = 0
-        for (car in Garage.cars(app)) for (d in Garage.Deadline.entries) {
-            val date = car.deadlines[d]
-            val st = date?.let { stage(Garage.daysLeft(it)) }
-            if (date == null || st == null) {
-                nm.cancel(notificationId(car, d))
-                continue
-            }
-            val key = "${car.id}|${d.json}|$date|$st"
-            keep += key
-            if (key in notified) continue
+        val now = entries(app)
+        // Scadenze rimandate, tolte o di auto tolte: la notifica di prima non vale piu'.
+        (notified.map { it.split("|").take(2).joinToString("|") }.toSet() - now.map { it.id }.toSet()).forEach { nm.cancel(it.hashCode()) }
+        val (show, keep) = choose(now.associate { it.id to it.keys }, notified, Trip.running)
+        for (e in now) {
+            if (e.id !in show) continue
             if (!ServiceWatch.notificationsAllowed(app, CHANNEL)) {
                 Diag.log("Garage: promemoria non mostrato, notifiche di OpenBoxAuto spente")
                 return
             }
-            nm.notify(notificationId(car, d), build(app, car, d, date))
+            nm.notify(e.id.hashCode(), build(app, e))
             shown++
         }
         // Solo le chiavi ancora valide: le vecchie (date cambiate, auto tolte) se ne vanno.
@@ -80,19 +114,20 @@ object GarageReminder {
         if (shown > 0) Diag.log("Garage: $shown promemoria di scadenze")
     }
 
-    private fun build(context: Context, car: Garage.Car, d: Garage.Deadline, date: java.time.LocalDate): Notification {
-        val open = PendingIntent.getActivity(context, notificationId(car, d),
+    private fun build(context: Context, e: Entry): Notification {
+        val car = e.car
+        val open = PendingIntent.getActivity(context, e.id.hashCode(),
             Intent(context, GarageCarActivity::class.java)
                 .putExtra(GarageCarActivity.EXTRA_CAR, car.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val title = context.getString(d.labelRes) + " · " + car.title(context) +
+        val title = e.notice.what + " · " + car.title(context) +
             (if (car.plate.isNotBlank()) " (" + car.plate + ")" else "")
         return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_event)
-            .setColor(if (Garage.daysLeft(date) < 0) PhoneUi.CORAL else PhoneUi.AMBER)
+            .setColor(e.notice.color)
             .setContentTitle(title)
-            .setContentText(GarageUi.dueText(context, date))
+            .setContentText(UpkeepUi.sentence(e.notice.text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)

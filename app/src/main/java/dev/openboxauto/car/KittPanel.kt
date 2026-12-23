@@ -136,7 +136,7 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
     private fun refreshLamps() {
         fun set(k: KittKey, l: Lamp) { lamps[k.ordinal] = l }
         set(KittKey.ALT, lampOf(level(ObdPid.VOLTAGE)?.let { it != ObdLimits.Level.ALARM }))
-        set(KittKey.OIL_PRESS, lampOf(serviceDays()?.let { it > Garage.WARN_DAYS }))
+        set(KittKey.OIL_PRESS, lampOf(serviceFine()))
         val oil = value(ObdPid.OIL)
         set(KittKey.OIL_TEMP, lampOf(if (oil != null) oil < OIL_HOT else level(ObdPid.COOLANT)?.let { it == ObdLimits.Level.NORMAL }))
         set(KittKey.EGT, lampOf(value(ObdPid.CATALYST)?.let { it < CATALYST_HOT }))
@@ -213,12 +213,24 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
     }
 
     private fun serviceDate() = Garage.current(activity)?.deadlines?.get(Garage.Deadline.SERVICE)
+    /** Tagliando a data e, da fermi, quello a chilometri (o il cambio olio): mentre si guida non lampeggia per questi. */
+    private fun serviceFine(): Boolean? {
+        val date = serviceDays()?.let { it > Garage.WARN_DAYS }
+        val km = dev.openboxauto.Upkeep.serviceNow(activity)?.let { it.due.state == dev.openboxauto.Upkeep.State.FAR || (Obd.speedKmh() ?: 0.0) >= 1.0 }
+        return if (date == null && km == null) null else date != false && km != false
+    }
     private fun serviceDays(): Long? = serviceDate()?.let { Garage.daysLeft(it) }
 
     /** La pressione dell'olio non e' fra i dati standard dell'OBD: qui il tagliando del garage. */
     private fun service() {
         val date = serviceDate()
         val days = serviceDays()
+        dev.openboxauto.Upkeep.serviceNow(activity)?.takeIf { it.due.kmLeft != null }?.let { i ->
+            val what = i.upkeep.title(activity)
+            say(tr(R.string.kitt_say_service_km, what, dev.openboxauto.UpkeepUi.dueText(activity, i)))
+            note { "$what: ${dev.openboxauto.UpkeepUi.kmText(activity, i.due.kmLeft!!, i.km?.origin == dev.openboxauto.CarKm.Origin.ESTIMATE)}" }
+            return
+        }
         if (date == null || days == null) {
             say(tr(R.string.kitt_say_service_unset))
             note { "${tr(R.string.garage_service)}: --" }

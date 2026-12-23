@@ -132,6 +132,9 @@ class GarageCarActivity : Activity() {
         PhoneUi.addSection(page, dl)
         GarageUi.hint(page, getString(R.string.garage_deadlines_hint))
 
+        // ---- manutenzione a chilometri ----
+        UpkeepUi.section(this, page, c) { GarageReminder.check(this); build() }
+
         // ---- togli ----
         val rm = PhoneUi.section(this, null)
         PhoneUi.row(rm, R.drawable.ic_power, PhoneUi.CORAL, getString(R.string.garage_remove), null) { confirmRemove(c) }

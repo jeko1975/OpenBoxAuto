@@ -128,7 +128,11 @@ object TripLog {
         }
         if (ended) {
             first = null; latest = null
-            run("fine") { currentId = 0L; version++ }
+            run("fine") {
+                currentId = 0L
+                version++
+                GarageReminder.check(app) // i chilometri di questo viaggio possono aver fatto arrivare una scadenza
+            }
         }
     }
 

@@ -61,6 +61,8 @@ object Trip {
     /** Ora della prima partenza e dell'ultimo arresto, per il diario ([TripLog]); 0 = mai partiti. */
     private var firstMove = 0L
     private var lastMove = 0L
+    /** Auto collegata: sessione in corso, anche ferma. */
+    val running: Boolean @Synchronized get() = active
     /** Viaggio in corso e gia' partito. */
     val departed: Boolean @Synchronized get() = active && firstMove != 0L
     private var meters = 0.0

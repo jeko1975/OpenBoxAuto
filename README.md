@@ -257,7 +257,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
   adapter, fuel, tank and displacement, and due dates (road tax, insurance, roadworthiness test, service). Due dates within
   30 days are shown in the garage and on the main page, and a phone notification reminds you
-  30, 7 and 1 day before, on the day and once overdue. Switch the car in use with a tap, or
+  30, 7 and 1 day before, on the day and once overdue. Maintenance items (service, oil, filters, tyres,
+  belt, your own) can count distance, months or whichever comes first, from the odometer read from the car
+  (PSA models, or PID A6 where supported; not tried in a car yet), typed in or estimated from the trip log.
+  Switch the car in use with a tap, or
   automatically when the OBD adapter reads another car's VIN.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data

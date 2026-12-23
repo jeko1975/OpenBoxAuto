@@ -49,12 +49,11 @@ class GarageActivity : Activity() {
         }
 
         // ---- scadenze vicine di tutte le auto ----
-        val due = Garage.upcoming(this)
+        val due = GarageUi.notices(this)
         if (due.isNotEmpty()) {
             val sec = PhoneUi.section(this, getString(R.string.garage_section_due))
-            due.forEach { (car, d, date) ->
-                PhoneUi.row(sec, R.drawable.ic_event, GarageUi.color(date), getString(d.labelRes) + " · " + car.title(this),
-                    GarageUi.dueText(this, date)) { open(car.id) }
+            due.forEach { n ->
+                PhoneUi.row(sec, R.drawable.ic_event, n.color, n.what + " · " + n.car.title(this), UpkeepUi.sentence(n.text)) { open(n.car.id) }
             }
             PhoneUi.addSection(page, sec)
         }
@@ -159,6 +158,19 @@ object GarageUi {
         }
     }
 
+    /** Una scadenza da segnalare, a data ([Garage.Deadline]) o a chilometri ([Upkeep]). */
+    class Notice(val car: Garage.Car, val what: String, val text: String, val over: Boolean) {
+        val color: Int get() = if (over) PhoneUi.CORAL else PhoneUi.AMBER
+    }
+
+    /** Scadenze passate o vicine di tutte le auto: prima le passate, poi le altre; a pari grado prima quelle a data. */
+    fun notices(context: Context): List<Notice> = (
+        Garage.upcoming(context).map { (car, d, date) ->
+            Notice(car, context.getString(d.labelRes), dueText(context, date), Garage.daysLeft(date) < 0)
+        } + Upkeep.upcoming(context).map {
+            Notice(it.car, it.upkeep.title(context), UpkeepUi.dueText(context, it), it.due.state == Upkeep.State.OVER)
+        }).sortedByDescending { it.over }
+
     /** Targa, marca/modello/anno se il nome e' un altro, prossima scadenza. */
     fun summary(context: Context, car: Garage.Car): String {
         val vehicle = listOf(car.effectiveMake, car.model, car.effectiveYear.takeIf { it > 0 }?.toString().orEmpty())
@@ -169,14 +181,16 @@ object GarageUi {
         return listOfNotNull(
             listOfNotNull(car.plate.ifBlank { null }, vehicle?.ifEmpty { null }).joinToString(" · ").ifEmpty { null },
             next,
+            Upkeep.of(context, car).filter { it.due.state >= Upkeep.State.SOON }.maxByOrNull { it.due.state }
+                ?.let { it.upkeep.title(context) + ": " + UpkeepUi.dueText(context, it) },
         ).joinToString("\n")
     }
 
     /** Riga della pagina principale: auto in uso e scadenze vicine. */
     fun mainSubtitle(context: Context): String {
         val car = Garage.current(context) ?: return context.getString(R.string.garage_row_empty)
-        val due = Garage.upcoming(context).firstOrNull()?.let { (c, d, date) ->
-            context.getString(d.labelRes) + (if (c.id != car.id) " (" + c.title(context) + ")" else "") + ": " + dueText(context, date)
+        val due = notices(context).firstOrNull()?.let { n ->
+            n.what + (if (n.car.id != car.id) " (" + n.car.title(context) + ")" else "") + ": " + n.text
         }
         return listOfNotNull(
             context.getString(R.string.garage_in_use) + ": " + car.title(context) + (if (car.plate.isNotBlank()) " · " + car.plate else ""),

@@ -1856,7 +1856,23 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           mano, che si arrotonda, l'auto corregge da sola fino a 100 km indietro.
         - Una riga di preferenze per auto (`car_km_<id>`), nel backup; al ripristino resta la lettura piu' recente.
           Il simulatore ha la sua, fuori dal backup; `--ez km_test true` la fa valere per l'auto in uso.
-        - Prove: `CarKmTest`, `Elm327Test`. **Non provato su un'auto**: ne' il dato PSA ne' il PID A6.
+        - Prove: `CarKmTest`, `Elm327Test`; il 23/12 sul Realme col simulatore (dato PSA, PID A6, lettura che torna
+          indietro, stima dal diario). **Non provato su un'auto**: ne' il dato PSA ne' il PID A6.
+      - **Manutenzione a chilometri** (`Upkeep.kt`, `UpkeepUi.kt`; sezione «Manutenzione» nella pagina dell'auto):
+        tagliando, cambio olio, filtri, gomme, cinghia e voci libere, ogni tanti km, ogni tanti mesi o tutti e due
+        (vale quello che arriva prima), contando dall'ultimo intervento. «Fatto» lo registra e il conto riparte.
+        - **Intervalli**: li scrive l'utente, l'app non ne propone. Se manca l'ultimo intervento o mancano i
+          chilometri dell'auto lo dice, invece di fare un conto. Con chilometri stimati scrive «circa».
+        - **Cambio olio secondo l'auto** (PSA): riga a parte, con la data della lettura; non tocca il conto dell'utente.
+        - **Avvisi**: ambra sotto il preavviso (1000 km, o 600 miglia; si cambia, uno per tutte le auto) o entro 30 giorni,
+          rosso quando e' passata. In cima al garage, nella pagina principale, con una notifica e sul tasto OIL PRESS del tema
+          K.I.T.T., che per queste voci lampeggia solo da fermi.
+        - **Con l'auto collegata nessuna notifica**, nemmeno per le scadenze a data: arrivano a fine viaggio.
+        - **Le scadenze a data di prima restano com'erano**: le voci nuove sono un campo in piu' (`upkeep`) dell'auto, nel
+          backup col garage. Facendo il tagliando si puo' togliere anche la sua data vecchia.
+        - I chilometri scritti per un intervento di oggi valgono anche come lettura dell'auto.
+        - Prove: `UpkeepTest`; sul Realme a mano e col simulatore, anche in miglia. **Da provare in auto**: la notifica
+          a fine viaggio e i dati veri delle PSA.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

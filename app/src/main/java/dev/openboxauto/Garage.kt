@@ -53,6 +53,8 @@ object Garage {
         val tankL: Int = 0,
         /** Cilindrata in cm³: serve al consumo solo se l'auto non da' ne' consumo ne' flusso d'aria. */
         val engineCc: Int = 0,
+        /** Manutenzione a chilometri e a tempo, oltre alle scadenze a data. */
+        val upkeep: List<Upkeep> = emptyList(),
     ) {
         /** Nome da mostrare: quello dato, se no marca e modello, se no la targa. */
         fun title(context: Context): String = name.ifBlank {
@@ -69,6 +71,7 @@ object Garage {
             put("year", year); put("vin", vin); put("obd", obdSource); put("obdName", obdName)
             put("deadlines", JSONObject().apply { deadlines.forEach { (k, v) -> put(k.json, v.toString()) } })
             put("fuel", fuel); put("tank", tankL); put("cc", engineCc)
+            put("upkeep", JSONArray().apply { upkeep.forEach { put(it.toJson()) } })
         }
 
         companion object {
@@ -84,6 +87,7 @@ object Garage {
                     model = o.optString("model"), year = o.optInt("year"), vin = o.optString("vin"),
                     obdSource = o.optString("obd"), obdName = o.optString("obdName"), deadlines = deadlines,
                     fuel = o.optString("fuel"), tankL = o.optInt("tank"), engineCc = o.optInt("cc"),
+                    upkeep = Upkeep.fromJson(o.optJSONArray("upkeep")),
                 )
             }
         }
