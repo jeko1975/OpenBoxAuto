@@ -185,6 +185,12 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   work, filter, delete, export to CSV for Excel. Stops under 10 minutes belong to the same trip.
   On the car screen, tap the Trip card for this month's totals. No coordinates are ever stored;
   saving the town of departure and arrival is optional and off by default.
+- **Work trips and mileage claims.** Mark each trip as work or personal with one tap in the log, several
+  at once, from the parking notification, or on the Trip card while stopped, and add a short note. An
+  optional rule (car, days, times; off by default) only suggests: you confirm. Totals by month, year or
+  chosen days, by label and by car; reimbursement at the rate you enter for each car (none is suggested),
+  as a printable PDF or in the CSV. Unlabelled trips are counted apart and never reimbursed. Distances are
+  the ones the app measured, not the odometer's.
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
   navigation card shows the next turn, distance and arrival time, with an animated arrow.
 - **Next turn on the instrument cluster.** OpenBoxAuto passes Google Maps' next turn to Android

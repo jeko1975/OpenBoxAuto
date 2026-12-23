@@ -3,17 +3,22 @@ package dev.openboxauto.car
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.format.DateUtils
 import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.openboxauto.R
 import dev.openboxauto.Trip
+import dev.openboxauto.TripLog
+import dev.openboxauto.TripLogUi
+import dev.openboxauto.TripTag
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -30,7 +35,8 @@ import kotlin.math.roundToInt
  * Questo e' lo stile classico; negli altri ([TripStyle]) il contenuto lo disegna [TripView] e
  * qui resta solo il titolo (viaggio in corso o ultimo).
  *
- * Sull'auto un tocco ([flip]) mostra per [BACK_MS] i totali del mese del diario ([TripMonthView]).
+ * Sull'auto un tocco ([flip]) mostra per [BACK_MS] i totali del mese del diario ([TripMonthView]) e, solo da
+ * fermi, i pulsanti per dire se il viaggio in corso e' di lavoro o personale. L'etichetta scelta si legge nel titolo.
  */
 class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> TextView, style: String = "classic",
                /** Dati da mostrare: di base il viaggio vero; le anteprime degli stili ne passano uno finto. */
@@ -62,13 +68,16 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
 
     /** Retro della scheda: creato al primo tocco. */
     private var month: TripMonthView? = null
+    private var back: LinearLayout? = null
+    private val tagButtons = mutableMapOf<TripTag, TextView>()
+    private var tagRow: LinearLayout? = null
     private var monthUntil = 0L
 
     /** Passa dal viaggio ai totali del mese e viceversa. */
     fun flip() {
         val front = drawn ?: body
-        val m = month ?: TripMonthView(context, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR).also {
-            month = it
+        val m = back ?: back().also {
+            back = it
             view.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) })
             it.visibility = View.GONE
         }
@@ -77,6 +86,53 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
         front.visibility = if (show) View.GONE else View.VISIBLE
         m.visibility = if (show) View.VISIBLE else View.GONE
         update()
+    }
+
+    private fun back() = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TripMonthView(context, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR).also { month = it },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(LinearLayout(context).also { row ->
+            tagRow = row
+            row.visibility = View.GONE
+            for (tag in listOf(TripTag.WORK, TripTag.PERSONAL)) row.addView(TextView(context).apply {
+                text = context.getString(tag.labelRes)
+                textSize = 15f
+                maxLines = 1
+                gravity = Gravity.CENTER
+                typeface = Typeface.DEFAULT_BOLD
+                setOnClickListener { tap(tag) }
+                tagButtons[tag] = this
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (tag == TripTag.PERSONAL) marginStart = dp(8) })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(TAG_DP)).apply { topMargin = dp(4) })
+    }
+
+    /** Lo stesso pulsante toccato di nuovo toglie l'etichetta. */
+    private fun tap(tag: TripTag) {
+        if (!canTag()) return update() // ripartiti fra il disegno e il tocco
+        TripLog.setCurrentTag(if (TripLog.currentTag(context) == tag) TripTag.NONE else tag)
+        monthUntil = android.os.SystemClock.elapsedRealtime() + BACK_MS
+        update()
+    }
+
+    /** Solo da fermi, con l'auto collegata e il diario acceso. */
+    private fun canTag() = Trip.running && !Trip.moving && TripLog.enabled(context)
+
+    private fun drawTags() {
+        val row = tagRow ?: return
+        val on = canTag()
+        row.visibility = if (on) View.VISIBLE else View.GONE
+        // Cella bassa: da fermi contano i pulsanti, i totali tornano appena si riparte.
+        val h = back?.height ?: 0
+        month?.visibility = if (on && h in 1 until dp(TAG_DP + MONTH_MIN_DP)) View.GONE else View.VISIBLE
+        if (!on) return
+        val now = TripLog.currentTag(context)
+        for ((tag, b) in tagButtons) {
+            val sel = tag == now
+            b.setTextColor(if (sel) 0xFF0B0E12.toInt() else Color.WHITE)
+            b.background = GradientDrawable().apply { setColor(if (sel) TripLogUi.color(tag) else 0x26FFFFFF); cornerRadius = dp(14).toFloat() }
+            b.isSelected = sel
+        }
     }
 
     init {
@@ -95,11 +151,13 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
             if (android.os.SystemClock.elapsedRealtime() >= monthUntil) return flip()
             title?.text = dev.openboxauto.TripLogUi.month(java.time.YearMonth.now()).uppercase(Locale.getDefault())
             month?.update()
+            drawTags()
             return
         }
         val s = source?.invoke(context) ?: Trip.snapshot(context)
-        title?.text = context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last)
-            .uppercase(Locale.getDefault())
+        val tag = if (source == null && s?.active == true) TripLog.currentTag(context) else TripTag.NONE
+        title?.text = (context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last) +
+            if (tag == TripTag.NONE) "" else " · " + context.getString(tag.labelRes)).uppercase(Locale.getDefault())
         drawn?.let { it.set(s, Trip.miles(view.context)); return }
         body.empty = s == null
         if (s == null) {
@@ -219,5 +277,8 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
         const val WIDE_DP = 300
         /** I totali del mese restano cosi' a lungo, poi torna il viaggio. */
         private const val BACK_MS = 30_000L
+        /** Altezza dei pulsanti dell'etichetta, e quella sotto cui i totali non si leggono piu'. */
+        private const val TAG_DP = 48
+        private const val MONTH_MIN_DP = 30
     }
 }

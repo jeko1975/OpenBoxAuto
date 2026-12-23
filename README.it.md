@@ -2024,6 +2024,33 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         **Da provare in auto**: dettatura con voce vera (anche con un'altra app a schermo intero: Android puo' negare il
         microfono), voce nelle casse e volume della musica, Maps che parla nello stesso momento, telefonata durante la
         risposta, WhatsApp e simili veri, doppioni con gli avvisi di Android Auto.
+      - **Viaggi di lavoro e rimborso** (`TripWork.kt`, `TripWorkUi.kt`, `TripTotalsActivity.kt`, `TripReportActivity.kt`,
+        `TripRuleDialog.kt`, `TripTagActions.kt`, `report/TripReport.kt`, `strings_tripwork.xml`; dal diario dei viaggi):
+        - **Etichetta** lavoro, personale o non segnato: un tocco sul pulsante di ogni viaggio, «Seleziona» o un tocco
+          lungo per piu' viaggi insieme. Nota breve nel dettaglio. I viaggi di prima restano come sono.
+        - **Regola** (auto, giorni, orario di partenza), spenta di base: propone soltanto. La proposta si calcola quando si
+          guarda il diario e si vede col punto di domanda; finche' non si conferma il viaggio resta non segnato.
+        - **In auto**: retro della scheda Viaggio (un tocco), due pulsanti solo da fermi; l'etichetta scelta si legge nel
+          titolo, e vale anche se scelta prima di partire. **A fine viaggio**: due pulsanti nella notifica del parcheggio, se
+          c'e'; nessuna notifica in piu'.
+        - **Totali** per mese, anno o giorni scelti, per etichetta e per auto. Il viaggio in corso non si conta ancora.
+          Rimborso = chilometri di lavoro per la tariffa di quell'auto, scritta dall'utente (nessuna proposta). Senza tariffa, o
+          con una scritta nell'altra unita' (km o miglia), lo si dice e non si calcola. I non segnati si contano a parte.
+        - **Arrotondamenti**: ogni viaggio al decimo di km, i totali sommano quei decimi, il rimborso di un'auto va al
+          centesimo e il totale somma quei centesimi: chi ricontrolla ritrova gli stessi numeri.
+        - **CSV**: nota, tariffa, rimborso e valuta sempre in fondo, dopo le colonne di prima. **PDF** (stessa impaginazione del
+          rapporto per il meccanico): solo i viaggi di lavoro; luoghi e somme degli altri viaggi solo se spuntati, spenti ogni volta.
+        - La tariffa e' una per auto e vale per tutto il periodo: se cambia nell'anno si fanno due periodi.
+        - **Database**: la colonna `note` si aggiunge all'apertura senza alzare la versione, cosi' una versione di prima dell'app
+          apre ancora `trips.db`. Tariffe, regola, etichette e note sono nel backup.
+        - Con la scadenza della sosta impostata, la sua notifica prende il posto di quella del parcheggio: li' i due pulsanti
+          non ci sono e si etichetta dal diario.
+        - Prove: `TripWorkTest`, `TripLogTest`, `ReportTest`, `BackupTest`. `DebugTripActivity --ez testdb true` usa un diario a
+          parte, che si cancella con `false`: quello vero non si tocca. Il 23/12 sul Realme con 90 viaggi inventati: etichette
+          una alla volta e in blocco, nota, regola e conferma, totali per mese, anno e periodo, miglia, notifica, CSV; PDF
+          guardato pagina per pagina, condivisione e anteprima di stampa aperte.
+          Sul Pixel 7 col DHU, percorso finto: pulsanti solo da fermi, etichetta nel titolo e poi nel diario. **Non provato**:
+          l'auto vera, le pagine sullo schermo nelle altre lingue, il PDF stampato su carta.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

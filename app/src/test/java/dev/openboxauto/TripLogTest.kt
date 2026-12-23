@@ -24,9 +24,10 @@ class TripLogTest {
         override fun insert(r: TripRecord) = next++.also { rows[it] = r.copy(id = it) }
         override fun save(r: TripRecord): Boolean {
             val old = rows[r.id] ?: return false
-            rows[r.id] = r.copy(tag = old.tag)
+            rows[r.id] = r.copy(tag = old.tag, note = old.note)
             return true
         }
+        override fun setTag(id: Long, tag: TripTag) { rows[id]?.let { rows[id] = it.copy(tag = tag) } }
         override fun delete(id: Long) { rows.remove(id) }
         val only: TripRecord get() = rows.values.single()
     }
@@ -127,6 +128,49 @@ class TripLogTest {
         assertEquals(6_000.0, db.only.meters, 0.0)
     }
 
+    @Test fun `l'etichetta scelta prima di partire vale appena c'e' il viaggio`() {
+        journal.begin()
+        journal.tag(TripTag.WORK)
+        assertTrue(db.rows.isEmpty())
+        journal.update(trip(at(23, 8, 0), 5, 5.0))
+        assertEquals(TripTag.WORK, db.only.tag)
+        journal.tag(TripTag.PERSONAL)
+        assertEquals(TripTag.PERSONAL, db.only.tag)
+        session(trip(at(23, 12, 0), 5, 5.0)) // il viaggio dopo riparte da non segnato
+        assertEquals(TripTag.NONE, db.rows.values.last().tag)
+    }
+
+    @Test fun `ripresa dopo una sosta breve, etichetta di prima o quella scelta adesso`() {
+        session(trip(at(23, 8, 0), 20, 20.0))
+        journal.tag(TripTag.WORK)
+        session(trip(at(23, 8, 25), 5, 5.0))
+        assertEquals(TripTag.WORK, db.only.tag)
+        journal.begin()
+        journal.tag(TripTag.PERSONAL)
+        journal.update(trip(at(23, 8, 35), 5, 5.0))
+        assertEquals(TripTag.PERSONAL, db.only.tag)
+    }
+
+    @Test fun `se l'auto era un'altra l'etichetta va al viaggio nuovo e il vecchio ritrova la sua`() {
+        session(trip(at(23, 8, 0), 20, 20.0, car = "a"))
+        journal.tag(TripTag.PERSONAL)
+        journal.begin()
+        journal.update(trip(at(23, 8, 22), 1, 1.0, car = "a"))
+        journal.tag(TripTag.WORK)
+        journal.update(trip(at(23, 8, 22), 10, 10.0, car = "b"))
+        assertEquals(listOf(TripTag.PERSONAL, TripTag.WORK), db.rows.values.map { it.tag })
+    }
+
+    @Test fun `la nota resta mentre il viaggio cresce ed e' una riga breve`() {
+        session(trip(at(23, 8, 0), 5, 5.0))
+        db.rows[db.only.id] = db.only.copy(note = "cliente")
+        journal.update(trip(at(23, 8, 0), 6, 6.0))
+        assertEquals("cliente", db.only.note)
+        assertEquals("due righe", TripRecord.cleanNote("  due\n  righe "))
+        assertNull(TripRecord.cleanNote("  \n"))
+        assertEquals(TripRecord.MAX_NOTE, TripRecord.cleanNote("x".repeat(500))!!.length)
+    }
+
     @Test fun `un viaggio eliminato mentre si guida non ricompare`() {
         session(trip(at(23, 8, 0), 5, 5.0))
         db.delete(db.only.id)
@@ -184,30 +228,45 @@ class TripLogTest {
     // ---- CSV ----
 
     private val labels = TripCsv.Labels((1..16).map { "c$it" } + listOf("Da", "A"), { if (it == TripTag.WORK) "Lavoro" else "" },
-        "nessun dato", "stima", { "stima solo per $it" }, "prezzo non noto")
+        "nessun dato", "stima", { "stima solo per $it" }, "prezzo non noto",
+        listOf("Nota", "Tariffa", "Rimborso", "Valuta"))
 
-    private fun csv(vararg t: TripRecord, locale: Locale = Locale.ITALY, miles: Boolean = false, places: Boolean = false) =
-        TripCsv.build(t.toList(), labels, locale, zone, miles, places)
+    private fun csv(vararg t: TripRecord, locale: Locale = Locale.ITALY, miles: Boolean = false, places: Boolean = false,
+                    rates: Map<String, TripRate> = emptyMap()) = TripCsv.build(t.toList(), labels, locale, zone, miles, places, rates)
 
     @Test fun `csv italiano per Excel`() {
         val text = csv(trip(at(23, 8, 5), 30, 1234.56, liters = 1.5, price = 1.7, car = "a").copy(tag = TripTag.WORK))
         assertEquals('\uFEFF', text[0])
         val lines = text.drop(1).split("\r\n")
-        assertEquals((1..16).joinToString(";") { "c$it" }, lines[0])
-        assertEquals("23/12/2026;08:05;08:35;Lavoro;Auto a;1234,6;30;30;2469;90;1,50;0,1;1,700;2,55;EUR;stima", lines[1])
+        assertEquals((1..16).joinToString(";") { "c$it" } + ";Nota;Tariffa;Rimborso;Valuta", lines[0])
+        assertEquals("23/12/2026;08:05;08:35;Lavoro;Auto a;1234,6;30;30;2469;90;1,50;0,1;1,700;2,55;EUR;stima;;;;", lines[1])
         assertEquals("", lines[2])
     }
 
     @Test fun `csv con i dati che mancano, celle vuote e nota`() {
         val lines = csv(trip(at(23, 8, 5), 30, 20.0), trip(at(24, 9, 0), 30, 20.0, liters = 0.6, fuelKm = 10.0)).split("\r\n")
-        assertEquals("23/12/2026;08:05;08:35;;;20,0;30;30;40;90;;;;;;nessun dato", lines[1])
-        assertEquals("24/12/2026;09:00;09:30;;;20,0;30;30;40;90;0,60;6,0;;;;stima solo per 10,0 km. prezzo non noto", lines[2])
+        assertEquals("23/12/2026;08:05;08:35;;;20,0;30;30;40;90;;;;;;nessun dato;;;;", lines[1])
+        assertEquals("24/12/2026;09:00;09:30;;;20,0;30;30;40;90;0,60;6,0;;;;stima solo per 10,0 km. prezzo non noto;;;;", lines[2])
+    }
+
+    @Test fun `le colonne nuove stanno in fondo, con e senza luoghi`() {
+        val rates = mapOf("a" to TripRate("0.4375".toBigDecimal(), "EUR", false))
+        val t = trip(at(23, 8, 5), 30, 12.34, car = "a").copy(tag = TripTag.WORK, note = "Cliente; urgente", from = "Alfa", to = "Beta")
+        assertTrue(csv(t, rates = rates).split("\r\n")[1].endsWith(";nessun dato;\"Cliente; urgente\";0,4375;5,38125;EUR")) // 12,3 x 0,4375 intero
+        val lines = csv(t, rates = rates, places = true).split("\r\n")
+        assertTrue(lines[0], lines[0].endsWith(";c16;Da;A;Nota;Tariffa;Rimborso;Valuta"))
+        assertTrue(lines[1], lines[1].endsWith(";nessun dato;Alfa;Beta;\"Cliente; urgente\";0,4375;5,38125;EUR"))
+        // Rimborso solo al lavoro, con la tariffa di quell'auto e nella stessa unita'.
+        for (other in listOf(csv(t.copy(tag = TripTag.NONE), rates = rates), csv(t.copy(tag = TripTag.PERSONAL), rates = rates),
+            csv(t.copy(carId = "b"), rates = rates), csv(t, rates = rates, miles = true)))
+            assertTrue(other, other.trimEnd().endsWith("\"Cliente; urgente\";;;"))
+        assertTrue(csv(t.copy(note = "=1+1")).trimEnd().endsWith(";'=1+1;;;"))
     }
 
     @Test fun `csv in inglese, in miglia, con i luoghi e i caratteri scomodi`() {
         val t = trip(at(23, 8, 5), 60, 160.9344).copy(carName = "=SOMMA(1)", from = "Alfa, Beta", to = "Detta \"Gamma\"")
         val line = csv(t, locale = Locale.US, miles = true, places = true).split("\r\n")[1]
-        assertEquals("12/23/2026,08:05,09:05,,'=SOMMA(1),100.0,60,60,100,56,,,,,,nessun dato,\"Alfa, Beta\",\"Detta \"\"Gamma\"\"\"", line)
+        assertEquals("12/23/2026,08:05,09:05,,'=SOMMA(1),100.0,60,60,100,56,,,,,,nessun dato,\"Alfa, Beta\",\"Detta \"\"Gamma\"\"\",,,,", line)
         assertFalse(csv(t).contains("Gamma")) // i luoghi solo se chiesti
     }
 }

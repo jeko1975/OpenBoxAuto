@@ -111,15 +111,33 @@ class BackupTest {
 
     private val trip = TripRecord(start = 1_000_000, end = 2_800_000, drivingMs = 1_500_000, meters = 20_000.0, maxKmh = 90f,
         carId = "a", carName = "Prova", liters = 1.25, fuelMeters = 19_000.0, pricePerLiter = 1.7, currency = "EUR",
-        tag = TripTag.WORK, from = "Partenza Inventata", to = "Arrivo Inventato")
+        tag = TripTag.WORK, from = "Partenza Inventata", to = "Arrivo Inventato", note = "Nota di prova")
 
     private fun withTrips(trips: List<TripRecord>, places: Boolean = false) =
         ByteArrayOutputStream().also { Backup.export(old, it, trips = trips, places = places) }.toByteArray()
 
     @Test fun diarioNelFile() {
-        val bare = trip.copy(liters = null, fuelMeters = 0.0, pricePerLiter = null, currency = null, carId = null, carName = null, tag = TripTag.NONE)
+        val bare = trip.copy(liters = null, fuelMeters = 0.0, pricePerLiter = null, currency = null, carId = null, carName = null, tag = TripTag.NONE, note = null)
         assertEquals(listOf(trip, bare), read(withTrips(listOf(trip, bare), places = true)).trips)
         assertTrue(read(export(old)).trips.isEmpty())
+    }
+
+    @Test fun tariffeERegolaDelLavoro() {
+        val rates = mapOf("a" to TripRate("0.4375".toBigDecimal(), "EUR", false))
+        val rule = TripRule(true, "a", setOf(java.time.DayOfWeek.MONDAY), 480, 1080)
+        TripRates.set(old, "a", rates["a"])
+        TripRule.set(old, rule)
+        restore(export(old))
+        assertEquals(rates, TripRates.all(new))
+        assertEquals(rule, TripRule.get(new))
+    }
+
+    @Test fun diarioDiUnBackupDiPrima() {
+        // Una riga come la scriveva la 0.26.0: etichetta si', nota no.
+        val a = org.json.JSONArray("""[{"start":1000000,"end":2800000,"driving":1500000,"meters":20000,"max":90,"fuelMeters":0,"tag":"work"}]""")
+        val t = TripStore.fromJson(a).single()
+        assertEquals(TripTag.WORK, t.tag)
+        assertNull(t.note)
     }
 
     @Test fun luoghiDelDiarioSoloSeChiesti() {

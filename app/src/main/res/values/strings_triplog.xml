@@ -5,7 +5,7 @@
     <string name="triplog_hint">Every drive with the car connected, month by month. It stays on this phone.</string>
     <string name="triplog_row_off">Off: trips are not recorded</string>
     <string name="triplog_row_empty">No trips this month yet</string>
-    <string name="triplog_tag_none">None</string>
+    <string name="triplog_tag_none">Unlabelled</string>
     <string name="triplog_tag_personal">Personal</string>
     <string name="triplog_tag_work">Work</string>
     <string name="triplog_filter_all">All</string>
@@ -75,7 +75,7 @@
     <string name="triplog_csv_partial">Estimate for %1$s only</string>
     <string name="triplog_car_empty">No trips this month</string>
     <string name="triplog_car_off">Trip log off</string>
-    <string name="triplog_backup_include">Include the trip log (times, distance, fuel)</string>
+    <string name="triplog_backup_include">Include the trip log (times, distance, fuel, notes)</string>
     <string name="triplog_backup_places">Also include the start and end places of the trips</string>
     <string name="triplog_backup_count">Trips in the log: %1$d</string>
     <string name="triplog_backup_no_places">Places left out</string>

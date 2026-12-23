@@ -36,7 +36,9 @@ sealed interface Block {
     data class Paragraph(val text: String, val style: TextStyle = TextStyle.BODY, val color: Int = Ink.TEXT) : Block
     /** Etichetta e valore, su due colonne. */
     data class Field(val label: String, val value: String, val color: Int = Ink.TEXT) : Block
-    data class Table(val head: List<String>, val rows: List<List<Cell>>, val weights: List<Float>) : Block
+    /** Le colonne in [right] sono allineate a destra (numeri); con [repeatHead] l'intestazione torna in cima a ogni pagina. */
+    data class Table(val head: List<String>, val rows: List<List<Cell>>, val weights: List<Float>, val right: Set<Int> = emptySet(),
+                     val repeatHead: Boolean = false) : Block
     /** Titoletto di quello che segue, con una nota sotto; come [Heading] non resta da solo. */
     data class Sub(val text: String, val note: String? = null) : Block
     /** Un codice: a destra lo stato, sotto la descrizione e la storia. Se ci sta in una pagina non si divide. */
@@ -48,7 +50,8 @@ sealed interface Block {
     data class Box(val text: String) : Block
 }
 
-data class Cell(val text: String, val color: Int = Ink.TEXT)
+/** Basta una cella [strong] per mettere la riga in grassetto (totali). */
+data class Cell(val text: String, val color: Int = Ink.TEXT, val strong: Boolean = false)
 
 sealed interface Op {
     data class Text(val x: Float, val baseline: Float, val text: String, val style: TextStyle, val color: Int) : Op
@@ -82,7 +85,9 @@ class ReportLayout(private val measurer: Measurer, private val footer: String, p
         fun turn() { pages += mutableListOf<Op>(); y = TOP }
         for (b in blocks) {
             if (b is Block.Gap) { if (y > TOP) y += b.height; continue }
-            pending += pieces(b)
+            val own = pieces(b)
+            val again = own.first().takeIf { b is Block.Table && b.repeatHead }
+            pending += own
             if (pending.last().keepNext) continue // un titolo aspetta quello che viene dopo
             // Il titolo con almeno il primo pezzo del blocco; un blocco corto (un codice) tutto insieme.
             while (pending.isNotEmpty()) {
@@ -90,7 +95,11 @@ class ReportLayout(private val measurer: Measurer, private val footer: String, p
                     val n = pending.indexOfFirst { !it.keepNext }.let { if (it < 0) pending.size else it + 1 }
                     pending.take(n)
                 }
-                if (y > TOP && y + group.sumOf { it.height.toDouble() } > BOTTOM) turn()
+                // Lo spazio dopo un blocco non apre una pagina da solo.
+                if (y > TOP && y + group.sumOf { it.height.toDouble() } > BOTTOM && group.any { it.ops.isNotEmpty() }) {
+                    turn()
+                    if (again != null && again !in group) { pages.last() += again.ops.map { shift(it, y) }; y += again.height }
+                }
                 for (p in group) {
                     if (y == TOP && p.ops.isEmpty()) continue // niente spazio vuoto in cima a una pagina
                     pages.last() += p.ops.map { shift(it, y) }
@@ -164,12 +173,13 @@ class ReportLayout(private val measurer: Measurer, private val footer: String, p
 
     /** Celle affiancate, ognuna a capo per conto suo: la riga e' alta come la piu' lunga e non si divide. */
     private fun row(cells: List<String>, columns: List<Pair<Float, Float>>, style: TextStyle, colors: List<Int>, pad: Float,
-                    shade: Boolean = false, keepNext: Boolean = false): Piece {
+                    shade: Boolean = false, keepNext: Boolean = false, right: Set<Int> = emptySet()): Piece {
         val wrapped = cells.mapIndexed { i, c -> wrap(c, style, columns[i].second) }
         val h = wrapped.maxOf { it.size } * style.leading + pad * 2
         val ops = if (shade) listOf<Op>(Op.Rect(MARGIN, 0f, BODY, h, Ink.SHADE)) else emptyList()
         return Piece(h, keepNext, ops + wrapped.flatMapIndexed { i, l ->
-            l.mapIndexed { n, t -> Op.Text(columns[i].first, pad + baseline(style, n), t, style, colors[i]) }
+            val (x, w) = columns[i]
+            l.mapIndexed { n, t -> Op.Text(if (i in right) x + w - measurer.width(t, style) else x, pad + baseline(style, n), t, style, colors[i]) }
         })
     }
 
@@ -177,8 +187,8 @@ class ReportLayout(private val measurer: Measurer, private val footer: String, p
         val total = t.weights.sum()
         var x = MARGIN
         val columns = t.weights.map { w -> (BODY * w / total).let { full -> (x + CELL to full - CELL * 2).also { x += full } } }
-        return listOf(row(t.head, columns, TextStyle.STRONG, t.head.map { Ink.TEXT }, 3f, shade = true, keepNext = true)) + t.rows.map { r ->
-            val p = row(r.map { it.text }, columns, TextStyle.BODY, r.map { it.color }, 2.5f)
+        return listOf(row(t.head, columns, TextStyle.STRONG, t.head.map { Ink.TEXT }, 3f, shade = true, keepNext = true, right = t.right)) + t.rows.map { r ->
+            val p = row(r.map { it.text }, columns, if (r.any { it.strong }) TextStyle.STRONG else TextStyle.BODY, r.map { it.color }, 2.5f, right = t.right)
             Piece(p.height, false, p.ops + Op.Rect(MARGIN, p.height - 0.5f, BODY, 0.5f, Ink.RULE))
         } + space(3f)
     }

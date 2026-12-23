@@ -4,6 +4,11 @@ import dev.openboxauto.CarKm
 import dev.openboxauto.FakeContext
 import dev.openboxauto.Garage
 import dev.openboxauto.R
+import dev.openboxauto.TripPeriod
+import dev.openboxauto.TripRate
+import dev.openboxauto.TripRecord
+import dev.openboxauto.TripSummary
+import dev.openboxauto.TripTag
 import dev.openboxauto.obd.CodeList
 import dev.openboxauto.obd.EcuCode
 import dev.openboxauto.obd.FaultKind
@@ -199,5 +204,60 @@ class ReportTest {
     private fun battery() = (30 downTo 1).map { d ->
         val at = t0 - d * 24 * hour
         Ignition(at, at + hour / 2, at + 9000, at + hour / 2, 14 * 60, false, mapOf(VoltSource.ECU to VoltStats(rest = 12.6 - (30 - d) * 0.02, restN = 4, charge = 14.2, chargeN = 200)))
+    }
+
+    // ---- viaggi di lavoro ----
+
+    private val zone = java.time.ZoneId.of("Europe/Rome")
+
+    private fun trips(n: Int, cars: Int = 2): List<TripRecord> = List(n) { i ->
+        val start = java.time.LocalDate.of(2026, 1, 1).plusDays(i.toLong()).atTime(8, 5).atZone(zone).toInstant().toEpochMilli()
+        TripRecord(start = start, end = start + hour, drivingMs = hour, meters = 1234.0 * (i % 90 + 1), maxKmh = 90f, carId = "c${i % cars}", carName = "Auto numero ${i % cars}",
+            tag = when (i % 5) { 3 -> TripTag.PERSONAL; 4 -> TripTag.NONE; else -> TripTag.WORK }, from = "Partenza$i", to = if (i % 3 == 0) null else "Arrivo$i",
+            note = if (i % 4 == 1) "Nota di prova numero $i, piuttosto lunga per una colonna" else null)
+    }
+
+    private fun work(t: List<TripRecord>, places: Boolean = false, others: Boolean = false, miles: Boolean = false, rates: Set<String> = setOf("c0", "c1")) =
+        TripReport.blocks(TripReportData(TripPeriod.year(2026), t, TripSummary.of(t, rates.associateWith { TripRate("0.4375".toBigDecimal(), "EUR", miles) }, miles),
+            miles, java.time.LocalDate.of(2026, 12, 23), zone, places, others))
+
+    @Test fun viaggiInCinqueLingue() {
+        for (l in listOf("it", "en", "fr", "de", "es")) {
+            language(l)
+            for (n in listOf(0, 1, 5, 60, 365)) for (all in listOf(false, true)) for (r in listOf(emptySet(), setOf("c0"), setOf("c0", "c1")))
+                check(pages(work(trips(n), places = all, others = all, miles = all, rates = r)))
+        }
+    }
+
+    @Test fun ogniViaggioDiLavoroUnaVoltaEIntestazioneSuOgniPagina() {
+        val t = trips(365)
+        val p = pages(work(t, places = true))
+        assertTrue(p.size > 5)
+        val words = text(p).split(" ").groupingBy { it }.eachCount()
+        for (r in t) assertEquals(r.from, if (r.tag == TripTag.WORK) 1 else 0, words[r.from] ?: 0)
+        for (page in p.drop(1).dropLast(1)) assertTrue(page.texts().minBy { it.baseline }.style == TextStyle.STRONG && page.texts().any { it.text == "Data" })
+    }
+
+    @Test fun nessunaPaginaVuotaConQualunqueNumeroDiViaggi() {
+        for (n in 1..120) check(pages(work(trips(n, 1))))
+    }
+
+    @Test fun luoghiEAltriViaggiSoloSeChiesti() {
+        val t = trips(20)
+        val bare = text(pages(work(t)))
+        assertFalse("Partenza" in bare || "Arrivo1" in bare)
+        assertFalse("Personale" in bare)
+        assertTrue("Viaggi non segnati: 4" in bare) // questi si dicono sempre
+        assertTrue("misurati dall'app" in bare)
+        assertTrue("Personale" in text(pages(work(t, others = true))))
+    }
+
+    @Test fun rimborsoETariffaCheManca() {
+        val t = trips(3) // 1,2 + 3,7 km con c0, 2,5 km con c1
+        val both = text(pages(work(t)))
+        assertTrue(both, "7,4 km" in both && "2,14 €" in both.replace('\u00a0', ' ') && "1,09 €" in both.replace('\u00a0', ' ') && "3,23 €" in both.replace('\u00a0', ' '))
+        val one = text(pages(work(t, rates = setOf("c0"))))
+        assertTrue(one, "Nessuna tariffa" in one && "non ha una tariffa: 2,5 km" in one)
+        assertTrue("Nessun viaggio di lavoro" in text(pages(work(emptyList()))))
     }
 }

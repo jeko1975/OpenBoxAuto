@@ -5,7 +5,7 @@
     <string name="triplog_hint">Cada viaje con el coche conectado, mes a mes. Se queda en este teléfono.</string>
     <string name="triplog_row_off">Desactivado: los viajes no se registran</string>
     <string name="triplog_row_empty">Aún no hay viajes este mes</string>
-    <string name="triplog_tag_none">Ninguna</string>
+    <string name="triplog_tag_none">Sin marcar</string>
     <string name="triplog_tag_personal">Personal</string>
     <string name="triplog_tag_work">Trabajo</string>
     <string name="triplog_filter_all">Todos</string>
@@ -75,7 +75,7 @@
     <string name="triplog_csv_partial">Estimación solo para %1$s</string>
     <string name="triplog_car_empty">Ningún viaje este mes</string>
     <string name="triplog_car_off">Diario de viajes desactivado</string>
-    <string name="triplog_backup_include">Incluir el diario de viajes (horas, distancia, consumo)</string>
+    <string name="triplog_backup_include">Incluir el diario de viajes (horas, distancia, consumo, notas)</string>
     <string name="triplog_backup_places">Incluir también los lugares de salida y llegada</string>
     <string name="triplog_backup_count">Viajes del diario: %1$d</string>
     <string name="triplog_backup_no_places">Lugares excluidos</string>

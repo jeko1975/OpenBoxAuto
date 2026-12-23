@@ -65,6 +65,8 @@ object Trip {
     val running: Boolean @Synchronized get() = active
     /** Viaggio in corso e gia' partito. */
     val departed: Boolean @Synchronized get() = active && firstMove != 0L
+    /** Adesso in marcia, secondo [setMoving]. */
+    val moving: Boolean @Synchronized get() = active && movingSince != 0L
     private var meters = 0.0
     private var maxKmh = 0f
     private var anchor: Location? = null

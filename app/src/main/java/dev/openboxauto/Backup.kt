@@ -87,7 +87,7 @@ object Backup {
             dev.openboxauto.cams.SpeedCams.KEY_NEXT, dev.openboxauto.cams.SpeedCams.KEY_SEEN_ISO, // autovelox: scaricamento e paese della rete
             "update_check_last", // ora dell'ultimo controllo degli aggiornamenti
             TripLog.KEY_PLACES, // luoghi del diario: chiedono al Geocoder, si accendono a mano su ogni telefono
-            TripLog.KEY_TEST, // diario dei viaggi finti delle prove
+            TripLog.KEY_TEST, TripLog.KEY_TEST_DB, // diario dei viaggi finti delle prove
             "obd_vin", // telaio della prima versione della scheda OBD (personale; Garage lo sposta)
         ),
     )

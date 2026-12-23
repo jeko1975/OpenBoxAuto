@@ -1,27 +1,12 @@
 package dev.openboxauto
 
 import android.app.Activity
-import android.content.ClipData
-import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.pdf.PdfRenderer
-import android.net.Uri
 import android.os.Bundle
-import android.os.CancellationSignal
-import android.os.ParcelFileDescriptor
-import android.print.PageRange
-import android.print.PrintAttributes
-import android.print.PrintDocumentAdapter
-import android.print.PrintDocumentInfo
-import android.print.PrintManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
-import androidx.core.content.FileProvider
 import dev.openboxauto.PhoneUi.dp
 import dev.openboxauto.obd.BatteryHistory
 import dev.openboxauto.obd.FaultHistory
@@ -32,6 +17,7 @@ import dev.openboxauto.obd.Ignition
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdHistory
 import dev.openboxauto.obd.ObdPid
+import dev.openboxauto.report.PdfOut
 import dev.openboxauto.report.ReportContent
 import dev.openboxauto.report.ReportData
 import dev.openboxauto.report.ReportPdf
@@ -225,7 +211,7 @@ class ReportActivity : Activity() {
             val out = File(dir, "$PREFIX-${LocalDate.now()}.pdf")
             dir.listFiles().orEmpty().filter { it.name.startsWith(PREFIX) && it != out }.forEach { it.delete() }
             val n = ReportPdf.write(ReportContent.blocks(this, data), getString(R.string.rp_footer), { a, b -> getString(R.string.rp_page, a, b) }, out)
-            Triple(out, n, render(out))
+            Triple(out, n, PdfOut.render(this, out))
         }
         result.onFailure { Diag.error("rapporto per il meccanico", it) }
         runOnUiThread {
@@ -262,62 +248,11 @@ class ReportActivity : Activity() {
         return log.onRead(lists, now, declared = s.dtcCount).let { l -> d.freeze?.let { l.onFreeze(it, now) } ?: l }.onReadiness(d.sinceClear, d.thisTrip, now)
     }
 
-    private fun render(f: File): List<Bitmap> = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-        PdfRenderer(fd).use { r ->
-            val w = resources.displayMetrics.widthPixels.coerceIn(480, 1080)
-            (0 until r.pageCount).map { i ->
-                r.openPage(i).use { p ->
-                    Bitmap.createBitmap(w, w * p.height / p.width, Bitmap.Config.ARGB_8888).also {
-                        it.eraseColor(Color.WHITE)
-                        p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    }
-                }
-            }
-        }
-    }
-
     // ---- fuori dall'app ----
 
-    private fun send(make: (Uri) -> Intent) {
-        val f = pdf ?: return
-        runCatching {
-            val uri = FileProvider.getUriForFile(this, "$packageName.share", f)
-            startActivity(make(uri))
-        }.onFailure {
-            Diag.error("rapporto per il meccanico", it)
-            Toast.makeText(this, R.string.rp_no_app, Toast.LENGTH_LONG).show()
-        }
-    }
+    private fun share() { pdf?.let { PdfOut.share(this, it, getString(R.string.rp_title)) } }
 
-    private fun share() = send { uri ->
-        val i = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.rp_title)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        i.clipData = ClipData.newRawUri(null, uri) // il permesso di lettura passa anche alla scelta dell'app
-        Intent.createChooser(i, getString(R.string.rp_title))
-    }
+    private fun view() { pdf?.let { PdfOut.view(this, it) } }
 
-    private fun view() = send { uri -> Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-
-    private fun print() {
-        val f = pdf ?: return
-        val bytes = runCatching { f.readBytes() }.getOrNull() ?: return // quello dell'anteprima, anche se nel frattempo si rifa'
-        val n = pages
-        val name = f.name
-        runCatching {
-            (getSystemService(Context.PRINT_SERVICE) as PrintManager).print(getString(R.string.rp_title), object : PrintDocumentAdapter() {
-                override fun onLayout(old: PrintAttributes?, new: PrintAttributes?, cancel: CancellationSignal?, cb: LayoutResultCallback, extras: Bundle?) {
-                    if (cancel?.isCanceled == true) return cb.onLayoutCancelled()
-                    cb.onLayoutFinished(PrintDocumentInfo.Builder(name).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(n).build(), old != new)
-                }
-
-                override fun onWrite(ranges: Array<out PageRange>?, to: ParcelFileDescriptor, cancel: CancellationSignal?, cb: WriteResultCallback) {
-                    runCatching { ParcelFileDescriptor.AutoCloseOutputStream(to).use { it.write(bytes) } }
-                        .onSuccess { cb.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) }.onFailure { cb.onWriteFailed(it.message) }
-                }
-            }, PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
-        }.onFailure {
-            Diag.error("stampa del rapporto", it)
-            Toast.makeText(this, R.string.rp_no_app, Toast.LENGTH_LONG).show()
-        }
-    }
+    private fun print() { pdf?.let { PdfOut.print(this, it, pages, getString(R.string.rp_title)) } }
 }

@@ -5,7 +5,7 @@
     <string name="triplog_hint">Jede Fahrt mit verbundenem Auto, Monat für Monat. Bleibt auf diesem Telefon.</string>
     <string name="triplog_row_off">Aus: Fahrten werden nicht aufgezeichnet</string>
     <string name="triplog_row_empty">Diesen Monat noch keine Fahrten</string>
-    <string name="triplog_tag_none">Keine</string>
+    <string name="triplog_tag_none">Offen</string>
     <string name="triplog_tag_personal">Privat</string>
     <string name="triplog_tag_work">Beruflich</string>
     <string name="triplog_filter_all">Alle</string>
@@ -75,7 +75,7 @@
     <string name="triplog_csv_partial">Schätzung nur für %1$s</string>
     <string name="triplog_car_empty">Diesen Monat keine Fahrten</string>
     <string name="triplog_car_off">Fahrtenbuch aus</string>
-    <string name="triplog_backup_include">Fahrtenbuch einschließen (Zeiten, Strecke, Verbrauch)</string>
+    <string name="triplog_backup_include">Fahrtenbuch einschließen (Zeiten, Strecke, Verbrauch, Notizen)</string>
     <string name="triplog_backup_places">Auch Start- und Zielorte der Fahrten einschließen</string>
     <string name="triplog_backup_count">Fahrten im Fahrtenbuch: %1$d</string>
     <string name="triplog_backup_no_places">Orte weggelassen</string>

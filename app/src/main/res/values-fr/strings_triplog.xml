@@ -5,7 +5,7 @@
     <string name="triplog_hint">Chaque trajet avec la voiture connectée, mois par mois. Reste sur ce téléphone.</string>
     <string name="triplog_row_off">Désactivé : les trajets ne sont pas enregistrés</string>
     <string name="triplog_row_empty">Aucun trajet ce mois-ci pour l\'instant</string>
-    <string name="triplog_tag_none">Aucune</string>
+    <string name="triplog_tag_none">Non classé</string>
     <string name="triplog_tag_personal">Personnel</string>
     <string name="triplog_tag_work">Travail</string>
     <string name="triplog_filter_all">Tous</string>
@@ -75,7 +75,7 @@
     <string name="triplog_csv_partial">Estimation pour %1$s seulement</string>
     <string name="triplog_car_empty">Aucun trajet ce mois-ci</string>
     <string name="triplog_car_off">Journal des trajets désactivé</string>
-    <string name="triplog_backup_include">Inclure le journal des trajets (heures, distance, carburant)</string>
+    <string name="triplog_backup_include">Inclure le journal des trajets (heures, distance, carburant, notes)</string>
     <string name="triplog_backup_places">Inclure aussi les lieux de départ et d\'arrivée</string>
     <string name="triplog_backup_count">Trajets du journal : %1$d</string>
     <string name="triplog_backup_no_places">Lieux laissés de côté</string>

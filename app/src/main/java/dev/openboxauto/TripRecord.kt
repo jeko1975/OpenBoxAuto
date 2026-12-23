@@ -40,6 +40,8 @@ data class TripRecord(
     /** Localita' di partenza e arrivo, solo se l'utente ha acceso i luoghi. */
     val from: String? = null,
     val to: String? = null,
+    /** Nota breve dell'utente (il motivo del viaggio), al piu' [MAX_NOTE] lettere. */
+    val note: String? = null,
 ) {
     /** Dalla partenza all'arrivo, soste brevi comprese; mai meno del tempo di guida. */
     val totalMs: Long get() = (end - start).coerceAtLeast(drivingMs)
@@ -56,6 +58,13 @@ data class TripRecord(
     val partialFuel: Boolean get() = liters != null && fuelMeters < meters * 0.9
 
     fun month(zone: ZoneId): YearMonth = YearMonth.from(Instant.ofEpochMilli(start).atZone(zone))
+
+    companion object {
+        const val MAX_NOTE = 80
+
+        /** Una riga sola, senza spazi in piu'; vuota = null. */
+        fun cleanNote(s: String?): String? = s?.replace(Regex("\\s+"), " ")?.trim()?.take(MAX_NOTE)?.trim()?.ifEmpty { null }
+    }
 }
 
 /** Regole del diario: quando due tratti sono lo stesso viaggio e quando un viaggio non conta. */
@@ -103,8 +112,9 @@ class TripJournal(private val store: Store) {
         /** Il viaggio cominciato per ultimo, anche insignificante; null se il diario e' vuoto. */
         fun last(): TripRecord?
         fun insert(r: TripRecord): Long
-        /** Riscrive tutto tranne l'etichetta (la cambia l'utente); false se la riga non c'e' piu'. */
+        /** Riscrive tutto tranne etichetta e nota (le cambia l'utente); false se la riga non c'e' piu'. */
         fun save(r: TripRecord): Boolean
+        fun setTag(id: Long, tag: TripTag)
         fun delete(id: Long)
     }
 
@@ -115,13 +125,21 @@ class TripJournal(private val store: Store) {
     private var to: String? = null
     /** Eliminato dall'utente mentre si guidava: per questa sessione basta cosi'. */
     private var dropped = false
+    /** Etichetta scelta durante questa sessione, anche prima che ci sia la riga. */
+    private var chosen: TripTag? = null
 
     /** Riga del viaggio in corso, 0 se non ce n'e' ancora una. */
     val currentId: Long get() = if (dropped) 0L else id
 
     /** Nuova sessione dell'auto. */
     fun begin() {
-        base = null; id = 0L; from = null; to = null; dropped = false
+        base = null; id = 0L; from = null; to = null; dropped = false; chosen = null
+    }
+
+    /** L'utente etichetta il viaggio in corso; se non e' ancora partito vale appena c'e' la riga. */
+    fun tag(tag: TripTag) {
+        chosen = tag
+        if (currentId != 0L) store.setTag(id, tag)
     }
 
     /** I numeri della sessione fin qui ([live] senza id, etichetta e luoghi). */
@@ -129,10 +147,13 @@ class TripJournal(private val store: Store) {
         if (dropped) return
         if (id == 0L) {
             val last = store.last()
-            if (last != null && TripRules.sameTrip(last, live)) { base = last; id = last.id }
+            if (last != null && TripRules.sameTrip(last, live)) {
+                base = last; id = last.id
+                chosen?.let { store.setTag(id, it) }
+            }
             else {
                 if (last != null && !TripRules.significant(last)) store.delete(last.id)
-                id = store.insert(live)
+                id = store.insert(live.copy(tag = chosen ?: TripTag.NONE))
             }
         }
         val b = base
@@ -140,8 +161,9 @@ class TripJournal(private val store: Store) {
             // Il telaio letto a viaggio cominciato dice che l'auto e' un'altra: il viaggio di prima
             // torna com'era e questo diventa un viaggio suo.
             store.save(b)
+            if (chosen != null) store.setTag(b.id, b.tag)
             base = null
-            id = store.insert(live)
+            id = store.insert(live.copy(tag = chosen ?: TripTag.NONE))
         }
         write(live)
         lastLive = live

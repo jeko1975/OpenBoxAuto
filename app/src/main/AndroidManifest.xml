@@ -190,6 +190,15 @@
         <activity
             android:name=".TripLogActivity"
             android:exported="false" />
+        <activity
+            android:name=".TripTotalsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".TripReportActivity"
+            android:exported="false" />
+        <receiver
+            android:name=".TripTagReceiver"
+            android:exported="false" />
 
         <!-- Scadenza della sosta: dialogo aperto dalle notifiche, anche sopra il blocco (ci sono solo orari). -->
         <activity

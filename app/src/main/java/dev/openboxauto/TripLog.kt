@@ -10,6 +10,7 @@ import dev.openboxauto.obd.FuelTrip
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdPrefs
 import dev.openboxauto.obd.ObdSource
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Currency
@@ -33,6 +34,9 @@ object TripLog {
     const val KEY_PLACES = "trip_log_places"
     /** Solo prove: registra anche i viaggi del percorso finto e del simulatore OBD. */
     const val KEY_TEST = "trip_log_test"
+    /** Solo prove: un diario a parte ([TEST_DB]), che quello vero non lo vede nessuno. */
+    const val KEY_TEST_DB = "trip_log_testdb"
+    private const val TEST_DB = "trips-test.db"
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "DiarioViaggi").apply { isDaemon = true } }
     @Volatile private var store: TripStore? = null
@@ -65,7 +69,18 @@ object TripLog {
     }
 
     fun store(context: Context): TripStore = store ?: synchronized(this) {
-        store ?: TripStore(context.applicationContext).also { store = it }
+        store ?: (if (prefs(context).getBoolean(KEY_TEST_DB, false)) TripStore(context.applicationContext, TEST_DB) else TripStore(context.applicationContext)).also { store = it }
+    }
+
+    /** Solo prove: passa al diario di prova o torna a quello vero, e allora quello di prova si cancella. */
+    fun useTestStore(context: Context, on: Boolean) {
+        prefs(context).edit().apply { if (on) putBoolean(KEY_TEST_DB, true) else remove(KEY_TEST_DB) }.commit()
+        run("diario di prova") {
+            synchronized(this) { store?.close(); store = null; journal = null; currentId = 0L }
+            if (!on) context.applicationContext.deleteDatabase(TEST_DB)
+            version++
+        }
+        Diag.log("Diario dei viaggi: ${if (on) "di prova" else "vero"}")
     }
 
     // ---- registrazione (da Trip e MotionMonitor) ----
@@ -80,7 +95,7 @@ object TripLog {
     @Volatile private var fromFound = false
 
     fun begin(context: Context) {
-        simulated = false; price = null; first = null; latest = null; fromFound = false
+        simulated = false; price = null; first = null; latest = null; fromFound = false; chosenNow = null
         val app = context.applicationContext
         run("inizio") { (journal ?: TripJournal(store(app)).also { journal = it }).begin(); currentId = 0L }
     }
@@ -178,7 +193,40 @@ object TripLog {
         return TripTotals.of(month(context, key.first)).also { totals = it; totalsKey = key }
     }
 
-    fun setTag(context: Context, id: Long, tag: TripTag) { store(context).setTag(id, tag); version++ }
+    /** Viaggi partiti dal giorno [from] al giorno [to] compresi. */
+    fun days(context: Context, from: LocalDate, to: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<TripRecord> =
+        store(context).trips(from.atStartOfDay(zone).toInstant().toEpochMilli(), to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+
+    fun setTag(context: Context, id: Long, tag: TripTag) = setTags(context, listOf(id), tag)
+
+    fun setTags(context: Context, ids: Collection<Long>, tag: TripTag) {
+        store(context).setTags(ids, tag)
+        version++
+        if (currentId != 0L && currentId in ids) setCurrentTag(tag)
+    }
+
+    fun setNote(context: Context, id: Long, note: String?) { store(context).setNote(id, note); version++ }
+
+    /** Etichetta scelta in questa sessione per il viaggio in corso, anche prima di partire. */
+    @Volatile private var chosenNow: TripTag? = null
+
+    /** Etichetta il viaggio in corso (scheda Viaggio dell'auto). */
+    fun setCurrentTag(tag: TripTag) {
+        chosenNow = tag
+        run("etichetta") { journal?.tag(tag); version++ }
+    }
+
+    private var tagKey: Any? = null
+    private var tagNow = TripTag.NONE
+
+    /** Etichetta del viaggio in corso; la scheda la chiede ogni secondo, il database solo se e' cambiato. */
+    @Synchronized
+    fun currentTag(context: Context): TripTag {
+        chosenNow?.let { return it }
+        val key = currentId to version
+        if (key != tagKey) { tagNow = if (key.first == 0L) TripTag.NONE else store(context).get(key.first)?.tag ?: TripTag.NONE; tagKey = key }
+        return tagNow
+    }
 
     fun delete(context: Context, id: Long) {
         store(context).delete(id)

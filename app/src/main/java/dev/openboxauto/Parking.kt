@@ -339,6 +339,9 @@ object Parking {
             NotificationManager.IMPORTANCE_LOW))
     }
 
+    /** Rifa' la notifica dopo un tocco sui suoi pulsanti ([TripTagActions]). */
+    fun renotify(context: Context) { get(context)?.let { notify(context, it) } }
+
     private fun notify(context: Context, spot: Spot) {
         // Scadenza gia' impostata (dallo schermo dell'auto): una notifica sola, col conto alla rovescia.
         if (ParkTimer.get(context) != null) { ParkTimer.showStatus(context); return }
@@ -361,6 +364,7 @@ object Parking {
                 .setAutoCancel(true)
                 .setShowWhen(true)
                 .setWhen(spot.time)
+                .also { TripTagActions.add(context, it, spot.time) }
                 .build()
             nm.notify(NOTIFICATION_ID, n)
         }.onFailure { Diag.error("notifica del parcheggio", it) }

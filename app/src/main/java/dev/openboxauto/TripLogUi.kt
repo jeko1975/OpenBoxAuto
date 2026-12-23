@@ -16,6 +16,12 @@ import kotlin.math.roundToInt
 /** Testi del diario dei viaggi, uguali sul telefono ([TripLogActivity]) e sulla scheda dell'auto. */
 object TripLogUi {
 
+    fun color(tag: TripTag) = when (tag) {
+        TripTag.PERSONAL -> PhoneUi.GREEN
+        TripTag.WORK -> PhoneUi.BLUE
+        TripTag.NONE -> PhoneUi.GREY
+    }
+
     fun at(ms: Long): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), ZoneId.systemDefault())
 
     fun pattern(skeleton: String): DateTimeFormatter =
@@ -88,8 +94,9 @@ object TripLogUi {
                 s(R.string.triplog_csv_currency), s(R.string.triplog_csv_note), s(R.string.triplog_csv_from), s(R.string.triplog_csv_to)),
             tag = { if (it == TripTag.NONE) "" else s(it.labelRes) },
             noFuel = s(R.string.triplog_no_fuel), estimate = s(R.string.triplog_csv_estimate),
-            partial = { s(R.string.triplog_csv_partial, it) }, noPrice = s(R.string.triplog_no_price))
-        val text = TripCsv.build(trips, labels, Locale.getDefault(), ZoneId.systemDefault(), miles, places)
+            partial = { s(R.string.triplog_csv_partial, it) }, noPrice = s(R.string.triplog_no_price),
+            extra = listOf(s(R.string.tripwork_note), s(R.string.tripwork_csv_rate, km), s(R.string.tripwork_amount), s(R.string.tripwork_csv_currency)))
+        val text = TripCsv.build(trips, labels, Locale.getDefault(), ZoneId.systemDefault(), miles, places, TripRates.all(context))
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: error("file non apribile")
         Diag.log("Diario dei viaggi: ${trips.size} viaggi esportati in CSV${if (places) ", con i luoghi" else ""}")
     }
