@@ -24,7 +24,7 @@
     <string name="msgv_held">Non envoyée. Touchez Envoyer pour l\'envoyer</string>
     <string name="msgv_mic_error">La dictée ne marche pas pour l\'instant. Vous pouvez toucher une réponse prête</string>
     <string name="msgv_sent">Réponse envoyée</string>
-    <string name="msgv_handed">Réponse remise à l\'application de messages : vérifiez sur le téléphone qu\'elle est partie</string>
+    <string name="msgv_handed">Réponse remise à l\'app de messages : vérifiez sur le téléphone</string>
     <string name="msgv_failed">Non envoyée : l\'application de messages l\'a refusée</string>
     <string name="msgv_gone">Non envoyée : le message n\'est plus dans les notifications</string>
     <string name="msgv_cancelled">Annulée, non envoyée</string>

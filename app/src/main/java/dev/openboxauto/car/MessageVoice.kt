@@ -140,7 +140,7 @@ class MessageVoice(private val context: CarContext, private val banner: MessageB
         lateinit var o: Open
         val voice = CarVoice.beginDialogue(context) { o.dialog.abort() } ?: return
         o = Open(msg, voice)
-        o.dialog = ReplyDialog(to(msg), Line(o))
+        o.dialog = ReplyDialog(addressee(msg), Line(o))
         open = o
         quick = MessageVoicePrefs.quick(context)
         main.removeCallbacks(closePanel)
@@ -150,7 +150,7 @@ class MessageVoice(private val context: CarContext, private val banner: MessageB
     }
 
     /** A chi va la risposta: in un gruppo la leggono tutti, e lo si dice. */
-    private fun to(msg: MessageAlerts.Message): String =
+    private fun addressee(msg: MessageAlerts.Message): String =
         MessageText.clean(msg.group).let { if (it.isEmpty()) MessageText.person(msg.name) else tr(R.string.msgv_to_group, it) }
 
     /** Una telefonata chiude la risposta: non si detta e non si invia mentre si parla con qualcuno. */
@@ -185,7 +185,7 @@ class MessageVoice(private val context: CarContext, private val banner: MessageB
             if (open === o) open = null
             CarVoice.endDialogue(o.voice)
             if (spoken != null) CarVoice.say(context, spoken, VoiceLevel.MESSAGE, RESULT_WAIT_MS)
-            banner.panel = MessageBanner.Panel(o.msg.pkg, tr(R.string.msgv_panel_to, to(o.msg)),
+            banner.panel = MessageBanner.Panel(o.msg.pkg, tr(R.string.msgv_panel_to, addressee(o.msg)),
                 { ReplyDialog.message(result) }, emptyList())
             main.postDelayed(closePanel, RESULT_MS)
         }
@@ -203,7 +203,7 @@ class MessageVoice(private val context: CarContext, private val banner: MessageB
                 MessageBanner.Button("again", tr(R.string.msgv_again), R.drawable.ic_mic), cancel)
             else -> emptyList()
         }
-        return MessageBanner.Panel(o.msg.pkg, tr(R.string.msgv_panel_to, to(o.msg)), { detail(d) }, buttons)
+        return MessageBanner.Panel(o.msg.pkg, tr(R.string.msgv_panel_to, addressee(o.msg)), { detail(d) }, buttons)
     }
 
     /** Da fermi si vede anche la risposta; in marcia solo cosa fare. */

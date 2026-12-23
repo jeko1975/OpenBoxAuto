@@ -24,7 +24,7 @@
     <string name="msgv_held">Nicht gesendet. Tippe auf Senden, um sie zu senden</string>
     <string name="msgv_mic_error">Das Diktat geht gerade nicht. Du kannst eine fertige Antwort antippen</string>
     <string name="msgv_sent">Antwort gesendet</string>
-    <string name="msgv_handed">Antwort an die Nachrichten-App übergeben: prüfe am Telefon, ob sie raus ist</string>
+    <string name="msgv_handed">Antwort an die Nachrichten-App übergeben: am Telefon prüfen</string>
     <string name="msgv_failed">Nicht gesendet: die Nachrichten-App hat sie nicht angenommen</string>
     <string name="msgv_gone">Nicht gesendet: die Nachricht ist nicht mehr in den Benachrichtigungen</string>
     <string name="msgv_cancelled">Abgebrochen, nicht gesendet</string>

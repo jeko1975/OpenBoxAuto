@@ -1987,6 +1987,43 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           conto nei cinque stili, sosta impostata dall'auto e chiusa al ricollegamento. Senza il permesso Android ha
           fatto partire l'allarme di una sosta di 8 minuti 2 min 48 s dopo l'ora.
           **Non provato**: un riavvio vero del telefono, piu' ore di fila in tasca, l'auto vera, l'anticipo camminando davvero.
+      - **Leggere e rispondere a voce** (`car/MessageVoice.kt`, `MessageText.kt`, `ReplyDialog.kt`, `MessageReply.kt`,
+        `car/Dictation.kt`, `MessageVoiceActivity.kt`, `strings_msg_voice.xml`): sulla striscia del messaggio due tasti
+        grandi, **Leggi** e **Rispondi**. Impostazioni → sezione auto → «Leggere e rispondere a voce».
+        - **Leggi**: la sintesi vocale del telefono, nella lingua dell'app. Via emoji e asterischi, dei collegamenti si
+          dice solo il sito, nei gruppi chi ha scritto cosa, tre messaggi di fila sono un discorso solo, oltre 400
+          caratteri si taglia a una frase. Un messaggio scritto in un'altra lingua si legge con la pronuncia dell'app.
+          «Lettura automatica» (spenta di base) vale anche con Maps sullo schermo; «Solo il nome di chi scrive» per
+          quando ci sono passeggeri.
+        - **Rispondi** compare solo se la notifica ha l'azione di risposta (`RemoteInput`, come Android Auto e gli
+          orologi), e non se l'app vuole il telefono sbloccato e non lo e'. Si detta, o si tocca una delle tre risposte
+          pronte (modificabili); l'app dice «Rispondo a Mario: ... Invio?» e in un gruppo «a tutto il gruppo ...».
+        - **Parte solo dopo un si' chiaro o il tocco su Invia.** Il si' vale nelle cinque lingue ma dev'essere tutta la
+          frase, e nessuna delle ipotesi del riconoscimento deve contenere un no. Silenzio, errore, parole non capite,
+          rilettura fallita, telefonata, guasto grave, comando vocale: non si invia. Neanche se la notifica sparisce o
+          passa a un'altra chat, se no la risposta andrebbe alla persona sbagliata.
+        - **Esito per quello che si sa**: «Risposta inviata» solo se l'app dei messaggi la mostra nella chat entro 5 s, se no
+          «passata all'app dei messaggi: controlla sul telefono».
+        - **Riservatezza**: nomi e testi restano in memoria e solo con l'auto collegata; non vanno nel registro ne' nel
+          backup (le risposte pronte si', sono impostazioni). La dettatura usa il riconoscimento vocale di sistema, di
+          solito Google, che puo' mandare l'audio via Internet: e' scritto nelle impostazioni. Il microfono e' quello del telefono.
+        - **Android Auto** mostra i suoi avvisi e li legge al tocco; le due cose non si parlano. Con la lettura automatica
+          spenta niente si legge due volte da solo; se la si accende e i messaggi sono doppi si spengono le notifiche dei
+          messaggi nelle impostazioni di Android Auto.
+      - **Una voce alla volta** (`car/CarVoice.kt`, `car/VoiceQueue.kt`): messaggi, avvisi e sosta parlano dalla stessa fila,
+        con `CarVoice.say(context, testo, livello)`. Aspetta che finiscano navigatore, assistente e telefonate (dopo un po'
+        salta), abbassa la musica, e se viene coperta si ferma e ridice la frase da capo.
+      - **Tocchi sulla striscia degli avvisi** (`car/BannerSpot.kt`): al primo tocco Android Auto mostra il suo pulsante
+        «indietro» e la striscia scendeva di 76 px; il tocco arrivava mezzo secondo dopo e finiva all'app sotto (sul DHU ha
+        aperto Spotify). Ora per 1,2 s vale anche il posto di prima. Riguardava tutte le strisce, anche i guasti dell'auto.
+        Nel riquadro stretto il primo tocco lo prende Android Auto per ingrandire l'app: la striscia si usa dal secondo.
+      - **Prove di messaggi e voce** (23/12/2026, Pixel 7 con Android 17, DHU, solo notifiche finte e testo al posto della
+        voce): Leggi (la musica riceve l'ordine di abbassarsi, l'audio esce dal canale voce di Android Auto), Ferma,
+        risposta dettata con «si'», «no», «cambia», silenzio, errore del microfono, microfono assente, risposta pronta con
+        Invia, notifica sparita a meta', gruppo, notifica senza risposta, pagina delle impostazioni. Partita solo dopo si' o Invia.
+        **Da provare in auto**: dettatura con voce vera (anche con un'altra app a schermo intero: Android puo' negare il
+        microfono), voce nelle casse e volume della musica, Maps che parla nello stesso momento, telefonata durante la
+        risposta, WhatsApp e simili veri, doppioni con gli avvisi di Android Auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

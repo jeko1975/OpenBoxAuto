@@ -24,7 +24,7 @@
     <string name="msgv_held">Non inviata. Tocca Invia se vuoi mandarla</string>
     <string name="msgv_mic_error">La dettatura adesso non funziona. Puoi toccare una risposta pronta</string>
     <string name="msgv_sent">Risposta inviata</string>
-    <string name="msgv_handed">Risposta passata all\'app dei messaggi: controlla sul telefono che sia partita</string>
+    <string name="msgv_handed">Risposta passata all\'app dei messaggi: controlla sul telefono</string>
     <string name="msgv_failed">Non inviata: l\'app dei messaggi non l\'ha presa</string>
     <string name="msgv_gone">Non inviata: il messaggio non è più fra le notifiche</string>
     <string name="msgv_cancelled">Annullata, non inviata</string>

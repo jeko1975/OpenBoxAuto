@@ -24,7 +24,7 @@
     <string name="msgv_held">No enviada. Toca Enviar si quieres mandarla</string>
     <string name="msgv_mic_error">El dictado no funciona ahora. Puedes tocar una respuesta preparada</string>
     <string name="msgv_sent">Respuesta enviada</string>
-    <string name="msgv_handed">Respuesta entregada a la app de mensajes: comprueba en el teléfono que ha salido</string>
+    <string name="msgv_handed">Respuesta entregada a la app de mensajes: compruébalo en el teléfono</string>
     <string name="msgv_failed">No enviada: la app de mensajes no la ha aceptado</string>
     <string name="msgv_gone">No enviada: el mensaje ya no está en las notificaciones</string>
     <string name="msgv_cancelled">Cancelada, no enviada</string>

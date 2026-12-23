@@ -24,7 +24,7 @@
     <string name="msgv_held">Not sent. Touch Send if you want to send it</string>
     <string name="msgv_mic_error">Dictation doesn\'t work right now. You can touch a ready reply</string>
     <string name="msgv_sent">Reply sent</string>
-    <string name="msgv_handed">Reply handed to the messaging app: check on the phone that it went out</string>
+    <string name="msgv_handed">Reply handed to the messaging app: check on the phone</string>
     <string name="msgv_failed">Not sent: the messaging app did not take it</string>
     <string name="msgv_gone">Not sent: the message is no longer among the notifications</string>
     <string name="msgv_cancelled">Cancelled, not sent</string>
