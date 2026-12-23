@@ -61,6 +61,8 @@ class ObdDiagTest {
 
     private fun Script.lastHeader() = sent.last { it.startsWith("ATH") }
 
+    @Test fun ogniValoreDelGuastoUnaVoltaSola() = assertEquals(FreezePid.ALL.map { it.pid }.distinct(), FreezePid.ALL.map { it.pid })
+
     /** Con le intestazioni si sa chi risponde: CAN a 11 e 29 bit, KWP2000 e ISO 9141. */
     @Test fun intestazioni() {
         fun stored(s: SimScenario) = elm(s).let { e -> e.diagnosis { e.codes(3) } }

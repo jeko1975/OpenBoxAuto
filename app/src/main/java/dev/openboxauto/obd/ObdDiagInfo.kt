@@ -34,7 +34,6 @@ class FreezePid(
             FreezePid(0x09, R.string.obd_diag_ltft2, { "%" }, 1, 1, ::trim),
             FreezePid(0x0E, R.string.obd_diag_timing, { "°" }, 1, 1, { it[0] / 2.0 - 64 }),
             FreezePid(0x23, R.string.obd_diag_rail, { "bar" }, 2, 0, { (it[0] * 256 + it[1]) / 10.0 }),
-            FreezePid(0x33, R.string.obd_diag_baro, { "kPa" }, 1, 0, { it[0].toDouble() }),
             FreezePid(0x1F, R.string.obd_diag_runtime, { "min" }, 2, 0, { (it[0] * 256 + it[1]) / 60.0 }),
         )
 
