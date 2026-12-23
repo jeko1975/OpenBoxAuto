@@ -1790,11 +1790,27 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           MD1CS003): presi solo i dati con la stessa formula dappertutto. Temperatura e pressione dell'olio,
           rigenerazione in corso, marcia e additivo cambiano formula o codici: per ora solo
           grezzi nel registro («OBD: dati PSA: ...»), da cui si completano dopo il primo viaggio.
+        - **Codici di errore** (`obd/PsaDtc.kt`): 269 codici in 51 componenti, dagli elenchi di undici centraline
+          motore di arduino-psa-diag (GPL-3.0); testi scritti qui, nelle cinque lingue. Distinguono additivo
+          (P1434, P1435, U0118...), AdBlue (P202D, P21C5...) e filtro. Dicono il componente, non la causa: la
+          pagina delle anomalie lo scrive. Tolti i codici su cui gli elenchi non concordano. Valgono per
+          Peugeot, Citroën e DS; per Opel e Vauxhall solo con modello (e anno) nati con PSA, o se l'auto ha gia'
+          dato i dati PSA: sulle altre, di origine GM, gli stessi codici vogliono dire altro.
         - **Cerina**: l'app non azzera il contatore dell'additivo dopo il rabbocco. E' una procedura che
           scrive nelle centraline (additivo e motore), da fare con Diagbox.
         - Modelli Opel nella scelta del garage; telaio VXK riconosciuto come Opel.
         - Prova: `DebugObdActivity --es source sim --ez psa true`. Provato il 23/12 col simulatore sul Realme
           e coi test (`PsaTest`). **Non provato su un'auto**: da fare sulla Crossland X del 2017.
+          Codici a scelta: `--es codes P1434,U0118,P202D`.
+      - **Registro OBD da condividere** (`obd/ObdLog.kt`; impostazioni OBD, sezione dello stato): le righe
+        «OBD: ...» e «Avviso OBD: ...» restano anche dopo la chiusura dell'app, in due file da 256 KB. Il
+        pulsante dice cosa c'e' dentro, lo fa leggere e lo manda all'app scelta (`FileProvider`, solo la cartella
+        `cache/share`). In testa: app, telefono, marca, modello e anno.
+        - Prima di scrivere si tolgono telaio, indirizzi Bluetooth e di rete, nome dell'adattatore; targa e
+          posizione non ci passano. I tentativi di collegamento uguali si scrivono una volta ogni 10 minuti.
+        - Sulle PSA, ogni 5 minuti di collegamento, anche i dati grezzi ancora da capire («dati PSA in viaggio»), uno ogni 2 s: a
+          motore freddo olio e liquido hanno la stessa temperatura e la formula giusta non si distingue.
+        - Prove: `ObdLogTest`, `PsaDtcTest`; sul Realme col simulatore.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

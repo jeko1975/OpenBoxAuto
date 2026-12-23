@@ -76,6 +76,7 @@ class DebugObdActivity : Activity() {
         if (i.hasExtra("battery_days")) seedBattery(i.getIntExtra("battery_days", 40))
         if (i.hasExtra("mil")) SimulatorTransport.milOn = i.getBooleanExtra("mil", false)
         if (i.hasExtra("dtc")) SimulatorTransport.withDtcs = i.getBooleanExtra("dtc", true)
+        i.getStringExtra("codes")?.let { SimulatorTransport.codes = it.split(",").map(String::trim) }
         i.getStringExtra("diag")?.let { name ->
             dev.openboxauto.obd.SimScenario.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?.let { SimulatorTransport.scenario = it } ?: Diag.log("OBD di prova: diagnosi \"$name\" sconosciuta")

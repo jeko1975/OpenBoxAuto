@@ -8,7 +8,8 @@ import dev.openboxauto.tr
  * J2012 / ISO 15031-6) e valgono per tutte le auto: per i piu' comuni c'e' una descrizione
  * scritta qui nelle 5 lingue, per cilindri e sonde lambda uno schema, per gli altri la
  * famiglia. Quelli del costruttore (P1xxx, U1xxx, B1xxx...) cambiano da marca a marca e non
- * c'e' un elenco pubblico completo: si dice che lo sono e si cercano in rete con la marca.
+ * c'e' un elenco pubblico completo: si dice che lo sono e si cercano in rete con la marca. Per le
+ * auto PSA ci sono i componenti di [PsaDtc].
  */
 object ObdDtcInfo {
 
@@ -23,9 +24,10 @@ object ObdDtcInfo {
         }
     }
 
-    /** Descrizione nella lingua dell'app; null solo per codici malformati. */
-    fun describe(code: String): String? {
+    /** Descrizione nella lingua dell'app; null solo per codici malformati. [psa] = auto a cui vale [PsaDtc]. */
+    fun describe(code: String, psa: Boolean = false): String? {
         if (code.length != 5) return null
+        if (psa) PsaDtc.TEXTS[code]?.let { return if (it == R.string.psa_dtc_coil) tr(it, PsaDtc.cylinder(code)) else tr(it) }
         if (!isGeneric(code)) return tr(R.string.obd_dtc_maker, family(code))
         SPECIFIC[code]?.let { return tr(it) }
         val n = code.substring(1).toIntOrNull(16)

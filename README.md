@@ -209,7 +209,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   Read-only, over a normal ELM327 adapter, when the car's make is one of these (chosen in the garage or
   read from the VIN). They are shown only if the same computer's coolant temperature or engine speed matches
   the standard reading. The other computers (body, ABS, airbag) are on pins a normal ELM327 does
-  not reach. Tested with the simulator, not yet in a car.
+  not reach. Tested with the simulator, not yet in a car. On these cars 269 more trouble codes name the part
+  involved, so the filter additive (Eolys), AdBlue and the particulate filter are told apart.
+- **Share the OBD log.** The car's raw answers stay in a log on the phone (512 KB at most); a button in the OBD
+  settings shows it and sends it to the app you choose. VIN, plate, position, adapter name and address are left out.
 - **OBD alerts while driving.** A strip over any app in OpenBoxAuto, with an optional chime in the
   car speakers, for high engine temperature, low or high voltage (with separate limits for engine
   on and off), low fuel, a new trouble code or the engine light coming on. A value must stay past
@@ -439,7 +442,7 @@ SPAKE2, no code copied),
 [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) and
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
 [Open-Meteo](https://open-meteo.com/). PSA data identifiers from [OBDb](https://github.com/OBDb)
-(CC BY-SA 4.0), cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses from
+(CC BY-SA 4.0), cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
 [arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). On Android 11 the pairing uses
 [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0) to read the

@@ -28,6 +28,14 @@ object ObdVehicle {
     /** Marca da usare: quella scelta, se no quella del telaio. */
     fun effectiveMake(context: Context): String = Garage.current(context)?.effectiveMake.orEmpty()
 
+    /** Auto a cui valgono i codici di [PsaDtc]: per marca e modello, o perche' ha gia' dato i dati PSA. */
+    fun isPsa(context: Context, s: Obd.State): Boolean {
+        if (s.supported?.any { p -> Psa.PIDS.any { it.pid == p } } == true) return true
+        if (ObdHistory.simulated(context)) return SimulatorTransport.psa
+        val car = Garage.current(context) ?: return false
+        return PsaDtc.applies(car.effectiveMake, car.model, car.effectiveYear)
+    }
+
     /** "Geely Starray 2025", "Geely 2025" o "" se non si sa nulla. */
     fun describe(context: Context): String {
         val car = Garage.current(context) ?: return ""

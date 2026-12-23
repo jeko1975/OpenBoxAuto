@@ -18,6 +18,7 @@ object Diag {
             lines.addLast("${fmt.format(Date())}  $msg")
             while (lines.size > MAX_LINES) lines.removeFirst()
         }
+        dev.openboxauto.obd.ObdLog.onLine(msg)
     }
 
     fun error(what: String, t: Throwable) {

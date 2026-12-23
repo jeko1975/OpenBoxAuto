@@ -17,6 +17,7 @@ import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.obd.ObdBleScan
 import dev.openboxauto.obd.ObdBluetooth
+import dev.openboxauto.obd.ObdLog
 import dev.openboxauto.obd.ObdPrefs
 import dev.openboxauto.obd.ObdSource
 import dev.openboxauto.obd.ObdUi
@@ -193,6 +194,8 @@ class ObdSettingsActivity : Activity() {
         statusRow = PhoneUi.row(state, R.drawable.ic_signal, ObdUi.OFF, "", null)
         PhoneUi.row(state, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.obd_details_open),
             getString(R.string.obd_read_only)) { ObdUi.showDetails(this) }
+        PhoneUi.row(state, R.drawable.ic_backup, PhoneUi.GREY, getString(R.string.obd_log_title),
+            getString(R.string.obd_log_sub)) { shareLog() }
         PhoneUi.addSection(page, state)
         showStatus()
     }
@@ -210,6 +213,51 @@ class ObdSettingsActivity : Activity() {
         Obd.removeListener(update)
         Obd.release(TAG)
         super.onPause()
+    }
+
+    /** Prima cosa c'e' dentro, con la possibilita' di leggerlo; poi l'app a cui mandarlo. */
+    private fun shareLog() = ObdLog.report(this) { text ->
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            if (text.isEmpty()) {
+                Toast.makeText(this, R.string.obd_log_empty, Toast.LENGTH_LONG).show()
+                return@runOnUiThread
+            }
+            AlertDialog.Builder(this)
+                .setTitle(R.string.obd_log_title)
+                .setMessage(getString(R.string.obd_log_message, HistoryUi.size(this, text.toByteArray().size.toLong())))
+                .setPositiveButton(R.string.obd_log_share) { _, _ -> sendLog(text) }
+                .setNeutralButton(R.string.obd_log_read) { _, _ -> readLog(text) }
+                .setNegativeButton(R.string.obd_cancel, null)
+                .show()
+        }
+    }
+
+    private fun readLog(text: String) {
+        val view = TextView(this).apply {
+            // Le righe piu' recenti: un testo intero da mezzo MB blocca la finestra.
+            this.text = text.takeLast(LOG_SHOWN)
+            textSize = 11f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            val pad = dp(this@ObdSettingsActivity, 16)
+            setPadding(pad, pad, pad, pad)
+        }
+        AlertDialog.Builder(this)
+            .setView(ScrollView(this).apply { addView(view) })
+            .setPositiveButton(R.string.obd_log_share) { _, _ -> sendLog(text) }
+            .setNegativeButton(R.string.obd_cancel, null)
+            .show()
+    }
+
+    private fun sendLog(text: String) {
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.share", ObdLog.shareFile(this, text))
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = android.content.ClipData.newRawUri(null, uri) // il permesso di lettura passa anche alla scelta dell'app
+            startActivity(Intent.createChooser(send, getString(R.string.obd_log_title)))
+        }.onFailure { Diag.error("condivisione del registro OBD", it) }
     }
 
     /** "Da 110 °C in su", o spento. */
@@ -457,6 +505,8 @@ class ObdSettingsActivity : Activity() {
 
     companion object {
         private const val TAG = "configurazione"
+        /** Caratteri del registro mostrati sullo schermo. */
+        private const val LOG_SHOWN = 60_000
         private const val REQ_BT = 0x0BD
         private const val REQ_SCAN = 0x0BE
         private const val REQ_SOUND = 0x0BF

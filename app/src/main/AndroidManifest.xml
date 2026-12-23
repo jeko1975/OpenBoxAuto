@@ -308,6 +308,17 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
+        <!-- Registro OBD da condividere: solo la cartella cache/share, e solo all'app scelta. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <!-- Lato auto: registrata come app di navigazione per avere la superficie intera. -->
         <service
             android:name=".car.OpenBoxCarService"

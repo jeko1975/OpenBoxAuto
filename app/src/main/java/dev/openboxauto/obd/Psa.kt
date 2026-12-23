@@ -32,6 +32,16 @@ object Psa {
      */
     val LOG_ONLY: List<Int> = listOf(0xD47D, 0xD429, 0xD521, 0xD43D, 0xD54B, 0xD526, 0xD422)
 
+    /**
+     * Le stesse, rilette durante il viaggio: a motore freddo olio e liquido hanno la stessa temperatura e non si
+     * capisce quale formula sia giusta. Con liquido e giri, per confronto.
+     */
+    val TRIP_LOG: List<Int> = listOf(DID_COOLANT, DID_RPM) + LOG_ONLY
+
+    /** Righe del registro: "D47D=0123 D521=01", i byte come arrivano. */
+    fun rawText(raw: Map<Int, IntArray>): String =
+        raw.entries.joinToString(" ") { (did, b) -> "%04X=".format(did) + b.joinToString("") { "%02X".format(it) } }
+
     /** Tutte e sole le richieste del servizio 22 che possono partire ([Elm327.ReadOnly]). */
     val REQUESTS: Set<String> = (listOf(DID_RPM, DID_COOLANT) + LOG_ONLY + PIDS.map { it.did }).map { request(it) }.toSet()
 

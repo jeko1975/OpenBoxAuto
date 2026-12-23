@@ -28,6 +28,7 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
     /** Elenco intero dei test, non solo quelli fuori limite. */
     private var allTests = false
     private var many = false
+    private var psa = false
     private fun by(ecu: String) = if (many && ecu.isNotEmpty()) " · " + tr(R.string.obd_diag_ecu, ecu) else ""
     /** Cosa si vede: se non cambia non serve ricostruire. */
     fun key(s: Obd.State): String =
@@ -102,6 +103,7 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
             }
             return@with
         }
+        psa = ObdVehicle.isPsa(a, s)
         // Chi ha risposto si scrive solo se sono in piu' d'uno.
         many = (listOfNotNull(d.stored, d.pending, d.permanent).flatMap { l -> l.codes.map { it.ecu } } +
             d.sinceClear?.ecus.orEmpty().map { it.ecu } + d.tests?.tests.orEmpty().map { it.ecu }).toSet().size > 1
@@ -136,10 +138,11 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
                 addView(label(c.code, ObdUi.WAIT, 19f).apply {
                     typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                 })
-                ObdDtcInfo.describe(c.code)?.let { addView(label(it, Color.WHITE, 14f)) }
+                ObdDtcInfo.describe(c.code, psa)?.let { addView(label(it, Color.WHITE, 14f)) }
                 if (many && c.ecu.isNotEmpty()) addView(label(tr(R.string.obd_diag_ecu, c.ecu), ObdUi.OFF, 12f))
                 onCode?.let { tap -> isClickable = true; isFocusable = true; setOnClickListener { tap(c.code) } }
             })
+            if (psa && list.codes.any { it.code in PsaDtc.TEXTS }) line(tr(R.string.psa_dtc_note), ObdUi.OFF, 12f, top = 2f)
             if (list.partial) line(tr(R.string.obd_diag_partial), ObdUi.BAD, 13f)
         }
     }

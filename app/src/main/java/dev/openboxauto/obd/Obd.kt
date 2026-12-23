@@ -136,6 +136,8 @@ object Obd {
     /** Dati PSA: valori lenti, pochi alla volta, cosi' la velocita' non aspetta. */
     private const val PSA_STEP_MS = 2000L
     private const val PSA_PER_STEP = 3
+    /** Ogni quanto rileggere i dati PSA che vanno solo nel registro ([Psa.TRIP_LOG]). */
+    private const val PSA_LOG_MS = 5 * 60_000L
     /** Adattatore ([ObdSource.key]) che dopo le letture PSA non torna a quelle standard: con lui non si riprova. */
     private var psaRefusedBy = ""
 
@@ -326,6 +328,10 @@ object Obd {
                 var watchAt = 0L
                 var psaAt = psaAt0 + PSA_STEP_MS
                 var psaRound = 0
+                // Dati PSA per il registro: uno per volta, insieme agli altri; la riga quando ci sono tutti.
+                val psaLog = linkedMapOf<Int, IntArray>()
+                var psaLogNext = 0
+                var psaLogAt = psaAt0 + PSA_LOG_MS
                 var faultsAt = SystemClock.elapsedRealtime() + WATCH_STEP_MS // prima i valori della scheda
                 var allFaultsAt = 0L
                 while (alive(gen) && ObdPrefs.source(context).key == sourceKey) {
@@ -376,10 +382,15 @@ object Obd {
                         psaAt = t0 + PSA_STEP_MS
                         // La registrazione li vuole tutti, come gli altri valori lenti.
                         val list = Psa.PIDS.filter { it.pid in psa && (it in wanted || spare.isNotEmpty()) }
-                        if (list.isNotEmpty()) {
-                            val some = List(minOf(PSA_PER_STEP, list.size)) { list[(psaRound + it) % list.size] }
-                            psaRound += some.size
-                            readPsa(elm, source, some, values, readAt)
+                        val some = List(minOf(PSA_PER_STEP, list.size)) { list[(psaRound + it) % list.size] }
+                        psaRound += some.size
+                        val raw = if (t0 >= psaLogAt) Psa.TRIP_LOG[psaLogNext++] else null
+                        if (some.isNotEmpty() || raw != null) readPsa(elm, source, some, values, readAt, raw)?.let { psaLog[raw!!] = it }
+                        if (psaLogNext == Psa.TRIP_LOG.size) {
+                            Diag.log("OBD: dati PSA in viaggio: ${Psa.rawText(psaLog)}")
+                            psaLog.clear()
+                            psaLogNext = 0
+                            psaLogAt = t0 + PSA_LOG_MS
                         }
                     }
                     // Tensione dall'adattatore se l'auto non la da', con lo stesso passo del PID 42.
@@ -444,12 +455,14 @@ object Obd {
             if (ObdPid.RPM.pid in supported) elm.read(ObdPid.RPM) else null, raw[Psa.DID_COOLANT], raw[Psa.DID_RPM])
         Diag.log("OBD: dati PSA: " + (if (raw.isEmpty()) "la centralina motore non risponde al 6A8"
             else (if (verified) "confermati" else "non confermati dai valori standard, non mostrati") + "; " +
-                raw.entries.joinToString(" ") { (did, b) -> "%04X=".format(did) + b.joinToString("") { "%02X".format(it) } }))
+                Psa.rawText(raw)))
         if (!verified) return emptyMap()
         return Psa.PIDS.mapNotNull { p -> raw[p.did]?.let { Psa.decode(p, it) }?.let { p.pid to it } }.toMap()
     }
 
-    private fun readPsa(elm: Elm327, source: ObdSource, pids: List<ObdPid>, values: MutableMap<Int, Double>, readAt: MutableMap<Int, Long>) {
+    /** Legge [pids] e, se c'e', il dato [raw]: di quello restituisce i byte (null se non risponde). */
+    private fun readPsa(elm: Elm327, source: ObdSource, pids: List<ObdPid>, values: MutableMap<Int, Double>, readAt: MutableMap<Int, Long>, raw: Int?): IntArray? {
+        var bytes: IntArray? = null
         withPsa(elm, source) {
             for (p in pids) {
                 val v = elm.psaRead(p.did)?.let { Psa.decode(p, it) }
@@ -458,7 +471,9 @@ object Obd {
                     readAt[p.pid] = SystemClock.elapsedRealtime()
                 }
             }
+            if (raw != null) bytes = elm.psaRead(raw)
         }
+        return bytes
     }
 
     /** Letture PSA; false se l'adattatore non le sa fare. Se poi non torna alle richieste standard, con lui basta. */
