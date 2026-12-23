@@ -1389,6 +1389,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Misurato il 23/12 sul Pixel 7 col DHU, Spotify davanti: da 154 a 5-7 fotogrammi in 5 s e
           da circa 22% a 2-3% di un core, anche con uno sfondo animato; al ritorno di nuovo 156.
           Con l'adattatore OBD collegato e in marcia non e' ancora stato misurato.
+      - **Seconda riga del cruscotto non piu' tagliata** (`car/CarDashboardActivity.kt`): con
+        poche schede e le righe automatiche, riaprendosi (app aggiornata, servizio riavviato) il
+        cruscotto poteva restare con la seconda riga alta pochi pixel. Quando cambia l'altezza del
+        riquadro ora si rimisura la griglia (o le pagine), non il suo contenitore: vedi
+        `bug_risolti.md`. Provato il 23/12 sul Pixel 7 col DHU: quattro riavvii di fila con
+        quattro schede; con 14 schede, 3 righe fisse e a pagine come prima.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

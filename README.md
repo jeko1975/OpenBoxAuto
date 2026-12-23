@@ -81,6 +81,7 @@ like navigation prompts, so Android Auto sends them to the car speakers.
 - **Widget dashboard.** Cards for clock, weather, music, speed, phone status, calendar,
   favourite apps, destinations and navigation, plus real Android widgets. Vertical scrolling
   or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
+  Rows fill the pane and are shown whole, also when the dashboard comes back after a restart.
   Configure, reorder, remove and add cards from the phone (drag and drop) or directly from
   the car. The same cards open on the phone too (its own dashboard: from the app, or from the «Dashboard» shortcut that appears when you
   hold the app icon, which can be dragged to the Home screen):

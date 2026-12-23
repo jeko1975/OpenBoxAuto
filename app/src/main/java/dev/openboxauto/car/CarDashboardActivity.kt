@@ -520,9 +520,11 @@ open class CarDashboardActivity : Activity() {
             fitsSystemWindows = phone
             addView(content)
             // Sull'auto le righe di schede riempiono l'altezza: cambiata (barra di modifica,
-            // schermo diviso, zoom), la griglia si rimisura.
+            // schermo diviso, zoom), la griglia si rimisura. Lo si chiede alla griglia (o alle
+            // pagine), non a content: a lei Android ridava dalla cache delle misure l'altezza di
+            // prima, e la seconda riga usciva tagliata a pochi pixel (DHU, 23/12/2026).
             addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
-                if (b - t != ob - ot) post { content.requestLayout() }
+                if (b - t != ob - ot) post { (pager ?: carGrid ?: content).requestLayout() }
             }
         }
         scrollView = scroll
