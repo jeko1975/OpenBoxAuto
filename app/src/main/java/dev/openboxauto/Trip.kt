@@ -106,9 +106,18 @@ object Trip {
         if (!moving && movingSince != 0L) { drivingMs += now - movingSince; movingSince = 0L }
     }
 
+    /** Ultima velocita' del GPS (km/h) e quando: la scheda Consumi la usa se l'OBD non la da'. */
+    @Volatile private var gpsKmh = -1f
+    @Volatile private var gpsAt = 0L
+
+    /** Velocita' del GPS letta da poco (3 s), null se non ce n'e'. */
+    fun gpsKmh(): Double? =
+        if (gpsAt != 0L && gpsKmh >= 0 && SystemClock.elapsedRealtime() - gpsAt <= OBD_GAP_MS) gpsKmh.toDouble() else null
+
     /** Una posizione del GPS (o del percorso finto delle prove). */
     @Synchronized
     fun onLocation(context: Context, loc: Location) {
+        if (loc.hasSpeed()) { gpsKmh = loc.speed * 3.6f; gpsAt = SystemClock.elapsedRealtime() }
         if (!active) return
         if (!loc.hasAccuracy() || loc.accuracy > MAX_ACCURACY_M) { discarded++; return }
         if (obdLive()) { anchor = loc; rejects = 0; lastSpeed = -1f; return } // conta l'OBD

@@ -783,6 +783,36 @@ object StylePreviews {
         return Preview(card, tick = { if (++beat % 2 == 0) show(obdValues(beat / 2)) })
     }
 
+    // ---- Consumi ----
+
+    /**
+     * Viaggio finto di 42 km in 38 minuti: intervalli fra 4 e 11 l/100 km, una sosta al minimo,
+     * 2,6 litri, 31 l nel serbatoio; il consumo istantaneo cambia a ogni battito.
+     */
+    private fun fuelData(c: Context, beat: Int): dev.openboxauto.obd.FuelData {
+        val l100 = doubleArrayOf(5.8, 6.4, 7.9, 9.6, 6.1, 4.9, 5.4, 8.2)
+        val kmh = doubleArrayOf(88.0, 92.0, 74.0, 51.0, 97.0, 104.0, 99.0, 63.0)
+        val k = beat % l100.size
+        val curve = doubleArrayOf(8.7, 10.9, 7.2, 6.1, -1.0, 5.6, 5.1, 4.8, 5.3, 6.6, 7.4, 5.9, 5.2, 4.6, 5.0, 6.2, 7.8, 6.4, 5.5, 5.8)
+        val buckets = curve.map { v -> if (v < 0) 0.012 to 0.0 else (v * 2.1 / 100) to 2100.0 }
+        val liters = buckets.sumOf { it.first }
+        val meters = buckets.sumOf { it.second }
+        val trip = dev.openboxauto.obd.FuelTrip.Snapshot(true, System.currentTimeMillis() - 38 * 60_000L, liters, meters, buckets, 120_000L)
+        val unit = dev.openboxauto.obd.FuelPrefs.unit(c)
+        val left = 31.0
+        return dev.openboxauto.obd.FuelData(l100[k], l100[k] * kmh[k] / 100, trip, left, left / (liters / (meters / 1000) * 100) * 100,
+            62.0, 1.85 * liters, unit)
+    }
+
+    fun fuel(c: Context, style: String): Preview {
+        val card = card(c, R.string.fuel_card, FuelStyle.ACCENT)
+        val view = FuelView(c, style)
+        card.addView(view, fill().apply { topMargin = c.dp(4) })
+        view.set(fuelData(c, 0))
+        var beat = 0
+        return Preview(card, tick = { if (++beat % 2 == 0) view.set(fuelData(c, beat / 2)) })
+    }
+
     /** Cruscotto OBD a tutto schermo: un riquadro intero (800x400 dp) rimpicciolito. */
     fun obdDash(c: Context, style: String): Preview {
         val view = ObdClusterView(c).apply { this.style = style }

@@ -65,6 +65,9 @@ object ObdCardStyle {
         ObdPid.INTAKE -> -20f to 80f
         ObdPid.AMBIENT -> -20f to 50f
         ObdPid.MAP -> 0f to 250f
+        ObdPid.MAF -> 0f to 150f
+        ObdPid.FUEL_RATE -> 0f to 30f
+        ObdPid.LAMBDA -> 0.5f to 2f
         else -> 0f to 100f
     }
 

@@ -15,7 +15,9 @@ import kotlin.math.sin
  * risposte CAN senza spazi dopo ATS0), cosi' passa dallo stesso [Elm327] dell'adattatore vero.
  *
  * Valori: 15 secondi fermi al minimo e un giro di guida di 90 (velocita' e giri che salgono e
- * scendono), motore e olio che si scaldano in due minuti, carburante che cala piano. Due codici
+ * scendono), motore e olio che si scaldano in due minuti, carburante che cala piano; flusso
+ * d'aria (MAF) e tipo di carburante (benzina) per la scheda Consumi, il consumo dichiarato (5E)
+ * solo se lo si chiede con --es pids. Due codici
  * memorizzati, spia accesa; il mode 04 li cancella fino al prossimo collegamento.
  * Con [supported] e [withDtcs] (DebugObdActivity) si prova un'auto che da' meno dati.
  */
@@ -117,7 +119,12 @@ class SimulatorTransport : ObdTransport {
         val rpm = if (speed < 1) 780.0 else min(5200.0, 900 + speed * 3000 / (gear * 22.0))
         val coolant = min(90.0, 22 + t * 0.6)
         val load = if (speed < 1) 18.0 else 25 + 35 * sin(phase * PI * 4).coerceAtLeast(0.0)
-        val fuel = max(5.0, 62 - t / 120)
+        // Circa 2 l/h su un serbatoio da 50 l: cala come con i consumi qui sotto.
+        val fuel = max(5.0, 62 - t / 900)
+        // Aria aspirata (g/s): minimo ~2,3, cresce con velocita' e carico. A 110 km/h con carico
+        // medio ~20 g/s, cioe' ~6 l/100 km di benzina; il consumo dichiarato (5E) ne deriva.
+        val maf = if (rpm <= 0) 0.0 else 2.3 + speed * 0.10 + (if (speed < 1) 0.0 else load * 0.18)
+        val rate = maf / 14.7 / 745 * 3600
         val volts = if (rpm > 0) 14.1 + 0.15 * sin(t / 7) else 12.4
         return when (pid) {
             ObdPid.MONITOR_STATUS -> "%02X070000".format(if (withDtcs && !cleared) 0x80 or 2 else 0)
@@ -132,6 +139,10 @@ class SimulatorTransport : ObdTransport {
             0x0B -> "%02X".format((30 + load * 0.8).toInt())
             0x5C -> "%02X".format((min(98.0, 20 + t * 0.45) + 40).toInt())
             0x46 -> "%02X".format(12 + 40)
+            0x10 -> (maf * 100).toInt().let { "%02X%02X".format(it / 256, it % 256) }
+            0x5E -> (rate * 20).toInt().let { "%02X%02X".format(it / 256, it % 256) }
+            0x44 -> 32768.let { "%02X%02X".format(it / 256, it % 256) } // lambda 1: benzina
+            0x51 -> "01" // benzina
             else -> null
         }
     }
@@ -154,7 +165,7 @@ class SimulatorTransport : ObdTransport {
 
         /** PID che l'auto finta dice di avere (DebugObdActivity --es pids). */
         @Volatile
-        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x11, 0x2F, 0x42, 0x46, 0x5C)
+        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x42, 0x46, 0x51, 0x5C)
 
         @Volatile
         var withDtcs = true

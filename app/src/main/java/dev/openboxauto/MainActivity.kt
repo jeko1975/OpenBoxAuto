@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 4)
         }
         // Scheda OBD con adattatore Bluetooth: da Android 12 serve il permesso dei dispositivi vicini.
-        val obdOn = WidgetPrefs.enabledIds(this, false).contains("obd") || WidgetPrefs.enabledIds(this, true).contains("obd")
+        val obdOn = listOf(false, true).any { p -> WidgetPrefs.enabledIds(this, p).let { "obd" in it || "fuel" in it } }
         if (obdOn && dev.openboxauto.obd.ObdPrefs.source(this).isBluetooth &&
             !dev.openboxauto.obd.ObdBluetooth.hasPermission(this)) out += Todo("obd", R.drawable.ic_bluetooth,
             getString(R.string.obd_todo_title), getString(R.string.obd_todo_why)) {

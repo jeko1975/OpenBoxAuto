@@ -49,6 +49,8 @@ object Obd {
         val values: Map<Int, Double> = emptyMap(),
         /** Spia del motore (PID 01), null se non letta. */
         val mil: Boolean? = null,
+        /** Tipo di carburante dichiarato dall'auto (PID 51, codice SAE), null se non lo da'. */
+        val fuelType: Int? = null,
         /** Codici memorizzati (mode 03), null se non letti. */
         val dtcs: List<String>? = null,
         val dtcReading: Boolean = false,
@@ -232,7 +234,10 @@ object Obd {
                 Diag.log("OBD: collegato a $name (${elm.version}, protocollo ${elm.protocol}), PID: " +
                     supported.filter { ObdPid.of(it) != null }.joinToString(" ") { "%02X".format(it) })
                 readVin(context, elm)
-                var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported)
+                val fuelType = if (ObdPid.FUEL_TYPE in supported) try { elm.readByte(ObdPid.FUEL_TYPE) } catch (e: java.io.IOException) { null } else null
+                if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
+                var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported,
+                    fuelType = fuelType)
                 publish(gen, s)
                 backoff = 2000L
                 if (wantsAll) dtcRequested = true

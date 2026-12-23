@@ -19,6 +19,13 @@ import dev.openboxauto.obd.SimulatorTransport
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez settings true             apre la configurazione OBD (non e' esportata)
  * --ez garage true               apre il garage (non e' esportato)
+ * --ez fuel_card true            accende la scheda Consumi su auto e telefono (false la spegne)
+ * --ei tank 50 --ei cc 1500      serbatoio (litri) e cilindrata dell'auto in uso (0 = non detti)
+ * --es fuel petrol|diesel|lpg|"" carburante dell'auto in uso ("" = quello detto dall'auto)
+ * --es fuel_price 1.85           prezzo al litro della scheda Consumi ("" lo toglie)
+ * --es fuel_style numbers|bar|chart   stile della scheda Consumi
+ * --es mimit_at 45.46,9.19       scarica i prezzi MIMIT vicino a un punto e li scrive nel registro
+ * --ez fuel_reset true           azzera il viaggio dei consumi
  */
 class DebugObdActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,6 +40,31 @@ class DebugObdActivity : Activity() {
         i.getStringExtra("values")?.let { list ->
             ObdPrefs.setValues(this, list.split(",").mapNotNull { ObdPid.ofHex(it) })
         }
+        if (i.hasExtra("fuel_card")) {
+            val on = i.getBooleanExtra("fuel_card", true)
+            for (phone in listOf(false, true)) {
+                val items = WidgetPrefs.layout(this, phone)
+                WidgetPrefs.setLayout(this, if (on) items.filter { it.first != "fuel" } + ("fuel" to true)
+                    else items.map { if (it.first == "fuel") it.first to false else it }, phone)
+            }
+            Diag.log("Consumi di prova: scheda ${if (on) "accesa" else "spenta"}")
+        }
+        if (i.hasExtra("tank") || i.hasExtra("cc") || i.hasExtra("fuel")) {
+            Garage.updateCurrent(this) { c ->
+                c.copy(tankL = if (i.hasExtra("tank")) i.getIntExtra("tank", 0) else c.tankL,
+                    engineCc = if (i.hasExtra("cc")) i.getIntExtra("cc", 0) else c.engineCc,
+                    fuel = i.getStringExtra("fuel") ?: c.fuel)
+            }
+            Diag.log("Consumi di prova: garage cambiato")
+        }
+        i.getStringExtra("fuel_price")?.let { dev.openboxauto.obd.FuelPrefs.setPricePerLiter(this, it.toDoubleOrNull()) }
+        i.getStringExtra("fuel_style")?.let { dev.openboxauto.car.FuelStyle.set(this, it) }
+        i.getStringExtra("mimit_at")?.split(",")?.mapNotNull { it.trim().toDoubleOrNull() }?.takeIf { it.size == 2 }?.let { (lat, lon) ->
+            val app = applicationContext
+            Thread { runCatching { dev.openboxauto.obd.FuelPrices.update(app, lat, lon) }
+                .onFailure { Diag.error("prezzi MIMIT di prova", it) } }.start()
+        }
+        if (i.getBooleanExtra("fuel_reset", false)) dev.openboxauto.obd.FuelTrip.reset(this)
         if (i.hasExtra("card")) {
             val on = i.getBooleanExtra("card", true)
             for (phone in listOf(false, true)) {

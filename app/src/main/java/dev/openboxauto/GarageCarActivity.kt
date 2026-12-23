@@ -104,6 +104,20 @@ class GarageCarActivity : Activity() {
         }
         PhoneUi.addSection(page, sec)
 
+        // ---- consumi ----
+        val fuel = PhoneUi.section(this, getString(R.string.fuel_garage_section))
+        PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_type),
+            dev.openboxauto.obd.FuelType.of(c.fuel)?.label ?: getString(R.string.fuel_type_auto)) { chooseFuel() }
+        PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_tank),
+            if (c.tankL > 0) getString(R.string.fuel_garage_liters, c.tankL) else getString(R.string.fuel_garage_tank_hint)) {
+            askNumber(getString(R.string.fuel_garage_tank), c.tankL, 5..300) { v -> update { it.copy(tankL = v) } }
+        }
+        PhoneUi.row(fuel, R.drawable.ic_obd, PhoneUi.GREY, getString(R.string.fuel_garage_cc),
+            if (c.engineCc > 0) getString(R.string.fuel_garage_cc_value, c.engineCc) else getString(R.string.fuel_garage_cc_hint)) {
+            askNumber(getString(R.string.fuel_garage_cc), c.engineCc, 50..10_000) { v -> update { it.copy(engineCc = v) } }
+        }
+        PhoneUi.addSection(page, fuel)
+
         // ---- scadenze ----
         val dl = PhoneUi.section(this, getString(R.string.garage_section_deadlines))
         Garage.Deadline.entries.forEach { d ->
@@ -163,6 +177,54 @@ class GarageCarActivity : Activity() {
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             true
         }
+    }
+
+    /** Carburante per la scheda Consumi: quello detto dall'auto o uno scelto. */
+    private fun chooseFuel() {
+        val types = dev.openboxauto.obd.FuelType.choosable
+        val labels = listOf(getString(R.string.fuel_type_auto)) + types.map { it.label }
+        val current = types.indexOfFirst { it.key == car?.fuel } + 1
+        AlertDialog.Builder(this)
+            .setTitle(R.string.fuel_garage_type)
+            .setSingleChoiceItems(labels.toTypedArray(), current) { d, which ->
+                d.dismiss()
+                update { it.copy(fuel = if (which == 0) "" else types[which - 1].key) }
+            }
+            .setNegativeButton(R.string.obd_cancel, null)
+            .show()
+    }
+
+    /** Numero intero in [range] (litri, cm³); vuoto = non detto (0). */
+    private fun askNumber(title: String, value: Int, range: IntRange, onOk: (Int) -> Unit) {
+        val edit = EditText(this).apply {
+            if (value > 0) setText(value.toString())
+            setSelection(text.length)
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        val box = FrameLayout(this).apply {
+            setPadding(dp(this@GarageCarActivity, 20), dp(this@GarageCarActivity, 8), dp(this@GarageCarActivity, 20), 0)
+            addView(edit)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(box)
+            .setPositiveButton(R.string.garage_save, null)
+            .setNegativeButton(R.string.obd_cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val t = edit.text.toString().trim()
+                val v = t.toIntOrNull()
+                if (t.isNotEmpty() && (v == null || v !in range)) {
+                    edit.error = getString(R.string.fuel_garage_range, range.first, range.last)
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                onOk(v ?: 0)
+            }
+        }
+        dialog.show()
     }
 
     private fun chooseMake() {

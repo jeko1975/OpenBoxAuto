@@ -29,7 +29,12 @@ enum class ObdPid(
     THROTTLE(0x11, R.string.obd_pid_throttle, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
     MAP(0x0B, R.string.obd_pid_map, R.string.obd_unit_kpa, 1, 0, { it[0].toDouble() }),
     OIL(0x5C, R.string.obd_pid_oil, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 }),
-    AMBIENT(0x46, R.string.obd_pid_ambient, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 });
+    AMBIENT(0x46, R.string.obd_pid_ambient, R.string.obd_unit_celsius, 1, 0, { it[0] - 40.0 }),
+    // Per la scheda Consumi ([FuelCalc]): consumo dichiarato dalla centralina, flusso d'aria e
+    // rapporto aria/carburante comandato (lambda, utile soprattutto per il gasolio).
+    FUEL_RATE(0x5E, R.string.fuel_pid_rate, R.string.fuel_unit_lh, 2, 1, { (it[0] * 256 + it[1]) / 20.0 }),
+    MAF(0x10, R.string.fuel_pid_maf, R.string.fuel_unit_gs, 2, 1, { (it[0] * 256 + it[1]) / 100.0 }),
+    LAMBDA(0x44, R.string.fuel_pid_lambda, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 });
 
     val label: String get() = tr(labelRes)
     val unit: String get() = tr(unitRes)
@@ -52,6 +57,9 @@ enum class ObdPid(
 
         /** PID 01: spia del motore (MIL) e numero di codici memorizzati; non e' un valore della scheda. */
         const val MONITOR_STATUS = 0x01
+
+        /** PID 51: tipo di carburante (codice SAE J1979, letto una volta per collegamento). */
+        const val FUEL_TYPE = 0x51
     }
 }
 

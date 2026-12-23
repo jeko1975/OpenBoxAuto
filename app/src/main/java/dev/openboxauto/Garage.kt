@@ -12,7 +12,8 @@ import java.util.UUID
 
 /**
  * Garage: le auto dell'utente, una "in uso". Per ogni auto nome, targa, marca, modello, anno,
- * numero di telaio, adattatore OBD e scadenze (bollo, assicurazione, revisione, tagliando).
+ * numero di telaio, adattatore OBD, scadenze (bollo, assicurazione, revisione, tagliando) e, per
+ * la scheda Consumi, carburante, serbatoio e cilindrata.
  *
  * L'auto in uso da' marca e modello alla ricerca dei codici di errore e il suo adattatore OBD
  * alla scheda: cambiare auto cambia anche adattatore (se l'auto ne ha uno). Se l'adattatore
@@ -46,6 +47,12 @@ object Garage {
         val obdSource: String = "",
         val obdName: String = "",
         val deadlines: Map<Deadline, LocalDate> = emptyMap(),
+        /** Carburante per la scheda Consumi ([dev.openboxauto.obd.FuelType.key]); "" = quello detto dall'auto. */
+        val fuel: String = "",
+        /** Capacita' del serbatoio in litri (autonomia della scheda Consumi), 0 = non detta. */
+        val tankL: Int = 0,
+        /** Cilindrata in cm³: serve al consumo solo se l'auto non da' ne' consumo ne' flusso d'aria. */
+        val engineCc: Int = 0,
     ) {
         /** Nome da mostrare: quello dato, se no marca e modello, se no la targa. */
         fun title(context: Context): String = name.ifBlank {
@@ -61,6 +68,7 @@ object Garage {
             put("id", id); put("name", name); put("plate", plate); put("make", make); put("model", model)
             put("year", year); put("vin", vin); put("obd", obdSource); put("obdName", obdName)
             put("deadlines", JSONObject().apply { deadlines.forEach { (k, v) -> put(k.json, v.toString()) } })
+            put("fuel", fuel); put("tank", tankL); put("cc", engineCc)
         }
 
         companion object {
@@ -75,6 +83,7 @@ object Garage {
                     name = o.optString("name"), plate = o.optString("plate"), make = o.optString("make"),
                     model = o.optString("model"), year = o.optInt("year"), vin = o.optString("vin"),
                     obdSource = o.optString("obd"), obdName = o.optString("obdName"), deadlines = deadlines,
+                    fuel = o.optString("fuel"), tankL = o.optInt("tank"), engineCc = o.optInt("cc"),
                 )
             }
         }

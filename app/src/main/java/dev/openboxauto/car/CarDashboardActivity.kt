@@ -114,6 +114,7 @@ open class CarDashboardActivity : Activity() {
     /** Aggiorna la scheda «Parcheggio» (distanza e «da quanto»), se e' sullo schermo. */
     private var parkingUpdate: (() -> Unit)? = null
     private var trip: TripCard? = null
+    private var fuel: FuelCard? = null
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
@@ -458,6 +459,7 @@ open class CarDashboardActivity : Activity() {
             status?.update()
             parkingUpdate?.invoke()
             trip?.update()
+            fuel?.update()
             // Tachimetro: la velocita' finta delle prove (DebugDriveActivity), se no quella
             // dell'OBD quando l'adattatore e' collegato; il GPS solo senza nessuna delle due.
             val sim = dev.openboxauto.DrivingPrefs.simulatedKmh(this@CarDashboardActivity)
@@ -480,7 +482,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -605,7 +607,7 @@ open class CarDashboardActivity : Activity() {
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         mediaVinyl = null; mediaEq = null; mediaTitleIconPkg = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null; fuel = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
@@ -669,6 +671,7 @@ open class CarDashboardActivity : Activity() {
                 "navinfo" -> navInfoCard()
                 "parking" -> parkingCard()
                 "obd" -> ObdCard(this, card(getString(R.string.obd_card), dev.openboxauto.obd.ObdUi.ACCENT), phone).view
+                "fuel" -> FuelCard(this, card(getString(R.string.fuel_card), FuelStyle.ACCENT), phone).also { fuel = it }.view
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -2128,7 +2131,7 @@ open class CarDashboardActivity : Activity() {
         private const val FAV_BAR_H_DP = 96
         /** Posti al massimo nelle barre e nelle schede che si adattano (quanti ne stanno). */
         private const val FAV_MAX_SLOTS = 16
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()

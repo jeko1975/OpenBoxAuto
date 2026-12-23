@@ -14,7 +14,12 @@ import android.os.SystemClock
 import dev.openboxauto.Diag
 import dev.openboxauto.DrivingPrefs
 import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.Garage
 import dev.openboxauto.Trip
+import dev.openboxauto.WidgetPrefs
+import dev.openboxauto.obd.FuelCalc
+import dev.openboxauto.obd.FuelPrefs
+import dev.openboxauto.obd.FuelTrip
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.ObdPrefs
@@ -27,7 +32,8 @@ import dev.openboxauto.obd.ObdPrefs
  *
  * Vive quanto la sessione dell'auto e alimenta anche il viaggio ([Trip]): stesso GPS, nessun
  * altro ascoltatore. Con un adattatore OBD scelto lo tiene collegato per la sessione e la
- * velocita' dell'auto ([Obd.speedKmh]) vale al posto di quella del GPS finche' arriva.
+ * velocita' dell'auto ([Obd.speedKmh]) vale al posto di quella del GPS finche' arriva; con la
+ * scheda Consumi accesa legge anche i valori del consumo e alimenta [FuelTrip].
  * In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
  * simulata, con qualche posizione imprecisa e qualche salto per provare i filtri del viaggio.
  */
@@ -55,17 +61,36 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     private val simListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == DrivingPrefs.KEY_SIM_KMH || key == DrivingPrefs.KEY_SIM_ROUTE) applySimulation()
         if (key == ObdPrefs.KEY_SOURCE) syncObd()
+        // Scheda Consumi accesa o spenta, o cilindrata cambiata nel garage: altri valori da leggere.
+        if (key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED || key == Garage.KEY_CARS) refreshPids()
     }
 
-    /** Ogni lettura dell'OBD (sul thread principale): movimento e viaggio. */
+    /** Ogni lettura dell'OBD (sul thread principale): movimento, viaggio e consumi. */
     private val obdListener: () -> Unit = {
         val kmh = Obd.speedKmh()
         if (running && kmh != null && DrivingPrefs.simulatedKmh(context) < 0) {
             update(kmh.toFloat())
             Trip.onObdSpeed(context, kmh)
         }
+        if (running) {
+            // Saputo cosa da' l'auto, si leggono solo i valori del metodo del consumo.
+            if (Obd.state.supported != pidsFor) refreshPids()
+            FuelTrip.onObd(context)
+        }
     }
     private var obdHeld = false
+    /** PID supportati con cui si e' deciso cosa leggere (null = non ancora noti). */
+    private var pidsFor: Set<Int>? = null
+
+    /** Valori da leggere per la sessione: la velocita' e, con la scheda Consumi accesa, quelli del consumo. */
+    private fun sessionPids(): Set<ObdPid> {
+        pidsFor = Obd.state.supported
+        return setOf(ObdPid.SPEED) + if (FuelPrefs.cardEnabled(context)) FuelCalc.wantedPids(context, pidsFor) else emptySet()
+    }
+
+    private fun refreshPids() {
+        if (obdHeld) Obd.acquire(OBD_TAG, pids = sessionPids())
+    }
 
     /** Adattatore scelto e sessione aperta: OBD collegato per la velocita'; altrimenti lasciato. */
     private fun syncObd() {
@@ -74,7 +99,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         obdHeld = want
         if (want) {
             Obd.addListener(obdListener)
-            Obd.acquire(OBD_TAG, pids = setOf(ObdPid.SPEED))
+            Obd.acquire(OBD_TAG, pids = sessionPids())
             Diag.log("Movimento: velocita' anche dall'OBD")
         } else {
             Obd.removeListener(obdListener)
@@ -87,6 +112,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         if (running) return
         running = true
         Trip.start(context)
+        FuelTrip.onSessionStart(context)
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
         syncObd()
         if (applySimulation()) return
@@ -110,6 +136,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         handler.removeCallbacks(routeTick)
         syncObd()
         Trip.stop(context)
+        FuelTrip.onSessionStop(context)
     }
 
     /** Velocita' finta delle prove; true se attiva. */

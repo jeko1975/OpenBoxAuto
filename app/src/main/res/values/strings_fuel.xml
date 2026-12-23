@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scheda Consumi del cruscotto (obd/Fuel.kt, car/FuelCard.kt) e consumi nel garage. -->
+<resources>
+    <string name="fuel_unit_lh" translatable="false">l/h</string>
+    <string name="fuel_unit_gs" translatable="false">g/s</string>
+    <string name="fuel_unit_lambda" translatable="false">λ</string>
+    <string name="fuel_unit_l100" translatable="false">l/100 km</string>
+    <string name="fuel_unit_kml" translatable="false">km/l</string>
+    <string name="fuel_unit_mpg" translatable="false">mpg</string>
+    <string name="fuel_unit_gal" translatable="false">gal</string>
+    <string name="fuel_unit_galh" translatable="false">gal/h</string>
+    <string name="fuel_unit_l" translatable="false">l</string>
+    <string name="fuel_pid_rate">Fuel rate</string>
+    <string name="fuel_pid_maf">Air flow (MAF)</string>
+    <string name="fuel_pid_lambda">Commanded lambda</string>
+    <string name="fuel_unit_auto">Automatic (%1$s)</string>
+    <string name="fuel_type_petrol">Petrol</string>
+    <string name="fuel_type_diesel">Diesel</string>
+    <string name="fuel_type_lpg">LPG</string>
+    <string name="fuel_type_ethanol">Ethanol</string>
+    <string name="fuel_type_auto">As the car says (OBD)</string>
+    <string name="fuel_widget">Fuel (consumption, range and trip cost from the OBD adapter)</string>
+    <string name="fuel_card">Fuel</string>
+    <string name="fuel_style_numbers">Numbers</string>
+    <string name="fuel_style_numbers_hint">Consumption now in large digits, with average, litres, range and cost</string>
+    <string name="fuel_style_bar">Live bar</string>
+    <string name="fuel_style_bar_hint">Consumption now on a green-to-red bar, with the trip average marked</string>
+    <string name="fuel_style_chart">Trip chart</string>
+    <string name="fuel_style_chart_hint">Consumption of the trip, stretch by stretch, against the average</string>
+    <string name="fuel_hint_cc">The car gives neither fuel rate nor air flow: enter the engine displacement in the garage on the phone</string>
+    <string name="fuel_hint_no_data">The car doesn\'t give the data needed to work out consumption</string>
+    <string name="fuel_now">Now</string>
+    <string name="fuel_idle">Idling</string>
+    <string name="fuel_avg">Average</string>
+    <string name="fuel_used">Used</string>
+    <string name="fuel_range">Range</string>
+    <string name="fuel_cost">Cost</string>
+    <string name="fuel_cost_unset">no price</string>
+    <string name="fuel_chart_empty">The chart fills in while you drive</string>
+    <string name="fuel_set_card">Style, price and trip</string>
+    <string name="fuel_set_style">Fuel card style</string>
+    <string name="fuel_set_price">Fuel price</string>
+    <string name="fuel_price_unset">not set</string>
+    <string name="fuel_set_unit">Unit</string>
+    <string name="fuel_set_reset">Trip reset</string>
+    <string name="fuel_reset_auto">Every time the car connects</string>
+    <string name="fuel_reset_manual">Only by hand</string>
+    <string name="fuel_reset_now">Reset the trip now</string>
+    <string name="fuel_reset_confirm">Reset litres, distance and cost of the fuel trip?</string>
+    <string name="fuel_set_garage">Tank, fuel and engine (garage)</string>
+    <string name="fuel_set_adapter">OBD adapter</string>
+    <string name="fuel_price_title">Price per litre</string>
+    <string name="fuel_price_title_gal">Price per gallon</string>
+    <string name="fuel_garage_section">Consumption</string>
+    <string name="fuel_garage_type">Fuel</string>
+    <string name="fuel_garage_tank">Tank capacity</string>
+    <string name="fuel_garage_tank_hint">Litres: needed for the range</string>
+    <string name="fuel_garage_liters">%1$d litres</string>
+    <string name="fuel_garage_cc">Engine displacement</string>
+    <string name="fuel_garage_cc_value">%1$d cm³</string>
+    <string name="fuel_garage_cc_hint">Only needed if the car gives neither fuel rate nor air flow</string>
+    <string name="fuel_garage_range">Between %1$d and %2$d</string>
+    <string name="fuel_price_waiting">looking for it</string>
+    <string name="fuel_price_mimit">Automatic (Italy)</string>
+    <string name="fuel_price_mimit_hint">Median self-service price near you, updated daily (about 7.5 MB; less often on mobile data). Your location stays on the phone. Source: MIMIT, IODL 2.0</string>
+    <string name="fuel_price_manual">By hand…</string>
+    <string name="fuel_price_manual_hint">Always takes precedence over the automatic one</string>
+    <string name="fuel_price_none">No price</string>
+</resources>

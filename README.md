@@ -146,8 +146,17 @@ like navigation prompts, so Android Auto sends them to the car speakers.
   faults and the functions. Trouble codes can be cleared there (mode 04) only with the car
   stopped and the engine off or idling, after two confirmations; nothing else is ever written
   to the car.
+- **Fuel card.** From the same OBD adapter: consumption now and trip average (l/100 km, km/l or
+  mpg), fuel used, range and trip cost, in three styles (numbers, live bar, trip chart). It uses
+  the fuel rate if the car gives it, otherwise the air flow, otherwise manifold pressure, RPM and
+  air temperature with the engine displacement from the garage. Reset the trip
+  with *Configure* on the card; the range needs the tank capacity in the garage. In Italy the
+  price comes by itself from the ministry's open data (median self-service price within 10 km,
+  with its date on the card); a price you type in always wins, and elsewhere it is the only way.
+  The whole national files are downloaded and distances are worked out on the phone: your
+  location is never sent. Source: MIMIT (Italian Ministry of Enterprises), IODL 2.0 licence.
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
-  adapter and due dates (road tax, insurance, roadworthiness test, service). Due dates within
+  adapter, fuel, tank and displacement, and due dates (road tax, insurance, roadworthiness test, service). Due dates within
   30 days are shown in the garage and on the main page, and a phone notification reminds you
   30, 7 and 1 day before, on the day and once overdue. Switch the car in use with a tap, or
   automatically when the OBD adapter reads another car's VIN.
@@ -304,6 +313,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   right and hides by itself.
 - The OBD card supports classic Bluetooth (SPP) and Bluetooth LE ELM327 adapters, not Wi-Fi
   ones yet; it has been tested with the built-in simulator, not yet with a real adapter.
+- The fuel card's figures are estimates, tested with the built-in simulator only. On a diesel that
+  gives neither the fuel rate nor lambda, consumption from the air flow reads higher than real.
 - **Android 17:** if OpenBoxAuto's process is killed while it is projecting (force stop, an
   APK update, a crash), Android Auto hands the restarted app the same car surface, still
   attached to the dead process, and never detaches it. A virtual display on that surface made

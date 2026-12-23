@@ -61,6 +61,9 @@ class Elm327(private val transport: ObdTransport) {
         return pid.decode(bytes)
     }
 
+    /** Primo byte di dati di un PID del mode 01 (codici come il tipo di carburante); null se non risponde. */
+    fun readByte(pid: Int): Int? = mode01(pid, 2000).firstOrNull { it.isNotEmpty() }?.get(0)
+
     /** PID 01: spia motore accesa e numero di codici memorizzati; null se non risponde. */
     fun monitorStatus(): Pair<Boolean, Int>? {
         val a = mode01(ObdPid.MONITOR_STATUS, 2000).firstOrNull { it.isNotEmpty() }?.get(0) ?: return null

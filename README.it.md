@@ -1338,6 +1338,46 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           fermo; con un'altra app davanti i disegni passano da 82 a 5 in 5 s. Sul PC: formati
           1920x1080, meta' schermo e verticale, pagina del telefono. Non ancora provati: in auto,
           l'alba e il tramonto dal vivo, la pagina del telefono sul Pixel (era bloccato).
+      - **Scheda Consumi** (`obd/Fuel.kt`, `car/FuelCard.kt`, `strings_fuel.xml`, id `fuel`,
+        spenta di base): consumo istantaneo e medio del viaggio, litri usati, autonomia e costo,
+        dall'adattatore OBD. Il consumo viene dalla fonte migliore che l'auto da': quello
+        dichiarato (PID 5E), se no il flusso d'aria (MAF, 10) diviso per il rapporto
+        stechiometrico e la densita' del carburante, se no pressione, giri e temperatura
+        dell'aria (0B, 0C, 0F) con la cilindrata del garage e un riempimento dell'85%. Lambda
+        (44) si applica se c'e': **un gasolio che non da' ne' consumo ne' lambda risulta piu'
+        alto del vero**, perche' brucia con aria in eccesso. Carburante dal garage o dal PID 51.
+        - **Garage**: per ogni auto anche carburante, capacita' del serbatoio (serve per
+          l'autonomia: livello 2F x capacita' / media) e cilindrata.
+        - **Viaggio dei consumi** (`FuelTrip`): lo conta `MotionMonitor` per tutta la sessione,
+          anche a scheda nascosta, con i chilometri della scheda Viaggio; i PID del consumo si
+          leggono solo con la scheda accesa. Riparte a ogni collegamento o solo a mano.
+          Autonomia con la media del viaggio dopo 3 km, prima con quella dei viaggi vecchi.
+        - **Stili**: Numeri, Barra istantanea, Grafico del viaggio (al piu' 48 intervalli, che si
+          uniscono a due a due: c'e' sempre tutto il viaggio), con anteprime animate.
+        - **Configura** sulla scheda: stile, prezzo, unita' (l/100 km, km/l, mpg, o secondo il
+          paese), azzeramento; sul telefono anche garage e adattatore. Prezzo salvato al litro.
+        - **Prezzo dai dati aperti del MIMIT** (`obd/FuelPrices.kt`; Fonte: MIMIT, licenza IODL
+          2.0; solo Italia): acceso di base ma scarica solo con la scheda in vista, senza un
+          prezzo a mano (che vince sempre) e con l'ultima posizione nota in Italia. Mediana di
+          benzina e gasolio al self entro 10 km, o 25 km con meno di 3 distributori; il GPL anche
+          servito, perche' il self quasi non esiste. Fuori i prezzi comunicati piu' di 8 giorni
+          prima dell'estrazione (l'obbligo e' settimanale) e quelli assurdi (benzina e gasolio
+          fuori da 1-3,5 €, GPL da 0,4-2 €). La scheda scrive il giorno dei dati accanto a
+          «Costo»; senza rete vale l'ultimo prezzo trovato.
+          La posizione non esce dal telefono: si scaricano i due file nazionali interi (7,5 MB, il
+          server non comprime), letti a righe senza salvarli; restano solo mediana, giorno e
+          numero di distributori. Una volta al giorno; su rete a consumo solo se il prezzo ha piu'
+          di 3 giorni; dopo un errore si riprova dopo un'ora. Se separatore o intestazione
+          cambiano (il 10/02/2026 da «;» a «|») il download fallisce e resta il prezzo vecchio.
+          Prova: `DebugObdActivity --es mimit_at 45.46,9.19` scrive le mediane nel registro.
+        - Chiavi: `fuel_style`, `fuel_price`, `fuel_unit`, `fuel_reset`, `fuel_mimit`;
+          `fuel_trip`, `fuel_avg`, `fuel_mimit_data` e `fuel_mimit_next` sono stato e restano
+          fuori dal backup.
+        - Provato il 23/12 sul DHU col Pixel 7 e il simulatore: i tre stili, tutti i metodi di
+          calcolo, i messaggi senza dati e senza adattatore, menu e anteprime; le mediane MIMIT
+          coincidono con quelle calcolate a parte sugli stessi file. Non ancora in auto.
+        - Prove: `DebugObdActivity --es source sim --ez fuel_card true --ei tank 50
+          --es fuel_price 1.85`; con `--es pids` si tolgono i PID per provare gli altri metodi.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

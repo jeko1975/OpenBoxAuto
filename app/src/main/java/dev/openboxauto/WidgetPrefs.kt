@@ -36,10 +36,11 @@ object WidgetPrefs {
         Widget("navinfo", R.string.dash_widget_navinfo),
         Widget("parking", R.string.park_widget),
         Widget("obd", R.string.obd_widget),
+        Widget("fuel", R.string.fuel_widget),
     )
 
-    /** Schede spente finche' non le si accende: OBD serve solo a chi ha un adattatore. */
-    private val defaultOff = setOf("obd")
+    /** Schede spente finche' non le si accende: OBD e Consumi servono solo a chi ha un adattatore. */
+    private val defaultOff = setOf("obd", "fuel")
 
     const val KEY_ENABLED = "widgets"
     const val KEY_ORDER = "widgets_order"

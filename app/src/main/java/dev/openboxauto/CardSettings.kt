@@ -68,6 +68,7 @@ object CardSettings {
             "parking" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.dash_set_parking_style
                 else R.string.dash_set_location)
             "obd" -> a.getString(R.string.obd_set_card)
+            "fuel" -> a.getString(R.string.fuel_set_card)
             "status" -> a.getString(R.string.dash_set_status_style)
             else -> null
         }
@@ -121,6 +122,7 @@ object CardSettings {
                 }
                 .show()
             "obd" -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
+            "fuel" -> fuelMenu(a, onChanged)
             "status" -> chooseStatus(a) { onChanged() }
         }
         return true
@@ -472,6 +474,155 @@ object CardSettings {
             Diag.log("Stile scheda OBD: ${styles[which].label}")
             onChosen(styles[which])
         }
+    }
+
+    // ---- consumi ----
+
+    /** Siamo sul cruscotto dell'auto (non sul telefono): niente pagine del telefono da aprire. */
+    private fun onCar(a: Activity) = a is dev.openboxauto.car.CarDashboardActivity && a !is dev.openboxauto.car.PhoneDashboardActivity
+
+    /**
+     * Configura della scheda Consumi: stile, prezzo, unita', azzeramento del viaggio; sul
+     * telefono anche adattatore e garage (serbatoio, carburante, cilindrata).
+     */
+    fun fuelMenu(a: Activity, onChanged: () -> Unit) {
+        val unit = dev.openboxauto.obd.FuelPrefs.unit(a)
+        val price = dev.openboxauto.obd.FuelPrefs.price(a, dev.openboxauto.obd.FuelCalc.car(a, dev.openboxauto.obd.Obd.state).type)
+        val phone = !onCar(a)
+        val items = listOfNotNull(
+            "${a.getString(R.string.fuel_set_style)}: ${dev.openboxauto.car.FuelStyle.label(a)}",
+            "${a.getString(R.string.fuel_set_price)}: " + (price?.let {
+                "${dev.openboxauto.obd.FuelPrefs.money(it.perLiter * unit.litersPerVolume, it.day != null, 3)}/${unit.volumeLabel}" +
+                    (it.day?.let { d -> " · MIMIT ${dev.openboxauto.obd.FuelPrefs.shortDay(d)}" } ?: "")
+            } ?: a.getString(if (dev.openboxauto.obd.FuelPrices.enabled(a)) R.string.fuel_price_waiting else R.string.fuel_price_unset)),
+            "${a.getString(R.string.fuel_set_unit)}: ${dev.openboxauto.obd.FuelPrefs.unitLabel(a, dev.openboxauto.obd.FuelPrefs.unitChoice(a))}",
+            "${a.getString(R.string.fuel_set_reset)}: ${a.getString(if (dev.openboxauto.obd.FuelPrefs.autoReset(a)) R.string.fuel_reset_auto else R.string.fuel_reset_manual)}",
+            a.getString(R.string.fuel_reset_now),
+            a.getString(R.string.fuel_set_garage).takeIf { phone },
+            a.getString(R.string.fuel_set_adapter).takeIf { phone },
+        )
+        AlertDialog.Builder(a)
+            .setTitle(R.string.fuel_card)
+            .setItems(items.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> chooseFuelStyle(a) { onChanged() }
+                    1 -> chooseFuelPrice(a, onChanged)
+                    2 -> chooseFuelUnit(a, onChanged)
+                    3 -> chooseFuelReset(a, onChanged)
+                    4 -> confirmFuelReset(a, onChanged)
+                    5 -> a.startActivity(Garage.current(a)?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
+                        ?: Intent(a, GarageActivity::class.java))
+                    6 -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
+                }
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Stile della scheda Consumi (auto e dashboard del telefono). */
+    fun chooseFuelStyle(a: Activity, onChosen: (dev.openboxauto.car.FuelStyle.Style) -> Unit) {
+        val styles = dev.openboxauto.car.FuelStyle.all
+        chooseStyle(a, R.string.fuel_set_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == dev.openboxauto.car.FuelStyle.get(a) }, { c, i -> StylePreviews.fuel(c, styles[i].id) }) { which ->
+            dev.openboxauto.car.FuelStyle.set(a, styles[which].id)
+            Diag.log("Stile scheda Consumi: ${styles[which].label}")
+            onChosen(styles[which])
+        }
+    }
+
+    /** Da dove viene il prezzo: dati aperti del MIMIT (solo Italia), a mano, o nessuno. */
+    private fun chooseFuelPrice(a: Activity, onChanged: () -> Unit) {
+        val prices = dev.openboxauto.obd.FuelPrices
+        val prefs = dev.openboxauto.obd.FuelPrefs
+        fun item(label: Int, hint: Int) = SpannableString("${a.getString(label)}\n${a.getString(hint)}").apply {
+            val from = a.getString(label).length + 1
+            setSpan(ForegroundColorSpan(PhoneUi.MUTED), from, length, 0)
+            setSpan(RelativeSizeSpan(0.8f), from, length, 0)
+        }
+        AlertDialog.Builder(a)
+            .setTitle(R.string.fuel_set_price)
+            .setSingleChoiceItems(arrayOf<CharSequence>(
+                item(R.string.fuel_price_mimit, R.string.fuel_price_mimit_hint),
+                item(R.string.fuel_price_manual, R.string.fuel_price_manual_hint),
+                a.getString(R.string.fuel_price_none)),
+                when { prefs.manualPerLiter(a) != null -> 1; prices.enabled(a) -> 0; else -> 2 }) { d, which ->
+                d.dismiss()
+                if (which == 1) return@setSingleChoiceItems askFuelPrice(a, onChanged)
+                prefs.setPricePerLiter(a, null)
+                prices.setEnabled(a, which == 0)
+                Diag.log("Consumi: prezzo ${if (which == 0) "dal MIMIT" else "nessuno"}")
+                onChanged()
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Prezzo del carburante nell'unita' di volume mostrata (litro o gallone); vuoto = nessuno. */
+    private fun askFuelPrice(a: Activity, onChanged: () -> Unit) {
+        val unit = dev.openboxauto.obd.FuelPrefs.unit(a)
+        val current = dev.openboxauto.obd.FuelPrefs.manualPerLiter(a)?.let { it * unit.litersPerVolume }
+        val edit = EditText(a).apply {
+            setText(current?.let { String.format(java.util.Locale.getDefault(), "%.3f", it).trimEnd('0').trimEnd(',', '.') }.orEmpty())
+            setSelection(text.length)
+            hint = String.format(java.util.Locale.getDefault(), "%.2f", 1.85 * unit.litersPerVolume)
+            setSingleLine()
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789.,")
+        }
+        val box = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(PhoneUi.dp(a, 20), PhoneUi.dp(a, 8), PhoneUi.dp(a, 20), 0)
+            addView(edit)
+        }
+        AlertDialog.Builder(a)
+            .setTitle(if (unit.miles) R.string.fuel_price_title_gal else R.string.fuel_price_title)
+            .setView(box)
+            .setPositiveButton(R.string.dash_save) { _, _ ->
+                val v = edit.text.toString().trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it < 1000 }
+                dev.openboxauto.obd.FuelPrefs.setPricePerLiter(a, v?.let { it / unit.litersPerVolume })
+                Diag.log("Consumi: prezzo ${if (v == null) "tolto" else "impostato"}")
+                onChanged()
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    private fun chooseFuelUnit(a: Activity, onChanged: () -> Unit) {
+        val choices = dev.openboxauto.obd.FuelPrefs.units
+        AlertDialog.Builder(a)
+            .setTitle(R.string.fuel_set_unit)
+            .setSingleChoiceItems(choices.map { dev.openboxauto.obd.FuelPrefs.unitLabel(a, it) }.toTypedArray(),
+                choices.indexOf(dev.openboxauto.obd.FuelPrefs.unitChoice(a))) { d, which ->
+                dev.openboxauto.obd.FuelPrefs.setUnitChoice(a, choices[which])
+                d.dismiss()
+                onChanged()
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    private fun chooseFuelReset(a: Activity, onChanged: () -> Unit) {
+        AlertDialog.Builder(a)
+            .setTitle(R.string.fuel_set_reset)
+            .setSingleChoiceItems(arrayOf(a.getString(R.string.fuel_reset_auto), a.getString(R.string.fuel_reset_manual)),
+                if (dev.openboxauto.obd.FuelPrefs.autoReset(a)) 0 else 1) { d, which ->
+                dev.openboxauto.obd.FuelPrefs.setAutoReset(a, which == 0)
+                d.dismiss()
+                onChanged()
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    private fun confirmFuelReset(a: Activity, onChanged: () -> Unit) {
+        AlertDialog.Builder(a)
+            .setMessage(R.string.fuel_reset_confirm)
+            .setPositiveButton(R.string.fuel_reset_now) { _, _ ->
+                dev.openboxauto.obd.FuelTrip.reset(a)
+                onChanged()
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
     }
 
     /** Stile della scheda Navigazione (auto e dashboard del telefono). */
