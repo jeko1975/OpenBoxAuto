@@ -147,6 +147,14 @@ like navigation prompts, so Android Auto sends them to the car speakers.
   faults and the functions. Trouble codes can be cleared there (mode 04) only with the car
   stopped and the engine off or idling, after two confirmations; nothing else is ever written
   to the car.
+- **OBD alerts while driving.** A strip over any app in OpenBoxAuto, with an optional chime in the
+  car speakers, for high engine temperature, low or high voltage (with separate limits for engine
+  on and off), low fuel, a new trouble code or the engine light coming on. A value must stay past
+  its limit for a while, and an alert does not repeat until the value is back to normal (only high
+  temperature reminds you every 5 minutes). Limits can be changed and each alert switched off; the
+  gauges use the same limits for their colours. It shows the value the car reports, not a
+  diagnosis. A tap opens the OBD dashboard. If another Android Auto app is in front, the chime
+  plays at once and the strip shows when you come back. Tested with the simulator, not yet in a car.
 - **Fuel card.** From the same OBD adapter: consumption now and trip average (l/100 km, km/l or
   mpg), fuel used, range and trip cost, in three styles (numbers, live bar, trip chart). It uses
   the fuel rate if the car gives it, otherwise the air flow, otherwise manifold pressure, RPM and

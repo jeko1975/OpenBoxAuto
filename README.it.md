@@ -1404,6 +1404,46 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           pagine: diviso 5:5, 7:3 e 3:7, modifica accesa e spenta a schermo intero e nel riquadro
           sinistro, riavvio del servizio a schermo diviso, ritorno a schermo intero; a pagine
           anche 14 schede a 5:5 (prime due pagine). Righe sempre intere.
+      - **Avvisi OBD alla guida** (`obd/ObdAlerts.kt`, `obd/ObdAlertEngine.kt`,
+        `strings_obd_alerts.xml`; «Adattatore OBD» → «Avvisi alla guida», accesi di base): una
+        striscia in alto sopra qualsiasi riquadro, la stessa dei messaggi (`car/MessageBanner.kt`),
+        col valore in grande. Dice il valore letto, non cosa e' guasto. Tocco: cruscotto OBD nel
+        riquadro attivo.
+        - **Quali e da quando** (soglie modificabili, ogni avviso si spegne): temperatura motore
+          da 110 °C, per 8 s; tensione da 11,8 V in giu' a motore spento, per 30 s, e da 12,0 V a
+          motore acceso, per 20 s (gli alternatori «intelligenti» scendono a 12,4 V anche se vanno
+          bene); tensione da 15,2 V in su, per 15 s; carburante dal 10%, per un minuto intero
+          (il galleggiante oscilla in curva); codice guasto nuovo o spia motore appena accesa.
+        - **Niente falsi allarmi**: servono almeno 3 letture vere (5 per il carburante); dopo un
+          avviso si tace finche' il valore non rientra con un margine (7 °C, 0,4 V, 8%). Solo la
+          temperatura, se resta alta, si ricorda ogni 5 minuti. Si ignorano i valori impossibili
+          (0 V, sonda staccata, galleggiante a zero secco) e la tensione nei 15 s dopo
+          l'avviamento o lo spegnimento.
+        - **Codici**: si confrontano con quelli gia' visti per l'auto in uso del garage
+          (`obd_seen_faults_<id>`, stato, fuori dal backup). Un codice si dimentica solo quando la
+          centralina dice di non averne piu': se torna, avvisa di nuovo.
+        - **Letture lente** (`Obd.Watch`): durante la sessione dell'auto, anche senza la scheda OBD,
+          un gruppo ogni 2 s a turno (liquido ogni 4 s, tensione coi giri e carburante ogni 8), la
+          spia ogni 30 s, i codici solo se la spia o il loro numero cambia e comunque ogni 5
+          minuti. Tutto in sola lettura.
+        - **Colori e avvisi concordano**: scheda OBD, cruscotto e barra TEMP di K.I.T.T. usano le
+          stesse soglie (`ObdLimits.level`); prima il liquido era rosso a 105 °C sulla scheda e a
+          112 sul cruscotto.
+        - **Suono** nelle casse dell'auto (`KittSfx`, come la voce di un navigatore), quattro note
+          per i gravi e due per gli altri; si spegne a parte.
+        - Un avviso dell'auto passa davanti a un messaggio, che si vede dopo; uno grave davanti a
+          uno che non lo e'. Con un'altra app di Android Auto davanti (Maps, Spotify) la striscia
+          non si puo' disegnare: il suono parte subito e l'avviso compare tornando a OpenBoxAuto,
+          se sono passati meno di 5 minuti.
+        - Test unitari, i primi del progetto: `.\build.ps1 testDebugUnitTest`.
+        - Prova: `DebugObdActivity --es source sim --es force "05=113,42=11.5,2F=8,0C=0"` (liquido,
+          tensione, carburante, giri), `--es codes "P0420,P0301"`, `--ez mil true`,
+          `--es tap "400,60"` (tocco sullo schermo dell'auto).
+        - Provato il 23/12 col simulatore sul Pixel 7 bloccato e il DHU: ogni avviso sui valori e
+          sui codici, sopra YouTube e a schermo diviso, il tocco, un messaggio in attesa, lo
+          spegnimento di un avviso, codici gia' visti dopo un riavvio, Spotify di Android Auto
+          davanti, il rosso che passa davanti all'ambra, la sola spia. Non ancora in auto, ne' con
+          un adattatore vero.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

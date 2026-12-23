@@ -18,6 +18,7 @@ import android.text.TextPaint
 import android.view.View
 import dev.openboxauto.R
 import dev.openboxauto.obd.Obd
+import dev.openboxauto.obd.ObdLimits
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.tr
 import java.text.DateFormat
@@ -266,10 +267,18 @@ class ObdClusterView(context: Context) : View(context) {
     /** Colore di allarme di liquido o carburante, null se va bene. */
     private fun warnColor(i: Int): Int? = when {
         !has[i] -> null
-        i == IC && target[IC] >= 112f -> RED
-        i == IF && target[IF] <= 10f -> AMBER
+        i == IC -> levelColor(ObdPid.COOLANT, target[IC].toDouble())
+        i == IF -> levelColor(ObdPid.FUEL, target[IF].toDouble())
         else -> null
     }
+
+    /** Colori alle stesse soglie degli avvisi alla guida ([dev.openboxauto.obd.ObdAlerts]). */
+    private fun levelColor(p: ObdPid, v: Double): Int? =
+        when (dev.openboxauto.obd.ObdAlerts.limits(context).level(p, v, st.values[ObdPid.RPM.pid])) {
+            ObdLimits.Level.ALARM -> RED
+            ObdLimits.Level.ATTENTION -> AMBER
+            ObdLimits.Level.NORMAL -> null
+        }
 
     private fun drawIcon(c: Canvas, res: Int, cx: Float, cy: Float, size: Float, color: Int) {
         val d = context.getDrawable(res)?.mutate() ?: return
@@ -284,7 +293,7 @@ class ObdClusterView(context: Context) : View(context) {
         val out = mutableListOf<Pair<Int, Int>>()
         if (st.mil == true) out += R.drawable.ic_obd to AMBER
         val volts = st.values[ObdPid.VOLTAGE.pid]
-        if (st.status == Obd.Status.CONNECTED && volts != null && volts < 11.8) out += R.drawable.ic_battery to RED
+        if (st.status == Obd.Status.CONNECTED && volts != null && levelColor(ObdPid.VOLTAGE, volts) == RED) out += R.drawable.ic_battery to RED
         warnColor(IC)?.let { out += R.drawable.ic_thermo to it }
         warnColor(IF)?.let { out += R.drawable.ic_fuel to it }
         return out
@@ -811,7 +820,15 @@ class ObdClusterView(context: Context) : View(context) {
             text.color = K_TEAL
             c.drawText(bar.first, x0 + bw * 0.06f, y + rowH * 0.36f, text)
             val f = if (has[bar.second]) frac(bar.second) else 0f
-            val warn = if (bar.third) floatArrayOf(0.7f, 0.86f) else floatArrayOf(2f, 2f)
+            val warn = when {
+                bar.second == IC -> dev.openboxauto.obd.ObdAlerts.limits(context).coolant.toFloat().let { t ->
+                    // Ambra e rosso alle soglie degli avvisi alla guida (l'ultimo LED acceso, 1 su 20).
+                    fun at(v: Float) = (v - MIN[IC]) / (MAX[IC] - MIN[IC]) - 1f / 20
+                    floatArrayOf(at(t - ObdLimits.COOLANT_NEAR.toFloat()), at(t))
+                }
+                bar.third -> floatArrayOf(0.7f, 0.86f)
+                else -> floatArrayOf(2f, 2f)
+            }
             ledRow(c, x0 + bw * 0.06f, y + rowH * 0.46f, bw * 0.88f, rowH * 0.32f, 20, f, warn)
         }
     }

@@ -38,7 +38,11 @@ import kotlin.random.Random
  */
 class KittSfx(private val context: Context) {
 
-    enum class Fx { BLIP, CHIRP, SCAN, TURBO, VOICE, EJECT }
+    enum class Fx {
+        BLIP, CHIRP, SCAN, TURBO, VOICE, EJECT,
+        /** Avvisi OBD alla guida ([ObdAlerts]): grave e normale. */
+        ALARM, NOTICE,
+    }
 
     /**
      * Suoni che l'utente puo' sostituire con un file suo (impostazioni OBD): il file si copia
@@ -121,7 +125,7 @@ class KittSfx(private val context: Context) {
             Fx.SCAN -> Slot.SCANNER
             Fx.TURBO -> Slot.TURBO
             Fx.EJECT -> Slot.EJECT
-            Fx.VOICE -> null
+            Fx.VOICE, Fx.ALARM, Fx.NOTICE -> null
         }
         if (slot != null && playFile(slot)) return
         runCatching {
@@ -361,6 +365,8 @@ class KittSfx(private val context: Context) {
             Fx.TURBO -> turbo()
             Fx.VOICE -> voice()
             Fx.EJECT -> eject()
+            Fx.ALARM -> chime(doubleArrayOf(988.0, 784.0, 988.0, 784.0), 0.19)
+            Fx.NOTICE -> chime(doubleArrayOf(659.0, 880.0), 0.24)
         }
     }
 
@@ -398,6 +404,21 @@ class KittSfx(private val context: Context) {
                 val s = sin(2 * PI * freq * t) + sin(2 * PI * freq * 3 * t) / 3
                 (s * exp(-t * 28) * min(1.0, i / 60.0)).toFloat() * 0.8f
             })
+        }
+
+        /** Rintocchi morbidi, uno per nota di [notes] ogni [step] s: gli avvisi alla guida. */
+        private fun chime(notes: DoubleArray, step: Double): ShortArray {
+            val tail = 0.35
+            val f = FloatArray((RATE * (step * notes.size + tail)).toInt())
+            notes.forEachIndexed { k, freq ->
+                val from = (RATE * step * k).toInt()
+                for (i in from until f.size) {
+                    val t = (i - from).toDouble() / RATE
+                    val s = sin(2 * PI * freq * t) + sin(2 * PI * freq * 2 * t) * 0.25
+                    f[i] += (s * exp(-t * 9) * min(1.0, t / 0.004)).toFloat() * 0.75f
+                }
+            }
+            return pack(f)
         }
 
         /** Cinguettio che sale: cambio di modo. */

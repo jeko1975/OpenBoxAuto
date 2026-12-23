@@ -13,6 +13,7 @@ import android.widget.Toast
 import dev.openboxauto.PhoneUi.dp
 import dev.openboxauto.car.KittSfx
 import dev.openboxauto.obd.Obd
+import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.obd.ObdBleScan
 import dev.openboxauto.obd.ObdBluetooth
 import dev.openboxauto.obd.ObdPrefs
@@ -95,6 +96,32 @@ class ObdSettingsActivity : Activity() {
         }
         PhoneUi.addSection(page, card)
 
+        // ---- avvisi alla guida ----
+        val alerts = PhoneUi.section(this, getString(R.string.obd_alert_section))
+        for (s in ObdAlerts.Setting.entries) {
+            var row: PhoneUi.Row? = null
+            val icon = when (s) {
+                ObdAlerts.Setting.COOLANT -> R.drawable.ic_thermo
+                ObdAlerts.Setting.FUEL -> R.drawable.ic_fuel
+                else -> R.drawable.ic_battery
+            }
+            row = PhoneUi.row(alerts, icon, if (s == ObdAlerts.Setting.FUEL) PhoneUi.AMBER else PhoneUi.CORAL,
+                getString(s.label), alertLabel(s)) { chooseAlert(s) { row?.subtitle?.text = alertLabel(s) } }
+        }
+        PhoneUi.switchRow(alerts, R.drawable.ic_obd, PhoneUi.AMBER, getString(R.string.obd_alert_set_faults),
+            getString(R.string.obd_alert_off), ObdAlerts.faultsOn(this),
+            subtitleOn = getString(R.string.obd_alert_set_faults_on)) { ObdAlerts.setFaults(this, it) }
+        PhoneUi.switchRow(alerts, R.drawable.ic_music, PhoneUi.GREY, getString(R.string.obd_alert_set_sound),
+            getString(R.string.obd_alert_off), ObdAlerts.soundOn(this),
+            subtitleOn = getString(R.string.obd_alert_set_sound_on)) { ObdAlerts.setSound(this, it) }
+        PhoneUi.addSection(page, alerts)
+        page.addView(TextView(this).apply {
+            text = getString(R.string.obd_alert_hint)
+            textSize = 12f
+            setTextColor(PhoneUi.MUTED)
+            setPadding(dp(this@ObdSettingsActivity, 4), dp(this@ObdSettingsActivity, 6), dp(this@ObdSettingsActivity, 4), 0)
+        })
+
         // ---- suoni dello stile K.I.T.T.: file dell'utente, solo su questo telefono ----
         val sounds = PhoneUi.section(this, getString(R.string.kitt_sounds_section))
         soundRows.clear()
@@ -146,6 +173,31 @@ class ObdSettingsActivity : Activity() {
         Obd.removeListener(update)
         Obd.release(TAG)
         super.onPause()
+    }
+
+    /** "Da 110 °C in su", o spento. */
+    private fun alertLabel(s: ObdAlerts.Setting): String =
+        if (ObdAlerts.on(this, s)) alertChoice(s, ObdAlerts.limit(this, s)) else getString(R.string.obd_alert_off)
+
+    private fun alertChoice(s: ObdAlerts.Setting, v: Double) = getString(s.summary, "${s.pid.format(v)} ${s.pid.unit}")
+
+    /** Soglia di un avviso, o spento. */
+    private fun chooseAlert(s: ObdAlerts.Setting, done: () -> Unit) {
+        // Anche una soglia che non e' fra le proposte (un backup di un'altra versione).
+        val values = (s.choices + ObdAlerts.limit(this, s)).distinct().sorted()
+        val items = listOf(getString(R.string.obd_alert_off)) + values.map { v ->
+            alertChoice(s, v) + if (v == s.default) " · " + getString(R.string.obd_alert_default) else ""
+        }
+        val checked = if (ObdAlerts.on(this, s)) values.indexOf(ObdAlerts.limit(this, s)) + 1 else 0
+        AlertDialog.Builder(this)
+            .setTitle(getString(s.label))
+            .setSingleChoiceItems(items.toTypedArray(), checked) { d, which ->
+                d.dismiss()
+                ObdAlerts.set(this, s, if (which == 0) null else values[which - 1])
+                done()
+            }
+            .setNegativeButton(R.string.obd_cancel, null)
+            .show()
     }
 
     private val soundRows = HashMap<KittSfx.Slot, PhoneUi.Row>()

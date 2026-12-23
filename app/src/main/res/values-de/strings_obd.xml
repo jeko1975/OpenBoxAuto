@@ -50,7 +50,7 @@
     <string name="obd_set_card">Werte und Adapter</string>
     <string name="obd_settings_title">OBD-Adapter</string>
     <string name="obd_settings_row">Fahrzeugdaten auf der OBD-Karte, über einen ELM327-Adapter</string>
-    <string name="obd_settings_hint">Geschwindigkeit, Drehzahl, Temperaturen, Tank und Fehlercodes über einen ELM327-Adapter in der OBD-Buchse. Nur lesen. Er verbindet sich nur, solange die OBD-Karte oder dieser Bildschirm angezeigt wird.</string>
+    <string name="obd_settings_hint">Geschwindigkeit, Drehzahl, Temperaturen, Tank und Fehlercodes über einen ELM327-Adapter in der OBD-Buchse. Nur lesen. Im Auto bleibt er verbunden; auf dem Telefon nur, solange die OBD-Karte oder dieser Bildschirm angezeigt wird.</string>
     <string name="obd_section_adapter">Adapter</string>
     <string name="obd_section_card">Karte</string>
     <string name="obd_section_status">Status</string>

@@ -13,12 +13,18 @@ import android.text.TextUtils
 import dev.openboxauto.Diag
 import dev.openboxauto.MessageAlerts
 import dev.openboxauto.R
+import dev.openboxauto.obd.ObdAlert
+import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.tr
 
 /**
- * Striscia dell'avviso di un messaggio, in alto al centro dello schermo dell'auto, disegnata
+ * Striscia degli avvisi (messaggi e OBD), in alto al centro dello schermo dell'auto, disegnata
  * dal compositore sopra i riquadri come la linguetta ([NavRail]): icona dell'app, mittente e
  * prime parole. Sparisce da sola dopo [SHOW_MS]; un tocco apre l'app nel riquadro attivo.
+ *
+ * Gli avvisi OBD ([ObdAlert]) usano la stessa striscia, un po' piu' alta e col valore in grande, nel
+ * colore della gravita'; un tocco apre il cruscotto OBD. Uno alla volta: un messaggio non copre mai
+ * un avviso dell'auto, aspetta che finisca; un avviso dell'auto passa davanti al messaggio.
  *
  * In movimento ([moving]) niente testo: solo app e mittente. Prende solo i tocchi dentro la
  * striscia; tutto il resto va ai riquadri. Lavora in pixel della superficie dell'auto.
@@ -28,12 +34,14 @@ class MessageBanner(
     private val moving: () -> Boolean,
     /** Tocco sulla striscia: apre l'app del messaggio. */
     private val onOpen: (String) -> Unit,
+    /** Tocco su un avviso OBD. */
+    private val onOpenObd: () -> Unit,
     /** Disegno nuovo: (bitmap, x, y) o null per toglierla. */
     private val onRender: (Bitmap?, Int, Int) -> Unit,
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
-    private val autoHide = Runnable { hide() }
+    private val autoHide = Runnable { next() }
 
     private var width = 0
     private var height = 0
@@ -41,6 +49,10 @@ class MessageBanner(
     private var reserveRight = 0
     private var visible: android.graphics.Rect? = null
     private var message: MessageAlerts.Message? = null
+    private var alert: ObdAlert? = null
+    /** Avvisi OBD in attesa, e l'ultimo messaggio arrivato mentre c'era un avviso OBD. */
+    private val alerts = ArrayDeque<ObdAlert>()
+    private var laterMessage: MessageAlerts.Message? = null
     private var rect = RectF()
 
     private fun px(dp: Float) = dp * scale
@@ -72,39 +84,78 @@ class MessageBanner(
     }
 
     fun show(msg: MessageAlerts.Message) {
+        if (alert != null) {
+            laterMessage = msg
+            return
+        }
         message = msg
+        display(SHOW_MS)
+    }
+
+    /**
+     * Avviso OBD: subito, o dopo quello che si sta leggendo. Uno grave non aspetta: passa davanti
+     * a uno che non lo e', che torna dopo.
+     */
+    fun show(a: ObdAlert) {
+        val shown = alert
+        if (shown != null && a.kind.severe && !shown.kind.severe) alerts.addFirst(shown)
+        else if (shown != null) {
+            alerts.removeAll { it.kind == a.kind }
+            val at = if (a.kind.severe) alerts.indexOfFirst { !it.kind.severe }.takeIf { it >= 0 } ?: alerts.size else alerts.size
+            alerts.add(at, a)
+            return
+        }
+        message?.let { laterMessage = it }
+        message = null
+        alert = a
+        display(if (a.kind.severe) SHOW_SEVERE_MS else SHOW_ALERT_MS)
+    }
+
+    private fun display(ms: Long) {
         handler.removeCallbacks(autoHide)
-        handler.postDelayed(autoHide, SHOW_MS)
+        handler.postDelayed(autoHide, ms)
         render()
     }
 
-    fun hide() {
+    /** Finito questo avviso: il prossimo in attesa, o via la striscia. */
+    private fun next() {
         handler.removeCallbacks(autoHide)
-        if (message == null) return
+        if (message == null && alert == null) return
         message = null
+        alert = null
+        alerts.removeFirstOrNull()?.let { return show(it) }
+        laterMessage?.let { laterMessage = null; return show(it) }
         onRender(null, 0, 0)
     }
 
     /** Auto partita o fermata, o lingua cambiata: si ridisegna se c'e' un avviso. */
     fun refresh() {
-        if (message != null) render()
+        if (message != null || alert != null) render()
     }
 
     /** Tocco sullo schermo dell'auto: true se era sulla striscia (non va alle app). */
     fun onClick(x: Float, y: Float): Boolean {
-        val msg = message ?: return false
+        val msg = message
+        if (msg == null && alert == null) return false
         // Un po' di margine: in auto si tocca al volo.
         val m = px(6f)
         if (x < rect.left - m || x > rect.right + m || y < rect.top - m || y > rect.bottom + m) return false
-        Diag.log("Avviso del messaggio toccato: apro ${msg.pkg}")
-        hide()
-        onOpen(msg.pkg)
+        if (msg != null) Diag.log("Avviso del messaggio toccato: apro ${msg.pkg}")
+        else {
+            Diag.log("Avviso OBD toccato: apro il cruscotto OBD")
+            alerts.clear() // il cruscotto li mostra tutti
+        }
+        next()
+        if (msg != null) onOpen(msg.pkg) else onOpenObd()
         return true
     }
 
     fun release() {
         handler.removeCallbacks(autoHide)
         message = null
+        alert = null
+        alerts.clear()
+        laterMessage = null
     }
 
     // ---- disegno ----
@@ -120,10 +171,16 @@ class MessageBanner(
         typeface = Typeface.DEFAULT_BOLD
     }
     private val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC8D0DA.toInt() }
+    private val big = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt()
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    }
     private val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF8A94A2.toInt() }
 
     private fun render() {
-        val msg = message ?: return
+        val msg = message
+        val obd = alert
+        if (msg == null && obd == null) return
         if (width == 0 || height == 0) return
         val v = visible
         val left = (v?.left ?: 0).coerceIn(0, width - 1)
@@ -133,13 +190,61 @@ class MessageBanner(
         // Larga quanto basta, centrata sulle app: lascia liberi gli angoli (pulsante di Android
         // Auto in alto a destra, linguetta sul bordo).
         val w = minOf(px(440f), area - px(32f)).toInt().coerceAtLeast(1)
-        val h = px(58f).toInt()
+        val h = px(if (obd != null) 70f else 58f).toInt()
         val x = left + (area - w) / 2
         val y = top + px(8f).toInt()
         rect = RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat())
 
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
+        if (obd != null) drawObd(c, obd, w.toFloat(), h.toFloat()) else if (msg != null) drawMessage(c, msg, w, h)
+        onRender(bmp, x, y)
+    }
+
+    /**
+     * Avviso OBD: bordo e icona nel colore della gravita', cosa e' successo a sinistra, il valore
+     * in grande a destra. Uguale da fermi e in movimento: poche parole e un numero.
+     */
+    private fun drawObd(c: Canvas, a: ObdAlert, w: Float, h: Float) {
+        val color = if (a.kind.severe) SEVERE else NOTICE
+        val r = px(16f)
+        c.drawRoundRect(RectF(0f, 0f, w, h), r, r, bg)
+        accent.color = (color and 0x00FFFFFF) or 0x2E000000
+        c.drawRoundRect(RectF(0f, 0f, w, h), r, r, accent)
+        val stroke = px(2f)
+        border.strokeWidth = stroke
+        border.color = color
+        c.drawRoundRect(RectF(stroke / 2, stroke / 2, w - stroke / 2, h - stroke / 2), r, r, border)
+        // Icona scura su un cerchio pieno: si riconosce il colore anche con la coda dell'occhio.
+        val pad = px(14f)
+        val d = px(42f)
+        accent.color = color
+        c.drawCircle(pad + d / 2, h / 2, d / 2, accent)
+        context.getDrawable(ObdAlerts.icon(a))?.mutate()?.apply {
+            setTint(0xFF14181E.toInt())
+            val s = d * 0.31f
+            setBounds((pad + d / 2 - s).toInt(), (h / 2 - s).toInt(), (pad + d / 2 + s).toInt(), (h / 2 + s).toInt())
+            draw(c)
+        }
+        val tx = pad + d + px(13f)
+        val value = ObdAlerts.value(a)
+        big.textSize = px(26f)
+        val valueW = big.measureText(value)
+        if (value.isNotEmpty()) c.drawText(value, w - pad - valueW, h / 2 - (big.ascent() + big.descent()) / 2, big)
+        val room = w - tx - pad - if (value.isEmpty()) 0f else valueW + px(12f)
+        val name = ObdAlerts.title(a)
+        // Le lingue lunghe e lo schermo diviso: prima si rimpicciolisce, poi si taglia.
+        title.textSize = px(19f)
+        val tw = title.measureText(name)
+        if (tw > room) title.textSize = (title.textSize * room / tw * 0.97f).coerceAtLeast(px(14f))
+        c.drawText(ellipsize(name, title, room), tx, h / 2 - px(3f), title)
+        body.textSize = px(13f)
+        c.drawText(ellipsize(ObdAlerts.detail(a), body, room), tx, h / 2 + px(17f), body)
+    }
+
+    private fun drawMessage(c: Canvas, msg: MessageAlerts.Message, w: Int, h: Int) {
+        accent.color = 0xFF3D8BFF.toInt()
+        border.color = 0x33FFFFFF
         val r = px(14f)
         c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, bg)
         border.strokeWidth = px(1f)
@@ -183,7 +288,6 @@ class MessageBanner(
         }
         // Filo azzurro in basso: si vede che e' un avviso e non una parte dell'app.
         c.drawRoundRect(RectF(w * 0.35f, h - px(3f), w * 0.65f, h - px(1f)), px(1f), px(1f), accent)
-        onRender(bmp, x, y)
     }
 
     private fun ellipsize(s: String, paint: TextPaint, room: Float): String =
@@ -192,5 +296,9 @@ class MessageBanner(
     companion object {
         /** Quanto resta l'avviso: abbastanza per leggerlo con un'occhiata, poi sparisce. */
         const val SHOW_MS = 7_000L
+        const val SHOW_ALERT_MS = 9_000L
+        const val SHOW_SEVERE_MS = 14_000L
+        private const val SEVERE = 0xFFFF5A4E.toInt()
+        private const val NOTICE = 0xFFFFB547.toInt()
     }
 }

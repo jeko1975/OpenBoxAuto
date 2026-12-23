@@ -262,9 +262,9 @@ class SurfaceRenderer(
         }
     }
 
-    // Avviso dei messaggi: dichiarati prima di init, perche' addObserver chiama onCreate subito
+    // Avvisi dei messaggi e dell'OBD: dichiarati prima di init, perche' addObserver chiama onCreate subito
     // (la sessione e' gia' CREATED) e onCreate registra messageListener.
-    private val banner: MessageBanner = MessageBanner(carContext, { motion.moving }, { pkg -> openApp(pkg) }) { bitmap, x, y ->
+    private val banner: MessageBanner = MessageBanner(carContext, { motion.moving }, { pkg -> openApp(pkg) }, { openObd() }) { bitmap, x, y ->
         val c = compositor
         if (c != null) c.setBanner(bitmap, x, y) else bitmap?.recycle()
     }
@@ -273,6 +273,27 @@ class SurfaceRenderer(
     private val messageListener: (dev.openboxauto.MessageAlerts.Message) -> Unit = { msg ->
         if (compositor != null) banner.show(msg)
     }
+
+    /**
+     * Avviso OBD: subito sulla striscia; se Android Auto sta mostrando un'altra app (o le nostre
+     * non sono pronte) appena si torna qui, purche' sia ancora fresco. Il suono parte comunque.
+     */
+    private val obdAlertListener: (dev.openboxauto.obd.ObdAlert) -> Unit = { a ->
+        if (onScreen) banner.show(a) else {
+            obdWaiting.removeAll { it.second.kind == a.kind }
+            obdWaiting += android.os.SystemClock.elapsedRealtime() to a
+        }
+    }
+    private val obdWaiting = mutableListOf<Pair<Long, dev.openboxauto.obd.ObdAlert>>()
+
+    private fun showWaitingAlerts() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        obdWaiting.filter { now - it.first < OBD_WAIT_MS }.forEach { banner.show(it.second) }
+        obdWaiting.clear()
+    }
+
+    /** Tocco su un avviso OBD: il cruscotto OBD nel riquadro attivo. */
+    private fun openObd() = showOnFocused { CarObdActivity.component(it) }
 
     init {
         lifecycle.addObserver(this)
@@ -290,6 +311,7 @@ class SurfaceRenderer(
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(videoListener)
         motion.start()
         dev.openboxauto.MessageAlerts.addListener(messageListener)
+        dev.openboxauto.obd.ObdAlerts.addListener(obdAlertListener)
         current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
@@ -303,6 +325,7 @@ class SurfaceRenderer(
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(videoListener)
         motion.stop()
         dev.openboxauto.MessageAlerts.removeListener(messageListener)
+        dev.openboxauto.obd.ObdAlerts.removeListener(obdAlertListener)
         banner.release()
         guardActive = false
         mainHandler.removeCallbacks(guardTick)
@@ -352,6 +375,7 @@ class SurfaceRenderer(
                 rail.setDock(dockOn)
                 rail.setSurface(width, height, dpi)
                 banner.setSurface(width, height, dpi, dockReserve(dockOn))
+                showWaitingAlerts()
                 runAutoStart()
                 refreshVideoGuard()
                 phoneReturn.start()
@@ -639,6 +663,8 @@ class SurfaceRenderer(
 
     companion object {
         private const val GUARD_PERIOD_MS = 2_000L
+        /** Un avviso OBD arrivato con un'altra app di Android Auto davanti vale ancora per cosi'. */
+        private const val OBD_WAIT_MS = 5 * 60_000L
         private const val MAX_COMPOSITOR_RETRIES = 2
 
         /** Sessione dell'auto attiva, per DebugVoiceActivity. */

@@ -15,6 +15,11 @@ import dev.openboxauto.obd.SimulatorTransport
  * --ez card true                 accende la scheda OBD su auto e telefono (false la spegne)
  * --es values "0D,0C,05,42"      valori della scheda (PID esadecimali, da 2 a 4)
  * --es pids "0C,0D,05"           PID che l'auto finta dice di avere (i mancanti spariscono)
+ * --es force "05=113,42=11.5"    avvisi alla guida: valori fissi di liquido (05), tensione (42),
+ *                                carburante (2F) e giri (0C); "" li toglie. Vale subito, senza ricollegarsi
+ * --es codes "P0300,P0420"       codici memorizzati dell'auto finta (al massimo due, "" nessuno)
+ * --ez mil true|false            spia motore, a prescindere dai codici
+ * --es tap "400,60"              tocco sullo schermo dell'auto (pixel), come se lo mandasse Android Auto
  * --ez dtc false                 auto finta senza codici di errore e con la spia spenta
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez settings true             apre la configurazione OBD (non e' esportata)
@@ -36,6 +41,21 @@ class DebugObdActivity : Activity() {
             Diag.log("OBD di prova: PID dell'auto finta $list")
         }
         if (i.hasExtra("parked")) SimulatorTransport.parked = i.getBooleanExtra("parked", false)
+        i.getStringExtra("force")?.let { list ->
+            SimulatorTransport.forced = list.split(",").mapNotNull { e ->
+                val (k, v) = e.split("=").takeIf { it.size == 2 } ?: return@mapNotNull null
+                (k.trim().toIntOrNull(16) ?: return@mapNotNull null) to (v.trim().toDoubleOrNull() ?: return@mapNotNull null)
+            }.toMap()
+            Diag.log("OBD di prova: valori fissi $list")
+        }
+        i.getStringExtra("codes")?.let { list ->
+            SimulatorTransport.codes = list.split(",").map { it.trim().uppercase() }.filter { Regex("[PCBU][0-3][0-9A-F]{3}").matches(it) }.take(2)
+            Diag.log("OBD di prova: codici ${SimulatorTransport.codes}")
+        }
+        i.getStringExtra("tap")?.split(",")?.mapNotNull { it.trim().toFloatOrNull() }?.takeIf { it.size == 2 }?.let { (x, y) ->
+            dev.openboxauto.car.SurfaceRenderer.current?.onClick(x, y)
+        }
+        if (i.hasExtra("mil")) SimulatorTransport.milOn = i.getBooleanExtra("mil", false)
         if (i.hasExtra("dtc")) SimulatorTransport.withDtcs = i.getBooleanExtra("dtc", true)
         i.getStringExtra("values")?.let { list ->
             ObdPrefs.setValues(this, list.split(",").mapNotNull { ObdPid.ofHex(it) })

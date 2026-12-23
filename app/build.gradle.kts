@@ -57,4 +57,6 @@ dependencies {
     // Solo Android 11: per leggere dal TLS di sistema il materiale di chiave dell'accoppiamento
     // del Debug wireless (adb/AdbPairing.kt). Libreria Apache-2.0 dentro l'APK, nessuna app esterna.
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
+    // Test unitari sul PC (app/src/test): .\build.ps1 testDebugUnitTest
+    testImplementation("junit:junit:4.13.2")
 }

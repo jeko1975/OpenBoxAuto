@@ -14,6 +14,8 @@ import android.view.animation.DecelerateInterpolator
 import androidx.annotation.StringRes
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
+import dev.openboxauto.obd.ObdAlerts
+import dev.openboxauto.obd.ObdLimits
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.ObdUi
 import dev.openboxauto.tr
@@ -77,15 +79,18 @@ object ObdCardStyle {
 
     /**
      * Colore d'allarme del valore, null se e' normale: motore e olio freddi (azzurro) o caldi,
-     * batteria scarica o in sovraccarico, poco carburante, giri alti.
+     * batteria scarica o in sovraccarico, poco carburante, giri alti. Liquido, tensione e
+     * carburante alle stesse soglie degli avvisi alla guida ([ObdAlerts]); [rpm] per la tensione.
      */
-    fun warn(p: ObdPid, v: Double?): Int? {
+    fun warn(context: Context, p: ObdPid, v: Double?, rpm: Double?): Int? {
         v ?: return null
         return when (p) {
-            ObdPid.COOLANT -> when { v > 105 -> RED; v > 98 -> AMBER; v < 60 -> COLD; else -> null }
+            ObdPid.COOLANT, ObdPid.VOLTAGE, ObdPid.FUEL -> when (ObdAlerts.limits(context).level(p, v, rpm)) {
+                ObdLimits.Level.ALARM -> RED
+                ObdLimits.Level.ATTENTION -> AMBER
+                ObdLimits.Level.NORMAL -> if (p == ObdPid.COOLANT && v < 60) COLD else null
+            }
             ObdPid.OIL -> when { v > 130 -> RED; v > 120 -> AMBER; v < 60 -> COLD; else -> null }
-            ObdPid.VOLTAGE -> when { v < 11.8 || v > 15.2 -> RED; v < 12.4 -> AMBER; else -> null }
-            ObdPid.FUEL -> when { v < 10 -> RED; v < 20 -> AMBER; else -> null }
             ObdPid.RPM -> when { v > 6500 -> RED; v > 5500 -> AMBER; else -> null }
             ObdPid.INTAKE -> if (v > 60) AMBER else null
             else -> null
@@ -115,6 +120,8 @@ class ObdValuesView(context: Context, private val kind: String) : View(context) 
 
     private var pids: List<ObdPid> = emptyList()
     private var target = mapOf<Int, Double>()
+    /** Giri del motore, anche se la scheda non li mostra: la soglia della tensione dipende da li'. */
+    private var rpm: Double? = null
     private var from = mapOf<Int, Double>()
     private var shown = mapOf<Int, Double>()
     private var anim: ValueAnimator? = null
@@ -123,6 +130,7 @@ class ObdValuesView(context: Context, private val kind: String) : View(context) 
     fun set(pids: List<ObdPid>, values: Map<Int, Double>) {
         val changed = pids != this.pids
         this.pids = pids
+        rpm = values[ObdPid.RPM.pid]
         val next = pids.mapNotNull { p -> values[p.pid]?.let { p.pid to it } }.toMap()
         if (changed || shown.isEmpty() || CarScreen.hides(this)) { anim?.cancel(); target = next; shown = next; invalidate(); return }
         if (next == target) return
@@ -153,7 +161,7 @@ class ObdValuesView(context: Context, private val kind: String) : View(context) 
         return ((v.toFloat() - lo) / (hi - lo)).coerceIn(0f, 1f)
     }
     /** Colore dello stato col valore vero (non quello che sta scorrendo). */
-    private fun warn(p: ObdPid): Int? = ObdCardStyle.warn(p, target[p.pid])
+    private fun warn(p: ObdPid): Int? = ObdCardStyle.warn(context, p, target[p.pid], rpm)
 
     private fun line(c: Canvas, s: String, x: Float, y: Float, size: Float, maxW: Float, color: Int,
                      face: Typeface = Typeface.DEFAULT, align: Paint.Align = Paint.Align.CENTER, minSize: Float = 8 * d) {

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi OBD alla guida (obd/ObdAlerts.kt, ObdSettingsActivity, car/MessageBanner.kt). -->
+<resources>
+    <string name="obd_alert_section">Alerts while driving</string>
+    <string name="obd_alert_hint">A strip at the top of the car screen, over the apps, when a value stays past its limit. It shows the value the car reports, not what is wrong. The same limits set the colours of the OBD card and dashboard. Which values are available depends on the car.</string>
+    <string name="obd_alert_set_coolant">High engine temperature</string>
+    <string name="obd_alert_set_volt_off">Low voltage, engine off</string>
+    <string name="obd_alert_set_volt_on">Low voltage, engine running</string>
+    <string name="obd_alert_set_volt_high">High voltage</string>
+    <string name="obd_alert_set_fuel">Low fuel</string>
+    <string name="obd_alert_from">%1$s or more</string>
+    <string name="obd_alert_below">%1$s or less</string>
+    <string name="obd_alert_default">suggested</string>
+    <string name="obd_alert_off">Off</string>
+    <string name="obd_alert_set_faults">Trouble codes</string>
+    <string name="obd_alert_set_faults_on">A new code, or the engine light coming on</string>
+    <string name="obd_alert_set_sound">Sound in the car</string>
+    <string name="obd_alert_set_sound_on">A short chime through the car speakers</string>
+    <string name="obd_alert_coolant">High engine temperature</string>
+    <string name="obd_alert_volt_low">Low voltage</string>
+    <string name="obd_alert_volt_high">High voltage</string>
+    <string name="obd_alert_fuel">Low fuel</string>
+    <string name="obd_alert_dtc">New trouble code</string>
+    <string name="obd_alert_mil">Engine light on</string>
+    <string name="obd_alert_engine_off">Engine off</string>
+    <string name="obd_alert_battery">Battery · tap for the OBD dashboard</string>
+    <string name="obd_alert_tap">Tap for the OBD dashboard</string>
+</resources>

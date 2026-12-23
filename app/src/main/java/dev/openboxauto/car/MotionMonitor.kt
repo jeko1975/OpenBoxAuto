@@ -21,6 +21,7 @@ import dev.openboxauto.obd.FuelCalc
 import dev.openboxauto.obd.FuelPrefs
 import dev.openboxauto.obd.FuelTrip
 import dev.openboxauto.obd.Obd
+import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.ObdPrefs
 
@@ -33,7 +34,8 @@ import dev.openboxauto.obd.ObdPrefs
  * Vive quanto la sessione dell'auto e alimenta anche il viaggio ([Trip]): stesso GPS, nessun
  * altro ascoltatore. Con un adattatore OBD scelto lo tiene collegato per la sessione e la
  * velocita' dell'auto ([Obd.speedKmh]) vale al posto di quella del GPS finche' arriva; con la
- * scheda Consumi accesa legge anche i valori del consumo e alimenta [FuelTrip].
+ * scheda Consumi accesa legge anche i valori del consumo e alimenta [FuelTrip]. Con gli avvisi alla
+ * guida accesi ([ObdAlerts]) aggiunge le loro letture lente.
  * In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
  * simulata, con qualche posizione imprecisa e qualche salto per provare i filtri del viaggio.
  */
@@ -63,6 +65,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         if (key == ObdPrefs.KEY_SOURCE) syncObd()
         // Scheda Consumi accesa o spenta, o cilindrata cambiata nel garage: altri valori da leggere.
         if (key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED || key == Garage.KEY_CARS) refreshPids()
+        if (key?.startsWith(ObdAlerts.KEY_PREFIX) == true) { ObdAlerts.settingsChanged(); refreshPids() }
     }
 
     /** Ogni lettura dell'OBD (sul thread principale): movimento, viaggio e consumi. */
@@ -76,6 +79,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
             // Saputo cosa da' l'auto, si leggono solo i valori del metodo del consumo.
             if (Obd.state.supported != pidsFor) refreshPids()
             FuelTrip.onObd(context)
+            ObdAlerts.onObd(context)
         }
     }
     private var obdHeld = false
@@ -89,7 +93,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     }
 
     private fun refreshPids() {
-        if (obdHeld) Obd.acquire(OBD_TAG, pids = sessionPids())
+        if (obdHeld) Obd.acquire(OBD_TAG, pids = sessionPids(), watch = ObdAlerts.watch(context))
     }
 
     /** Adattatore scelto e sessione aperta: OBD collegato per la velocita'; altrimenti lasciato. */
@@ -99,7 +103,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         obdHeld = want
         if (want) {
             Obd.addListener(obdListener)
-            Obd.acquire(OBD_TAG, pids = sessionPids())
+            Obd.acquire(OBD_TAG, pids = sessionPids(), watch = ObdAlerts.watch(context))
             Diag.log("Movimento: velocita' anche dall'OBD")
         } else {
             Obd.removeListener(obdListener)

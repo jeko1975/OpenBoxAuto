@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi OBD alla guida (obd/ObdAlerts.kt, ObdSettingsActivity, car/MessageBanner.kt). -->
+<resources>
+    <string name="obd_alert_section">Avisos al conducir</string>
+    <string name="obd_alert_hint">Una franja arriba en la pantalla del coche, sobre las apps, cuando un valor sigue fuera del límite. Muestra el valor que da el coche, no la avería. Los mismos límites dan los colores de la tarjeta y del cuadro OBD. Los valores disponibles dependen del coche.</string>
+    <string name="obd_alert_set_coolant">Temperatura del motor alta</string>
+    <string name="obd_alert_set_volt_off">Tensión baja, motor apagado</string>
+    <string name="obd_alert_set_volt_on">Tensión baja, motor en marcha</string>
+    <string name="obd_alert_set_volt_high">Tensión alta</string>
+    <string name="obd_alert_set_fuel">Combustible bajo</string>
+    <string name="obd_alert_from">Desde %1$s</string>
+    <string name="obd_alert_below">%1$s o menos</string>
+    <string name="obd_alert_default">recomendado</string>
+    <string name="obd_alert_off">Desactivado</string>
+    <string name="obd_alert_set_faults">Códigos de avería</string>
+    <string name="obd_alert_set_faults_on">Un código nuevo o el testigo del motor que se enciende</string>
+    <string name="obd_alert_set_sound">Sonido en el coche</string>
+    <string name="obd_alert_set_sound_on">Un breve aviso por los altavoces del coche</string>
+    <string name="obd_alert_coolant">Temperatura del motor alta</string>
+    <string name="obd_alert_volt_low">Tensión baja</string>
+    <string name="obd_alert_volt_high">Tensión alta</string>
+    <string name="obd_alert_fuel">Combustible bajo</string>
+    <string name="obd_alert_dtc">Nuevo código de avería</string>
+    <string name="obd_alert_mil">Testigo del motor encendido</string>
+    <string name="obd_alert_engine_off">Motor apagado</string>
+    <string name="obd_alert_battery">Batería · toca para el cuadro OBD</string>
+    <string name="obd_alert_tap">Toca para el cuadro OBD</string>
+</resources>

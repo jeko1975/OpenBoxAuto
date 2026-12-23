@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi OBD alla guida (obd/ObdAlerts.kt, ObdSettingsActivity, car/MessageBanner.kt). -->
+<resources>
+    <string name="obd_alert_section">Warnungen während der Fahrt</string>
+    <string name="obd_alert_hint">Ein Streifen oben auf dem Autobildschirm, über den Apps, wenn ein Wert über der Grenze bleibt. Er zeigt den Wert, den das Auto meldet, nicht den Defekt. Dieselben Grenzen bestimmen die Farben der OBD-Karte und des OBD-Cockpits. Welche Werte es gibt, hängt vom Auto ab.</string>
+    <string name="obd_alert_set_coolant">Motortemperatur hoch</string>
+    <string name="obd_alert_set_volt_off">Spannung niedrig, Motor aus</string>
+    <string name="obd_alert_set_volt_on">Spannung niedrig, Motor läuft</string>
+    <string name="obd_alert_set_volt_high">Spannung hoch</string>
+    <string name="obd_alert_set_fuel">Wenig Kraftstoff</string>
+    <string name="obd_alert_from">Ab %1$s</string>
+    <string name="obd_alert_below">%1$s oder weniger</string>
+    <string name="obd_alert_default">empfohlen</string>
+    <string name="obd_alert_off">Aus</string>
+    <string name="obd_alert_set_faults">Fehlercodes</string>
+    <string name="obd_alert_set_faults_on">Ein neuer Code oder die Motorkontrollleuchte geht an</string>
+    <string name="obd_alert_set_sound">Ton im Auto</string>
+    <string name="obd_alert_set_sound_on">Ein kurzer Gong über die Autolautsprecher</string>
+    <string name="obd_alert_coolant">Motortemperatur hoch</string>
+    <string name="obd_alert_volt_low">Spannung niedrig</string>
+    <string name="obd_alert_volt_high">Spannung hoch</string>
+    <string name="obd_alert_fuel">Wenig Kraftstoff</string>
+    <string name="obd_alert_dtc">Neuer Fehlercode</string>
+    <string name="obd_alert_mil">Motorkontrollleuchte an</string>
+    <string name="obd_alert_engine_off">Motor aus</string>
+    <string name="obd_alert_battery">Batterie · für das OBD-Cockpit tippen</string>
+    <string name="obd_alert_tap">Für das OBD-Cockpit tippen</string>
+</resources>

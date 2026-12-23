@@ -56,7 +56,7 @@
     <string name="obd_set_card">Values and adapter</string>
     <string name="obd_settings_title">OBD adapter</string>
     <string name="obd_settings_row">Car data on the OBD card, from an ELM327 adapter</string>
-    <string name="obd_settings_hint">Speed, engine speed, temperatures, fuel and trouble codes from an ELM327 adapter plugged into the car\'s OBD port. Read only. It connects only while the OBD card or this screen is shown.</string>
+    <string name="obd_settings_hint">Speed, engine speed, temperatures, fuel and trouble codes from an ELM327 adapter plugged into the car\'s OBD port. Read only. In the car it stays connected; on the phone only while the OBD card or this screen is shown.</string>
     <string name="obd_section_adapter">Adapter</string>
     <string name="obd_section_card">Card</string>
     <string name="obd_section_status">Status</string>

@@ -83,6 +83,7 @@ object Backup {
         LauncherPrefs.PREFS to listOf(
             Parking.KEY_PREFIX, // dove e' parcheggiata l'auto
             dev.openboxauto.obd.ObdVehicle.MODELS_PREFIX, // modelli scaricati da vPIC: si richiedono
+            dev.openboxauto.obd.ObdAlerts.SEEN_PREFIX, // codici guasto gia' visti per auto
             GarageReminder.KEY_NOTIFIED, // promemoria delle scadenze gia' mostrati
         ),
     )

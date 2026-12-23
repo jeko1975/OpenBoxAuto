@@ -58,7 +58,18 @@ object Obd {
         /** Cancellazione dei codici chiesta dal cruscotto a tutto schermo. */
         val clear: Clear = Clear.NONE,
         val error: String = "",
+        /** Quando si e' letto ogni valore (elapsedRealtime): gli avvisi contano solo letture nuove. */
+        val readAt: Map<Int, Long> = emptyMap(),
+        /** Quanti codici dichiara la centralina (PID 01), null se non letto. */
+        val dtcCount: Int? = null,
     )
+
+    /**
+     * Letture lente per gli avvisi alla guida ([ObdAlerts]): i gruppi di [steps] a turno, uno ogni
+     * [WATCH_STEP_MS], cosi' un giro ha al massimo una o due richieste in piu' e la velocita' non
+     * rallenta; con [faults] ogni tanto spia e numero di codici, e i codici solo se cambiano.
+     */
+    class Watch(val steps: List<Set<ObdPid>>, val faults: Boolean)
 
     enum class Clear { NONE, RUNNING, DONE, REFUSED, FAILED }
 
@@ -74,6 +85,12 @@ object Obd {
     private const val SLOW_EVERY = 6
     /** Giri oltre i quali il motore non e' al minimo: niente cancellazione dei codici. */
     private const val CLEAR_MAX_RPM = 1100.0
+    private const val WATCH_STEP_MS = 2000L
+    /** Spia e numero di codici per gli avvisi. */
+    private const val FAULTS_MS = 30_000L
+    /** Ogni tanto i codici si rileggono comunque: spia e numero possono non cambiare (un codice al
+     *  posto di un altro, o di una centralina diversa da quella che risponde al PID 01). */
+    private const val FAULTS_ALL_MS = 5 * 60_000L
 
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableListOf<() -> Unit>()
@@ -83,6 +100,7 @@ object Obd {
     private val extras = mutableMapOf<String, Set<ObdPid>>()
     /** Chi mostra le lancette: vuole i valori veloci il piu' spesso possibile. */
     private val live = mutableSetOf<String>()
+    private val watches = mutableMapOf<String, Watch>()
     /** Quando si e' letta l'ultima volta la velocita' (elapsedRealtime). */
     @Volatile private var speedAt = 0L
     /** Velocita' piu' vecchia di cosi': adattatore muto, non vale piu'. */
@@ -101,11 +119,15 @@ object Obd {
     /**
      * [tag] mostra i dati; [all] = tutti i valori supportati, non solo quelli della scheda;
      * [pids] = valori che servono a [tag] anche se la scheda non li mostra; [fast] = lancette:
-     * i valori veloci ([ObdPid.FAST]) a ogni giro, senza la pausa di un secondo.
+     * i valori veloci ([ObdPid.FAST]) a ogni giro, senza la pausa di un secondo; [watch] = letture
+     * lente degli avvisi.
      */
-    fun acquire(tag: String, all: Boolean = false, pids: Set<ObdPid> = emptySet(), fast: Boolean = false) {
+    fun acquire(tag: String, all: Boolean = false, pids: Set<ObdPid> = emptySet(), fast: Boolean = false, watch: Watch? = null) {
         main.removeCallbacks(stopLater)
-        synchronized(users) { users[tag] = all; extras[tag] = pids; if (fast) live += tag else live -= tag }
+        synchronized(users) {
+            users[tag] = all; extras[tag] = pids; if (fast) live += tag else live -= tag
+            if (watch != null) watches[tag] = watch else watches -= tag
+        }
         synchronized(lock) {
             if (worker == null) start()
             lock.notifyAll() // dai dettagli: tutti i valori subito
@@ -113,7 +135,7 @@ object Obd {
     }
 
     fun release(tag: String) {
-        val empty = synchronized(users) { users.remove(tag); extras.remove(tag); live.remove(tag); users.isEmpty() }
+        val empty = synchronized(users) { users.remove(tag); extras.remove(tag); live.remove(tag); watches.remove(tag); users.isEmpty() }
         if (empty) {
             main.removeCallbacks(stopLater)
             main.postDelayed(stopLater, GRACE_MS)
@@ -123,6 +145,8 @@ object Obd {
     private val wantsAll: Boolean get() = synchronized(users) { users.values.any { it } }
 
     private val wantsFast: Boolean get() = synchronized(users) { live.isNotEmpty() }
+
+    private val watch: Watch? get() = synchronized(users) { watches.values.firstOrNull() }
 
     private val extraPids: Set<ObdPid> get() = synchronized(users) { extras.values.flatten().toSet() }
 
@@ -243,6 +267,10 @@ object Obd {
                 if (wantsAll) dtcRequested = true
                 clearRequested = false
                 var round = 0
+                var watchRound = 0
+                var watchAt = 0L
+                var faultsAt = SystemClock.elapsedRealtime() + WATCH_STEP_MS // prima i valori della scheda
+                var allFaultsAt = 0L
                 while (alive(gen) && ObdPrefs.source(context).key == sourceKey) {
                     val t0 = SystemClock.elapsedRealtime()
                     if (clearRequested) {
@@ -254,18 +282,36 @@ object Obd {
                         s = readDtcs(elm, s)
                         publish(gen, s)
                     }
+                    val watch = watch
+                    if (watch?.faults == true && t0 >= faultsAt) {
+                        faultsAt = t0 + FAULTS_MS
+                        if (t0 >= allFaultsAt || faultsChanged(elm, state)) {
+                            allFaultsAt = t0 + FAULTS_ALL_MS
+                            s = readDtcs(elm, state)
+                            publish(gen, s)
+                        }
+                    }
                     val fast = wantsFast
                     val slowRound = round++ % SLOW_EVERY == 0
-                    val wanted = if (wantsAll) ObdPid.entries else (ObdPrefs.values(context) + extraPids).distinct()
+                    var step = emptySet<ObdPid>()
+                    if (watch != null && watch.steps.isNotEmpty() && t0 >= watchAt) {
+                        watchAt = t0 + WATCH_STEP_MS
+                        step = watch.steps[watchRound++ % watch.steps.size]
+                    }
+                    val wanted = if (wantsAll) ObdPid.entries else (ObdPrefs.values(context) + extraPids + step).distinct()
                     val values = s.values.toMutableMap()
+                    val readAt = s.readAt.toMutableMap()
                     for (p in wanted) {
                         if (p.pid !in supported || !alive(gen)) continue
                         if (fast && !slowRound && p !in ObdPid.FAST && p.pid in values) continue
                         val v = elm.read(p)
-                        if (v == null) values.remove(p.pid) else values[p.pid] = v
+                        if (v == null) values.remove(p.pid) else {
+                            values[p.pid] = v
+                            readAt[p.pid] = SystemClock.elapsedRealtime()
+                        }
                         if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
                     }
-                    s = state.copy(values = values).takeIf { it.status == Status.CONNECTED } ?: s.copy(values = values)
+                    s = (state.takeIf { it.status == Status.CONNECTED } ?: s).copy(values = values, readAt = readAt)
                     publish(gen, s)
                     nap(gen, if (fast) LIVE_PERIOD_MS else PERIOD_MS - (SystemClock.elapsedRealtime() - t0))
                 }
@@ -336,12 +382,20 @@ object Obd {
         return readDtcs(elm, state).copy(clear = if (ok) Clear.DONE else Clear.FAILED)
     }
 
+    /** Per gli avvisi: spia o numero di codici diversi dall'ultima lettura (false senza PID 01). */
+    private fun faultsChanged(elm: Elm327, s: State): Boolean {
+        if (s.supported?.contains(ObdPid.MONITOR_STATUS) != true) return false
+        val (mil, count) = elm.monitorStatus() ?: return false
+        return mil != s.mil || count != s.dtcCount
+    }
+
     /** Spia (PID 01, se c'e') e codici memorizzati (mode 03). */
     private fun readDtcs(elm: Elm327, s: State): State = try {
-        val mil = if (s.supported?.contains(ObdPid.MONITOR_STATUS) == true) elm.monitorStatus()?.first else null
+        val status = if (s.supported?.contains(ObdPid.MONITOR_STATUS) == true) elm.monitorStatus() else null
+        val mil = status?.first
         val codes = elm.readDtcs()
         Diag.log("OBD: codici di errore ${if (codes.isEmpty()) "nessuno" else codes.joinToString(" ")}, spia ${mil ?: "?"}")
-        state.copy(mil = mil, dtcs = codes, dtcReading = false, dtcFailed = false)
+        state.copy(mil = mil, dtcCount = status?.second, dtcs = codes, dtcReading = false, dtcFailed = false)
     } catch (e: Elm327.NoCarException) {
         throw e
     } catch (e: java.io.IOException) {

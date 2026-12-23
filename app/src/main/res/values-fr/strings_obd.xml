@@ -50,7 +50,7 @@
     <string name="obd_set_card">Valeurs et adaptateur</string>
     <string name="obd_settings_title">Adaptateur OBD</string>
     <string name="obd_settings_row">Données de la voiture sur la carte OBD, via un adaptateur ELM327</string>
-    <string name="obd_settings_hint">Vitesse, régime, températures, carburant et codes défaut via un adaptateur ELM327 branché sur la prise OBD. Lecture seule. Il se connecte seulement quand la carte OBD ou cet écran sont affichés.</string>
+    <string name="obd_settings_hint">Vitesse, régime, températures, carburant et codes défaut via un adaptateur ELM327 branché sur la prise OBD. Lecture seule. En voiture il reste connecté ; sur le téléphone seulement quand la carte OBD ou cet écran sont affichés.</string>
     <string name="obd_section_adapter">Adaptateur</string>
     <string name="obd_section_card">Carte</string>
     <string name="obd_section_status">État</string>

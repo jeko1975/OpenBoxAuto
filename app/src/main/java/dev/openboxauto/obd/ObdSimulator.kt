@@ -19,7 +19,8 @@ import kotlin.math.sin
  * d'aria (MAF) e tipo di carburante (benzina) per la scheda Consumi, il consumo dichiarato (5E)
  * solo se lo si chiede con --es pids. Due codici
  * memorizzati, spia accesa; il mode 04 li cancella fino al prossimo collegamento.
- * Con [supported] e [withDtcs] (DebugObdActivity) si prova un'auto che da' meno dati.
+ * Con [forced], [codes] e [milOn] si provano gli avvisi alla guida ([ObdAlerts]). Con [supported] e
+ * [withDtcs] (DebugObdActivity) si prova un'auto che da' meno dati.
  */
 class SimulatorTransport : ObdTransport {
 
@@ -109,6 +110,7 @@ class SimulatorTransport : ObdTransport {
     private fun mode01(pid: Int): String? {
         if (pid == 0x00 || pid == 0x20 || pid == 0x40) return bitmap(pid)
         if (pid !in supported) return null
+        forced[pid]?.let { return encode(pid, it) }
         val t = (SystemClock.elapsedRealtime() - start) / 1000.0
         // Giro di 105 s: 15 s fermi al minimo (per provare la cancellazione dei codici),
         // poi 0 -> 110 km/h -> 0 in 90 s.
@@ -127,7 +129,7 @@ class SimulatorTransport : ObdTransport {
         val rate = maf / 14.7 / 745 * 3600
         val volts = if (rpm > 0) 14.1 + 0.15 * sin(t / 7) else 12.4
         return when (pid) {
-            ObdPid.MONITOR_STATUS -> "%02X070000".format(if (withDtcs && !cleared) 0x80 or 2 else 0)
+            ObdPid.MONITOR_STATUS -> "%02X070000".format((if (milOn ?: storedCodes().isNotEmpty()) 0x80 else 0) or storedCodes().size)
             0x0D -> "%02X".format(speed.toInt())
             0x0C -> (rpm * 4).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x05 -> "%02X".format((coolant + 40).toInt())
@@ -156,8 +158,21 @@ class SimulatorTransport : ObdTransport {
         return "%08X".format(bits)
     }
 
-    /** Due codici in un frame CAN: P0133 (sonda lambda lenta) e P0420 (catalizzatore). */
-    private fun dtcAnswer(): String = if (!withDtcs || cleared) fmt("4300") else fmt("4302013304 20".replace(" ", ""))
+    private fun storedCodes(): List<String> = if (!withDtcs || cleared) emptyList() else codes
+
+    /** Fino a due codici in un frame CAN. */
+    private fun dtcAnswer(): String = storedCodes().let { list ->
+        fmt("43%02X".format(list.size) + list.joinToString("") { "%X%s".format(("PCBU".indexOf(it[0]) shl 2) or it[1].digitToInt(), it.substring(2)) })
+    }
+
+    /** Un valore forzato nei byte della risposta (il contrario di [ObdPid.decode]). */
+    private fun encode(pid: Int, v: Double): String? = when (pid) {
+        0x05 -> "%02X".format((v + 40).toInt().coerceIn(0, 255))
+        0x2F -> "%02X".format(Math.round(v * 255 / 100).toInt().coerceIn(0, 255))
+        0x42 -> Math.round(v * 1000).toInt().coerceIn(0, 65535).let { "%02X%02X".format(it / 256, it % 256) }
+        0x0C -> (v * 4).toInt().coerceIn(0, 65535).let { "%02X%02X".format(it / 256, it % 256) }
+        else -> null
+    }
 
     companion object {
         /** Telaio dell'auto finta: costruttore Geely (L6T), anno del modello 2025 (S), il resto a zero. */
@@ -169,6 +184,18 @@ class SimulatorTransport : ObdTransport {
 
         @Volatile
         var withDtcs = true
+
+        /** Codici memorizzati, al massimo due: P0133 (sonda lambda lenta) e P0420 (catalizzatore). */
+        @Volatile
+        var codes: List<String> = listOf("P0133", "P0420")
+
+        /** Spia motore; null = accesa se ci sono codici. */
+        @Volatile
+        var milOn: Boolean? = null
+
+        /** Valori fissi per PID: liquido 05, tensione 42, carburante 2F, giri 0C (--es force). */
+        @Volatile
+        var forced: Map<Int, Double> = emptyMap()
 
         /** Auto ferma al minimo (DebugObdActivity --ez parked true): per provare la cancellazione. */
         @Volatile
