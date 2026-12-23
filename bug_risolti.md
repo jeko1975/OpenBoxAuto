@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-23 — Scheda Consumi: costo tagliato nel grafico e unita' automatica sbagliata (commit 0373d50)
+- **Sintomo**: nel «Grafico del viaggio» il costo col giorno dei prezzi MIMIT usciva coi puntini
+  al posto della cifra («€0.…»). Fra le unita', «Automatica (…)» mostrava quella scelta adesso:
+  con l'app in inglese britannico diceva l/100 km invece di mpg.
+- **Causa**: `FuelView.line` rimpiccioliva il testo alla larghezza esatta, ma la larghezza non
+  scala esatta col corpo e `ellipsize` lo trovava piu' largo di un soffio. `FuelPrefs.unitLabel`
+  chiedeva l'unita' in uso invece di quella dell'automatico.
+- **Correzione**: il testo si riduce al 97% del giusto; il costo prende tutto il posto che la
+  media lascia e, se non basta, salta la parola «Costo». L'etichetta calcola l'unita' automatica.
+  Provato sul Pixel 7 col DHU, in italiano e in inglese britannico.
+
 ## 2026-12-23 — Seconda riga del cruscotto tagliata a pochi pixel (commit f11e844)
 - **Sintomo**: sul DHU, con quattro schede e le righe automatiche, reinstallando l'app o
   riavviando il servizio col cruscotto aperto la seconda riga tornava alta circa 12 px e
