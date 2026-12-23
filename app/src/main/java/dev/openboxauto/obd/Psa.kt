@@ -42,8 +42,17 @@ object Psa {
     fun rawText(raw: Map<Int, IntArray>): String =
         raw.entries.joinToString(" ") { (did, b) -> "%04X=".format(did) + b.joinToString("") { "%02X".format(it) } }
 
-    /** Tutte e sole le richieste del servizio 22 che possono partire ([Elm327.ReadOnly]). */
-    val REQUESTS: Set<String> = (listOf(DID_RPM, DID_COOLANT) + LOG_ONLY + PIDS.map { it.did }).map { request(it) }.toSet()
+    /**
+     * Elenco dei guasti della centralina motore (servizio 19, UDS): quelli presenti (bit 0 dello stato) o
+     * confermati (bit 3). Ci stanno anche i codici del costruttore che al mode 03 puo' non dare, come il P1435
+     * della cerina. Legge e basta: a cancellare sarebbe il servizio 14, che qui non c'e'.
+     */
+    const val FAULTS = "190209"
+    const val FAULT_MASK = 0x09
+
+    /** Tutte e sole le richieste che possono partire verso la centralina PSA ([Elm327.ReadOnly]). */
+    val REQUESTS: Set<String> =
+        (listOf(DID_RPM, DID_COOLANT) + LOG_ONLY + PIDS.map { it.did }).map { request(it) }.toSet() + FAULTS
 
     fun request(did: Int): String = "22%04X".format(did)
 

@@ -147,4 +147,83 @@ class PsaTest {
         assertThrows(Elm327.NoCarException::class.java) { Elm327(l).let { e -> e.psa { e.psaRead(0xD467) } } }
         assertEquals("ATAR", l.sent.last())
     }
+
+    // ---- guasti (servizio 19) ----
+
+    private fun faults(answer: String, l: Line = Line { if (it == Psa.FAULTS) answer else "OK" }) = Elm327(l).let { e -> e.psa { e.psaFaults() }!! }
+    private fun codes(answer: String) = faults(answer).list.codes.map { it.code }
+
+    @Test fun guastiInUnFrame() {
+        val l = Line { if (it == Psa.FAULTS) "59 02 FF 14 35 13 2F" else "OK" }
+        val r = faults("", l)
+        assertEquals(CodeList(Outcome.OK, listOf(EcuCode("P1435", ""))), r.list)
+        assertEquals("P1435-13/2F", r.detail)
+        assertEquals(listOf("ATSH6A8", "ATCRA688", "ATFCSH6A8", "ATFCSD30000A", "ATFCSM1", "190209", "ATFCSM0", "ATSH7DF", "ATAR"), l.sent)
+        assertEquals(CodeList(Outcome.OK), faults("5902FF").list) // nessun guasto
+    }
+
+    @Test fun guastiInPiuFrame() {
+        val r = faults("00F\r0: 59 02 FF 14 35 13\r1: 2F C1 18 87 08 14 34\r2: 00 2F 00 00 00 00 00")
+        assertEquals(listOf("P1435", "U0118", "P1434"), r.list.codes.map { it.code })
+        assertFalse(r.list.partial)
+    }
+
+    /** Conta solo un guasto presente o confermato; le prove non ancora fatte (50) restano nel registro. */
+    @Test fun statoDelGuasto() {
+        val r = faults("00B\r0:5902FF143513\r1:50144600080000")
+        assertEquals(listOf("P1446"), r.list.codes.map { it.code })
+        assertEquals("P1435-13/50 P1446-00/08", r.detail)
+    }
+
+    /** Un rifiuto o un silenzio non sono mai «nessun codice». */
+    @Test fun guastiNonLetti() {
+        assertEquals(Outcome.UNSUPPORTED, faults("7F1911").list.outcome)
+        assertEquals(Outcome.UNSUPPORTED, faults("7F197F").list.outcome)
+        assertEquals(Outcome.UNSUPPORTED, faults("NO DATA").list.outcome)
+        assertEquals(Outcome.FAILED, faults("7F1922").list.outcome)
+        assertEquals(Outcome.FAILED, faults("CAN ERROR").list.outcome)
+        assertTrue(faults("5902FF1435").list.partial)
+        assertEquals(listOf("P1435"), codes("7F1978\r5902FF1435132F")) // «aspetta», poi la risposta
+    }
+
+    @Test fun guastiConAttesa() {
+        var n = 0
+        val l = Line { if (it != Psa.FAULTS) "OK" else if (++n < 3) "7F1978" else "5902FF1435132F" }
+        assertEquals(listOf("P1435"), faults("", l).list.codes.map { it.code })
+        val never = Line { if (it == Psa.FAULTS) "7F1978" else "OK" }
+        assertEquals(Outcome.FAILED, faults("", never).list.outcome)
+        assertEquals(Outcome.FAILED, faults("7F1978\rNO DATA").list.outcome)
+        assertEquals(3, never.sent.count { it == Psa.FAULTS })
+    }
+
+    /** Adattatore senza controllo di flusso a scelta: arriva il primo frame, e il primo codice si tiene. */
+    @Test fun guastiSenzaControlloDiFlusso() {
+        val l = Line { if (it == Psa.FAULTS) "00B\r0:5902FF143513" else if (it.startsWith("ATFC")) "?" else "OK" }
+        assertEquals(CodeList(Outcome.OK, listOf(EcuCode("P1435", "")), partial = true), faults("", l).list)
+        assertFalse("ATFCSM0" in l.sent)
+        // Acceso e poi non piu' spento: si riparte da capo, le letture standard lunghe non arriverebbero.
+        assertThrows(Elm327.AdapterStateException::class.java) { faults("", Line { if (it == "ATFCSM0") "?" else if (it == Psa.FAULTS) "5902FF" else "OK" }) }
+    }
+
+    /** La richiesta dei guasti va solo alla centralina motore. */
+    @Test fun guastiSoloAllaCentralina() {
+        val l = Line { "OK" }
+        assertThrows(IllegalStateException::class.java) { Elm327(l).psaFaults() }
+        assertFalse(Psa.FAULTS in l.sent)
+    }
+
+    /** L'auto finta: la lettura standard non vede il P1435, quella diretta si'. */
+    @Test fun simulatore() {
+        val before = SimulatorTransport.psa
+        SimulatorTransport.psa = true
+        try {
+            val t = SimulatorTransport().apply { open() }
+            val e = Elm327(t).apply { init(); supportedPids() }
+            assertFalse(e.codes(3).codes.any { it.code == "P1435" })
+            assertEquals(CodeList(Outcome.OK, listOf(EcuCode("P1435", ""), EcuCode("P1434", ""))), e.psa { e.psaFaults() }!!.list)
+            assertEquals(SimulatorTransport.VIN, e.vin())
+        } finally {
+            SimulatorTransport.psa = before
+        }
+    }
 }

@@ -61,7 +61,7 @@ class SimulatedDiag(private val scenario: SimScenario, private val cleared: Bool
 
     /** Codici per centralina, in esadecimale. */
     private fun stored(): List<List<String>> = if (cleared) List(ecus) { emptyList() } else when (scenario) {
-        SimScenario.FAULTS -> listOf(codes.map { "%X%s".format(("PCBU".indexOf(it[0]) shl 2) or it[1].digitToInt(), it.substring(2)) })
+        SimScenario.FAULTS -> listOf(codes.map { hex(it) })
         SimScenario.KLINE, SimScenario.ISO -> listOf(listOf("0133", "0420"))
         SimScenario.DIESEL -> listOf(listOf("2002"))
         SimScenario.MULTI, SimScenario.CAN29 -> listOf(listOf("0133", "0420", "0171", "1456"), listOf("0700"))
@@ -169,13 +169,16 @@ class SimulatedDiag(private val scenario: SimScenario, private val cleared: Bool
         return "%08X".format(bits)
     }
 
-    private companion object {
+    companion object {
+        /** "P1435" -> "1435", "U0118" -> "C118". */
+        fun hex(code: String): String = "%X%s".format(("PCBU".indexOf(code[0]) shl 2) or code[1].digitToInt(), code.substring(2))
+
         /** Valori al momento del guasto: 87 km/h, 2250 giri, motore caldo. */
-        val FREEZE = mapOf(0x04 to "6B", 0x05 to "82", 0x06 to "86", 0x07 to "8F", 0x0B to "3D", 0x0C to "2328",
+        private val FREEZE = mapOf(0x04 to "6B", 0x05 to "82", 0x06 to "86", 0x07 to "8F", 0x0B to "3D", 0x0C to "2328",
             0x0D to "57", 0x0E to "9A", 0x0F to "3E", 0x11 to "33", 0x1F to "0474", 0x2F to "8C", 0x33 to "63", 0x42 to "3728")
 
         /** MID -> prove: TID, unita', valore, minimo, massimo. Il 21 (catalizzatore) e' fuori limite. */
-        val PETROL_TESTS = sortedMapOf(
+        private val PETROL_TESTS = sortedMapOf(
             0x01 to listOf("010B01C201C201C2", "05100032000000C8", "800B02EE025803E8"),
             0x02 to listOf("070B006400000190", "080B030202580FFF"),
             0x21 to listOf("801EC2AA00009A00"),
@@ -185,7 +188,7 @@ class SimulatedDiag(private val scenario: SimScenario, private val cleared: Bool
             0xA3 to listOf("0B24000000000032", "0C24000000000032"),
             0xE1 to listOf("A075123400002000"), // del costruttore, unita' sconosciuta
         )
-        val DIESEL_TESTS = sortedMapOf(
+        private val DIESEL_TESTS = sortedMapOf(
             0x31 to listOf("80AFFC18F83007D0"),
             0x85 to listOf("8117012C00000BB8", "82FDFF38FC1803E8"),
             0xB0 to listOf("8017C2AA00009A00"),

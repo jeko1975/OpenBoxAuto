@@ -27,6 +27,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez start true                auto finta a motore spento che si avvia dopo 25 s (storico della batteria); riparte il collegamento
  * --ez psa true                  auto finta PSA diesel, coi dati propri di obd/Psa.kt; riparte il collegamento
+ * --es psacodes "P1435,U0118"   codici che l'auto finta PSA da' solo alla richiesta diretta ("" nessuno)
  * --es rest 12.1                 tensione a riposo dell'auto finta
  * --ei battery_days 40           riempie lo storico del simulatore con giorni finti, gli ultimi in calo
  * --ez history true              apre la batteria nel tempo
@@ -72,6 +73,9 @@ class DebugObdActivity : Activity() {
         }
         if (i.hasExtra("start")) SimulatorTransport.startup = i.getBooleanExtra("start", false)
         if (i.hasExtra("psa")) SimulatorTransport.psa = i.getBooleanExtra("psa", false)
+        i.getStringExtra("psacodes")?.let { list ->
+            SimulatorTransport.psaCodes = list.split(",").map { it.trim().uppercase() }.filter { Regex("[PCBU][0-3][0-9A-F]{3}").matches(it) }
+        }
         i.getStringExtra("rest")?.toDoubleOrNull()?.let { SimulatorTransport.restVolts = it }
         if (i.hasExtra("battery_days")) seedBattery(i.getIntExtra("battery_days", 40))
         if (i.hasExtra("mil")) SimulatorTransport.milOn = i.getBooleanExtra("mil", false)

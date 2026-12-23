@@ -1813,6 +1813,20 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           motore freddo olio e liquido hanno la stessa temperatura e la formula giusta non si distingue.
         - Prove: `ObdLogTest`, `PsaDtcTest`; sul Realme col simulatore.
     - **0.25.0** (in corso, dopo la 0.24.0):
+      - **Codici PSA chiesti alla centralina motore** (`Elm327.psaFaults`, `Psa.FAULTS`). La 0.24.0 spiegava i
+        codici PSA ma li cercava solo con le letture standard (mode 03, 07 e 0A), dove un codice del
+        costruttore come il P1435 (cerina) puo' non esserci. Ora si chiede anche `19 02 09` a 6A8: guasti presenti
+        o confermati, sola lettura, senza aprire sessioni. Cancellare sarebbe il servizio 14, che non c'e'.
+        - Pagina delle anomalie: sezione «Centralina motore (PSA)» con i soli codici che non sono gia' fra i
+          memorizzati. Entrano anche in avvisi, tema K.I.T.T. e registrazioni.
+        - **Risposte lunghe**: con due codici non basta un frame, e l'ELM327 da se' chiede il seguito solo agli
+          indirizzi standard. Per la durata della lettura lo si imposta a mano (`ATFCSH6A8`, `ATFCSD30000A`,
+          `ATFCSM1`), poi `ATFCSM0`; se non lo conferma si rifa' il collegamento. Un clone che non lo sa fare da'
+          almeno il primo codice, segnato come lettura incompleta.
+        - Rifiuto, silenzio o errore non diventano mai «nessun codice». Nel registro: «OBD: codici dalla
+          centralina motore PSA: P1435; P1435-13/2F» (codice, tipo di guasto, stato).
+        - Prova: `DebugObdActivity --es source sim --ez psa true --ez dtc false --es psacodes P1435`. Provato il
+          23/12 col simulatore sul Realme e coi test (`PsaTest`). **Non provato su un'auto**.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

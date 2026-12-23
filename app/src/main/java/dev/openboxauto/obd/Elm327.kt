@@ -10,7 +10,7 @@ import java.io.IOException
  * di impostazione dell'adattatore elencati e le richieste che leggono: "01xx" (dati correnti),
  * "02xx00" (dati salvati al momento del guasto), "03", "07" e "0A" (codici memorizzati, in attesa
  * e permanenti), "06xx" (esito dei test interni), "0902" (numero di telaio) e i pochi "22xxxx"
- * elencati in [Psa] (dati delle auto PSA, solo dentro [psa]). Nessun altro mode
+ * elencati in [Psa] piu' "190209" (dati e guasti delle auto PSA, solo dentro [psa]). Nessun altro mode
  * puo' partire con [send]: il 04 (cancella i codici e azzera i controlli) sta solo in
  * [clearDtcs], quelli che scrivono nella centralina o comandano attuatori non sono nel codice.
  */
@@ -178,6 +178,33 @@ class Elm327(private val transport: ObdTransport) {
             ?.let { hexBytes(it.substring(prefix.length)).toIntArray() }
     }
 
+    /**
+     * Guasti della centralina motore PSA ([Psa.FAULTS]), solo dentro [psa]. Con due codici la risposta non sta
+     * piu' in un frame solo: per avere il resto l'adattatore deve dire «continua» (controllo di flusso) proprio a
+     * 6A8, e da se' lo sa fare solo con gli indirizzi standard. Alla fine torna automatico, se no
+     * [AdapterStateException]. Chi non sa farlo legge almeno il primo codice.
+     */
+    fun psaFaults(): UdsCodes {
+        fun ok(cmd: String) = try { "OK" in send(cmd, 2000) } catch (e: IOException) { false }
+        var manual = false
+        try {
+            if (FLOW_SETUP.all { "OK" in send(it, 2000) }) {
+                manual = true // da subito: se la risposta si perde potrebbe essere acceso
+                manual = "OK" in send(FLOW_MANUAL, 2000)
+            }
+            var lines = emptyList<String>()
+            for (i in 1..3) {
+                lines = send(Psa.FAULTS, 5000)
+                if (lines.any { it.startsWith("UNABLETOCONNECT") }) throw NoCarException()
+                // «Aspetta» (7F 19 78) e poi piu' niente: l'adattatore ha smesso di ascoltare, si richiede.
+                if (DiagDecoder.UDS_WAIT !in lines || lines.any { it != DiagDecoder.UDS_WAIT && !it.startsWith("NODATA") }) break
+            }
+            return DiagDecoder.udsCodes(lines)
+        } finally {
+            if (manual && !ok(FLOW_AUTO) && !ok(FLOW_AUTO)) throw AdapterStateException("l'adattatore non torna al controllo di flusso automatico")
+        }
+    }
+
     private val headerKind: HeaderKind get() = when (protocol.lastOrNull()) {
         '7', '9' -> HeaderKind.CAN29
         else -> if (isCan) HeaderKind.CAN11 else HeaderKind.BUS
@@ -342,7 +369,7 @@ class Elm327(private val transport: ObdTransport) {
     private fun exchange(cmd: String, timeoutMs: Long): List<String> {
         // Una richiesta standard (o la cancellazione) non va mai alla sola centralina PSA, e viceversa.
         val bare = cmd.replace(" ", "").uppercase()
-        check(bare.startsWith("AT") || bare.startsWith("22") == psaAddress) { "$cmd all'indirizzo sbagliato" }
+        check(bare.startsWith("AT") || (bare in Psa.REQUESTS) == psaAddress) { "$cmd all'indirizzo sbagliato" }
         val input = transport.input
         val output = transport.output
         // Avanzi di una risposta precedente (arrivata dopo un timeout) farebbero confusione.
@@ -386,11 +413,12 @@ class Elm327(private val transport: ObdTransport) {
      * le risposte (aggiunge chi ha risposto), non arriva all'auto e si usa solo in [diagnosis].
      * ATRV legge la tensione sulla presa OBD senza chiedere niente all'auto. I
      * comandi AT si elencano uno per uno, mai con un'espressione: di ATSH e ATCRA ci sono solo gli
-     * indirizzi della centralina motore PSA e il ritorno a quello standard ([psa]).
+     * indirizzi della centralina motore PSA e il ritorno a quello standard ([psa]); gli ATFC dicono solo come
+     * chiedere il resto di una risposta lunga ([psaFaults]).
      */
     object ReadOnly {
         private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATRV",
-            "ATSH6A8", "ATCRA688", "ATSH7DF", "ATAR", "ATCRA")
+            "ATSH6A8", "ATCRA688", "ATSH7DF", "ATAR", "ATCRA", "ATFCSH6A8", "ATFCSD30000A", "ATFCSM1", "ATFCSM0")
         /** Mode 09 solo per il numero di telaio: legge e basta. */
         private const val VIN_REQUEST = "0902"
         private val MODE01 = Regex("01[0-9A-F]{2}")
@@ -415,6 +443,10 @@ class Elm327(private val transport: ObdTransport) {
     companion object {
         private const val CLEAR_DTCS = "04"
         private val PSA_ON = listOf("ATSH6A8", "ATCRA688")
+        /** Controllo di flusso verso 6A8: «manda tutto, 10 ms fra un frame e l'altro» (i cloni lenti ne perdono). */
+        private val FLOW_SETUP = listOf("ATFCSH6A8", "ATFCSD30000A")
+        private const val FLOW_MANUAL = "ATFCSM1"
+        private const val FLOW_AUTO = "ATFCSM0"
         const val MODE_STORED = 0x03
         const val MODE_PENDING = 0x07
         const val MODE_PERMANENT = 0x0A

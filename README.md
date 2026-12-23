@@ -210,7 +210,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   read from the VIN). They are shown only if the same computer's coolant temperature or engine speed matches
   the standard reading. The other computers (body, ABS, airbag) are on pins a normal ELM327 does
   not reach. Tested with the simulator, not yet in a car. On these cars 269 more trouble codes name the part
-  involved, so the filter additive (Eolys), AdBlue and the particulate filter are told apart.
+  involved, so the filter additive (Eolys), AdBlue and the particulate filter are told apart. After 0.24.0 the
+  app also asks the engine computer for its own fault list, because the standard reading may leave out maker
+  codes such as P1435.
 - **Share the OBD log.** The car's raw answers stay in a log on the phone (512 KB at most); a button in the OBD
   settings shows it and sends it to the app you choose. VIN, plate, position, adapter name and address are left out.
 - **OBD alerts while driving.** A strip over any app in OpenBoxAuto, with an optional chime in the

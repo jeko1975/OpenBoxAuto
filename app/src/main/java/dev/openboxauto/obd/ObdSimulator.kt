@@ -33,6 +33,8 @@ class SimulatorTransport : ObdTransport {
     private var searched = false
     /** Dopo ATSH6A8 le richieste vanno solo alla centralina motore PSA. */
     private var psaAddress = false
+    /** Dopo ATFCSM1 le risposte PSA lunghe arrivano intere; se no solo il primo frame, come dal vero. */
+    private var flow = false
     private var open = false
     /** Codici cancellati col mode 04: tornano al prossimo collegamento, come un guasto vero. */
     private var cleared = false
@@ -82,7 +84,7 @@ class SimulatorTransport : ObdTransport {
         val cmd = raw.replace(" ", "").uppercase()
         val prefix = if (echo) "$raw\r" else ""
         when {
-            cmd == "ATZ" -> { echo = true; spaces = true; headers = false; searched = false; psaAddress = false; reply("$prefix\rELM327 v1.5", 300) }
+            cmd == "ATZ" -> { echo = true; spaces = true; headers = false; searched = false; psaAddress = false; flow = false; reply("$prefix\rELM327 v1.5", 300) }
             cmd == "ATE0" -> { echo = false; reply("${prefix}OK") }
             cmd == "ATS0" -> { spaces = false; reply("${prefix}OK") }
             cmd == "ATDPN" -> reply(prefix + diag.protocol)
@@ -90,7 +92,9 @@ class SimulatorTransport : ObdTransport {
             cmd == "ATH1" || cmd == "ATH0" -> { headers = cmd == "ATH1"; reply("${prefix}OK") }
             cmd == "ATRV" -> reply("$prefix%.1fV".format(java.util.Locale.ROOT, volts(rpmNow()) - 0.1))
             cmd.startsWith("ATSH") -> { psaAddress = cmd == "ATSH6A8"; reply("${prefix}OK") }
+            cmd == "ATFCSM1" || cmd == "ATFCSM0" -> { flow = cmd == "ATFCSM1"; reply("${prefix}OK") }
             cmd.startsWith("AT") -> reply("${prefix}OK")
+            psa && psaAddress && cmd == Psa.FAULTS -> reply(prefix + psaFaultsAnswer().joinToString("\r") { fmt(it) }, 60)
             psaAddress || cmd.startsWith("22") -> reply(prefix + if (psa && psaAddress && cmd.length == 6 && cmd.startsWith("22")) fmt(psaAnswer(cmd.substring(2))) else "NO DATA")
             cmd in listOf("03", "07", "0A") || cmd.startsWith("02") || cmd.startsWith("06") ->
                 reply(prefix + diag.answer(cmd).joinToString("\r") { if (it.contains(' ')) it else fmt(it) }, 60)
@@ -132,6 +136,13 @@ class SimulatorTransport : ObdTransport {
             else -> null
         }
         return if (data == null) "7F2231" else "62$did$data"
+    }
+
+    /** Servizio 19: i codici [psaCodes], che al mode 03 l'auto finta non da'. Il mode 04 cancella anche questi. */
+    private fun psaFaultsAnswer(): List<String> {
+        val hex = "5902FF" + if (cleared) "" else psaCodes.joinToString("") { SimulatedDiag.hex(it) + "132F" }
+        val lines = SimulatedDiag(SimScenario.CLEAN, false).render(listOf(SimulatedDiag.Msg(0, hex)))
+        return if (flow) lines else lines.take(2)
     }
 
     /** Telaio finto (WMI di Geely, anno 2025 = "S"), in tre frame CAN come un adattatore vero. */
@@ -266,6 +277,10 @@ class SimulatorTransport : ObdTransport {
         /** L'auto finta e' una PSA diesel e da' anche i dati di [Psa] (--ez psa true). */
         @Volatile
         var psa = false
+
+        /** Codici che l'auto finta PSA da' solo alla richiesta diretta (--es psacodes). */
+        @Volatile
+        var psaCodes: List<String> = listOf("P1435", "P1434")
 
         /** Auto ferma al minimo (DebugObdActivity --ez parked true): per provare la cancellazione. */
         @Volatile

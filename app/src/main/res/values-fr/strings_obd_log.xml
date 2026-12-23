@@ -59,4 +59,6 @@
     <string name="obd_log_share">Partager</string>
     <string name="obd_log_read">Lire</string>
     <string name="obd_log_empty">Aucune connexion OBD enregistrée pour l\'instant</string>
+    <string name="obd_diag_maker">Calculateur moteur (PSA)</string>
+    <string name="obd_diag_maker_hint">Demandés directement au calculateur moteur : des codes que la lecture standard ne montre pas.</string>
 </resources>

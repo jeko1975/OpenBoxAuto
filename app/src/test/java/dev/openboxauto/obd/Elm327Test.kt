@@ -174,11 +174,11 @@ class Elm327Test {
         assertEquals(setOf("01", "06", "09"), two.map { it.take(2) }.toSet())
         assertEquals(listOf("0902"), two.filter { it.startsWith("09") })
         val three = (0..0xFFFFFF).asSequence().map { "%06X".format(it) }
-            .filter { it.startsWith("02") || it.startsWith("22") || it[5] == '0' }.filter { Elm327.ReadOnly.allowed(it) }.toList()
+            .filter { it.startsWith("02") || it.startsWith("19") || it.startsWith("22") || it[5] == '0' }.filter { Elm327.ReadOnly.allowed(it) }.toList()
         val (freeze, psa) = three.partition { it.startsWith("02") }
         assertEquals(256, freeze.size)
         assertTrue(freeze.all { it.endsWith("00") })
-        assertEquals(Psa.REQUESTS, psa.toSet()) // del servizio 22 solo i dati PSA elencati
+        assertEquals(Psa.REQUESTS, psa.toSet()) // solo i dati PSA elencati e l'elenco dei guasti
     }
 
     /** Quello che scrive, comanda o riprogramma non arriva al filo, comunque sia scritto. */

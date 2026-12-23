@@ -430,14 +430,40 @@ object Obd {
         }
     }
 
+    /** Si puo' chiedere alla centralina motore PSA: marca del gruppo e adattatore che non ha gia' dato problemi. */
+    private fun psaCar(context: android.content.Context, elm: Elm327, source: ObdSource): Boolean {
+        val make = if (source.kind == ObdSource.Kind.SIMULATOR) (if (SimulatorTransport.psa) "Opel" else "") else ObdVehicle.effectiveMake(context)
+        return Psa.applies(make, elm.protocol) && psaRefusedBy != source.key
+    }
+
+    /**
+     * Guasti chiesti alla centralina motore PSA ([Psa.FAULTS], sola lettura): i codici del costruttore possono
+     * non esserci fra quelli standard. Null se non e' una PSA.
+     */
+    private fun readPsaFaults(elm: Elm327): CodeList? {
+        val context = OpenBoxApp.instance
+        val source = ObdPrefs.source(context)
+        if (source.key != sourceKey || !psaCar(context, elm, source)) return null
+        var r = UdsCodes(CodeList(Outcome.FAILED), "l'adattatore non sa cambiare indirizzo")
+        try {
+            withPsa(elm, source) { r = elm.psaFaults() }
+        } catch (e: Elm327.NoCarException) {
+            throw e
+        } catch (e: java.io.IOException) {
+            r = UdsCodes(CodeList(Outcome.FAILED), e.message.orEmpty())
+        }
+        Diag.log("OBD: codici dalla centralina motore PSA: ${text(r.list)}${if (r.list.partial) " (incompleti)" else ""}" +
+            if (r.detail.isEmpty()) "" else "; ${r.detail}")
+        return r.list
+    }
+
     /**
      * Dati propri delle auto PSA ([Psa]): chiesti una volta per collegamento, solo se la marca e' del
      * gruppo. Restituisce i valori letti; vuoto se la centralina non risponde o se i suoi numeri non
      * tornano con quelli standard. Nel registro i byte come arrivano, per le centraline mai viste.
      */
     private fun probePsa(context: android.content.Context, elm: Elm327, source: ObdSource, supported: Set<Int>): Map<Int, Double> {
-        val make = if (source.kind == ObdSource.Kind.SIMULATOR) (if (SimulatorTransport.psa) "Opel" else "") else ObdVehicle.effectiveMake(context)
-        if (!Psa.applies(make, elm.protocol) || psaRefusedBy == source.key) return emptyMap()
+        if (!psaCar(context, elm, source)) return emptyMap()
         val raw = linkedMapOf<Int, IntArray>()
         var verified = false
         val done = withPsa(elm, source) {
@@ -557,22 +583,27 @@ object Obd {
         return mil != s.mil || count != s.dtcCount
     }
 
-    /** Spia (PID 01, se c'e') e codici memorizzati (mode 03). */
+    /** Spia (PID 01, se c'e') e codici memorizzati (mode 03); sulle PSA anche quelli della centralina motore. */
     private fun readDtcs(elm: Elm327, s: State): State = try {
         val status = if (s.supported?.contains(ObdPid.MONITOR_STATUS) == true) elm.monitorStatus() else null
         val mil = status?.first
         val stored = elm.diagnosis { elm.codes(Elm327.MODE_STORED) }
+        val maker = readPsaFaults(elm)
         // Fuori dal CAN il silenzio puo' voler dire «nessun codice»: vale se lo dice anche il PID 01.
-        val codes = when {
+        val standard = when {
             // Una centralina dice «nessuno» e un'altra non si legge: non si puo' dire che non ce ne sono.
             stored.outcome == Outcome.OK && stored.partial && stored.codes.isEmpty() -> null
             stored.outcome == Outcome.OK -> stored.codes.map { it.code }.distinct()
             stored.outcome == Outcome.NO_ANSWER && status?.second == 0 -> emptyList()
             else -> null
         }
+        // Una lettura PSA andata male non fa sparire i codici di prima: tornerebbero come nuovi, con un altro avviso.
+        val known = (if (maker?.outcome == Outcome.FAILED) state.diag?.maker else maker)?.codes.orEmpty().map { it.code }
+        val shown = if (maker?.outcome == Outcome.FAILED && known.isNotEmpty()) state.diag?.maker?.copy(partial = true) else maker
+        val codes = if (known.isEmpty()) standard else (standard.orEmpty() + known).distinct()
         Diag.log("OBD: codici di errore ${codes?.joinToString(" ")?.ifEmpty { "nessuno" } ?: "non letti (${stored.outcome})"}, spia ${mil ?: "?"}")
         state.copy(mil = mil, dtcCount = status?.second, dtcs = codes, dtcReading = false, dtcFailed = stored.outcome == Outcome.FAILED,
-            diag = (state.diag ?: Diagnosis()).copy(stored = stored))
+            diag = (state.diag ?: Diagnosis()).copy(stored = stored, maker = shown))
     } catch (e: Elm327.NoCarException) {
         throw e
     } catch (e: java.io.IOException) {

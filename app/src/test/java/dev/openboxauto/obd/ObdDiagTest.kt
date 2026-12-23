@@ -267,7 +267,7 @@ class ObdDiagTest {
             assertTrue(ok, Elm327.ReadOnly.allowed(ok))
         }
         for (no in listOf("04", "0400", "0201", "020201", "02", "06", "0601FF", "0A00", "07FF", "08", "0800", "1003", "1101",
-            "14FFFFFF", "2701", "2E1234", "2F1234", "3101", "3B01", "ATPP", "ATSH7E0", "ATSH", "ATH", "ATH2", "ATH1 1", "ATCRA7E8", "ATCAF0", "ATWS", "0904", "03\r04")) {
+            "14FFFFFF", "190209FF", "19020900", "1902", "2701", "ATFCSH7E0", "ATFCSD31", "ATFCSM2", "2E1234", "2F1234", "3101", "3B01", "ATPP", "ATSH7E0", "ATSH", "ATH", "ATH2", "ATH1 1", "ATCRA7E8", "ATCAF0", "ATWS", "0904", "03\r04")) {
             assertFalse(no, Elm327.ReadOnly.allowed(no))
         }
         val script = Script { listOf("NO DATA") }

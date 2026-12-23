@@ -28,6 +28,12 @@ data class EcuCode(val code: String, val ecu: String)
 /** Codici di un tipo (memorizzati, in attesa, permanenti). [partial] = qualche risposta non era leggibile. */
 data class CodeList(val outcome: Outcome, val codes: List<EcuCode> = emptyList(), val partial: Boolean = false)
 
+/**
+ * Codici letti col servizio 19 ([Psa.FAULTS]). [detail] per il registro: "P1435-13/2F" (codice, tipo di guasto,
+ * stato), o le righe arrivate se non si capiscono.
+ */
+data class UdsCodes(val list: CodeList, val detail: String)
+
 /** Valori salvati dalla centralina quando ha memorizzato [code] (mode 02): PID -> byte di dati. */
 data class FreezeFrame(val ecu: String, val code: String, val values: Map<Int, List<Int>>)
 
@@ -84,6 +90,8 @@ data class SelfTests(val outcome: Outcome, val tests: List<SelfTest> = emptyList
  */
 data class Diagnosis(
     val stored: CodeList? = null,
+    /** Codici chiesti alla centralina motore PSA ([Psa.FAULTS]), anche quelli che ci sono gia' in [stored]; null se non e' una PSA. */
+    val maker: CodeList? = null,
     val pending: CodeList? = null,
     val permanent: CodeList? = null,
     val freeze: FreezeFrames? = null,
@@ -216,11 +224,11 @@ object DiagDecoder {
 
     private enum class Refusal { NOT_SUPPORTED, WAIT, OTHER }
 
-    /** 7F <mode> <motivo>: 78 = «aspetta», 10-12 e 31 = non previsto; null se non e' un rifiuto. */
+    /** 7F <mode> <motivo>: 78 = «aspetta», 10-12, 31, 7E e 7F = non previsto (o non senza una sessione di diagnosi); null se non e' un rifiuto. */
     private fun refusal(mode: Int, b: List<Int>): Refusal? {
         if (b.size < 3 || b[0] != 0x7F || b[1] != mode) return null
         return when (b[2]) {
-            0x10, 0x11, 0x12, 0x31 -> Refusal.NOT_SUPPORTED
+            0x10, 0x11, 0x12, 0x31, 0x7E, 0x7F -> Refusal.NOT_SUPPORTED
             0x78 -> Refusal.WAIT
             else -> Refusal.OTHER
         }
@@ -321,6 +329,37 @@ object DiagDecoder {
             for (i in 0 until data.size / 2) Dtc.decode(data[i * 2], data[i * 2 + 1])?.let { out += EcuCode(it, m.ecu) }
         }
         return CodeList(Outcome.OK, out.distinct(), reply.garbled || short)
+    }
+
+    const val UDS_WAIT = "7F1978"
+
+    /**
+     * Guasti del servizio 19, tipo 02: 59 02, maschera, poi quattro byte l'uno (due di codice, tipo di guasto,
+     * stato). Se arriva solo il primo pezzo di una risposta lunga il primo codice si legge lo stesso.
+     */
+    fun udsCodes(lines: List<String>): UdsCodes {
+        val reply = parse(0x19, lines, can = true)
+        val out = mutableListOf<EcuCode>()
+        val detail = mutableListOf<String>()
+        var short = reply.garbled
+        for (m in reply.messages) {
+            if (m.bytes.size < 3 || m.bytes[1] != 0x02) { short = true; continue }
+            for (b in m.bytes.drop(3).chunked(4)) {
+                if (b.size < 4) { short = true; continue }
+                val code = Dtc.decode(b[0], b[1]) ?: continue
+                detail += "%s-%02X/%02X".format(code, b[2], b[3])
+                if (b[3] and Psa.FAULT_MASK != 0) out += EcuCode(code, "")
+            }
+        }
+        if (reply.outcome != Outcome.OK) {
+            val head = lines.firstOrNull { it.startsWith("0:5902") && it.length >= 12 && HEX.matches(it.drop(2)) }?.let { hexBytes(it.drop(2)) }
+            val code = head?.let { Dtc.decode(it[3], it[4]) }
+            if (code != null) return UdsCodes(CodeList(Outcome.OK, listOf(EcuCode(code, "")), partial = true), "$code, poi interrotta")
+            // Aveva detto «aspetta»: la richiesta la conosce, e' la risposta che non e' arrivata.
+            val outcome = if (UDS_WAIT in lines && !reply.refused) Outcome.FAILED else reply.outcome
+            return UdsCodes(CodeList(outcome), lines.joinToString(" ").take(40))
+        }
+        return UdsCodes(CodeList(Outcome.OK, out.distinct(), short), detail.joinToString(" "))
     }
 
     /** PID presenti in una bitmap di 32 bit: il bit piu' alto e' [base] + 1. */

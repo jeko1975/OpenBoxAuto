@@ -59,4 +59,6 @@
     <string name="obd_log_share">Teilen</string>
     <string name="obd_log_read">Lesen</string>
     <string name="obd_log_empty">Noch keine OBD-Verbindung protokolliert</string>
+    <string name="obd_diag_maker">Motorsteuergerät (PSA)</string>
+    <string name="obd_diag_maker_hint">Direkt beim Motorsteuergerät abgefragt: Codes, die die Standardabfrage nicht zeigt.</string>
 </resources>

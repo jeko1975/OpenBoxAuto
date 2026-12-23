@@ -59,4 +59,6 @@
     <string name="obd_log_share">Compartir</string>
     <string name="obd_log_read">Leer</string>
     <string name="obd_log_empty">Aún no hay conexiones OBD registradas</string>
+    <string name="obd_diag_maker">Centralita del motor (PSA)</string>
+    <string name="obd_diag_maker_hint">Pedidos directamente a la centralita del motor: códigos que la lectura estándar no muestra.</string>
 </resources>

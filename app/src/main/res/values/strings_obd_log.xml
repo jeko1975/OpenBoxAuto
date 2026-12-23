@@ -59,4 +59,6 @@
     <string name="obd_log_share">Share</string>
     <string name="obd_log_read">Read it</string>
     <string name="obd_log_empty">No OBD connection logged yet</string>
+    <string name="obd_diag_maker">Engine computer (PSA)</string>
+    <string name="obd_diag_maker_hint">Asked directly to the engine computer: codes the standard reading does not show.</string>
 </resources>

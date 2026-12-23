@@ -108,13 +108,17 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
         many = (listOfNotNull(d.stored, d.pending, d.permanent).flatMap { l -> l.codes.map { it.ecu } } +
             d.sinceClear?.ecus.orEmpty().map { it.ecu } + d.tests?.tests.orEmpty().map { it.ecu }).toSet().size > 1
         codes(R.string.obd_diag_stored, 0, d.stored, s.dtcReading, s.dtcFailed)
+        // Solo quelli che non sono gia' scritti qui sopra.
+        val above = d.stored.codes.map { it.code }.toSet()
+        val maker = d.maker?.let { l -> l.copy(codes = l.codes.filter { it.code !in above }) }
+        if (maker != null) codes(R.string.obd_diag_maker, R.string.obd_diag_maker_hint, maker, s.dtcReading)
         if (moving) {
             line(tr(R.string.obd_diag_moving), ObdUi.OFF, 13f, top = 10f)
             return@with
         }
         codes(R.string.obd_diag_pending, R.string.obd_diag_pending_hint, d.pending, s.diagReading)
         codes(R.string.obd_diag_permanent, R.string.obd_diag_permanent_hint, d.permanent, s.diagReading)
-        if (onCode != null && listOfNotNull(d.stored, d.pending, d.permanent).any { it.codes.isNotEmpty() }) {
+        if (onCode != null && listOfNotNull(d.stored, maker, d.pending, d.permanent).any { it.codes.isNotEmpty() }) {
             line(tr(R.string.obd_dtc_tap), ObdUi.OFF, 12f, top = 4f)
         }
         freeze(d.freeze, s.diagReading)
