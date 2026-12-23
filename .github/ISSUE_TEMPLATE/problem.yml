@@ -24,7 +24,7 @@ body:
     attributes:
       label: OpenBoxAuto version
       description: At the top of the app on the phone. / In alto nell'app sul telefono.
-      placeholder: 0.26.0
+      placeholder: 0.27.0
     validations:
       required: true
   - type: input
@@ -90,7 +90,7 @@ body:
     attributes:
       label: Unexpected closure log
       description: |
-        Only if the app or its service closed by itself, with a version later than 0.26.0. On the phone: **Diagnostics → Unexpected closures**, open the closure and tap **Share the log**, then drop the file here. It is still there after you reopen the app. It is in Italian.
+        Only if the app or its service closed by itself, with version 0.27.0 or later. On the phone: **Diagnostics → Unexpected closures**, open the closure and tap **Share the log**, then drop the file here. It is still there after you reopen the app. It is in Italian.
 
         Personal data is removed automatically, but **read it before you attach it**: this page is public.
 
