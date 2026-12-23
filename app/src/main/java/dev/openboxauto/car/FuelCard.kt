@@ -254,7 +254,8 @@ class FuelView(context: Context, private val kind: String) : View(context) {
         if (maxW <= 0 || s.isEmpty()) return
         text.typeface = face; text.textAlign = align; text.color = color; text.textSize = size
         val w = text.measureText(s)
-        if (w > maxW && w > 0) text.textSize = max(minSize, size * maxW / w)
+        // Un filo meno del giusto: la larghezza non scala esatta e i puntini mangiavano l'ultima cifra.
+        if (w > maxW && w > 0) text.textSize = max(minSize, size * maxW / w * 0.97f)
         c.drawText(TextUtils.ellipsize(s, text, maxW, TextUtils.TruncateAt.END).toString(), x, y, text)
     }
 
@@ -410,7 +411,14 @@ class FuelView(context: Context, private val kind: String) : View(context) {
         val headY = headS
         val avg = f.trip.avgL100
         line(c, "${tr(R.string.fuel_avg)}  ${avgText(f)}", 0f, headY, headS, w * 0.6f, Color.WHITE, bold)
-        line(c, if (f.cost != null) "${costLabel(f)}  ${costText(f)}" else usedText(f), w, headY, headS, w * 0.38f, ACCENT_TEXT, bold, Paint.Align.RIGHT)
+        // Il costo ha tutto il posto che la media lascia; se non basta, col giorno dei prezzi MIMIT
+        // salta la parola "Costo" (la cifra e il giorno devono restare interi).
+        val costW = w - min(text.measureText("${tr(R.string.fuel_avg)}  ${avgText(f)}"), w * 0.6f) - 10 * d
+        val cost = if (f.cost != null) "${costLabel(f)}  ${costText(f)}" else usedText(f)
+        text.typeface = bold; text.textSize = min(headS, 9 * d)
+        val short = f.priceDay?.takeIf { f.cost != null && text.measureText(cost) > costW }
+            ?.let { "${dev.openboxauto.obd.FuelPrefs.shortDay(it)}  ${costText(f)}" }
+        line(c, short ?: cost, w, headY, headS, costW, ACCENT_TEXT, bold, Paint.Align.RIGHT)
         val footS = min(10 * d, h * 0.11f)
         val footY = h - footS * 0.3f
         line(c, "${distText(f)} · ${usedText(f)}", 0f, footY, footS, w * 0.55f, ObdUi.OFF)

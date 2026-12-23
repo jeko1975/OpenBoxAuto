@@ -201,10 +201,12 @@ object FuelPrefs {
     }
 
     /** Unita' da usare: quella scelta, se no secondo il paese (miglia -> mpg, km/l dove si usa). */
-    fun unit(context: Context): FuelUnit {
+    fun unit(context: Context): FuelUnit = unit(context, unitChoice(context))
+
+    private fun unit(context: Context, choice: String): FuelUnit {
         val country = Locale.getDefault().country.uppercase(Locale.ROOT)
         val mpg = if (country == "GB") FuelUnit.MPG_UK else FuelUnit.MPG_US
-        return when (unitChoice(context)) {
+        return when (choice) {
             "l100" -> FuelUnit.L100
             "kml" -> FuelUnit.KML
             "mpg" -> mpg
@@ -220,7 +222,7 @@ object FuelPrefs {
         "l100" -> tr(R.string.fuel_unit_l100)
         "kml" -> tr(R.string.fuel_unit_kml)
         "mpg" -> tr(R.string.fuel_unit_mpg)
-        else -> tr(R.string.fuel_unit_auto, unit(context).economyLabel)
+        else -> tr(R.string.fuel_unit_auto, unit(context, UNIT_AUTO).economyLabel)
     }
 
     /** Il viaggio dei consumi riparte a ogni collegamento dell'auto (true) o solo a mano. */

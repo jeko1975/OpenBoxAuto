@@ -1375,7 +1375,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           fuori dal backup.
         - Provato il 23/12 sul DHU col Pixel 7 e il simulatore: i tre stili, tutti i metodi di
           calcolo, i messaggi senza dati e senza adattatore, menu e anteprime; le mediane MIMIT
-          coincidono con quelle calcolate a parte sugli stessi file. Non ancora in auto.
+          coincidono con quelle calcolate a parte sugli stessi file. Provati anche la sezione Consumi
+          del garage, l'azzeramento (a mano e a ogni collegamento), km/l, mpg USA e mpg UK nei tre
+          stili e il prezzo a mano al gallone. Non ancora in auto.
+        - Le barre del grafico seguono sempre i l/100 km: barra alta = si consuma di piu', anche in
+          km/l e mpg (scelta voluta).
         - Prove: `DebugObdActivity --es source sim --ez fuel_card true --ei tank 50
           --es fuel_price 1.85`; con `--es pids` si tolgono i PID per provare gli altri metodi.
       - **Schede ferme quando l'auto mostra altro** (`car/CarScreen.kt`): con un'altra app di
