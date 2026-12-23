@@ -1,5 +1,18 @@
 # Bug risolti
 
+## 2026-12-23 — L'app si chiudeva se l'auto si staccava mentre la sessione partiva (commit 3070784)
+
+- **Sintomo**: chiusura improvvisa sul Pixel 7 col DHU, presa dal registro delle chiusure: `HostException`,
+  «Accessed the car host after it became invalidated», in `SurfaceRenderer.onCreate`.
+- **Causa**: la libreria di Android Auto lancia `HostException` a chi chiama un'auto che non c'e' piu', e
+  `setSurfaceCallback` all'avvio della sessione non era protetto. Nemmeno l'aggiornamento dei pulsanti
+  (`Screen.invalidate`), che puo' capitare in qualunque momento.
+- **Correzione**: le due chiamate passano da `hostCall` (`car/HostCalls.kt`): una riga in Diagnosi e la sessione
+  finisce da se'. Gli altri errori si vedono ancora. Test in `HostCallsTest`.
+- **Prova**: Pixel 7 col DHU chiuso a sessione in partenza, con una pausa di 4 secondi messa apposta: senza la
+  correzione si chiude con lo stesso errore, con la correzione resta aperta (due volte su due). Il collegamento
+  normale va. I pulsanti a auto staccata non sono stati provati sul telefono.
+
 ## 2026-12-23 — Il primo tocco sulla striscia degli avvisi finiva all'app sotto (commit bec838b)
 - **Sintomo**: sull'auto, toccando la striscia di un avviso dopo un po' che non si toccava lo schermo, si apriva
   l'app o la scheda che stava sotto (sul DHU: Spotify dalla scheda Musica).
