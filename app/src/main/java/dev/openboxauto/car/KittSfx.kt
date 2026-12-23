@@ -78,6 +78,7 @@ class KittSfx(private val context: Context) {
     }
 
     private val tracks = HashMap<Fx, AudioTrack>()
+    private val playsOf = HashMap<AudioTrack, Int>()
 
     /** Ampiezza della voce ogni [ENV_MS] ms (0..1), per far ballare le barre mentre parla. */
     val voiceEnvelope: FloatArray by lazy { envelope(pcm(Fx.VOICE)) }
@@ -137,6 +138,12 @@ class KittSfx(private val context: Context) {
                     t.reloadStaticData()
                     t.play()
                 }
+                // Finito il suono si ferma davvero: un lettore lasciato "in riproduzione" farebbe credere a
+                // CarVoice che qualcuno stia parlando. Se intanto e' ripartito, ci pensa l'ultimo.
+                val plays = (playsOf[t] ?: 0) + 1
+                playsOf[t] = plays
+                main.postDelayed({ if (playsOf[t] == plays) { playsOf.remove(t); runCatching { t.stop() } } },
+                    data.size * 1000L / RATE + 300)
             }
             if (fx == Fx.BLIP) {
                 // Il bip cambia nota a ogni pulsante: si butta via quando ha finito.

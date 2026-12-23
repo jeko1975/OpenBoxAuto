@@ -55,6 +55,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Voce dell'app in auto (car/CarVoice.kt): la sintesi vocale del telefono. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- Widget Android sull'auto: i provider devono essere visibili (elenco, anteprime,
              risorse dei widget). -->
         <intent>
