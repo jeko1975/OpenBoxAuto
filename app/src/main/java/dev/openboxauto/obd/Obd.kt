@@ -27,6 +27,8 @@ object Obd {
         NOT_SET,
         NO_PERMISSION,
         BT_OFF,
+        /** Adattatore Wi-Fi, e il telefono non e' sulla sua rete. */
+        WIFI_OFF,
         CONNECTING,
         /** Adattatore pronto, ricerca del protocollo dell'auto. */
         SEARCHING,
@@ -221,6 +223,9 @@ object Obd {
         }
     }
 
+    /** Riprova adesso, senza aspettare la fine della pausa fra un tentativo e l'altro. */
+    fun retry() = synchronized(lock) { lock.notifyAll() }
+
     private val stopLater = Runnable {
         if (synchronized(users) { users.isNotEmpty() }) return@Runnable
         synchronized(lock) {
@@ -261,7 +266,9 @@ object Obd {
                 continue
             }
             try {
-                publish(gen, State(Status.CONNECTING, device = name))
+                // Senza il Wi-Fi dell'adattatore si guarda ogni 5 s: lo stato resta quello, se no la
+                // scritta lampeggia e il registro si riempie.
+                if (state.status != Status.WIFI_OFF || state.device != name) publish(gen, State(Status.CONNECTING, device = name))
                 synchronized(lock) {
                     if (!alive(gen)) return
                     transport = t
@@ -351,6 +358,9 @@ object Obd {
                 nap(gen, 5000)
             } catch (e: ObdBluetoothOffException) {
                 publish(gen, State(Status.BT_OFF, device = name))
+                nap(gen, 5000)
+            } catch (e: ObdWifiOffException) {
+                publish(gen, State(Status.WIFI_OFF, device = name))
                 nap(gen, 5000)
             } catch (e: Elm327.NoCarException) {
                 publish(gen, State(Status.NO_CAR, device = name))

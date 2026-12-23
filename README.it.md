@@ -858,7 +858,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           dei moduli HM-10, 18F0/2AF0/2AF1 di Vgate), se no la prima di un servizio non standard
           che le abbia (se nessuna va, il registro elenca servizi e caratteristiche). Comandi a
           pezzi da 20 byte, risposte dalle notifiche: per `Elm327` e' lo stesso flusso di byte.
-          Il Wi-Fi non c'e' ancora: basta un altro `ObdTransport` e un `ObdSource.Kind`.
+          Il Wi-Fi e' arrivato con la 0.23.0 (`obd/ObdWifi.kt`).
         - Inizializzazione `ATZ ATE0 ATL0 ATS0 ATH0 ATSP0`, PID supportati da 0100/0120/0140,
           protocollo con `ATDPN`. Valori (mode 01): velocita' 0D, giri 0C, liquido 05, carico 04,
           carburante 2F, tensione centralina 42, aria aspirata 0F; si mostrano solo quelli che
@@ -1559,6 +1559,24 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - **Non provato**: su un'auto vera; AUTO CRUISE con Maps che ha la posizione; come si
           sentono le frasi della voce (dalle prove si vede solo la riga in basso).
     - **0.23.0** (in corso, dopo la 0.22.0):
+      - **Adattatori OBD Wi-Fi** (`obd/ObdWifi.kt`, `ObdWifiDialog.kt`): in Adattatore OBD →
+        «Adattatore Wi-Fi…» si scrivono indirizzo e porta (di base `192.168.0.10:35000`) e «Salva e
+        prova» dice passo per passo se rispondono rete, adattatore e auto, e cosa fare se no. Sola
+        lettura, ricollegamento e scollegamento come per il Bluetooth.
+        - Si lega alla rete dell'adattatore solo quel socket: il resto del telefono resta sulla rete
+          scelta da Android. Ci si collega solo se l'indirizzo e' nella sottorete di un Wi-Fi
+          collegato, cosi' su un altro Wi-Fi non si bussa a un apparecchio di altri.
+        - Cosa va insieme: con un adattatore Wi-Fi conviene **Android Auto col cavo**, perche' anche
+          quello senza fili usa il Wi-Fi e di solito un telefono sta su una rete sola. Il servizio di
+          OpenBoxAuto per partire vuole un Wi-Fi gia' autorizzato: va avviato prima di passare
+          all'adattatore; una volta partito regge anche senza. Queste combinazioni NON sono provate.
+        - Provato il 23/12 sul Realme X2 Pro (Android 11) attraverso la rete Wi-Fi con un ELM327 finto
+          sul PC (`tools/elm327_finto.py`): valori, telaio, risposte un byte per volta, adattatore che
+          chiude (ricollegato in 2 s), cambio di adattatore, rete sbagliata, nessuno in ascolto, quadro
+          spento. Test: `ObdWifiTest`.
+        - **Manca la prova con un adattatore vero**, e con una rete senza Internet: che gli altri dati
+          restino sul mobile e' come funziona Android, non l'abbiamo misurato. Testi controllati sul
+          telefono solo in italiano.
       - **Piu' test automatici** (da 44 a 97) su consumi e prezzi, backup, tasti del volante e
         protocollo ELM327; girano sul PC (`.\build.ps1 testDebugUnitTest`) e su GitHub a ogni push
         (`build.yml`). Preferenze, orologio e adattatore sono finti (`app/src/test`). Cinque difetti

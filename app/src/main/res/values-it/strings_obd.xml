@@ -65,7 +65,7 @@
     <string name="obd_ble_location_off">La ricerca dei dispositivi Bluetooth LE vuole la posizione accesa</string>
     <string name="obd_ble_scan_permission">Serve il permesso per i dispositivi vicini per cercare l\'adattatore</string>
     <string name="obd_type_title">Tipo di collegamento</string>
-    <string name="obd_type_value">Bluetooth classico (SPP) o Bluetooth LE (per esempio Veepeak OBDCheck BLE+). Gli adattatori Wi-Fi non sono ancora supportati.</string>
+    <string name="obd_type_value">Bluetooth classico (SPP), Bluetooth LE (per esempio Veepeak OBDCheck BLE+) o Wi-Fi.</string>
     <string name="obd_pair_title">Accoppia un adattatore</string>
     <string name="obd_pair_sub">Solo per gli adattatori Bluetooth classico, nelle impostazioni Bluetooth (PIN di solito 1234 o 0000). Quelli Bluetooth LE si trovano con Adattatore → Cerca.</string>
     <string name="obd_show_card">Scheda OBD sull\'auto</string>

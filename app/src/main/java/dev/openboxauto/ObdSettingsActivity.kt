@@ -24,7 +24,8 @@ import dev.openboxauto.obd.ObdVehicle
 
 /**
  * Configurazione della scheda OBD sul telefono: adattatore (fra i dispositivi Bluetooth
- * accoppiati o, per quelli Bluetooth LE, dalla ricerca dei dispositivi vicini), valori della scheda, stato del collegamento e dettagli. Finche' e' aperta
+ * accoppiati o, per quelli Bluetooth LE, dalla ricerca dei dispositivi vicini; per quelli Wi-Fi
+ * l'indirizzo, [ObdWifiDialog]), valori della scheda, stato del collegamento e dettagli. Finche' e' aperta
  * l'adattatore si collega, cosi' si vede subito se risponde.
  */
 class ObdSettingsActivity : Activity() {
@@ -72,9 +73,17 @@ class ObdSettingsActivity : Activity() {
             deviceLabel()) { chooseDevice() }
         PhoneUi.row(adapter, R.drawable.ic_link, PhoneUi.GREY, getString(R.string.obd_type_title),
             getString(R.string.obd_type_value))
+        PhoneUi.row(adapter, R.drawable.ic_wifi, PhoneUi.GREY, getString(R.string.obd_wifi_title),
+            getString(R.string.obd_wifi_sub)) { chooseWifi() }
         PhoneUi.row(adapter, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.obd_pair_title),
             getString(R.string.obd_pair_sub)) { openBluetoothSettings() }
         PhoneUi.addSection(page, adapter)
+        page.addView(TextView(this).apply {
+            text = getString(R.string.obd_wifi_limits)
+            textSize = 12f
+            setTextColor(PhoneUi.MUTED)
+            setPadding(dp(this@ObdSettingsActivity, 4), dp(this@ObdSettingsActivity, 6), dp(this@ObdSettingsActivity, 4), 0)
+        })
 
         // ---- scheda ----
         val card = PhoneUi.section(this, getString(R.string.obd_section_card))
@@ -283,6 +292,7 @@ class ObdSettingsActivity : Activity() {
             ObdSource.Kind.SIMULATOR -> getString(R.string.obd_simulator)
             ObdSource.Kind.BLUETOOTH -> "${ObdPrefs.sourceName(this).ifEmpty { source.address }} · ${source.address}"
             ObdSource.Kind.BLE -> "${ObdPrefs.sourceName(this).ifEmpty { source.address }} · BLE · ${source.address}"
+            ObdSource.Kind.WIFI -> "Wi-Fi · ${source.address}"
         }
     }
 
@@ -356,6 +366,12 @@ class ObdSettingsActivity : Activity() {
             .setNeutralButton(R.string.obd_pair_title) { _, _ -> openBluetoothSettings() }
             .setNegativeButton(R.string.obd_cancel, null)
             .show()
+    }
+
+    /** Indirizzo dell'adattatore Wi-Fi; salvato, si vede subito passo per passo se risponde. */
+    private fun chooseWifi() = ObdWifiDialog.ask(this) { a ->
+        choose(ObdSource(ObdSource.Kind.WIFI, a.toString()), getString(R.string.obd_wifi_name))
+        ObdWifiDialog.test(this)
     }
 
     private fun choose(source: ObdSource, name: String) {

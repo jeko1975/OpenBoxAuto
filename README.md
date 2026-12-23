@@ -176,9 +176,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   Android's own geocoding service (Google's on most phones). The Parking card shows the address, how long ago
   and how far away; a tap starts Google Maps walking directions back to the car.
 - **OBD card.** Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
-  stored trouble codes from an ELM327 adapter, classic Bluetooth or Bluetooth LE (such as
-  Veepeak OBDCheck BLE+). Choose
-  the adapter (paired, or found by a Bluetooth LE search) and 2-4 values on the phone; it
+  stored trouble codes from an ELM327 adapter, classic Bluetooth, Bluetooth LE (such as
+  Veepeak OBDCheck BLE+) or Wi-Fi. Choose
+  the adapter (paired, found by a Bluetooth LE search, or a Wi-Fi address with a step-by-step
+  test) and 2-4 values on the phone; it
   connects while the car is connected, for the speed, and otherwise only while the card is on
   screen.
   Generic trouble codes come with a short description in 5 languages; a tap searches a code
@@ -379,8 +380,12 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   display shows is still to be checked.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
-- The OBD card supports classic Bluetooth (SPP) and Bluetooth LE ELM327 adapters, not Wi-Fi
-  ones yet. The OBD card and the K.I.T.T. dashboard have been used in a real car with a Bluetooth
+- **Wi-Fi OBD adapters** have been tested with a simulated adapter only, not a real one yet. The
+  phone has to join the adapter's own Wi-Fi, which usually has no internet; only the OBD connection
+  uses it. Wireless Android Auto needs Wi-Fi too and a phone usually stays on one network at a
+  time, so plan on Android Auto over the cable. OpenBoxAuto's service needs an already trusted
+  Wi-Fi to start: start it before joining the adapter. None of these combinations has been tried.
+- The OBD card and the K.I.T.T. dashboard have been used in a real car with a Bluetooth
   LE adapter; the functions behind the K.I.T.T. buttons (new in 0.22.0) and the full diagnosis (pending and permanent codes, saved fault data, emissions checks,
   self-tests) have been tested with the built-in simulator only.
 - The fuel card's figures are estimates, tested with the built-in simulator only, not yet in a car. On a diesel that

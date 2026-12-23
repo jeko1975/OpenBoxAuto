@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adattatori OBD Wi-Fi (obd/ObdWifi.kt, ObdWifiDialog.kt). -->
+<resources>
+    <string name="obd_wifi_name">Wi-Fi adapter</string>
+    <string name="obd_wifi_title">Wi-Fi adapter…</string>
+    <string name="obd_wifi_sub">For ELM327 adapters with their own Wi-Fi network. Address and test.</string>
+    <string name="obd_wifi_off">The phone is not on the adapter\'s Wi-Fi</string>
+    <string name="obd_wifi_limits">Wi-Fi adapters: the phone must join the adapter\'s network, which usually has no internet; only the OBD card uses it, the rest stays on mobile data. Wireless Android Auto uses Wi-Fi too, and a phone usually stays on one network at a time: with a Wi-Fi adapter use Android Auto over the cable. The OpenBoxAuto service needs an already trusted Wi-Fi to start: start it before joining the adapter. Tried only with a simulated adapter.</string>
+    <string name="obd_wifi_ask">Join the adapter\'s Wi-Fi in the phone\'s settings; if Android says it has no internet, stay connected. The address is in the adapter\'s manual: almost always the one shown here.</string>
+    <string name="obd_wifi_host">IP address</string>
+    <string name="obd_wifi_port">Port</string>
+    <string name="obd_wifi_save">Save and test</string>
+    <string name="obd_wifi_settings">Wi-Fi settings</string>
+    <string name="obd_wifi_bad_host">An address like 192.168.0.10</string>
+    <string name="obd_wifi_bad_port">A number from 1 to 65535</string>
+    <string name="obd_wifi_test">Connection test</string>
+    <string name="obd_wifi_step_net">Adapter\'s Wi-Fi</string>
+    <string name="obd_wifi_step_elm">Adapter</string>
+    <string name="obd_wifi_step_car">Car</string>
+    <string name="obd_wifi_retry">Try again</string>
+    <string name="obd_wifi_close">Close</string>
+    <string name="obd_wifi_help_net">Join the adapter\'s Wi-Fi network. If you already have, check the address: it must be on the same network.</string>
+    <string name="obd_wifi_help_elm">The network is right but nothing answers at %1$s. Check address and port, and close other apps that use the adapter: many accept only one at a time.</string>
+    <string name="obd_wifi_help_car">The adapter works. Turn the ignition on.</string>
+    <string name="obd_wifi_help_ok">Everything works. Data arrives on the OBD card.</string>
+</resources>

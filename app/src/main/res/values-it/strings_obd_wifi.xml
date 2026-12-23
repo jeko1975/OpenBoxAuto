@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adattatori OBD Wi-Fi (obd/ObdWifi.kt, ObdWifiDialog.kt). -->
+<resources>
+    <string name="obd_wifi_name">Adattatore Wi-Fi</string>
+    <string name="obd_wifi_title">Adattatore Wi-Fi…</string>
+    <string name="obd_wifi_sub">Per gli ELM327 che hanno una loro rete Wi-Fi. Indirizzo e prova.</string>
+    <string name="obd_wifi_off">Il telefono non è sul Wi-Fi dell\'adattatore</string>
+    <string name="obd_wifi_limits">Adattatori Wi-Fi: il telefono deve collegarsi alla rete dell\'adattatore, di solito senza Internet; la usa solo la scheda OBD, il resto continua coi dati mobili. Anche Android Auto senza fili usa il Wi-Fi, e di solito un telefono sta su una rete sola: con un adattatore Wi-Fi usa Android Auto col cavo. Il servizio di OpenBoxAuto per partire vuole un Wi-Fi già autorizzato: avvialo prima di passare all\'adattatore. Provato solo con un adattatore finto.</string>
+    <string name="obd_wifi_ask">Collega il telefono al Wi-Fi dell\'adattatore dalle impostazioni; se Android dice che non c\'è Internet, resta collegato. L\'indirizzo è nel manuale dell\'adattatore: quasi sempre è quello scritto qui.</string>
+    <string name="obd_wifi_host">Indirizzo IP</string>
+    <string name="obd_wifi_port">Porta</string>
+    <string name="obd_wifi_save">Salva e prova</string>
+    <string name="obd_wifi_settings">Impostazioni Wi-Fi</string>
+    <string name="obd_wifi_bad_host">Un indirizzo come 192.168.0.10</string>
+    <string name="obd_wifi_bad_port">Un numero da 1 a 65535</string>
+    <string name="obd_wifi_test">Prova del collegamento</string>
+    <string name="obd_wifi_step_net">Wi-Fi dell\'adattatore</string>
+    <string name="obd_wifi_step_elm">Adattatore</string>
+    <string name="obd_wifi_step_car">Auto</string>
+    <string name="obd_wifi_retry">Riprova</string>
+    <string name="obd_wifi_close">Chiudi</string>
+    <string name="obd_wifi_help_net">Collega il telefono alla rete Wi-Fi dell\'adattatore. Se lo è già, controlla l\'indirizzo: deve essere di quella rete.</string>
+    <string name="obd_wifi_help_elm">La rete è giusta ma a %1$s non risponde nessuno. Controlla indirizzo e porta, e chiudi le altre app che usano l\'adattatore: molti ne accettano una sola per volta.</string>
+    <string name="obd_wifi_help_car">L\'adattatore funziona. Accendi il quadro dell\'auto.</string>
+    <string name="obd_wifi_help_ok">Funziona tutto. I dati arrivano sulla scheda OBD.</string>
+</resources>

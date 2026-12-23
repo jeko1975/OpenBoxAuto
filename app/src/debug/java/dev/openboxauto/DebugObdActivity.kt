@@ -12,6 +12,7 @@ import dev.openboxauto.obd.SimulatorTransport
  *
  * adb shell am start -n dev.openboxauto/.DebugObdActivity --es source sim
  * --es source sim|none           adattatore: simulatore o nessuno
+ * --es source wifi:127.0.0.1:35000  adattatore Wi-Fi (tools/elm327_finto.py sul PC, con adb reverse o stessa rete)
  * --ez card true                 accende la scheda OBD su auto e telefono (false la spegne)
  * --es values "0D,0C,05,42"      valori della scheda (PID esadecimali, da 2 a 4)
  * --es pids "0C,0D,05"           PID che l'auto finta dice di avere (i mancanti spariscono)
@@ -123,7 +124,9 @@ class DebugObdActivity : Activity() {
         when (i.getStringExtra("source")) {
             "sim" -> ObdPrefs.setSource(this, ObdSource(ObdSource.Kind.SIMULATOR), "")
             "none" -> ObdPrefs.setSource(this, ObdSource.NONE, "")
-            else -> if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
+            else -> if (i.getStringExtra("source")?.startsWith("wifi:") == true) {
+                ObdPrefs.setSource(this, ObdSource.parse(i.getStringExtra("source")), "Wi-Fi")
+            } else if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
         }
         if (i.getBooleanExtra("settings", false)) startActivity(android.content.Intent(this, ObdSettingsActivity::class.java))
         if (i.getBooleanExtra("dash", false)) startActivity(android.content.Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java))

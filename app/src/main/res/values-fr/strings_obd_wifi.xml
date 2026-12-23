@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adattatori OBD Wi-Fi (obd/ObdWifi.kt, ObdWifiDialog.kt). -->
+<resources>
+    <string name="obd_wifi_name">Adaptateur Wi-Fi</string>
+    <string name="obd_wifi_title">Adaptateur Wi-Fi…</string>
+    <string name="obd_wifi_sub">Pour les ELM327 qui ont leur propre réseau Wi-Fi. Adresse et test.</string>
+    <string name="obd_wifi_off">Le téléphone n\'est pas sur le Wi-Fi de l\'adaptateur</string>
+    <string name="obd_wifi_limits">Adaptateurs Wi-Fi : le téléphone doit rejoindre le réseau de l\'adaptateur, généralement sans Internet ; seule la carte OBD l\'utilise, le reste garde les données mobiles. Android Auto sans fil utilise aussi le Wi-Fi, et un téléphone reste en général sur un seul réseau : avec un adaptateur Wi-Fi, utilisez Android Auto par câble. Le service d\'OpenBoxAuto a besoin d\'un Wi-Fi déjà autorisé pour démarrer : lancez-le avant de rejoindre l\'adaptateur. Essayé uniquement avec un adaptateur simulé.</string>
+    <string name="obd_wifi_ask">Rejoignez le Wi-Fi de l\'adaptateur dans les réglages du téléphone ; si Android signale l\'absence d\'Internet, restez connecté. L\'adresse est dans la notice de l\'adaptateur : presque toujours celle affichée ici.</string>
+    <string name="obd_wifi_host">Adresse IP</string>
+    <string name="obd_wifi_port">Port</string>
+    <string name="obd_wifi_save">Enregistrer et tester</string>
+    <string name="obd_wifi_settings">Réglages Wi-Fi</string>
+    <string name="obd_wifi_bad_host">Une adresse comme 192.168.0.10</string>
+    <string name="obd_wifi_bad_port">Un nombre de 1 à 65535</string>
+    <string name="obd_wifi_test">Test de connexion</string>
+    <string name="obd_wifi_step_net">Wi-Fi de l\'adaptateur</string>
+    <string name="obd_wifi_step_elm">Adaptateur</string>
+    <string name="obd_wifi_step_car">Voiture</string>
+    <string name="obd_wifi_retry">Réessayer</string>
+    <string name="obd_wifi_close">Fermer</string>
+    <string name="obd_wifi_help_net">Rejoignez le réseau Wi-Fi de l\'adaptateur. Si c\'est déjà fait, vérifiez l\'adresse : elle doit être sur ce réseau.</string>
+    <string name="obd_wifi_help_elm">Le réseau est bon mais rien ne répond à %1$s. Vérifiez l\'adresse et le port, et fermez les autres applications qui utilisent l\'adaptateur : beaucoup n\'en acceptent qu\'une à la fois.</string>
+    <string name="obd_wifi_help_car">L\'adaptateur fonctionne. Mettez le contact.</string>
+    <string name="obd_wifi_help_ok">Tout fonctionne. Les données arrivent sur la carte OBD.</string>
+</resources>

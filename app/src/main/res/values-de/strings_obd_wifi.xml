@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adattatori OBD Wi-Fi (obd/ObdWifi.kt, ObdWifiDialog.kt). -->
+<resources>
+    <string name="obd_wifi_name">WLAN-Adapter</string>
+    <string name="obd_wifi_title">WLAN-Adapter…</string>
+    <string name="obd_wifi_sub">Für ELM327-Adapter mit eigenem WLAN. Adresse und Test.</string>
+    <string name="obd_wifi_off">Das Telefon ist nicht im WLAN des Adapters</string>
+    <string name="obd_wifi_limits">WLAN-Adapter: Das Telefon muss sich mit dem Netz des Adapters verbinden, das meist kein Internet hat; nur die OBD-Karte nutzt es, alles andere bleibt bei mobilen Daten. Auch Android Auto ohne Kabel nutzt WLAN, und ein Telefon ist meist nur in einem Netz: Mit einem WLAN-Adapter Android Auto per Kabel verwenden. Der OpenBoxAuto-Dienst braucht zum Starten ein bereits erlaubtes WLAN: Starte ihn, bevor du zum Adapter wechselst. Nur mit einem simulierten Adapter getestet.</string>
+    <string name="obd_wifi_ask">Verbinde das Telefon in den Einstellungen mit dem WLAN des Adapters; meldet Android fehlendes Internet, bleib verbunden. Die Adresse steht in der Anleitung des Adapters: fast immer die hier gezeigte.</string>
+    <string name="obd_wifi_host">IP-Adresse</string>
+    <string name="obd_wifi_port">Port</string>
+    <string name="obd_wifi_save">Speichern und testen</string>
+    <string name="obd_wifi_settings">WLAN-Einstellungen</string>
+    <string name="obd_wifi_bad_host">Eine Adresse wie 192.168.0.10</string>
+    <string name="obd_wifi_bad_port">Eine Zahl von 1 bis 65535</string>
+    <string name="obd_wifi_test">Verbindungstest</string>
+    <string name="obd_wifi_step_net">WLAN des Adapters</string>
+    <string name="obd_wifi_step_elm">Adapter</string>
+    <string name="obd_wifi_step_car">Auto</string>
+    <string name="obd_wifi_retry">Erneut versuchen</string>
+    <string name="obd_wifi_close">Schließen</string>
+    <string name="obd_wifi_help_net">Verbinde das Telefon mit dem WLAN des Adapters. Falls es das schon ist, prüfe die Adresse: Sie muss zu diesem Netz gehören.</string>
+    <string name="obd_wifi_help_elm">Das Netz stimmt, aber unter %1$s antwortet niemand. Prüfe Adresse und Port und schließe andere Apps, die den Adapter nutzen: Viele erlauben nur eine zur Zeit.</string>
+    <string name="obd_wifi_help_car">Der Adapter funktioniert. Schalte die Zündung ein.</string>
+    <string name="obd_wifi_help_ok">Alles funktioniert. Die Daten kommen auf der OBD-Karte an.</string>
+</resources>

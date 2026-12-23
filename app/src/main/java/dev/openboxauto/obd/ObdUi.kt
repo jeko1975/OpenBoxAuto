@@ -30,6 +30,7 @@ object ObdUi {
         Obd.Status.NOT_SET -> tr(R.string.obd_status_not_set) to OFF
         Obd.Status.NO_PERMISSION -> tr(R.string.obd_status_no_permission) to WAIT
         Obd.Status.BT_OFF -> tr(R.string.obd_status_bt_off) to WAIT
+        Obd.Status.WIFI_OFF -> tr(R.string.obd_wifi_off) to WAIT
         Obd.Status.CONNECTING -> tr(R.string.obd_status_connecting, s.device.ifEmpty { "OBD" }) to WAIT
         Obd.Status.SEARCHING -> tr(R.string.obd_status_searching) to WAIT
         Obd.Status.CONNECTED -> tr(R.string.obd_status_connected, s.device.ifEmpty { "OBD" }) to OK
