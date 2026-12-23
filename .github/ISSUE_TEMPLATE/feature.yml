@@ -34,4 +34,4 @@ body:
     attributes:
       label: OpenBoxAuto version
       description: At the top of the app on the phone.
-      placeholder: 0.22.0
+      placeholder: 0.23.0

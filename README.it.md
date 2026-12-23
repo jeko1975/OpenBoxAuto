@@ -39,8 +39,8 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Realme X2 Pro | 11 (ColorOS) | Geely Starray, col cavo; Desktop Head Unit | Il telefono su cui si sviluppa OpenBoxAuto |
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
-Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0 non sono
-ancora state provate in auto.
+Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0 e della
+0.23.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -1558,7 +1558,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           la scelta di P1.
         - **Non provato**: su un'auto vera; AUTO CRUISE con Maps che ha la posizione; come si
           sentono le frasi della voce (dalle prove si vede solo la riga in basso).
-    - **0.23.0** (in corso, dopo la 0.22.0):
+    - **0.23.0** (23/12/2026; diario dei viaggi, scheda Distributori, storico della batteria,
+      registrazioni OBD, avvisi degli autovelox fissi, adattatori OBD Wi-Fi; provata col simulatore
+      OBD e il DHU, le novita' non ancora in auto):
       - **Adattatori OBD Wi-Fi** (`obd/ObdWifi.kt`, `ObdWifiDialog.kt`): in Adattatore OBD →
         «Adattatore Wi-Fi…» si scrivono indirizzo e porta (di base `192.168.0.10:35000`) e «Salva e
         prova» dice passo per passo se rispondono rete, adattatore e auto, e cosa fare se no. Sola
@@ -1769,6 +1771,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           stretto Android Auto usa il primo tocco per ingrandire il riquadro: i totali arrivano col secondo.
 
           <img src="docs/screenshots/trip-log.png" alt="Diario dei viaggi sul telefono: mese, filtro, totali di distanza, guida, carburante e costo, elenco dei viaggi" width="237">
+    - **0.24.0** (in corso, dopo la 0.23.0):
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
