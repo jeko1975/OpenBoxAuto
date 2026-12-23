@@ -39,8 +39,8 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Realme X2 Pro | 11 (ColorOS) | Geely Starray, col cavo; Desktop Head Unit | Il telefono su cui si sviluppa OpenBoxAuto |
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
-Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0 e della
-0.23.0 non sono ancora state provate in auto.
+Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
+0.23.0 e della 0.24.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -1771,7 +1771,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           stretto Android Auto usa il primo tocco per ingrandire il riquadro: i totali arrivano col secondo.
 
           <img src="docs/screenshots/trip-log.png" alt="Diario dei viaggi sul telefono: mese, filtro, totali di distanza, guida, carburante e costo, elenco dei viaggi" width="237">
-    - **0.24.0** (in corso, dopo la 0.23.0):
+    - **0.24.0** (23/12/2026; dati e codici di errore delle auto PSA, registro OBD da condividere; provata
+      col simulatore OBD, le novita' non ancora in auto):
       - **Dati PSA** (`obd/Psa.kt`; Peugeot, Citroën, DS e Opel su piattaforma PSA, come Crossland X):
         carica, corrente e temperatura della batteria, chilometri totali, dal cambio olio e al
         prossimo; sui diesel fuliggine nel filtro, km dalla rigenerazione e media, vita residua del filtro,
@@ -1811,6 +1812,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Sulle PSA, ogni 5 minuti di collegamento, anche i dati grezzi ancora da capire («dati PSA in viaggio»), uno ogni 2 s: a
           motore freddo olio e liquido hanno la stessa temperatura e la formula giusta non si distingue.
         - Prove: `ObdLogTest`, `PsaDtcTest`; sul Realme col simulatore.
+    - **0.25.0** (in corso, dopo la 0.24.0):
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

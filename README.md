@@ -38,8 +38,8 @@ deletes the settings: export the configuration before.
 | Realme X2 Pro | 11 (ColorOS) | Geely Starray, by cable; Desktop Head Unit | The phone OpenBoxAuto is developed on |
 | Pixel 7 | 17 | Desktop Head Unit only, not in a car | Dashboard, app grid, split screen, touches, Google Maps, Waze, Instagram and Google Weather in landscape |
 
-The Desktop Head Unit is Google's emulator of the car screen. The new features of 0.22.0 and 0.23.0
-have not been tried in a car yet: see [Known limitations](#known-limitations).
+The Desktop Head Unit is Google's emulator of the car screen. The new features of 0.22.0, 0.23.0
+and 0.24.0 have not been tried in a car yet: see [Known limitations](#known-limitations).
 
 **Do you have another phone or car?** Tell us how it goes, in English or Italian, even if everything works:
 [report what you tested](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Tested%20with%3A%20&body=Phone%20and%20Android%20version%3A%0ACar%20%28make%2C%20model%2C%20year%3B%20no%20plate%20or%20VIN%29%3A%0ACable%20or%20wireless%3A%0AOpenBoxAuto%20version%3A%0AWhat%20works%3A%0AWhat%20does%20not%3A%0A).
