@@ -1,80 +1,143 @@
 package dev.openboxauto.car
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorFilter
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.LruCache
 import androidx.annotation.StringRes
+import dev.openboxauto.Diag
 import dev.openboxauto.R
 import dev.openboxauto.tr
-import kotlin.math.PI
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
-import kotlin.random.Random
+import java.util.concurrent.Executors
 
 /**
- * Sfondi gia' pronti per lo schermo dell'auto: paesaggi e scene di fantasia, colorati,
- * disegnati nel codice. Nessuna immagine da scaricare (niente licenze, APK piccolo) e si
- * adattano a qualsiasi misura del riquadro. Le schede del cruscotto sono opache, quindi
- * restano leggibili anche sopra uno sfondo chiaro.
+ * Sfondi gia' pronti per lo schermo dell'auto, disegnati nel codice e divisi per categoria:
+ * paesaggi, cielo e spazio, citta' e strada, astratti, animati. Nessuna immagine da scaricare
+ * (niente licenze, APK piccolo) e si adattano a qualsiasi misura del riquadro. I disegni
+ * stanno in [SceneArt] (fermi) e [LiveScenes] (animati), gli attrezzi in [SceneKit].
  *
- * Ogni scena si disegna una volta in una bitmap della misura della vista e poi si copia:
- * il cruscotto ridisegna lo sfondo a ogni scorrimento.
+ * Una scena si calcola una volta sola alla misura della vista, su un thread a parte (le piu'
+ * ricche chiedono qualche decimo di secondo), e poi si copia: intanto si vede il suo colore.
  */
 object CarScenes {
 
     /** [id] e' quello salvato ("s:<id>"); il nome mostrato viene dalle risorse. */
-    class Scene(val id: String, @StringRes private val labelRes: Int, val draw: (Canvas, Float, Float) -> Unit) {
+    class Scene internal constructor(
+        val id: String, @StringRes private val labelRes: Int,
+        /** Colore d'attesa, vicino a quello del disegno. */
+        internal val tint: Long,
+        /** Solo per gli animati: prepara lo sfondo alla misura data. */
+        internal val live: ((Float, Float) -> LiveScenes.Frame)? = null,
+        private val art: ((Canvas, Float, Float) -> Unit)? = null,
+    ) {
+        val label: String get() = tr(labelRes)
+        val animated: Boolean get() = live != null
+
+        /** Disegno fermo; per gli animati, un istante scelto. */
+        internal fun draw(canvas: Canvas, w: Float, h: Float) {
+            if (live != null) live.invoke(w, h).draw(canvas, STILL_AT) else art!!(canvas, w, h)
+        }
+    }
+
+    class Category internal constructor(val id: String, @StringRes private val labelRes: Int, val scenes: List<Scene>) {
         val label: String get() = tr(labelRes)
     }
 
-    /** Cinque paesaggi. */
-    val landscapes = listOf(
-        Scene("sunset_sea", R.string.car_scene_sunset_sea, ::sunsetSea),
-        Scene("mountains", R.string.car_scene_mountains, ::mountains),
-        Scene("tropical", R.string.car_scene_tropical, ::tropical),
-        Scene("hills", R.string.car_scene_hills, ::hills),
-        Scene("desert", R.string.car_scene_desert, ::desert),
+    // Gli id restano per sempre: sono nelle impostazioni salvate ("prism" oggi sono i cristalli).
+    val categories = listOf(
+        Category("landscapes", R.string.car_cat_landscapes, listOf(
+            Scene("sunset_sea", R.string.car_scene_sunset_sea, 0xFF7A3A70, art = SceneArt::sunsetSea),
+            Scene("mountains", R.string.car_scene_mountains, 0xFF7A4080, art = SceneArt::mountains),
+            Scene("tropical", R.string.car_scene_tropical, 0xFF4A7CA8, art = SceneArt::tropical),
+            Scene("hills", R.string.car_scene_hills, 0xFF7C9C70, art = SceneArt::hills),
+            Scene("desert", R.string.car_scene_desert, 0xFFA8625A, art = SceneArt::desert),
+            Scene("fjord", R.string.car_scene_fjord, 0xFF2C4C68, art = SceneArt::fjord),
+            Scene("forest", R.string.car_scene_forest, 0xFF6C9088, art = { cv, w, h -> SceneArt.forest(cv, w, h, night = false) }),
+        )),
+        Category("space", R.string.car_cat_space, listOf(
+            Scene("milky_way", R.string.car_scene_milky_way, 0xFF14264A, art = SceneArt::milkyWay),
+            Scene("planet", R.string.car_scene_planet, 0xFF141038, art = SceneArt::planet),
+            Scene("cloud_sea", R.string.car_scene_cloud_sea, 0xFF8C96C0, art = SceneArt::cloudSea),
+        )),
+        Category("city", R.string.car_cat_city, listOf(
+            Scene("skyline", R.string.car_scene_skyline, 0xFF2C2858, art = SceneArt::skyline),
+            Scene("night_road", R.string.car_scene_night_road, 0xFF1C2450, art = SceneArt::nightRoad),
+            Scene("neon", R.string.car_scene_neon, 0xFF3A1060, art = SceneArt::neonGrid),
+        )),
+        Category("abstract", R.string.car_cat_abstract, listOf(
+            Scene("flow", R.string.car_scene_flow, 0xFF3A3A9C, art = SceneArt::flow),
+            Scene("mesh", R.string.car_scene_mesh, 0xFF6A3CA8, art = SceneArt::mesh),
+            Scene("poly", R.string.car_scene_poly, 0xFF7A4CC8, art = SceneArt::poly),
+            Scene("candy", R.string.car_scene_candy, 0xFFC0B8EC, art = SceneArt::candy),
+            Scene("prism", R.string.car_scene_prism, 0xFF24408C, art = SceneArt::crystals),
+            Scene("silk", R.string.car_scene_silk, 0xFF5C1838, art = SceneArt::silk),
+            Scene("paper", R.string.car_scene_paper, 0xFF9C4C7C, art = SceneArt::paper),
+        )),
+        Category("animated", R.string.car_cat_animated, listOf(
+            Scene("aurora", R.string.car_scene_aurora, 0xFF0C2438, live = LiveScenes::aurora),
+            Scene("moon_sea", R.string.car_scene_moon_sea, 0xFF1C3464, live = LiveScenes::moonSea),
+            Scene("fireflies", R.string.car_scene_fireflies, 0xFF143038, live = LiveScenes::fireflies),
+            Scene("living", R.string.car_scene_living, 0xFF3A2C8C, live = LiveScenes::livingColors),
+            Scene("ribbons", R.string.car_scene_ribbons, 0xFF0C1840, live = LiveScenes::lightRibbons),
+        )),
     )
 
-    /** Cinque astratti colorati. */
-    val abstracts = listOf(
-        Scene("flow", R.string.car_scene_flow, ::flow),
-        Scene("mesh", R.string.car_scene_mesh, ::mesh),
-        Scene("poly", R.string.car_scene_poly, ::poly),
-        Scene("candy", R.string.car_scene_candy, ::candy),
-        Scene("prism", R.string.car_scene_prism, ::prism),
-    )
+    val all = categories.flatMap { it.scenes }
 
-    val all = landscapes + abstracts
+    fun drawable(id: String): Drawable? = all.firstOrNull { it.id == id }?.let { if (it.animated) LiveDrawable(it) else StillDrawable(it) }
 
-    fun drawable(id: String): Drawable? = all.firstOrNull { it.id == id }?.let { SceneDrawable(it) }
+    /** Istante mostrato dove l'animazione non serve (bande sfocate, animazioni spente). */
+    private const val STILL_AT = 14f
+    /** Pausa fra due fotogrammi: il movimento e' lento, 20 al secondo bastano e il telefono scalda meno. */
+    private const val FRAME_MS = 50L
 
-    /** Copia in cache della scena alla misura attuale; si ridisegna se cambia la misura. */
-    private class SceneDrawable(private val scene: Scene) : Drawable() {
-        private var cache: Bitmap? = null
-        private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    /**
+     * Lato lungo massimo di un disegno: gli schermi grandi (15 pollici, 2560x1440) e i riquadri a
+     * risoluzione tripla ([RenderScale]) lo allargano, e la differenza non si vede. A piena
+     * misura uno sfondo occuperebbe anche 30 MB e ogni fotogramma costerebbe il quadruplo.
+     */
+    private const val MAX_SIDE = 1920
 
-        override fun draw(canvas: Canvas) {
-            val b = bounds
-            if (b.isEmpty) return
-            var bmp = cache
-            if (bmp == null || bmp.width != b.width() || bmp.height != b.height()) {
-                bmp = Bitmap.createBitmap(b.width(), b.height(), Bitmap.Config.ARGB_8888)
-                scene.draw(Canvas(bmp), b.width().toFloat(), b.height().toFloat())
-                cache = bmp
+    private fun capped(w: Int, h: Int): Pair<Int, Int> {
+        val s = minOf(1f, MAX_SIDE.toFloat() / maxOf(w, h))
+        return maxOf(1, (w * s).toInt()) to maxOf(1, (h * s).toInt())
+    }
+
+    private val worker by lazy {
+        Executors.newSingleThreadExecutor { r -> Thread(r, "OpenBoxSfondi").apply { priority = Thread.NORM_PRIORITY - 1; isDaemon = true } }
+    }
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Disegni gia' fatti: la stessa scena torna in piu' schermate e a ogni tocco sul telefono. */
+    private val ready = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    private abstract class Base(protected val scene: Scene) : Drawable() {
+        protected val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        /** Misura in preparazione sul thread a parte. */
+        private var pending = 0L
+
+        protected fun size() = (bounds.width().toLong() shl 32) or bounds.height().toLong()
+
+        /** Prepara fuori dal thread principale; [done] torna qui solo se la misura serve ancora. */
+        protected fun <T> prepare(make: (Int, Int) -> T, done: (T) -> Unit) {
+            val want = size()
+            if (pending == want) return
+            pending = want
+            val (w, h) = capped(bounds.width(), bounds.height())
+            worker.execute {
+                val made = runCatching { make(w, h) }.onFailure { Diag.error("sfondo ${scene.id}", it) }.getOrNull()
+                main.post { if (pending == want && made != null) { done(made); pending = 0L; invalidateSelf() } }
             }
-            canvas.drawBitmap(bmp, b.left.toFloat(), b.top.toFloat(), paint)
         }
 
         override fun setAlpha(alpha: Int) { paint.alpha = alpha }
@@ -83,273 +146,71 @@ object CarScenes {
         override fun getOpacity() = PixelFormat.OPAQUE
     }
 
-    // ---- aiuti ----
+    private class StillDrawable(scene: Scene) : Base(scene) {
+        private var bitmap: Bitmap? = null
 
-    private fun c(hex: Long) = hex.toInt()
-
-    /** Sfumatura verticale da [top] a [bottom] con i colori dati (ARGB come Long). */
-    private fun vertical(cv: Canvas, w: Float, top: Float, bottom: Float, vararg colors: Long) {
-        cv.drawRect(0f, top, w, bottom, Paint().apply {
-            shader = LinearGradient(0f, top, 0f, bottom, colors.map { it.toInt() }.toIntArray(), null, Shader.TileMode.CLAMP)
-        })
-    }
-
-    private fun glow(cv: Canvas, x: Float, y: Float, r: Float, color: Long) {
-        if (r <= 0f) return
-        val col = color.toInt()
-        cv.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(x, y, r, col, col and 0x00FFFFFF, Shader.TileMode.CLAMP)
-        })
-    }
-
-    private fun fill(color: Long) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
-
-    /** Sole o luna: disco con sfumatura verticale e alone. */
-    private fun sun(cv: Canvas, x: Float, y: Float, r: Float, top: Long, bottom: Long, halo: Long) {
-        glow(cv, x, y, r * 2.6f, halo)
-        cv.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, y - r, 0f, y + r, top.toInt(), bottom.toInt(), Shader.TileMode.CLAMP)
-        })
-    }
-
-    /** Cresta (montagne, colline, dune) da [base] in giu', con [peaks] punte. */
-    private fun ridge(cv: Canvas, w: Float, h: Float, base: Float, amp: Float, peaks: Int, seed: Int, paint: Paint, smooth: Boolean) {
-        val r = Random(seed)
-        val n = peaks * 2
-        val pts = (0..n).map { i ->
-            val y = base - if (i % 2 == 1) amp * (0.55f + r.nextFloat() * 0.45f) else amp * r.nextFloat() * 0.3f
-            (w * i / n) to y
-        }
-        val path = Path().apply {
-            moveTo(0f, h)
-            lineTo(pts[0].first, pts[0].second)
-            for (i in 1..n) {
-                val (x, y) = pts[i]
-                val (px, py) = pts[i - 1]
-                if (smooth) cubicTo(px + (x - px) / 2, py, px + (x - px) / 2, y, x, y) else lineTo(x, y)
+        private fun make(w: Int, h: Int): Bitmap {
+            val key = "${scene.id}/$w/$h"
+            return ready.get(key) ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                scene.draw(Canvas(it), w.toFloat(), h.toFloat())
+                ready.put(key, it)
             }
-            lineTo(w, h); close()
         }
-        cv.drawPath(path, paint)
-    }
 
-    private fun stars(cv: Canvas, w: Float, h: Float, count: Int, seed: Int, maxY: Float = h) {
-        val r = Random(seed)
-        val p = fill(0xFFFFFFFF)
-        repeat(count) {
-            p.alpha = 70 + r.nextInt(170)
-            cv.drawCircle(r.nextFloat() * w, r.nextFloat() * maxY, 0.5f + r.nextFloat() * 1.4f, p)
-        }
-    }
-
-    private fun cloud(cv: Canvas, x: Float, y: Float, s: Float, color: Long) {
-        val p = fill(color).apply { maskFilter = BlurMaskFilter(s * 0.25f, BlurMaskFilter.Blur.NORMAL) }
-        cv.drawOval(RectF(x - s, y - s * 0.25f, x + s, y + s * 0.25f), p)
-        cv.drawCircle(x - s * 0.35f, y - s * 0.15f, s * 0.38f, p)
-        cv.drawCircle(x + s * 0.2f, y - s * 0.25f, s * 0.48f, p)
-    }
-
-    // ---- scene ----
-
-    private fun sunsetSea(cv: Canvas, w: Float, h: Float) {
-        val horizon = h * 0.62f
-        vertical(cv, w, 0f, horizon, 0xFF2B1055, 0xFF7B2C8F, 0xFFD53A9D, 0xFFFF7B54, 0xFFFFB86B)
-        cloud(cv, w * 0.22f, h * 0.22f, w * 0.12f, 0x66FF9EC7)
-        cloud(cv, w * 0.75f, h * 0.15f, w * 0.10f, 0x55FFB3D9)
-        cv.save(); cv.clipRect(0f, 0f, w, horizon)
-        sun(cv, w * 0.5f, horizon - h * 0.04f, h * 0.13f, 0xFFFFF3A0, 0xFFFF8A3D, 0x66FFB86B)
-        cv.restore()
-        vertical(cv, w, horizon, h, 0xFF5B2A86, 0xFF2A1659, 0xFF120A30)
-        // riflesso del sole sull'acqua
-        val r = Random(3)
-        val p = fill(0xCCFFC27A)
-        var y = horizon + 3f
-        var k = 0
-        while (y < h) {
-            val half = h * 0.12f * (1f - (y - horizon) / (h - horizon) * 0.5f) * (0.5f + r.nextFloat() * 0.5f)
-            p.alpha = (200 - k * 14).coerceAtLeast(40)
-            cv.drawRoundRect(RectF(w * 0.5f - half, y, w * 0.5f + half, y + 3f), 2f, 2f, p)
-            y += 7f + k * 1.2f; k++
-        }
-    }
-
-    private fun mountains(cv: Canvas, w: Float, h: Float) {
-        vertical(cv, w, 0f, h, 0xFF4A2A8A, 0xFFB13A8C, 0xFFFF6F61, 0xFFFFC371)
-        sun(cv, w * 0.68f, h * 0.48f, h * 0.10f, 0xFFFFF4C2, 0xFFFFB36B, 0x88FFD59A)
-        ridge(cv, w, h, h * 0.58f, h * 0.30f, 4, 11, fill(0xFFE07A8F), false)
-        ridge(cv, w, h, h * 0.70f, h * 0.28f, 5, 12, fill(0xFFB24E86), false)
-        ridge(cv, w, h, h * 0.82f, h * 0.24f, 6, 13, fill(0xFF7A3376), false)
-        ridge(cv, w, h, h * 0.94f, h * 0.18f, 8, 14, fill(0xFF3E1E55), false)
-    }
-
-    private fun palm(cv: Canvas, x: Float, y: Float, s: Float, color: Long) {
-        val trunk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color.toInt(); style = Paint.Style.STROKE; strokeWidth = s * 0.06f; strokeCap = Paint.Cap.ROUND
-        }
-        val topX = x + s * 0.25f
-        val topY = y - s
-        cv.drawPath(Path().apply { moveTo(x, y); quadTo(x + s * 0.02f, y - s * 0.6f, topX, topY) }, trunk)
-        val leaf = fill(color)
-        for (a in listOf(-160f, -125f, -90f, -55f, -20f, 15f)) {
-            cv.save(); cv.rotate(a, topX, topY)
-            cv.drawPath(Path().apply {
-                moveTo(topX, topY)
-                quadTo(topX + s * 0.25f, topY - s * 0.16f, topX + s * 0.5f, topY + s * 0.06f)
-                quadTo(topX + s * 0.25f, topY - s * 0.04f, topX, topY)
-            }, leaf)
-            cv.restore()
-        }
-    }
-
-    private fun tropical(cv: Canvas, w: Float, h: Float) {
-        val horizon = h * 0.60f
-        vertical(cv, w, 0f, horizon, 0xFFFF5F6D, 0xFFFF8C5A, 0xFFFFC371)
-        sun(cv, w * 0.62f, horizon - h * 0.06f, h * 0.10f, 0xFFFFF7D6, 0xFFFFB347, 0x88FFE29F)
-        cloud(cv, w * 0.30f, h * 0.18f, w * 0.10f, 0x88FFD1B3)
-        vertical(cv, w, horizon, h, 0xFF19C3C9, 0xFF0B8AA8, 0xFF07506E)
-        val shine = fill(0x66FFFFFF)
-        val r = Random(41)
-        repeat(40) {
-            val y = horizon + r.nextFloat() * (h - horizon)
-            val x = r.nextFloat() * w
-            cv.drawRect(x, y, x + 6f + r.nextFloat() * 18f, y + 1.5f, shine)
-        }
-        // isola con palme
-        val island = RectF(-w * 0.05f, horizon - h * 0.03f, w * 0.45f, horizon + h * 0.10f)
-        cv.drawOval(island, fill(0xFF2A1A2E))
-        palm(cv, w * 0.12f, horizon + h * 0.01f, h * 0.30f, 0xFF2A1A2E)
-        palm(cv, w * 0.24f, horizon, h * 0.22f, 0xFF2A1A2E)
-    }
-
-    private fun hills(cv: Canvas, w: Float, h: Float) {
-        vertical(cv, w, 0f, h, 0xFF4FACFE, 0xFF8FD3FE, 0xFFD7F1FF)
-        sun(cv, w * 0.82f, h * 0.18f, h * 0.07f, 0xFFFFFDE4, 0xFFFFE27A, 0x88FFF3B0)
-        cloud(cv, w * 0.22f, h * 0.20f, w * 0.10f, 0xEEFFFFFF)
-        cloud(cv, w * 0.55f, h * 0.12f, w * 0.08f, 0xDDFFFFFF)
-        ridge(cv, w, h, h * 0.62f, h * 0.18f, 3, 51, fill(0xFF9BE15D), true)
-        ridge(cv, w, h, h * 0.74f, h * 0.18f, 3, 52, fill(0xFF6CC24A), true)
-        ridge(cv, w, h, h * 0.86f, h * 0.16f, 4, 53, fill(0xFF3E9E3E), true)
-        ridge(cv, w, h, h * 0.97f, h * 0.12f, 4, 54, fill(0xFF2A7A3B), true)
-        // fiori sparsi sul prato davanti
-        val r = Random(55)
-        val colors = longArrayOf(0xFFFFE066, 0xFFFF6B9A, 0xFFFFFFFF, 0xFFB388FF)
-        repeat((w / 6).toInt()) {
-            cv.drawCircle(r.nextFloat() * w, h * (0.90f + r.nextFloat() * 0.10f), 1.5f + r.nextFloat() * 1.5f, fill(colors[r.nextInt(colors.size)]))
-        }
-    }
-
-    private fun desert(cv: Canvas, w: Float, h: Float) {
-        vertical(cv, w, 0f, h, 0xFFFF512F, 0xFFF09819, 0xFFFFE29F)
-        sun(cv, w * 0.25f, h * 0.30f, h * 0.10f, 0xFFFFFBEA, 0xFFFFD36E, 0x88FFF1C1)
-        ridge(cv, w, h, h * 0.62f, h * 0.14f, 3, 91, fill(0xFFF2B468), true)
-        ridge(cv, w, h, h * 0.75f, h * 0.15f, 3, 92, fill(0xFFE0954F), true)
-        ridge(cv, w, h, h * 0.88f, h * 0.14f, 3, 93, fill(0xFFC0703A), true)
-        ridge(cv, w, h, h * 0.99f, h * 0.10f, 4, 94, fill(0xFF8F4E2A), true)
-    }
-
-    // ---- astratti ----
-
-    /** Nastri ondulati sovrapposti, dal viola all'arancio. */
-    private fun flow(cv: Canvas, w: Float, h: Float) {
-        vertical(cv, w, 0f, h, 0xFF1A0B3D, 0xFF2D1B69)
-        val colors = longArrayOf(0xDD7F5AF0, 0xDD2CB1FF, 0xDD00D4B8, 0xDDFFC14D, 0xDDFF6B6B, 0xDDE84393)
-        colors.forEachIndexed { i, col ->
-            val base = h * (0.18f + i * 0.15f)
-            val amp = h * (0.08f + (i % 3) * 0.025f)
-            val freq = 1.0 + i * 0.22
-            val path = Path().apply { moveTo(0f, h) }
-            var x = 0f
-            while (x <= w) {
-                path.lineTo(x, base + sin(x / w * 2 * PI * freq + i * 0.9).toFloat() * amp)
-                x += w / 90
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (b.isEmpty) return
+            val (w, h) = capped(b.width(), b.height())
+            if (bitmap?.let { it.width == w && it.height == h } != true) {
+                val known = ready.get("${scene.id}/$w/$h")
+                if (known != null) bitmap = known
+                else if (canvas.isHardwareAccelerated) prepare(::make) { bitmap = it }
+                else bitmap = make(w, h) // disegno su bitmap: serve subito
             }
-            path.lineTo(w, h); path.close()
-            cv.drawPath(path, fill(col))
+            // Misura nuova in preparazione: intanto la vecchia, allargata; la prima volta il colore.
+            bitmap?.let { canvas.drawBitmap(it, null, b, paint) } ?: canvas.drawRect(b, Paint().apply { color = scene.tint.toInt() })
         }
     }
 
-    /** Grandi macchie di colore sfumate una nell'altra (stile "mesh gradient"). */
-    private fun mesh(cv: Canvas, w: Float, h: Float) {
-        cv.drawColor(c(0xFF3A1C71))
-        val spots = listOf(
-            Triple(0.15f, 0.20f, 0xFFFF6A88), Triple(0.80f, 0.15f, 0xFFFFB86B),
-            Triple(0.55f, 0.55f, 0xFF7F5AF0), Triple(0.10f, 0.85f, 0xFF00D4B8),
-            Triple(0.90f, 0.85f, 0xFF2CB1FF), Triple(0.45f, 0.05f, 0xFFE84393),
-        )
-        val rad = max(w, h) * 0.55f
-        spots.forEach { (fx, fy, col) -> glow(cv, w * fx, h * fy, rad, col) }
-    }
+    /**
+     * Sfondo animato. Ogni disegno prenota il successivo: se la schermata non si vede non si
+     * disegna, e quindi si ferma da sola. Con le animazioni di Android spente resta fermo.
+     */
+    private class LiveDrawable(scene: Scene) : Base(scene) {
+        private var frame: LiveScenes.Frame? = null
+        private var made = 0L
+        private val madeFor = Rect()
+        private val start = SystemClock.uptimeMillis() - (STILL_AT * 1000).toLong()
+        private val next = Runnable { invalidateSelf() }
 
-    /** Triangoli colorati (low poly) che sfumano dal rosa all'azzurro. */
-    private fun poly(cv: Canvas, w: Float, h: Float) {
-        val cols = 10
-        val rows = max(4, (cols * h / w).toInt() + 1)
-        val r = Random(121)
-        val cw = w / cols
-        val ch = h / rows
-        // vertici della griglia, spostati un po' a caso
-        val px = Array(rows + 1) { j -> FloatArray(cols + 1) { i ->
-            i * cw + if (i in 1 until cols) (r.nextFloat() - 0.5f) * cw * 0.6f else 0f } }
-        val py = Array(rows + 1) { j -> FloatArray(cols + 1) { i ->
-            j * ch + if (j in 1 until rows) (r.nextFloat() - 0.5f) * ch * 0.6f else 0f } }
-        val a = intArrayOf(0xFF, 0x6A, 0x88) // rosa
-        val b = intArrayOf(0x2C, 0xB1, 0xFF) // azzurro
-        val m = intArrayOf(0x7F, 0x5A, 0xF0) // viola
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        fun tri(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
-            val t = (((x1 + x2 + x3) / 3 / w) + ((y1 + y2 + y3) / 3 / h)) / 2 // 0 in alto a sinistra
-            val (from, to, k) = if (t < 0.5f) Triple(a, m, t * 2) else Triple(m, b, (t - 0.5f) * 2)
-            val shade = 0.85f + r.nextFloat() * 0.3f
-            fun ch(i: Int) = ((from[i] + (to[i] - from[i]) * k) * shade).toInt().coerceIn(0, 255)
-            p.color = Color.rgb(ch(0), ch(1), ch(2))
-            cv.drawPath(Path().apply { moveTo(x1, y1); lineTo(x2, y2); lineTo(x3, y3); close() }, p)
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (b.isEmpty) return
+            if (!canvas.isHardwareAccelerated) {
+                canvas.save(); canvas.translate(b.left.toFloat(), b.top.toFloat())
+                scene.draw(canvas, b.width().toFloat(), b.height().toFloat())
+                canvas.restore()
+                return
+            }
+            if (made != size()) {
+                val key = size(); val (w, h) = capped(b.width(), b.height())
+                prepare({ pw, ph -> scene.live!!(pw.toFloat(), ph.toFloat()) }) { frame = it; made = key; madeFor.set(0, 0, w, h) }
+            }
+            val f = frame ?: return canvas.drawRect(b, Paint().apply { color = scene.tint.toInt() })
+            val moving = ValueAnimator.areAnimatorsEnabled()
+            canvas.save()
+            canvas.clipRect(b)
+            canvas.translate(b.left.toFloat(), b.top.toFloat())
+            if (b.width() != madeFor.width() || b.height() != madeFor.height()) canvas.scale(b.width().toFloat() / madeFor.width(), b.height().toFloat() / madeFor.height())
+            f.draw(canvas, if (moving) (SystemClock.uptimeMillis() - start) / 1000f else STILL_AT)
+            canvas.restore()
+            if (moving) { unscheduleSelf(next); scheduleSelf(next, SystemClock.uptimeMillis() + FRAME_MS) }
         }
-        for (j in 0 until rows) for (i in 0 until cols) {
-            tri(px[j][i], py[j][i], px[j][i + 1], py[j][i + 1], px[j + 1][i], py[j + 1][i])
-            tri(px[j][i + 1], py[j][i + 1], px[j + 1][i + 1], py[j + 1][i + 1], px[j + 1][i], py[j + 1][i])
-        }
-    }
 
-    /** Fasci di luce diagonali con i colori dell'arcobaleno su fondo scuro. */
-    private fun prism(cv: Canvas, w: Float, h: Float) {
-        vertical(cv, w, 0f, h, 0xFF0F0C29, 0xFF302B63, 0xFF24243E)
-        val colors = longArrayOf(0xCCFF3B5C, 0xCCFF8A3D, 0xCCFFD93D, 0xCC3DDC84, 0xCC2CB1FF, 0xCC7F5AF0, 0xCCE84393)
-        val band = w * 0.07f
-        cv.save()
-        cv.rotate(-28f, w / 2, h / 2)
-        val start = w / 2 - band * colors.size / 2
-        colors.forEachIndexed { i, col ->
-            val x = start + i * band
-            cv.drawRect(x, -h, x + band * 0.92f, h * 2, fill(col).apply {
-                maskFilter = BlurMaskFilter(band * 0.25f, BlurMaskFilter.Blur.NORMAL)
-            })
-        }
-        cv.restore()
-        glow(cv, w * 0.5f, h * 0.5f, min(w, h) * 0.5f, 0x55FFFFFF)
-    }
-
-    private fun candy(cv: Canvas, w: Float, h: Float) {
-        cv.drawRect(0f, 0f, w, h, Paint().apply {
-            shader = LinearGradient(0f, 0f, w, h, intArrayOf(c(0xFFFBC2EB), c(0xFFC7B8F5), c(0xFFA6C1EE), c(0xFF9DF5E0)), null, Shader.TileMode.CLAMP)
-        })
-        val r = Random(101)
-        val colors = longArrayOf(0x66FFFFFF, 0x55FF8FC7, 0x5578C7FF, 0x55B388FF, 0x55FFE27A)
-        repeat(26) {
-            val rad = min(w, h) * (0.03f + r.nextFloat() * 0.12f)
-            val x = r.nextFloat() * w
-            val y = r.nextFloat() * h
-            cv.drawCircle(x, y, rad, fill(colors[r.nextInt(colors.size)]))
-            cv.drawCircle(x - rad * 0.35f, y - rad * 0.35f, rad * 0.18f, fill(0x88FFFFFF))
-        }
-        // stelline
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeWidth = 1.6f }
-        repeat(30) {
-            val x = r.nextFloat() * w
-            val y = r.nextFloat() * h
-            val s = 3f + r.nextFloat() * 5f
-            p.alpha = 120 + r.nextInt(130)
-            cv.drawLine(x - s, y, x + s, y, p); cv.drawLine(x, y - s, x, y + s, p)
+        override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+            val changed = super.setVisible(visible, restart)
+            if (!visible) unscheduleSelf(next) else if (changed) invalidateSelf()
+            return changed
         }
     }
-
 }

@@ -83,14 +83,36 @@
     <string name="car_scene_mesh">Color blots</string>
     <string name="car_scene_poly">Polygons</string>
     <string name="car_scene_candy">Pastel bubbles</string>
-    <string name="car_scene_prism">Prism</string>
+    <string name="car_scene_prism">Crystals</string>
+    <string name="car_cat_photos">Your photos</string>
+    <string name="car_cat_plain">Gradients</string>
+    <string name="car_cat_landscapes">Landscapes</string>
+    <string name="car_cat_space">Sky and space</string>
+    <string name="car_cat_city">City and road</string>
+    <string name="car_cat_abstract">Abstract</string>
+    <string name="car_cat_animated">Animated</string>
+    <string name="car_cat_animated_note">These move slowly, about 20 frames a second, and stop when the screen is not visible. They use a little more battery than still ones.</string>
+    <string name="car_scene_fjord">Fjord at dusk</string>
+    <string name="car_scene_forest">Misty forest</string>
+    <string name="car_scene_milky_way">Milky Way</string>
+    <string name="car_scene_planet">Ringed planet</string>
+    <string name="car_scene_cloud_sea">Above the clouds</string>
+    <string name="car_scene_skyline">City lights</string>
+    <string name="car_scene_night_road">Night road</string>
+    <string name="car_scene_neon">Neon horizon</string>
+    <string name="car_scene_silk">Silk</string>
+    <string name="car_scene_paper">Paper cut</string>
+    <string name="car_scene_aurora">Northern lights</string>
+    <string name="car_scene_moon_sea">Moonlit sea</string>
+    <string name="car_scene_fireflies">Fireflies</string>
+    <string name="car_scene_living">Living colours</string>
+    <string name="car_scene_ribbons">Ribbons of light</string>
 
     <!-- Sfondo e tema dell'auto, sul telefono (CarThemeActivity) -->
     <string name="car_theme_title">Car background and theme</string>
     <string name="car_theme_intro">Your choices show up right away on the car screen, in the widgets and in the app grid.</string>
     <string name="car_theme_background">Background</string>
     <string name="car_theme_default">Default</string>
-    <string name="car_theme_your_images">Your images</string>
     <string name="car_theme_no_images">No images: add some from the gallery, from any folder, or the phone wallpaper.</string>
     <string name="car_theme_photo_n">Photo %1$d</string>
     <string name="car_theme_long_press_remove">Long-press an image to remove it.</string>
@@ -98,8 +120,6 @@
     <string name="car_theme_folders">Folders</string>
     <string name="car_theme_phone_wallpaper">Phone wallpaper</string>
     <string name="car_theme_images_note">Images are copied into the app, scaled down and darkened by a veil so the cards stay readable. From \"Folders\" you can pick several at once.</string>
-    <string name="car_theme_landscapes">Landscapes</string>
-    <string name="car_theme_abstracts">Abstract</string>
     <string name="car_theme_accent_title">Card title color</string>
     <string name="car_theme_accent_note">\"Per card\" keeps each card\'s own color; the others give all titles the same accent.</string>
     <string name="car_theme_night_heading">At night</string>

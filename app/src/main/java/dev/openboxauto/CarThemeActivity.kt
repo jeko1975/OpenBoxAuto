@@ -18,12 +18,14 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import dev.openboxauto.car.CarScenes
 import dev.openboxauto.car.CarTheme
 
 /**
@@ -103,60 +105,18 @@ class CarThemeActivity : ComponentActivity() {
             topMargin = dp(12)
         })
 
-        // ---- sfondo ----
+        // ---- sfondo, per categoria ----
         root.addView(heading(getString(R.string.car_theme_background)))
-        val current = CarTheme.background(this)
-        val tiles = mutableListOf<View>()
-        tiles += tile(getString(R.string.car_theme_default), solid(CarTheme.DEFAULT_COLOR), current == CarTheme.BG_DEFAULT) {
-            CarTheme.setBackground(this, CarTheme.BG_DEFAULT); build()
-        }
-        CarTheme.gradients.forEach { g ->
-            val value = "g:${g.id}"
-            tiles += tile(g.label, CarTheme.gradient(g), current == value) {
-                CarTheme.setBackground(this, value); build()
+        val shown = category ?: categoryOf(CarTheme.background(this)).also { category = it }
+        root.addView(categoryBar(shown))
+        when (shown) {
+            CAT_PHOTOS -> photos()
+            CAT_PLAIN -> plainColors()
+            else -> CarScenes.categories.firstOrNull { it.id == shown }?.let { c ->
+                scenes(c)
+                if (c.scenes.any { it.animated }) root.addView(hint(getString(R.string.car_cat_animated_note)))
             }
         }
-        grid(tiles, 3, dp(64))
-
-        // ---- immagini del telefono ----
-        root.addView(heading(getString(R.string.car_theme_your_images)))
-        val images = CarTheme.images(this)
-        if (images.isEmpty()) {
-            root.addView(hint(getString(R.string.car_theme_no_images)))
-        } else {
-            grid(images.mapIndexed { i, name ->
-                val value = "img:$name"
-                tile(getString(R.string.car_theme_photo_n, i + 1), CarTheme.thumbnailDrawable(this, name, dp(160)) ?: solid(0xFF2A2F36.toInt()),
-                    current == value, onLong = { confirmRemove(name) }) {
-                    CarTheme.setBackground(this, value); build()
-                }
-            }, 3, dp(64))
-            root.addView(hint(getString(R.string.car_theme_long_press_remove)))
-        }
-        val buttons = LinearLayout(this)
-        fun button(label: String, action: () -> Unit) = buttons.addView(
-            PhoneUi.button(this, label, primary = buttons.childCount == 0, onClick = action).apply {
-                textSize = 13f
-                setPadding(dp(6), dp(12), dp(6), dp(12))
-            },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(4), dp(8), dp(4), 0) })
-        button(getString(R.string.car_theme_gallery)) { chooseFromGallery() }
-        button(getString(R.string.car_theme_folders)) { pickFiles.launch(arrayOf("image/*")) }
-        button(getString(R.string.car_theme_phone_wallpaper)) { choosePhoneWallpaper() }
-        root.addView(buttons)
-        root.addView(hint(getString(R.string.car_theme_images_note)))
-        // Sfondi disegnati: cinque paesaggi e cinque astratti.
-        fun scenes(title: String, list: List<dev.openboxauto.car.CarScenes.Scene>) {
-            root.addView(heading(title))
-            grid(list.map { s ->
-                val value = "s:${s.id}"
-                tile(s.label, dev.openboxauto.car.CarScenes.drawable(s.id)!!, current == value) {
-                    CarTheme.setBackground(this, value); build()
-                }
-            }, 3, dp(64))
-        }
-        scenes(getString(R.string.car_theme_landscapes), dev.openboxauto.car.CarScenes.landscapes)
-        scenes(getString(R.string.car_theme_abstracts), dev.openboxauto.car.CarScenes.abstracts)
 
         // ---- accento ----
         root.addView(heading(getString(R.string.car_theme_accent_title)))
@@ -177,6 +137,93 @@ class CarThemeActivity : ComponentActivity() {
             topMargin = PhoneUi.dp(this@CarThemeActivity, 4)
         })
         root.addView(hint(getString(R.string.car_daynight_note)))
+    }
+
+    /** Categoria degli sfondi aperta; null = quella dello sfondo in uso. */
+    private var category: String? = null
+
+    private fun categoryOf(background: String): String = when {
+        background.startsWith("img") -> CAT_PHOTOS
+        background.startsWith("s:") -> CarScenes.categories.firstOrNull { c -> c.scenes.any { "s:${it.id}" == background } }?.id ?: CAT_PLAIN
+        else -> CAT_PLAIN
+    }
+
+    /** Le categorie in una riga che scorre di lato: quella aperta e' piena. */
+    private fun categoryBar(shown: String): View {
+        val line = LinearLayout(this).apply { setPadding(dp(2), dp(4), dp(2), dp(4)) }
+        var open: View? = null
+        fun chip(id: String, label: String) {
+            val on = id == shown
+            val v = TextView(this).apply {
+                text = label
+                textSize = 14f
+                gravity = Gravity.CENTER
+                minHeight = dp(44)
+                setTextColor(if (on) 0xFF0B0E12.toInt() else PhoneUi.TEXT)
+                typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                background = PhoneUi.rounded(if (on) PhoneUi.BLUE else 0x1FFFFFFF, dp(22).toFloat())
+                setPadding(dp(16), 0, dp(16), 0)
+                isSelected = on
+                setOnClickListener { if (category != id) { category = id; build() } }
+            }
+            if (on) open = v
+            line.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
+        }
+        chip(CAT_PHOTOS, getString(R.string.car_cat_photos))
+        CarScenes.categories.forEach { chip(it.id, it.label) }
+        chip(CAT_PLAIN, getString(R.string.car_cat_plain))
+        return HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(line)
+            // la categoria aperta resta in vista
+            post { open?.let { scrollTo((it.left - (width - it.width) / 2).coerceAtLeast(0), 0) } }
+        }
+    }
+
+    private fun choose(value: String) { CarTheme.setBackground(this, value); build() }
+
+    private fun scenes(c: CarScenes.Category) {
+        val current = CarTheme.background(this)
+        grid(c.scenes.map { s ->
+            val value = "s:${s.id}"
+            tile(s.label, CarScenes.drawable(s.id)!!, current == value) { choose(value) }
+        }, 2, dp(96))
+    }
+
+    /** Colore predefinito e sfumature semplici. */
+    private fun plainColors() {
+        val current = CarTheme.background(this)
+        val tiles = mutableListOf(tile(getString(R.string.car_theme_default), solid(CarTheme.DEFAULT_COLOR), current == CarTheme.BG_DEFAULT) { choose(CarTheme.BG_DEFAULT) })
+        CarTheme.gradients.forEach { g -> tiles += tile(g.label, CarTheme.gradient(g), current == "g:${g.id}") { choose("g:${g.id}") } }
+        grid(tiles, 2, dp(96))
+    }
+
+    /** Immagini del telefono: dalla galleria, da una cartella o dallo sfondo del telefono. */
+    private fun photos() {
+        val current = CarTheme.background(this)
+        val images = CarTheme.images(this)
+        if (images.isEmpty()) {
+            root.addView(hint(getString(R.string.car_theme_no_images)))
+        } else {
+            grid(images.mapIndexed { i, name ->
+                val value = "img:$name"
+                tile(getString(R.string.car_theme_photo_n, i + 1), CarTheme.thumbnailDrawable(this, name, dp(200)) ?: solid(0xFF2A2F36.toInt()),
+                    current == value, onLong = { confirmRemove(name) }) { choose(value) }
+            }, 2, dp(96))
+            root.addView(hint(getString(R.string.car_theme_long_press_remove)))
+        }
+        val buttons = LinearLayout(this)
+        fun button(label: String, action: () -> Unit) = buttons.addView(
+            PhoneUi.button(this, label, primary = buttons.childCount == 0, onClick = action).apply {
+                textSize = 13f
+                setPadding(dp(6), dp(12), dp(6), dp(12))
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(4), dp(8), dp(4), 0) })
+        button(getString(R.string.car_theme_gallery)) { chooseFromGallery() }
+        button(getString(R.string.car_theme_folders)) { pickFiles.launch(arrayOf("image/*")) }
+        button(getString(R.string.car_theme_phone_wallpaper)) { choosePhoneWallpaper() }
+        root.addView(buttons)
+        root.addView(hint(getString(R.string.car_theme_images_note)))
     }
 
     /** "Automatico (auto) · ora notte". */
@@ -350,5 +397,11 @@ class CarThemeActivity : ComponentActivity() {
             }
         }
         v.clipToOutline = true
+    }
+
+    private companion object {
+        /** Categorie che non sono in [CarScenes]. */
+        const val CAT_PHOTOS = "photos"
+        const val CAT_PLAIN = "plain"
     }
 }

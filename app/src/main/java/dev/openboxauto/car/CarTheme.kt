@@ -469,7 +469,12 @@ object CarTheme {
         // Di notte (solo sull'auto) un velo scuro in piu' sopra sfondi colorati e immagini:
         // l'opacita' la muove [applyNight], insieme ai colori.
         val veil = if (phone) null else ColorDrawable(0xFF000000.toInt()).apply { alpha = 0 }
+        var shown: String? = null
         fun refresh() {
+            // Uguale a prima (schermata riattaccata): si tiene, cosi' non si riprepara il disegno.
+            val key = background(view.context) + "/" + prefs(view.context).getLong(KEY_BG_VER, 0L)
+            if (key == shown) return
+            shown = key
             val bg = drawable(view.context)
             view.background = if (bg != null && veil != null) LayerDrawable(arrayOf(bg, veil)) else bg ?: original
         }
