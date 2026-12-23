@@ -7,6 +7,7 @@
     <string name="update_checking">Wird geprüft…</string>
     <string name="update_uptodate">Version %1$s ist die neueste</string>
     <string name="update_unavailable">Noch keine Version auf GitHub verfügbar</string>
+    <string name="update_failed">Prüfung fehlgeschlagen. Internetverbindung prüfen und später erneut versuchen</string>
     <string name="update_new_sub">Neue Version %1$s: zum Herunterladen tippen</string>
     <string name="update_new_title">OpenBoxAuto %1$s</string>
     <string name="update_new_message">Eine neue Version ist verfügbar (installiert: %1$s). Die Download-Seite öffnet sich im Browser.</string>

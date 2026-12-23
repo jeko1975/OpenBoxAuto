@@ -60,7 +60,7 @@
 
     <string name="setup_section_phone">Dashboard del telefono</string>
     <string name="setup_open_dashboard_title">Apri la dashboard</string>
-    <string name="setup_open_dashboard_sub">Le schede dell\'auto anche sul telefono; ha la sua icona \"OpenBox Dashboard\"</string>
+    <string name="setup_open_dashboard_sub">Le schede dell\'auto anche sul telefono; tieni premuta l\'icona di OpenBoxAuto per il collegamento</string>
     <string name="setup_phone_widgets_title">Widget del telefono</string>
     <string name="setup_phone_widgets_sub">Elenco separato da quello dell\'auto</string>
 

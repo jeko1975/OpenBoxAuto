@@ -791,8 +791,11 @@ class MainActivity : ComponentActivity() {
                             .show()
                     }
                     is UpdateCheck.Result.UpToDate -> sub.text = getString(R.string.update_uptodate, BuildConfig.VERSION_NAME)
-                    is UpdateCheck.Result.Unavailable -> sub.text =
-                        if (manual) getString(R.string.update_unavailable) else getString(R.string.update_sub_on)
+                    is UpdateCheck.Result.Unavailable -> sub.text = getString(when {
+                        !manual -> R.string.update_sub_on
+                        r.noRelease -> R.string.update_unavailable
+                        else -> R.string.update_failed
+                    })
                 }
             }
         }.start()

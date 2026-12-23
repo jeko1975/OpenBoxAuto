@@ -388,8 +388,6 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   comes back in about 2 s. If detaching ever fails the car screen just freezes on the last
   frame: switch to another Android Auto app and back to get a fresh surface.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
-- When the update check can't reach GitHub (no network, for example), the app says "No release
-  available yet on GitHub": it means the check failed, not that there is no release.
 - Not a replacement for paying attention to the road: use it with care and follow local laws.
 
 ## Credits

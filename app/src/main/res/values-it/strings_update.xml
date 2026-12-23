@@ -7,6 +7,7 @@
     <string name="update_checking">Controllo in corso…</string>
     <string name="update_uptodate">La versione %1$s è l\'ultima</string>
     <string name="update_unavailable">Nessuna release disponibile per ora su GitHub</string>
+    <string name="update_failed">Controllo non riuscito. Verifica che ci sia internet e riprova più tardi</string>
     <string name="update_new_sub">Nuova versione %1$s: tocca per scaricarla</string>
     <string name="update_new_title">OpenBoxAuto %1$s</string>
     <string name="update_new_message">È disponibile una nuova versione (installata: %1$s). La pagina per scaricarla si apre nel browser.</string>

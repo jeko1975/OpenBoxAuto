@@ -60,7 +60,7 @@
 
     <string name="setup_section_phone">Phone dashboard</string>
     <string name="setup_open_dashboard_title">Open the dashboard</string>
-    <string name="setup_open_dashboard_sub">The car cards on your phone too; it has its own \"OpenBox Dashboard\" icon</string>
+    <string name="setup_open_dashboard_sub">The car cards on your phone too; hold the OpenBoxAuto icon for a shortcut</string>
     <string name="setup_phone_widgets_title">Phone widgets</string>
     <string name="setup_phone_widgets_sub">A separate list from the car one</string>
 

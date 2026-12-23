@@ -7,6 +7,7 @@
     <string name="update_checking">Checking…</string>
     <string name="update_uptodate">Version %1$s is the latest</string>
     <string name="update_unavailable">No release available yet on GitHub</string>
+    <string name="update_failed">Couldn\'t check. Make sure there is internet and try again later</string>
     <string name="update_new_sub">New version %1$s: tap to download it</string>
     <string name="update_new_title">OpenBoxAuto %1$s</string>
     <string name="update_new_message">A new version is available (installed: %1$s). The download page opens in the browser.</string>

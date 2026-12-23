@@ -11,8 +11,8 @@ import java.net.URL
  * massimo una volta al giorno all'apertura dell'app; non scarica nulla da solo, apre solo la
  * pagina della release nel browser.
  *
- * Finche' il repository e' privato l'API risponde 404 a chi non e' autenticato: il risultato
- * e' [Result.Unavailable] e l'app lo dice, senza errori.
+ * Se la risposta non arriva (rete, limiti di GitHub) o non c'e' nessuna release il risultato e'
+ * [Result.Unavailable]; l'app distingue i due casi con [Result.Unavailable.noRelease].
  */
 object UpdateCheck {
 
@@ -25,8 +25,11 @@ object UpdateCheck {
     sealed class Result {
         class Newer(val version: String, val url: String) : Result()
         object UpToDate : Result()
-        /** Nessuna release leggibile: repository privato o senza release (404), rete, limiti. */
-        class Unavailable(val code: Int) : Result()
+        /** Controllo senza esito: [code] e' la risposta HTTP di GitHub, 0 se non e' arrivata. */
+        class Unavailable(val code: Int) : Result() {
+            /** Vero solo se GitHub ha risposto che non c'e' nessuna release (404). */
+            val noRelease get() = code == 404
+        }
     }
 
     fun enabled(context: Context) = LauncherPrefs.prefs(context).getBoolean(KEY_ON, false)
@@ -52,7 +55,7 @@ object UpdateCheck {
             val code = conn.responseCode
             if (code != 200) {
                 conn.disconnect()
-                Diag.log("Aggiornamenti: GitHub risponde $code (repository privato o senza release?)")
+                Diag.log("Aggiornamenti: GitHub risponde $code${if (code == 404) " (nessuna release)" else ""}")
                 return Result.Unavailable(code)
             }
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })

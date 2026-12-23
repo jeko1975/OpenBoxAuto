@@ -615,7 +615,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         (`releases/latest`) e, se e' piu' nuova, propone di aprirne la pagina nel browser (non
         scarica e non installa nulla da solo). Funziona dal 22/12/2026, quando il repository e'
         diventato pubblico con le sue release (il 23/12 l'API risponde 200 senza accesso). Se
-        GitHub non si raggiunge la riga dice «Nessuna release disponibile per ora su GitHub».
+        GitHub non si raggiunge la riga dice che il controllo non e' riuscito (dalla 0.23.0; prima
+        diceva «Nessuna release disponibile per ora su GitHub»).
         Provato sul telefono il 21/12, col repository ancora privato: acceso → GitHub 404 → «Nessuna release disponibile per
         ora su GitHub»; rispento.
       - **Cielo animato dietro la scheda Meteo** (`SkyView.kt`): la scheda del cruscotto ha
@@ -1568,8 +1569,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         (`.github/ISSUE_TEMPLATE/`) con l'avviso di togliere i dati personali dal registro, sezioni
         «Installazione» e «Provato con». Corrette nel README inglese frasi non vere: i video in
         marcia sono visibili di base, l'indirizzo del parcheggio lo cerca il servizio di Android. I
-        passi nuovi di `release.yml` sono provati sul PC; la pubblicazione vera si vedra' col
-        prossimo tag.
+        passi nuovi di `release.yml` sono provati sul PC e con l'avvio a mano su GitHub; la
+        pubblicazione vera si vedra' col prossimo tag.
+      - **Testi dell'app corretti**: senza rete «Cerca aggiornamenti» dice che il controllo non e'
+        riuscito, non che manca la release; la riga «Apri la dashboard» spiega il collegamento
+        (icona dell'app tenuta premuta) al posto della vecchia icona «OpenBox Dashboard». Compilato,
+        NON guardato su un telefono.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
