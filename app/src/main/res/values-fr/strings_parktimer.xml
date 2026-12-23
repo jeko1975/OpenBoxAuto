@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scadenza della sosta a pagamento (ParkTimer.kt, prefisso parkt_). -->
+<resources>
+    <string name="parkt_chip">＋ Échéance</string>
+    <string name="parkt_title">Fin du stationnement</string>
+    <string name="parkt_set">Définir l\'échéance</string>
+    <string name="parkt_row_title">Fin du stationnement</string>
+    <string name="parkt_row_sub">Pour le stationnement payant : un rappel avant l\'échéance et un à l\'échéance.</string>
+    <string name="parkt_strip">⏱ %1$s · jusqu\'à %2$s</string>
+    <string name="parkt_until">Stationnement jusqu\'à %1$s</string>
+    <string name="parkt_alert_at">Rappel à %1$s</string>
+    <string name="parkt_left">Il reste %1$s.</string>
+    <string name="parkt_expired">Expiré</string>
+    <string name="parkt_expired_since">Expiré depuis %1$s</string>
+    <string name="parkt_expired_at">Expiré à %1$s.</string>
+    <string name="parkt_expired_title">Stationnement expiré</string>
+    <string name="parkt_extend">Prolonger</string>
+    <string name="parkt_take_me">Vers la voiture</string>
+    <string name="parkt_back">Je suis revenu</string>
+    <string name="parkt_extend_by">Prolonger de</string>
+    <string name="parkt_extend_from_now">Expiré : prolonger à partir de maintenant de</string>
+    <string name="parkt_exact_time">Heure précise…</string>
+    <string name="parkt_change_time">Changer l\'heure de fin…</string>
+    <string name="parkt_lead_button">Rappel : %1$s avant</string>
+    <string name="parkt_remove">Supprimer l\'échéance</string>
+    <string name="parkt_reminder_only">C\'est un simple rappel : il ne paie pas et ne prolonge pas le stationnement auprès de l\'opérateur.</string>
+    <string name="parkt_warn_notifications">Les notifications sont désactivées : vous ne verriez pas le rappel. Touchez pour les activer.</string>
+    <string name="parkt_warn_exact">Sans l\'autorisation « Alarmes et rappels », le rappel peut arriver en retard. Touchez pour l\'accorder.</string>
+    <string name="parkt_fix_on_phone">(À régler sur le téléphone.)</string>
+    <string name="parkt_set_toast">Fin à %1$s, rappel à %2$s</string>
+    <string name="parkt_exact_title">Rappels à l\'heure</string>
+    <string name="parkt_exact_text">Pour vous prévenir à la bonne minute, même écran éteint, Android demande l\'autorisation « Alarmes et rappels » pour OpenBoxAuto. Sans elle, le rappel arrive quand même, mais parfois avec plusieurs minutes de retard, même après l\'échéance.</string>
+    <string name="parkt_exact_open">Ouvrir les réglages</string>
+    <string name="parkt_exact_no">Pas maintenant</string>
+    <string name="parkt_lead_title">Me prévenir avant l\'échéance</string>
+    <string name="parkt_lead_short">Pour les arrêts courts, le rappel arrive au plus tôt à la moitié.</string>
+    <string name="parkt_walk_title">Plus tôt si la voiture est loin</string>
+    <string name="parkt_walk_sub">À vol d\'oiseau, seulement si l\'app sait où vous êtes.</string>
+    <string name="parkt_walk_note">C\'est la position vue quand l\'app était ouverte ; elle n\'est envoyée à personne. Le vrai trajet est plus long : une marge est ajoutée.</string>
+    <string name="parkt_walk_estimate">Au moins %1$d min à pied à vol d\'oiseau (estimation, position de %2$s).</string>
+    <string name="parkt_channel">Fin du stationnement</string>
+    <string name="parkt_channel_desc">Rappel avant la fin du stationnement payant et à l\'échéance</string>
+</resources>

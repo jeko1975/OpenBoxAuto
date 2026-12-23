@@ -194,6 +194,11 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   and address. Both are kept only on the phone; the address is looked up from the coordinates by
   Android's own geocoding service (Google's on most phones). The Parking card shows the address, how long ago
   and how far away; a tap starts Google Maps walking directions back to the car.
+- **Paid parking expiry.** From the "Car location saved" notification or the Parking card, tap 30 min, 1 h,
+  2 h or an exact time: the phone reminds you 15 minutes before (5 to 45, your choice) and when it runs out, also with
+  the screen off, with buttons to extend, walk back or say you are back. The card shows the countdown, on the phone and
+  in the car, and reconnecting the car ends it. If the app knows you are far away the first reminder comes earlier
+  (a straight-line estimate). It is only a reminder: it does not pay or extend anything with the parking operator.
 - **OBD card.** Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
   stored trouble codes from an ELM327 adapter, classic Bluetooth, Bluetooth LE (such as
   Veepeak OBDCheck BLE+) or Wi-Fi. Choose

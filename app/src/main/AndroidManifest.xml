@@ -45,6 +45,12 @@
          avviso "servizio fermo"; da Android 13 va concessa. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Scadenza della sosta (ParkTimer.kt): suonare all'ora giusta anche in Doze. Da Android 14 e'
+         spento di serie: lo spiega e lo chiede l'app quando si imposta la prima scadenza. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Sempre la sosta: ColorOS toglie suono e vibrazione alle nostre notifiche, li da' l'app. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
          riconoscimento vocale di sistema. -->
     <queries>
@@ -184,6 +190,27 @@
         <activity
             android:name=".TripLogActivity"
             android:exported="false" />
+
+        <!-- Scadenza della sosta: dialogo aperto dalle notifiche, anche sopra il blocco (ci sono solo orari). -->
+        <activity
+            android:name=".ParkTimerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.OpenBox.ParkTimer" />
+        <receiver
+            android:name=".ParkTimerReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service

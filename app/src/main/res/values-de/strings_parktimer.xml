@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scadenza della sosta a pagamento (ParkTimer.kt, prefisso parkt_). -->
+<resources>
+    <string name="parkt_chip">＋ Parkende</string>
+    <string name="parkt_title">Ende der Parkzeit</string>
+    <string name="parkt_set">Parkende festlegen</string>
+    <string name="parkt_row_title">Ende der Parkzeit</string>
+    <string name="parkt_row_sub">Für bezahltes Parken: eine Erinnerung vor dem Ablauf und eine beim Ablauf.</string>
+    <string name="parkt_strip">⏱ %1$s · bis %2$s</string>
+    <string name="parkt_until">Parken bis %1$s</string>
+    <string name="parkt_alert_at">Erinnerung um %1$s</string>
+    <string name="parkt_left">Noch %1$s.</string>
+    <string name="parkt_expired">Abgelaufen</string>
+    <string name="parkt_expired_since">Seit %1$s abgelaufen</string>
+    <string name="parkt_expired_at">Um %1$s abgelaufen.</string>
+    <string name="parkt_expired_title">Parkzeit abgelaufen</string>
+    <string name="parkt_extend">Verlängern</string>
+    <string name="parkt_take_me">Zum Auto</string>
+    <string name="parkt_back">Bin zurück</string>
+    <string name="parkt_extend_by">Verlängern um</string>
+    <string name="parkt_extend_from_now">Abgelaufen: ab jetzt verlängern um</string>
+    <string name="parkt_exact_time">Genaue Uhrzeit…</string>
+    <string name="parkt_change_time">Parkende ändern…</string>
+    <string name="parkt_lead_button">Erinnerung: %1$s vorher</string>
+    <string name="parkt_remove">Parkende entfernen</string>
+    <string name="parkt_reminder_only">Nur eine Erinnerung: Sie bezahlt nicht und verlängert die Parkzeit nicht beim Betreiber.</string>
+    <string name="parkt_warn_notifications">Benachrichtigungen sind aus: Die Erinnerung wäre nicht zu sehen. Zum Einschalten tippen.</string>
+    <string name="parkt_warn_exact">Ohne die Berechtigung „Wecker und Erinnerungen“ kann die Erinnerung zu spät kommen. Zum Erlauben tippen.</string>
+    <string name="parkt_fix_on_phone">(Am Telefon einstellen.)</string>
+    <string name="parkt_set_toast">Endet um %1$s, Erinnerung um %2$s</string>
+    <string name="parkt_exact_title">Pünktliche Erinnerungen</string>
+    <string name="parkt_exact_text">Damit die Erinnerung auch bei ausgeschaltetem Bildschirm auf die Minute kommt, braucht OpenBoxAuto die Android-Berechtigung „Wecker und Erinnerungen“. Ohne sie kommt die Erinnerung trotzdem, aber manchmal mehrere Minuten zu spät, auch erst nach dem Ablauf.</string>
+    <string name="parkt_exact_open">Einstellungen öffnen</string>
+    <string name="parkt_exact_no">Nicht jetzt</string>
+    <string name="parkt_lead_title">Vor dem Ablauf erinnern</string>
+    <string name="parkt_lead_short">Bei kurzem Parken kommt die Erinnerung frühestens nach der Hälfte.</string>
+    <string name="parkt_walk_title">Früher, wenn das Auto weit weg ist</string>
+    <string name="parkt_walk_sub">Per Luftlinie, nur wenn die App den Standort kennt.</string>
+    <string name="parkt_walk_note">Es zählt der Standort bei geöffneter App; er wird an niemanden gesendet. Der echte Weg ist länger: Es kommt eine Reserve dazu.</string>
+    <string name="parkt_walk_estimate">Mindestens %1$d min zu Fuß per Luftlinie (Schätzung, Standort von %2$s).</string>
+    <string name="parkt_channel">Ende der Parkzeit</string>
+    <string name="parkt_channel_desc">Erinnerung vor dem Ablauf der bezahlten Parkzeit und beim Ablauf</string>
+</resources>

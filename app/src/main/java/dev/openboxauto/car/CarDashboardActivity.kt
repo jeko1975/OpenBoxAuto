@@ -485,7 +485,7 @@ open class CarDashboardActivity : Activity() {
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
             k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
-            k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true) handler.post { build() }
+            (k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true && !dev.openboxauto.ParkTimer.isQuiet(k))) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
     }
@@ -1624,6 +1624,8 @@ open class CarDashboardActivity : Activity() {
         val accent = dev.openboxauto.WidgetCenterActivity.PARK_COLOR
         val spot = dev.openboxauto.Parking.get(context)
         val style = ParkingStyle.get(context)
+        // Scadenza della sosta: nel titolo il pulsante per impostarla, sotto il conto alla rovescia.
+        val timer = ParkTimerStrip(this@CarDashboardActivity, phone)
         if (spot != null && style != "classic") {
             dev.openboxauto.Parking.ensureAddress(context)
             contentDescription = getString(R.string.park_walk)
@@ -1631,7 +1633,9 @@ open class CarDashboardActivity : Activity() {
             addView(drawn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
             parkingUpdate = {
                 drawn.set(spot, lastLocation, dev.openboxauto.Parking.label(spot), dev.openboxauto.Parking.whenText(context, spot))
+                timer.update(lastLocation)
             }
+            timer.addTo(this)
             parkingUpdate?.invoke()
             setOnClickListener { walkToCar(spot) }
             return@apply
@@ -1662,12 +1666,26 @@ open class CarDashboardActivity : Activity() {
             address.visibility = View.GONE
             since.maxLines = 2
             since.text = getString(if (hasLocation()) R.string.park_none_hint else R.string.dash_allow_location_phone)
+            timer.addTo(this)
+            parkingUpdate = { timer.update(null) }
+            parkingUpdate?.invoke()
             return@apply
         }
         dev.openboxauto.Parking.ensureAddress(context)
         address.text = dev.openboxauto.Parking.label(spot)
         contentDescription = getString(R.string.park_walk)
+        timer.addTo(this)
+        if (timer.running) {
+            // Il conto alla rovescia conta piu' del resto: nelle righe basse dell'auto l'indirizzo gli lascia il posto.
+            address.maxLines = 1
+            since.visibility = View.GONE
+            addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                val show = if (v.height >= dp(148)) View.VISIBLE else View.GONE
+                if (address.visibility != show) address.post { address.visibility = show }
+            }
+        }
         parkingUpdate = {
+            timer.update(lastLocation)
             val here = lastLocation
             val meters = here?.let { dev.openboxauto.Parking.distanceFrom(spot, it) }
             val d = when {

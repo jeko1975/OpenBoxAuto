@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scadenza della sosta a pagamento (ParkTimer.kt, prefisso parkt_). -->
+<resources>
+    <string name="parkt_chip">＋ Vencimiento</string>
+    <string name="parkt_title">Fin del aparcamiento</string>
+    <string name="parkt_set">Poner el vencimiento</string>
+    <string name="parkt_row_title">Fin del aparcamiento</string>
+    <string name="parkt_row_sub">Para aparcar pagando: un aviso antes de que venza y otro al vencer.</string>
+    <string name="parkt_strip">⏱ %1$s · hasta las %2$s</string>
+    <string name="parkt_until">Aparcamiento hasta las %1$s</string>
+    <string name="parkt_alert_at">Aviso a las %1$s</string>
+    <string name="parkt_left">Quedan %1$s.</string>
+    <string name="parkt_expired">Vencido</string>
+    <string name="parkt_expired_since">Vencido hace %1$s</string>
+    <string name="parkt_expired_at">Vencido a las %1$s.</string>
+    <string name="parkt_expired_title">Aparcamiento vencido</string>
+    <string name="parkt_extend">Prolongar</string>
+    <string name="parkt_take_me">Llévame al coche</string>
+    <string name="parkt_back">Ya he vuelto</string>
+    <string name="parkt_extend_by">Prolongar</string>
+    <string name="parkt_extend_from_now">Vencido: prolongar desde ahora</string>
+    <string name="parkt_exact_time">Hora exacta…</string>
+    <string name="parkt_change_time">Cambiar la hora de fin…</string>
+    <string name="parkt_lead_button">Aviso: %1$s antes</string>
+    <string name="parkt_remove">Quitar el vencimiento</string>
+    <string name="parkt_reminder_only">Es solo un recordatorio: no paga ni prolonga el aparcamiento con el operador.</string>
+    <string name="parkt_warn_notifications">Las notificaciones están apagadas: no verías el aviso. Toca para encenderlas.</string>
+    <string name="parkt_warn_exact">Sin el permiso «Alarmas y recordatorios» el aviso puede llegar tarde. Toca para darlo.</string>
+    <string name="parkt_fix_on_phone">(Se arregla en el teléfono.)</string>
+    <string name="parkt_set_toast">Vence a las %1$s, aviso a las %2$s</string>
+    <string name="parkt_exact_title">Avisos puntuales</string>
+    <string name="parkt_exact_text">Para avisarte en el minuto justo, incluso con la pantalla apagada, Android pide el permiso «Alarmas y recordatorios» para OpenBoxAuto. Sin él, el aviso llega igualmente, pero puede tardar varios minutos, incluso después de vencer.</string>
+    <string name="parkt_exact_open">Abrir los ajustes</string>
+    <string name="parkt_exact_no">Ahora no</string>
+    <string name="parkt_lead_title">Avisarme antes de que venza</string>
+    <string name="parkt_lead_short">En paradas cortas el aviso llega como pronto a la mitad.</string>
+    <string name="parkt_walk_title">Antes, si el coche está lejos</string>
+    <string name="parkt_walk_sub">En línea recta, solo si la app sabe dónde estás.</string>
+    <string name="parkt_walk_note">Vale la posición vista con la app abierta; no se envía a nadie. El camino real es más largo: se añade un margen.</string>
+    <string name="parkt_walk_estimate">Al menos %1$d min a pie en línea recta (estimación, posición de las %2$s).</string>
+    <string name="parkt_channel">Fin del aparcamiento</string>
+    <string name="parkt_channel_desc">Aviso antes de que venza el aparcamiento de pago y al vencer</string>
+</resources>

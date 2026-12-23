@@ -244,6 +244,8 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.car.ParkingStyle.label(this)) {
             CardSettings.chooseParking(this) { parkingRow.subtitle.text = it.label }
         }
+        PhoneUi.row(car, R.drawable.ic_clock, dev.openboxauto.WidgetCenterActivity.PARK_COLOR, getString(R.string.parkt_row_title),
+            getString(R.string.parkt_row_sub)) { ParkTimerDialog(this).show() }
         lateinit var statusRow: PhoneUi.Row
         statusRow = PhoneUi.row(car, R.drawable.ic_signal, dev.openboxauto.car.StatusCard.ACCENT, getString(R.string.setup_status_style_title),
             dev.openboxauto.car.StatusStyle.label(this)) {

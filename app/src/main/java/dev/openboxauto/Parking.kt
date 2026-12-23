@@ -64,7 +64,7 @@ object Parking {
     /** Fine sessione e fine connessione arrivano insieme: si salva una volta sola. */
     private const val DEDUP_MS = 60_000L
     private const val MAPS = "com.google.android.apps.maps"
-    private const val CHANNEL = "parking"
+    const val CHANNEL = "parking"
     private const val NOTIFICATION_ID = 0x9A4C
 
     private val handler = Handler(Looper.getMainLooper())
@@ -92,6 +92,7 @@ object Parking {
                 previous = type
                 val connected = { t: Int? -> t == CarConnection.CONNECTION_TYPE_PROJECTION || t == CarConnection.CONNECTION_TYPE_NATIVE }
                 if (connected(was) && !connected(type)) carDisconnected(app, "connessione chiusa")
+                ParkTimer.onConnection(app, connected(type)) // l'auto riparte: la sosta e' finita
             }
         }.onFailure { Diag.error("parcheggio: stato della connessione", it) }
     }
@@ -114,9 +115,16 @@ object Parking {
     fun clear(context: Context) {
         LauncherPrefs.prefs(context).edit()
             .remove(KEY_LAT).remove(KEY_LNG).remove(KEY_ACC).remove(KEY_TIME).remove(KEY_ADDR).apply()
-        context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+        cancelNotification(context)
         Diag.log("Parcheggio cancellato")
     }
+
+    fun cancelNotification(context: Context) {
+        context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+    }
+
+    /** Ultima posizione gia' nota al sistema, senza cercarne una (null dallo sfondo o senza permesso). */
+    fun lastSeen(context: Context): Location? = if (hasPermission(context)) lastKnown(context) else null
 
     fun hasPermission(context: Context) =
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -326,15 +334,21 @@ object Parking {
 
     // ---- notifica discreta ----
 
+    fun channel(context: Context): NotificationManager = context.getSystemService(NotificationManager::class.java).apply {
+        createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.park_channel),
+            NotificationManager.IMPORTANCE_LOW))
+    }
+
     private fun notify(context: Context, spot: Spot) {
+        // Scadenza gia' impostata (dallo schermo dell'auto): una notifica sola, col conto alla rovescia.
+        if (ParkTimer.get(context) != null) { ParkTimer.showStatus(context); return }
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         // ColorOS spegne di serie le notifiche delle app installate fuori dal Play Store.
         if (!nm.areNotificationsEnabled()) { Diag.log("Parcheggio: notifiche dell'app spente, niente avviso"); return }
         runCatching {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.park_channel),
-                NotificationManager.IMPORTANCE_LOW))
+            channel(context)
             val tap = PendingIntent.getActivity(context, 0, walkIntent(context, spot),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = android.app.Notification.Builder(context, CHANNEL)
@@ -343,6 +357,7 @@ object Parking {
                 .setContentText(label(spot))
                 .setSubText(context.getString(R.string.park_notif_tap))
                 .setContentIntent(tap)
+                .addAction(ParkTimer.setAction(context))
                 .setAutoCancel(true)
                 .setShowWhen(true)
                 .setWhen(spot.time)

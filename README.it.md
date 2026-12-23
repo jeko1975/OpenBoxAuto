@@ -1958,6 +1958,35 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           principale e in sottofondo, ricorsione, memoria dell'app finita, errore nativo, servizio in errore e servizio ucciso; il blocco
           (ANR) e la chiusura del sistema a schermata aperta solo sul Realme. I dati finti messi negli errori non compaiono. Un blocco da
           cui l'app si riprende non lascia registro. **Non provato**: in auto, e con la memoria del telefono finita davvero.
+      - **Scadenza della sosta a pagamento** (`ParkTimer.kt`, `ParkTimerPlan.kt` per i conti, `ParkTimerDialog.kt`,
+        `car/ParkTimerStrip.kt`, `strings_parktimer.xml`): si dice quando scade la sosta e il telefono avvisa in tempo
+        per tornare. E' un promemoria: non paga e non prolunga niente col gestore, e i testi lo dicono.
+        - **Due tocchi**: «Imposta la scadenza» nella notifica «Posizione dell'auto salvata», o «＋ Scadenza» nella scheda
+          Parcheggio (telefono e auto), poi 30 min, 1 h, 2 h o l'ora precisa. Anche senza posizione salvata e dalle
+          impostazioni. Lo stesso dialogo prolunga (dalla scadenza; da adesso se e' gia' passata) e toglie.
+        - **Avvisi**: 15 minuti prima (da 5 a 45; nelle soste brevi non prima di meta') e alla scadenza, con «Prolunga»,
+          «Portami all'auto» (se la posizione c'e') e «Sono tornato». Fino al primo avviso resta una notifica silenziosa
+          col conto alla rovescia.
+        - **Auto lontana**: il primo avviso anticipa secondo i minuti a piedi in linea d'aria, piu' il 30% e 5 minuti, e la
+          notifica dice che e' una stima e di che ora e' la posizione. Vale solo la posizione che il telefono conosce mentre
+          si guarda la dashboard o il dialogo: dallo sfondo Android non la da', e non la chiediamo. Si salvano i minuti, non
+          le coordinate. Un posto salvato da piu' di 12 ore non conta. Si spegne accanto all'anticipo.
+        - **Puntualita'**: `setAlarmClock`, che Android non rimanda in Doze (compare come prossima sveglia). Da Android 14
+          serve il permesso «Sveglie e promemoria»: lo si spiega e lo si chiede alla prima scadenza. Senza, allarmi non
+          esatti sempre piu' vicini: il ritardo previsto e' di qualche minuto, non garantito.
+        - **Riavvio, aggiornamento, cambio di ora o fuso, arresto forzato** (qui alla riapertura): gli allarmi si rifanno e
+          gli avvisi persi si danno subito. Dopo un riavvio conta il primo sblocco; su ColorOS serve l'«Avvio automatico».
+        - La scadenza e' un istante, quindi fuso e ora legale non la spostano. Ricollegando l'auto si chiude da sola; impostata
+          dallo schermo dell'auto resta finche' non ci si scollega per almeno 2 minuti. Dimenticata, sparisce dopo 6 ore.
+        - **ColorOS toglie suono e vibrazione ai canali di notifica** dell'app poco dopo che sono nati: se al primo avviso
+          il canale e' gia' muto li da' l'app, secondo la suoneria del telefono (in silenzioso niente, durante una telefonata solo vibrazione).
+        - Nel backup solo l'anticipo e l'interruttore (`parking_timer_*`), non la sosta (`park_timer_*`).
+        - Prove: `ParkTimerTest`; `DebugParkTimerActivity --ei minutes 4` (avviso a meta'). Il 23/12 a schermo spento e in
+          Doze forzato, soste di 4 minuti: avviso e scadenza con 0 s di ritardo sul Realme (Android 11, anche col suono
+          dell'app) e sul Pixel 7 (Android 17); aggiornamento dell'app con la sosta in corso; sul DHU dialogo, ora precisa,
+          conto nei cinque stili, sosta impostata dall'auto e chiusa al ricollegamento. Senza il permesso Android ha
+          fatto partire l'allarme di una sosta di 8 minuti 2 min 48 s dopo l'ora.
+          **Non provato**: un riavvio vero del telefono, piu' ore di fila in tasca, l'auto vera, l'anticipo camminando davvero.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

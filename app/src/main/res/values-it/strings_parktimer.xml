@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scadenza della sosta a pagamento (ParkTimer.kt, prefisso parkt_). -->
+<resources>
+    <string name="parkt_chip">＋ Scadenza</string>
+    <string name="parkt_title">Scadenza della sosta</string>
+    <string name="parkt_set">Imposta la scadenza</string>
+    <string name="parkt_row_title">Scadenza della sosta</string>
+    <string name="parkt_row_sub">Per i parcheggi a pagamento: un avviso prima che scada e uno alla scadenza.</string>
+    <string name="parkt_strip">⏱ %1$s · fino alle %2$s</string>
+    <string name="parkt_until">Sosta fino alle %1$s</string>
+    <string name="parkt_alert_at">Avviso alle %1$s</string>
+    <string name="parkt_left">Mancano %1$s.</string>
+    <string name="parkt_expired">Scaduta</string>
+    <string name="parkt_expired_since">Scaduta da %1$s</string>
+    <string name="parkt_expired_at">Scaduta alle %1$s.</string>
+    <string name="parkt_expired_title">Sosta scaduta</string>
+    <string name="parkt_extend">Prolunga</string>
+    <string name="parkt_take_me">Portami all\'auto</string>
+    <string name="parkt_back">Sono tornato</string>
+    <string name="parkt_extend_by">Prolunga di</string>
+    <string name="parkt_extend_from_now">Scaduta: prolunga da adesso di</string>
+    <string name="parkt_exact_time">Ora precisa…</string>
+    <string name="parkt_change_time">Cambia l\'ora di scadenza…</string>
+    <string name="parkt_lead_button">Avviso: %1$s prima</string>
+    <string name="parkt_remove">Togli la scadenza</string>
+    <string name="parkt_reminder_only">È solo un promemoria: non paga e non prolunga la sosta con il gestore.</string>
+    <string name="parkt_warn_notifications">Le notifiche sono spente: l\'avviso non si vedrebbe. Tocca per accenderle.</string>
+    <string name="parkt_warn_exact">Senza il permesso «Sveglie e promemoria» l\'avviso può arrivare in ritardo. Tocca per darlo.</string>
+    <string name="parkt_fix_on_phone">(Si sistema sul telefono.)</string>
+    <string name="parkt_set_toast">Scade alle %1$s, avviso alle %2$s</string>
+    <string name="parkt_exact_title">Avvisi puntuali</string>
+    <string name="parkt_exact_text">Per avvisarti al minuto giusto, anche a schermo spento, Android chiede il permesso «Sveglie e promemoria» per OpenBoxAuto. Senza, l\'avviso arriva lo stesso ma può tardare di diversi minuti, anche a sosta già scaduta.</string>
+    <string name="parkt_exact_open">Apri le impostazioni</string>
+    <string name="parkt_exact_no">Non ora</string>
+    <string name="parkt_lead_title">Avvisami prima della scadenza</string>
+    <string name="parkt_lead_short">Nelle soste brevi l\'avviso arriva al più presto a metà.</string>
+    <string name="parkt_walk_title">Prima, se l\'auto è lontana</string>
+    <string name="parkt_walk_sub">Stima in linea d\'aria, solo se l\'app sa dove sei.</string>
+    <string name="parkt_walk_note">Vale la posizione vista con l\'app aperta; non va a nessuno. La strada vera è più lunga: si aggiunge un margine.</string>
+    <string name="parkt_walk_estimate">Almeno %1$d min a piedi in linea d\'aria (stima, posizione delle %2$s).</string>
+    <string name="parkt_channel">Scadenza della sosta</string>
+    <string name="parkt_channel_desc">Avviso prima che scada la sosta a pagamento e alla scadenza</string>
+</resources>

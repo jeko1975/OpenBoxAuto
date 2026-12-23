@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scadenza della sosta a pagamento (ParkTimer.kt, prefisso parkt_). -->
+<resources>
+    <string name="parkt_chip">＋ Expiry</string>
+    <string name="parkt_title">Parking expiry</string>
+    <string name="parkt_set">Set expiry</string>
+    <string name="parkt_row_title">Parking expiry</string>
+    <string name="parkt_row_sub">For paid parking: a reminder before it runs out and when it does.</string>
+    <string name="parkt_strip">⏱ %1$s · until %2$s</string>
+    <string name="parkt_until">Parking until %1$s</string>
+    <string name="parkt_alert_at">Reminder at %1$s</string>
+    <string name="parkt_left">%1$s left.</string>
+    <string name="parkt_expired">Expired</string>
+    <string name="parkt_expired_since">Expired %1$s ago</string>
+    <string name="parkt_expired_at">Expired at %1$s.</string>
+    <string name="parkt_expired_title">Parking expired</string>
+    <string name="parkt_extend">Extend</string>
+    <string name="parkt_take_me">Take me to the car</string>
+    <string name="parkt_back">I\'m back</string>
+    <string name="parkt_extend_by">Extend by</string>
+    <string name="parkt_extend_from_now">Expired: extend from now by</string>
+    <string name="parkt_exact_time">Exact time…</string>
+    <string name="parkt_change_time">Change expiry time…</string>
+    <string name="parkt_lead_button">Reminder: %1$s before</string>
+    <string name="parkt_remove">Remove expiry</string>
+    <string name="parkt_reminder_only">This is only a reminder: it does not pay or extend your parking with the operator.</string>
+    <string name="parkt_warn_notifications">Notifications are off: you would not see the reminder. Tap to turn them on.</string>
+    <string name="parkt_warn_exact">Without the “Alarms &amp; reminders” permission the reminder can come late. Tap to allow it.</string>
+    <string name="parkt_fix_on_phone">(Set it on the phone.)</string>
+    <string name="parkt_set_toast">Expires at %1$s, reminder at %2$s</string>
+    <string name="parkt_exact_title">Reminders on time</string>
+    <string name="parkt_exact_text">To remind you at the right minute, even with the screen off, Android needs the “Alarms &amp; reminders” permission for OpenBoxAuto. Without it the reminder still comes, but it can be several minutes late, even after the parking has expired.</string>
+    <string name="parkt_exact_open">Open settings</string>
+    <string name="parkt_exact_no">Not now</string>
+    <string name="parkt_lead_title">Remind me before expiry</string>
+    <string name="parkt_lead_short">For short stops the reminder comes halfway through at the earliest.</string>
+    <string name="parkt_walk_title">Earlier if the car is far</string>
+    <string name="parkt_walk_sub">In a straight line, only if the app knows where you are.</string>
+    <string name="parkt_walk_note">The position is the one seen while the app was open; it is not sent to anyone. The real way is longer: a margin is added.</string>
+    <string name="parkt_walk_estimate">At least %1$d min on foot in a straight line (estimate, position at %2$s).</string>
+    <string name="parkt_channel">Parking expiry</string>
+    <string name="parkt_channel_desc">Reminder before paid parking runs out and when it does</string>
+</resources>

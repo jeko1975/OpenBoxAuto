@@ -16,6 +16,8 @@ class OpenBoxApp : Application() {
         CrashLog.start(this)
         // «Dove ho parcheggiato»: salva la posizione quando l'auto si scollega.
         Parking.init(this)
+        // Scadenza della sosta: avvisi arretrati e allarmi persi (arresto forzato, permesso tolto).
+        runCatching { ParkTimer.init(this) }.onFailure { Diag.error("scadenza della sosta", it) }
         ServiceWatch.init(this)
         // Promemoria delle scadenze del garage: controllo periodico e uno subito.
         runCatching {
