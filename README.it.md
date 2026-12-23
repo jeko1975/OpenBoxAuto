@@ -1717,6 +1717,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           per il senso opposto e la strada che incrocia, distanza che scende, avviso del liquido caldo che
           lo interrompe e autovelox che torna, PURSUIT, RADAR (luce, lampeggio, distanza e Maps accanto),
           sospensione con rete svizzera finta, suono sul canale della guida, scaricamento vero dell'Italia.
+          Sul Realme: sezione delle impostazioni, avvertenza prima di accendere, scelta del paese.
           **Non provati**: in auto col GPS vero, il cambio di rete a un confine, l'aggiornamento settimanale,
           il controllo della velocita' media sulla striscia.
       - **Diario dei viaggi** (`TripLog.kt`, `TripRecord.kt`, `TripStore.kt`, `TripLogActivity.kt`,

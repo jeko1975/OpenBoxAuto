@@ -108,7 +108,7 @@ class SpeedCamUi(private val a: Activity) {
             .setTitle(R.string.cam_info)
             .setMessage(text() + "\n\n" + a.getString(R.string.cam_info_data) + "\n\n" + a.getString(R.string.cam_credit))
             .setPositiveButton(android.R.string.ok, null)
-            .setNeutralButton("openstreetmap.org/copyright") { _, _ ->
+            .setNeutralButton("OpenStreetMap") { _, _ ->
                 runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }
             }
             .show()
