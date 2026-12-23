@@ -158,9 +158,11 @@ object Garage {
     /**
      * Telaio letto dall'adattatore: se e' di un'altra auto del garage si passa a quella; se
      * l'auto in uso non ne ha ancora uno, e' il suo; se no (garage vuoto o auto in uso con un
-     * altro telaio) si aggiunge un'auto nuova e la si usa.
+     * altro telaio) si aggiunge un'auto nuova e la si usa. Il telaio del simulatore non entra nel
+     * garage: resterebbe sull'auto vera, che al primo collegamento sembrerebbe un'altra.
      */
-    fun onVinRead(context: Context, vin: String) {
+    fun onVinRead(context: Context, vin: String, source: ObdSource) {
+        if (source.kind == ObdSource.Kind.SIMULATOR) return
         val all = cars(context)
         val match = all.firstOrNull { it.vin == vin }
         val cur = current(context)

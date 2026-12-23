@@ -302,7 +302,7 @@ object Obd {
                 }
                 Diag.log("OBD: collegato a $name (${elm.version}, protocollo ${elm.protocol}), PID: " +
                     supported.filter { ObdPid.of(it) != null }.joinToString(" ") { "%02X".format(it) })
-                readVin(context, elm)
+                readVin(context, elm, source)
                 val fuelType = if (ObdPid.FUEL_TYPE in supported) try { elm.readByte(ObdPid.FUEL_TYPE) } catch (e: java.io.IOException) { null } else null
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
                 var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported,
@@ -425,7 +425,7 @@ object Obd {
      * Numero di telaio (mode 09, sola lettura), una volta per collegamento: serve a riconoscere
      * marca e anno se non li si e' scelti. Nel registro solo costruttore e anno, non il telaio.
      */
-    private fun readVin(context: android.content.Context, elm: Elm327) {
+    private fun readVin(context: android.content.Context, elm: Elm327, source: ObdSource) {
         val vin = try { elm.vin() } catch (e: Elm327.NoCarException) { null } catch (e: java.io.IOException) {
             Diag.log("OBD: telaio non letto: ${e.message}")
             null
@@ -434,7 +434,7 @@ object Obd {
             val d = Vin.decode(vin)
             Diag.log("OBD: telaio letto: costruttore ${d?.make ?: vin.take(3)}, paese ${d?.country ?: "?"}, anno ${d?.year ?: "?"}")
         }
-        dev.openboxauto.Garage.onVinRead(context, vin)
+        dev.openboxauto.Garage.onVinRead(context, vin, source)
     }
 
     /**
