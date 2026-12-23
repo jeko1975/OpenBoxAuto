@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Registro delle chiusure improvvise (crash/CrashLog.kt, CrashLogActivity.kt). -->
+<resources>
+    <string name="crash_title">Unerwartet beendet</string>
+    <string name="crash_none">Nichts aufgezeichnet</string>
+    <string name="crash_hint">Wenn sich die App oder ihr Dienst von selbst beendet, bleibt hier ein Protokoll. Es verlässt das Handy nur, wenn du es teilst; alte werden automatisch gelöscht.</string>
+    <string name="crash_old_android">Unter Android 10 werden nur Fehler aufgezeichnet, kein Einfrieren und kein Beenden durch das System.</string>
+    <string name="crash_kind_java">Fehler der App</string>
+    <string name="crash_kind_anr">App reagierte nicht</string>
+    <string name="crash_kind_native">Fehler in einer Systemkomponente</string>
+    <string name="crash_kind_memory">Speicher des Handys voll</string>
+    <string name="crash_kind_resources">Zu viele Ressourcen verbraucht</string>
+    <string name="crash_kind_system">Vom System beendet</string>
+    <string name="crash_kind_service_error">Fehler des Dienstes</string>
+    <string name="crash_kind_service_killed">Dienst plötzlich beendet</string>
+    <string name="crash_notice_app">OpenBoxAuto hat sich von selbst beendet</string>
+    <string name="crash_notice_service">Der Dienst von OpenBoxAuto hat sich von selbst beendet</string>
+    <string name="crash_notice_sub">%s. Tippen, um das Protokoll zu lesen</string>
+    <string name="crash_notice_hide">Ausblenden</string>
+    <string name="crash_share">Protokoll teilen</string>
+    <string name="crash_share_sub">Um das Problem zu melden</string>
+    <string name="crash_share_message">Die Datei enthält: App-Version, Handymodell und Android-Version, Uhrzeit, Fehler und Stelle im Code, geöffnete Bildschirme, eingeschaltete Funktionen, die letzten Meldungen der App und die Namen der von ihr geöffneten Apps.\n\nAdressen, Orte, WLAN, Bluetooth, Kennzeichen, Fahrgestellnummer und Texte von Benachrichtigungen werden entfernt. Lies es trotzdem durch, bevor du es an eine öffentliche Seite anhängst.</string>
+    <string name="crash_text">Protokoll (auf Italienisch)</string>
+    <string name="crash_delete">Dieses Protokoll löschen</string>
+    <string name="crash_delete_ask">Dieses Protokoll löschen?</string>
+    <string name="crash_delete_all">Alle löschen</string>
+    <string name="crash_delete_all_ask">Alle Protokolle unerwarteter Beendigungen löschen?</string>
+    <plurals name="crash_count">
+        <item quantity="one">%1$d Eintrag vom %2$s</item>
+        <item quantity="other">%1$d Einträge, der letzte vom %2$s</item>
+    </plurals>
+</resources>

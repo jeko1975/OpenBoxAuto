@@ -38,6 +38,9 @@ class MainActivity : ComponentActivity() {
     private var autoStartRow: PhoneUi.Row? = null
     private var garageRow: PhoneUi.Row? = null
     private var tripLogRow: PhoneUi.Row? = null
+    private var crashRow: PhoneUi.Row? = null
+    /** Avviso discreto dopo una chiusura improvvisa (crash/CrashUi.kt). */
+    private val crashNotice by lazy { dev.openboxauto.crash.CrashNotice(this) }
     private var carConnected = false
     /** Sezione Backup: salva e ripristina le impostazioni; dopo un ripristino la pagina si ricostruisce. */
     private val backup = BackupUi(this) { build() }
@@ -125,6 +128,7 @@ class MainActivity : ComponentActivity() {
             dockRow?.subtitle?.text = dockLabel()
             if (logView.visibility == View.VISIBLE) logView.text = Diag.text()
             refreshTodo()
+            crashNotice.refresh()
             handler.postDelayed(this, 1000)
         }
     }
@@ -174,6 +178,7 @@ class MainActivity : ComponentActivity() {
         page.removeAllViews()
         page.addView(hero())
         page.addView(todo)
+        page.addView(crashNotice.view)
         page.addView(tiles(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 116)).apply {
             topMargin = dp(this@MainActivity, 14)
         })
@@ -409,6 +414,7 @@ class MainActivity : ComponentActivity() {
             if (open) logView.text = Diag.text()
         }
         diag.addView(logView)
+        crashRow = dev.openboxauto.crash.CrashUi.row(this, diag)
         PhoneUi.addSection(page, diag)
     }
 
@@ -822,6 +828,7 @@ class MainActivity : ComponentActivity() {
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)
         garageRow?.subtitle?.text = GarageUi.mainSubtitle(this)
         tripLogRow?.subtitle?.text = TripLogUi.mainSubtitle(this)
+        crashRow?.let { dev.openboxauto.crash.CrashUi.updateRow(this, it) }
         handler.post(refresh)
     }
 

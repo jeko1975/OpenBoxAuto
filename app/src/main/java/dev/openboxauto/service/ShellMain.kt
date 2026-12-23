@@ -44,29 +44,34 @@ object ShellMain {
 
     @JvmStatic
     fun main(args: Array<String>) {
+        ShellCrash.install()
         Log.i(TAG, "avvio: uid=${Process.myUid()} pid=${Process.myPid()} sdk=${Build.VERSION.SDK_INT}")
-        killOtherInstances()
+        val replaced = killOtherInstances()
         Looper.prepareMainLooper()
         val context = runCatching { systemContext() }
             .onFailure { Log.w(TAG, "contesto di sistema non disponibile: ${it.message}", it) }
             .getOrNull()
         val service = if (context != null) OpenBoxService(context) else OpenBoxService()
         val apk = System.getenv("CLASSPATH")?.split(':')?.firstOrNull()
+        ShellCrash.begin(apk, replaced)
         Thread({ deliverLoop(service, apk) }, "consegna").apply { isDaemon = true }.start()
         Looper.loop()
     }
 
     /** Uno solo alla volta: un nuovo avvio sostituisce il precedente (e i suoi display). */
-    private fun killOtherInstances() {
+    private fun killOtherInstances(): Set<Int> {
         val me = Process.myPid()
+        val killed = mutableSetOf<Int>()
         File("/proc").listFiles()?.forEach { dir ->
             val pid = dir.name.toIntOrNull() ?: return@forEach
             if (pid == me) return@forEach
             if (cmdline(pid) == PROCESS_NAME) {
                 Log.i(TAG, "chiudo l'istanza precedente $pid")
                 Process.killProcess(pid)
+                killed += pid
             }
         }
+        return killed
     }
 
     private fun cmdline(pid: Int): String? = runCatching {
@@ -103,6 +108,7 @@ object ShellMain {
                     // lui. Restare vivi non serve a nulla: l'app ci rilancia.
                     if (t is DeadObjectException || t.cause is DeadObjectException) {
                         Log.i(TAG, "il sistema si e' riavviato: esco")
+                        ShellCrash.end()
                         exitProcess(0)
                     }
                     val msg = "${t.javaClass.simpleName}: ${t.message ?: t.cause?.message}"

@@ -1,11 +1,19 @@
 package dev.openboxauto
 
 import android.app.Application
+import android.content.Context
+import dev.openboxauto.crash.CrashLog
 
 class OpenBoxApp : Application() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        CrashLog.install(base)
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
+        CrashLog.start(this)
         // «Dove ho parcheggiato»: salva la posizione quando l'auto si scollega.
         Parking.init(this)
         ServiceWatch.init(this)

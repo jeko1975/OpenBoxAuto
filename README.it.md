@@ -1932,6 +1932,32 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Prove: `IceRuleTest`, `AlertQueueTest`; `DebugDriveAlertsActivity` finge la sessione dell'auto. Il 23/12 sul
           Realme e, con la striscia, sul Pixel 7 col DHU: dall'auto (simulatore), dal meteo, con la navigazione. **Da
           provare in auto**: il sensore vero, la voce nelle casse, una telefonata.
+      - **Registro delle chiusure improvvise** (`crash/`, `CrashLogActivity.kt`, `service/ShellCrash.kt`,
+        `strings_crash.xml`; telefono → Diagnosi → «Chiusure improvvise»): quando l'app o il servizio si chiudono da
+        soli resta un testo da leggere, condividere o cancellare. Alla riapertura un avviso in cima alla schermata
+        principale, solo sul telefono: niente finestre ne' notifiche.
+        - **Errori dell'app**: un gestore scrive il file e poi lascia lavorare quello di Android. Non prende blocchi e
+          non legge preferenze; se qualcosa va storto mentre scrive, si ignora.
+        - **Blocchi (ANR), errori nativi, memoria finita, chiusure del sistema**: letti alla riapertura da
+          `ApplicationExitInfo` (Android 11+). Aggiornamenti e arresti chiesti dall'utente non contano; le chiusure
+          decise dal sistema contano solo se l'auto era collegata o una schermata era aperta, perche' in sottofondo sono normali.
+          Di un blocco si tiene il thread principale e quello che lo fermava.
+        - **Servizio**: scrive in `/data/local/tmp/openboxauto_shell.crash` (l'utente shell non arriva alla cartella
+          dell'app) e l'app lo ritira quando si ricollega (`takeCrash`). Un secondo file segna che e' vivo: se c'e'
+          ancora alla partenza, il precedente e' stato chiuso senza un errore.
+        - **Contesto**: versione, telefono, auto collegata, schermate aperte, funzioni accese, ultimi 60 messaggi
+          dell'app. Si salva anche un secondo dopo ogni cambio, cosi' c'e' pure per un blocco.
+        - **Riservatezza** (`CrashText`): dei messaggi dell'app passano solo quelli in un elenco (`RULES`), di quelli con
+          dati solo l'inizio: «Comando vocale …». Un messaggio nuovo resta fuori finche' non lo si aggiunge. Il testo
+          di un errore si riporta solo per i tipi scritti dal sistema, e ripulito da indirizzi, posizioni, reti, targhe, telai e
+          testi fra virgolette. Restano i nomi delle app aperte. La ripulitura non puo' essere perfetta: prima di
+          condividere l'app dice di rileggerlo.
+        - Al massimo 20 file da 32 KB per 60 giorni, 4 per lo stesso errore; in `no_backup/`, fuori anche dal backup dell'app.
+        - Prova: `DebugCrashActivity --es app main|thread|stack|memory|native|kill|anr` o `--ez service true`.
+        - Prove: `CrashTest`; il 23/12 chiusure vere su Realme (Android 11) e Pixel 7 (Android 17): errore nel thread
+          principale e in sottofondo, ricorsione, memoria dell'app finita, errore nativo, servizio in errore e servizio ucciso; il blocco
+          (ANR) e la chiusura del sistema a schermata aperta solo sul Realme. I dati finti messi negli errori non compaiono. Un blocco da
+          cui l'app si riprende non lascia registro. **Non provato**: in auto, e con la memoria del telefono finita davvero.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

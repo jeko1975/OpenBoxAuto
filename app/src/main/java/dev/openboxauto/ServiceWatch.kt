@@ -56,6 +56,7 @@ object ServiceWatch {
             CarConnection(app).type.observeForever { type ->
                 val connected = type == CarConnection.CONNECTION_TYPE_PROJECTION ||
                     type == CarConnection.CONNECTION_TYPE_NATIVE
+                dev.openboxauto.crash.CrashLog.carConnected = connected
                 if (connected && lastConnected != true) checkLater(app, "auto collegata")
                 lastConnected = connected
             }

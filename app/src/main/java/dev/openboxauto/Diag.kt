@@ -19,6 +19,7 @@ object Diag {
             while (lines.size > MAX_LINES) lines.removeFirst()
         }
         dev.openboxauto.obd.ObdLog.onLine(msg)
+        dev.openboxauto.crash.CrashLog.onLine(msg)
     }
 
     fun error(what: String, t: Throwable) {

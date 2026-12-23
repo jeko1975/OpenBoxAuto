@@ -85,6 +85,16 @@ body:
 
         **⚠️ Read it before you paste it and delete streets, addresses, plate, VIN and Wi-Fi names.**
       render: text
+  - type: textarea
+    id: crash
+    attributes:
+      label: Unexpected closure log
+      description: |
+        Only if the app or its service closed by itself, with a version later than 0.26.0. On the phone: **Diagnostics → Unexpected closures**, open the closure and tap **Share the log**, then drop the file here. It is still there after you reopen the app. It is in Italian.
+
+        Personal data is removed automatically, but **read it before you attach it**: this page is public.
+
+        Solo se l'app o il suo servizio si sono chiusi da soli: **Diagnosi → Chiusure improvvise**, apri la chiusura e tocca **Condividi il registro**. **Rileggilo prima di allegarlo.**
   - type: checkboxes
     id: privacy
     attributes:

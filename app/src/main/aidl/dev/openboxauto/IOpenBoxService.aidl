@@ -47,4 +47,11 @@ interface IOpenBoxService {
 
     // `am force-stop` di un'app (riavvio delle app che tornano dall'auto al telefono).
     boolean forceStop(String packageName) = 14;
+
+    // Registro delle chiusure (crash/CrashLog): l'ultima chiusura improvvisa di questo processo, o null.
+    // Si consegna una volta sola.
+    String takeCrash() = 15;
+
+    // Solo build di debug: chiude il processo con un errore finto.
+    void debugCrash() = 16;
 }

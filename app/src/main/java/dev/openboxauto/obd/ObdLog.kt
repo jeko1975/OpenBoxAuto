@@ -25,10 +25,10 @@ object ObdLog {
     private const val REPEAT_MS = 10 * 60_000L
 
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-    private val MAC = Regex("(?i)\\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\\b")
-    private val IP = Regex("\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b")
+    internal val MAC = Regex("(?i)\\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\\b")
+    internal val IP = Regex("\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b")
     /** 17 caratteri esatti: i byte grezzi delle risposte sono sempre in numero pari e non ci cascano. */
-    private val VIN = Regex("\\b(?=[A-Z0-9]*\\d)[A-HJ-NPR-Z0-9]{17}\\b")
+    internal val VIN = Regex("\\b(?=[A-Z0-9]*\\d)[A-HJ-NPR-Z0-9]{17}\\b")
 
     private val seen = HashMap<String, Long>()
 

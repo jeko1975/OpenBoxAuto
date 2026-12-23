@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Registro delle chiusure improvvise (crash/CrashLog.kt, CrashLogActivity.kt). -->
+<resources>
+    <string name="crash_title">Chiusure improvvise</string>
+    <string name="crash_none">Nessuna registrata</string>
+    <string name="crash_hint">Quando l\'app o il suo servizio si chiudono da soli, qui resta un registro. Non esce dal telefono se non lo condividi, e i vecchi si cancellano da soli.</string>
+    <string name="crash_old_android">Su Android 10 si registrano solo gli errori, non i blocchi e le chiusure decise dal sistema.</string>
+    <string name="crash_kind_java">Errore dell\'app</string>
+    <string name="crash_kind_anr">App bloccata</string>
+    <string name="crash_kind_native">Errore in un componente di sistema</string>
+    <string name="crash_kind_memory">Memoria del telefono finita</string>
+    <string name="crash_kind_resources">Troppe risorse usate</string>
+    <string name="crash_kind_system">Chiusa dal sistema</string>
+    <string name="crash_kind_service_error">Errore del servizio</string>
+    <string name="crash_kind_service_killed">Servizio chiuso all\'improvviso</string>
+    <string name="crash_notice_app">OpenBoxAuto si è chiusa da sola</string>
+    <string name="crash_notice_service">Il servizio di OpenBoxAuto si è chiuso da solo</string>
+    <string name="crash_notice_sub">%s. Tocca per leggere il registro</string>
+    <string name="crash_notice_hide">Nascondi</string>
+    <string name="crash_share">Condividi il registro</string>
+    <string name="crash_share_sub">Per segnalare il problema</string>
+    <string name="crash_share_message">Il file contiene: versione dell\'app, modello del telefono e versione di Android, ora, errore e punto del codice, schermate aperte, funzioni accese, ultimi messaggi dell\'app e nomi delle app che ha aperto.\n\nIndirizzi, luoghi, Wi-Fi, Bluetooth, targa, telaio e testi delle notifiche vengono tolti. Rileggilo comunque prima di allegarlo a una pagina pubblica.</string>
+    <string name="crash_text">Registro</string>
+    <string name="crash_delete">Cancella questo registro</string>
+    <string name="crash_delete_ask">Cancellare questo registro?</string>
+    <string name="crash_delete_all">Cancella tutto</string>
+    <string name="crash_delete_all_ask">Cancellare tutti i registri delle chiusure improvvise?</string>
+    <plurals name="crash_count">
+        <item quantity="one">%1$d registrata, il %2$s</item>
+        <item quantity="many">%1$d registrate, l\'ultima il %2$s</item>
+        <item quantity="other">%1$d registrate, l\'ultima il %2$s</item>
+    </plurals>
+</resources>

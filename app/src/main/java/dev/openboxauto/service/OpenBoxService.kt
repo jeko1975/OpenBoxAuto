@@ -16,6 +16,7 @@ import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
+import dev.openboxauto.BuildConfig
 import dev.openboxauto.IOpenBoxService
 import java.lang.reflect.Method
 import kotlin.system.exitProcess
@@ -61,7 +62,15 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     override fun destroy() {
         Log.i(TAG, "destroy")
         releaseAll("servizio chiuso")
+        ShellCrash.end()
         exitProcess(0)
+    }
+
+    override fun takeCrash(): String? = ShellCrash.take()
+
+    /** In un thread suo: un errore in una chiamata binder torna all'app e non chiude il processo. */
+    override fun debugCrash() {
+        if (BuildConfig.DEBUG) Thread({ throw IllegalStateException("Prova: errore finto del servizio") }, "prova").start()
     }
 
     /**

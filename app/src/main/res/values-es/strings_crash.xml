@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Registro delle chiusure improvvise (crash/CrashLog.kt, CrashLogActivity.kt). -->
+<resources>
+    <string name="crash_title">Cierres inesperados</string>
+    <string name="crash_none">Ninguno registrado</string>
+    <string name="crash_hint">Cuando la aplicación o su servicio se cierran solos, aquí queda un registro. No sale del teléfono si no lo compartes, y los antiguos se borran solos.</string>
+    <string name="crash_old_android">En Android 10 solo se registran los errores, no los bloqueos ni los cierres del sistema.</string>
+    <string name="crash_kind_java">Error de la aplicación</string>
+    <string name="crash_kind_anr">Aplicación bloqueada</string>
+    <string name="crash_kind_native">Error en un componente del sistema</string>
+    <string name="crash_kind_memory">Memoria del teléfono agotada</string>
+    <string name="crash_kind_resources">Demasiados recursos usados</string>
+    <string name="crash_kind_system">Cerrada por el sistema</string>
+    <string name="crash_kind_service_error">Error del servicio</string>
+    <string name="crash_kind_service_killed">Servicio cerrado de repente</string>
+    <string name="crash_notice_app">OpenBoxAuto se ha cerrado sola</string>
+    <string name="crash_notice_service">El servicio de OpenBoxAuto se ha cerrado solo</string>
+    <string name="crash_notice_sub">%s. Toca para leer el registro</string>
+    <string name="crash_notice_hide">Ocultar</string>
+    <string name="crash_share">Compartir el registro</string>
+    <string name="crash_share_sub">Para informar del problema</string>
+    <string name="crash_share_message">El archivo contiene: versión de la aplicación, modelo del teléfono y versión de Android, hora, error y punto del código, pantallas abiertas, funciones activadas, últimos mensajes de la aplicación y nombres de las aplicaciones que abrió.\n\nSe quitan direcciones, lugares, Wi-Fi, Bluetooth, matrícula, número de bastidor y textos de las notificaciones. Aun así, léelo antes de adjuntarlo a una página pública.</string>
+    <string name="crash_text">Registro (en italiano)</string>
+    <string name="crash_delete">Borrar este registro</string>
+    <string name="crash_delete_ask">¿Borrar este registro?</string>
+    <string name="crash_delete_all">Borrar todo</string>
+    <string name="crash_delete_all_ask">¿Borrar todos los registros de cierres inesperados?</string>
+    <plurals name="crash_count">
+        <item quantity="one">%1$d registrado, el %2$s</item>
+        <item quantity="many">%1$d registrados, el último el %2$s</item>
+        <item quantity="other">%1$d registrados, el último el %2$s</item>
+    </plurals>
+</resources>

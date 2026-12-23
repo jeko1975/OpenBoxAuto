@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Registro delle chiusure improvvise (crash/CrashLog.kt, CrashLogActivity.kt). -->
+<resources>
+    <string name="crash_title">Unexpected closures</string>
+    <string name="crash_none">Nothing recorded</string>
+    <string name="crash_hint">When the app or its service closes by itself, a log stays here. It never leaves the phone unless you share it, and old ones are deleted automatically.</string>
+    <string name="crash_old_android">On Android 10 only errors are recorded, not freezes or closures by the system.</string>
+    <string name="crash_kind_java">App error</string>
+    <string name="crash_kind_anr">App not responding</string>
+    <string name="crash_kind_native">Error in a system component</string>
+    <string name="crash_kind_memory">Phone out of memory</string>
+    <string name="crash_kind_resources">Too many resources used</string>
+    <string name="crash_kind_system">Closed by the system</string>
+    <string name="crash_kind_service_error">Service error</string>
+    <string name="crash_kind_service_killed">Service closed unexpectedly</string>
+    <string name="crash_notice_app">OpenBoxAuto closed by itself</string>
+    <string name="crash_notice_service">The OpenBoxAuto service closed by itself</string>
+    <string name="crash_notice_sub">%s. Tap to read the log</string>
+    <string name="crash_notice_hide">Hide</string>
+    <string name="crash_share">Share the log</string>
+    <string name="crash_share_sub">To report the problem</string>
+    <string name="crash_share_message">The file contains: app version, phone model and Android version, time, the error and its position in the code, open screens, features switched on, the app\'s latest messages and the names of the apps it opened.\n\nAddresses, places, Wi-Fi, Bluetooth, number plate, VIN and notification texts are removed. Read it anyway before attaching it to a public page.</string>
+    <string name="crash_text">Log (in Italian)</string>
+    <string name="crash_delete">Delete this log</string>
+    <string name="crash_delete_ask">Delete this log?</string>
+    <string name="crash_delete_all">Delete all</string>
+    <string name="crash_delete_all_ask">Delete all the logs of unexpected closures?</string>
+    <plurals name="crash_count">
+        <item quantity="one">%1$d recorded, on %2$s</item>
+        <item quantity="other">%1$d recorded, latest on %2$s</item>
+    </plurals>
+</resources>

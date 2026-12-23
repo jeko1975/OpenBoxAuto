@@ -51,10 +51,12 @@ object ServiceBridge {
         val who = runCatching { s.whoami() }.getOrElse { it.message }
         Diag.log("Servizio collegato (versione $version): $who")
         if (version != BuildConfig.VERSION_CODE) Diag.log("Il processo del servizio e' di un'altra versione dell'app")
+        dev.openboxauto.crash.CrashLog.serviceConnected(s)
         notifyListeners()
     }
 
     private val death = IBinder.DeathRecipient {
+        dev.openboxauto.crash.CrashLog.serviceDied()
         current = null
         Diag.log("Il processo del servizio si e' chiuso")
         notifyListeners()

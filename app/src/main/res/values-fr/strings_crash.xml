@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Registro delle chiusure improvvise (crash/CrashLog.kt, CrashLogActivity.kt). -->
+<resources>
+    <string name="crash_title">Fermetures inattendues</string>
+    <string name="crash_none">Aucune enregistrée</string>
+    <string name="crash_hint">Quand l\'application ou son service se ferme tout seul, un journal reste ici. Il ne quitte le téléphone que si vous le partagez, et les anciens s\'effacent automatiquement.</string>
+    <string name="crash_old_android">Sous Android 10, seules les erreurs sont enregistrées, pas les blocages ni les fermetures par le système.</string>
+    <string name="crash_kind_java">Erreur de l\'application</string>
+    <string name="crash_kind_anr">Application bloquée</string>
+    <string name="crash_kind_native">Erreur dans un composant du système</string>
+    <string name="crash_kind_memory">Mémoire du téléphone saturée</string>
+    <string name="crash_kind_resources">Trop de ressources utilisées</string>
+    <string name="crash_kind_system">Fermée par le système</string>
+    <string name="crash_kind_service_error">Erreur du service</string>
+    <string name="crash_kind_service_killed">Service fermé soudainement</string>
+    <string name="crash_notice_app">OpenBoxAuto s\'est fermée toute seule</string>
+    <string name="crash_notice_service">Le service d\'OpenBoxAuto s\'est fermé tout seul</string>
+    <string name="crash_notice_sub">%s. Touchez pour lire le journal</string>
+    <string name="crash_notice_hide">Masquer</string>
+    <string name="crash_share">Partager le journal</string>
+    <string name="crash_share_sub">Pour signaler le problème</string>
+    <string name="crash_share_message">Le fichier contient : version de l\'application, modèle du téléphone et version d\'Android, heure, erreur et endroit du code, écrans ouverts, fonctions activées, derniers messages de l\'application et noms des applications qu\'elle a ouvertes.\n\nAdresses, lieux, Wi-Fi, Bluetooth, immatriculation, numéro de châssis et textes des notifications sont retirés. Relisez-le quand même avant de le joindre à une page publique.</string>
+    <string name="crash_text">Journal (en italien)</string>
+    <string name="crash_delete">Effacer ce journal</string>
+    <string name="crash_delete_ask">Effacer ce journal ?</string>
+    <string name="crash_delete_all">Tout effacer</string>
+    <string name="crash_delete_all_ask">Effacer tous les journaux des fermetures inattendues ?</string>
+    <plurals name="crash_count">
+        <item quantity="one">%1$d enregistrée, le %2$s</item>
+        <item quantity="many">%1$d enregistrées, la dernière le %2$s</item>
+        <item quantity="other">%1$d enregistrées, la dernière le %2$s</item>
+    </plurals>
+</resources>
