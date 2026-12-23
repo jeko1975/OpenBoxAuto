@@ -25,10 +25,12 @@ class DebugDriveAlertsActivity : Activity() {
         if (intent.hasExtra("moving")) moving = intent.getBooleanExtra("moving", false)
         if (intent.hasExtra("session")) {
             if (intent.getBooleanExtra("session", false)) {
-                DriveAlerts.start(this) { moving }
+                DriveAlerts.start(this, movingNow)
+                WeatherKeeper.start(this, TAG)
                 Obd.acquire(TAG, pids = DriveAlerts.pids(this))
             } else {
-                DriveAlerts.stop()
+                DriveAlerts.stop(movingNow)
+                WeatherKeeper.stop(TAG)
                 Obd.release(TAG)
             }
         }
@@ -40,5 +42,6 @@ class DebugDriveAlertsActivity : Activity() {
     private companion object {
         const val TAG = "prova-avvisi"
         var moving = false
+        val movingNow = { moving }
     }
 }

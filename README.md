@@ -248,6 +248,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   hours of driving, reset by a stop of at least 15 minutes. It is a timer, it does not detect
   tiredness. Each has its own switch. Spoken, with a chime or silent; they wait for the
   navigation voice and for the end of a phone call. No OBD adapter needed. Not yet tested in a car.
+  While the car is connected the weather stays fresh whatever app is on screen (about every 15 minutes,
+  sooner if you have travelled far); weather older than half an hour is marked and never triggers an alert.
 - **OBD diagnosis.** On the second page of the OBD dashboard, with the car stopped: stored, pending
   and permanent codes, the values saved when the fault occurred (freeze frame), which emissions
   checks are done (petrol and diesel), and the control unit's self-tests with value, limits and

@@ -1,5 +1,6 @@
 package dev.openboxauto.drive
 
+import dev.openboxauto.Weather
 import dev.openboxauto.obd.ObdAlert
 import dev.openboxauto.obd.ObdAlertGate
 import dev.openboxauto.obd.ObdAlertKind
@@ -30,7 +31,7 @@ class IceRule(val limit: Double) {
      * scaricato.
      */
     fun onTick(now: Long, car: Reading?, waitCar: Boolean, weather: Reading?, moving: Boolean): ObdAlert? {
-        val fromCar = car?.takeIf { it.celsius in SANE && now - it.at in 0..CAR_FRESH_MS }
+        val fromCar = car?.takeIf { usable(now, it) }
         val fromWeather = weather?.takeIf { !waitCar && it.celsius in SANE && now - it.at in 0..WEATHER_FRESH_MS }
         val r = fromCar ?: fromWeather ?: return null
         val s = if (fromCar != null) TempSource.CAR else TempSource.WEATHER
@@ -47,8 +48,13 @@ class IceRule(val limit: Double) {
         const val BACK = 2.0
         const val CAR_FRESH_MS = 60_000L
         /** In mezz'ora si puo' essere altrove: piu' vecchio, il dato del meteo non vale. */
-        const val WEATHER_FRESH_MS = 30 * 60_000L
+        const val WEATHER_FRESH_MS = Weather.STALE_MS
         /** Fuori: sonda staccata (-40 °C) o risposta rovinata. */
         private val SANE = -38.0..60.0
+
+        private fun usable(now: Long, car: Reading) = car.celsius in SANE && now - car.at in 0..CAR_FRESH_MS
+
+        /** L'auto non da' la temperatura, e non la si sta aspettando: serve il meteo. */
+        fun needsWeather(now: Long, car: Reading?, waitCar: Boolean): Boolean = !waitCar && (car == null || !usable(now, car))
     }
 }

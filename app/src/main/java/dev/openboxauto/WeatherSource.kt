@@ -21,6 +21,9 @@ interface WeatherSource {
      * thread principale; in caso d'errore lancia un'eccezione. Il luogo lo aggiunge [Weather].
      */
     fun forecast(latitude: Double, longitude: Double): Weather.Forecast
+
+    /** Qualita' dell'aria, se la sorgente la da': la chiede solo la schermata Meteo. Come [forecast]. */
+    fun air(latitude: Double, longitude: Double): Weather.Air? = null
 }
 
 /**
@@ -59,10 +62,6 @@ object OpenMeteoSource : WeatherSource {
             windDirection = c.optInt("wind_direction_10m", -1),
             localTime = now,
         )
-        // La qualita' dell'aria e' un servizio a parte: se manca, la schermata non la mostra.
-        val air = runCatching { air(lat, lon) }
-            .onFailure { Diag.log("Meteo: qualita' dell'aria non disponibile (${it.message})") }
-            .getOrNull()
         return Weather.Forecast(
             place = null,
             source = name,
@@ -70,7 +69,7 @@ object OpenMeteoSource : WeatherSource {
             current = current,
             hours = hours(json.getJSONObject("hourly"), now),
             days = days(json.getJSONObject("daily")),
-            air = air,
+            air = null,
         )
     }
 
@@ -125,7 +124,9 @@ object OpenMeteoSource : WeatherSource {
         return out
     }
 
-    private fun air(lat: String, lon: String): Weather.Air {
+    override fun air(latitude: Double, longitude: Double): Weather.Air {
+        val lat = String.format(Locale.US, "%.2f", latitude)
+        val lon = String.format(Locale.US, "%.2f", longitude)
         val c = get(
             "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon" +
                 "&current=european_aqi,pm2_5&timezone=auto"

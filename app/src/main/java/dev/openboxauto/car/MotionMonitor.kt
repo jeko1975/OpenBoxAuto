@@ -18,6 +18,7 @@ import dev.openboxauto.Garage
 import dev.openboxauto.RefuelReminder
 import dev.openboxauto.Trip
 import dev.openboxauto.TripLog
+import dev.openboxauto.WeatherKeeper
 import dev.openboxauto.WidgetPrefs
 import dev.openboxauto.drive.DriveAlerts
 import dev.openboxauto.obd.BatteryHistory
@@ -42,7 +43,7 @@ import dev.openboxauto.obd.ObdRecorder
  * velocita' dell'auto ([Obd.speedKmh]) vale al posto di quella del GPS finche' arriva; con la
  * scheda Consumi accesa legge anche i valori del consumo e alimenta [FuelTrip]. Con gli avvisi alla
  * guida accesi ([ObdAlerts]) aggiunge le loro letture lente. Le stesse posizioni servono agli avvisi
- * autovelox ([SpeedCams]).
+ * autovelox ([SpeedCams]) e al meteo ([WeatherKeeper]).
  * In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
  * simulata, con qualche posizione imprecisa e qualche salto per provare i filtri del viaggio.
  */
@@ -54,6 +55,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     private val handler = Handler(Looper.getMainLooper())
     private var slowSince = 0L
     private var running = false
+    private val movingNow = { moving }
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -61,6 +63,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
             if (location.hasSpeed() && Obd.speedKmh() == null) update(location.speed * 3.6f)
             Trip.onLocation(context, location)
             SpeedCams.onLocation(context, location)
+            WeatherKeeper.onLocation(location)
         }
         @Deprecated("Deprecated in Java")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -135,7 +138,8 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         running = true
         Trip.start(context)
         SpeedCams.start(context)
-        DriveAlerts.start(context) { moving }
+        DriveAlerts.start(context, movingNow)
+        WeatherKeeper.start(context, this)
         FuelTrip.onSessionStart(context)
         RefuelReminder.onSessionStart()
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
@@ -164,7 +168,8 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         ObdRecorder.onSessionStop()
         Trip.stop(context)
         SpeedCams.stop(context)
-        DriveAlerts.stop()
+        DriveAlerts.stop(movingNow)
+        WeatherKeeper.stop(this)
         FuelTrip.onSessionStop(context)
         RefuelReminder.onSessionStop(context)
     }

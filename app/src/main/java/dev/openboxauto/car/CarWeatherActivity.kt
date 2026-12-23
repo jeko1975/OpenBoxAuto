@@ -35,6 +35,7 @@ import dev.openboxauto.Diag
 import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
 import dev.openboxauto.Weather
+import dev.openboxauto.WeatherKeeper
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -75,8 +76,8 @@ open class CarWeatherActivity : Activity() {
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
-    @Volatile private var loading = false
-    private var failed = false
+    private val loading get() = WeatherKeeper.loading
+    private val failed get() = WeatherKeeper.failed
     private var backdropKey: String? = null
 
     private val pane: Int get() = if (this is CarWeatherActivity2) 1 else 0
@@ -91,18 +92,21 @@ open class CarWeatherActivity : Activity() {
 
     private val tick = object : Runnable {
         override fun run() {
-            // Ogni minuto: sfondo (giorno/notte dell'auto, velo notturno) e, ogni 10, i dati.
+            // Ogni minuto: sfondo (giorno/notte dell'auto, velo notturno) e, se e' ora, i dati.
             updateBackdrop()
-            if (SystemClock.elapsedRealtime() - lastRefresh >= REFRESH_MS) refresh(false)
+            refresh(false)
+            if (oldShown != Weather.stale()) render()
             handler.postDelayed(this, 60_000L)
         }
     }
-    private var lastRefresh = 0L
+    private var oldShown = false
+    /** Dato arrivato, chiesto da qui o no; se mancava l'aria, la si chiede adesso. */
+    private val weatherListener: () -> Unit = { render(); refresh(false) }
 
     private val locationListener = LocationListener { loc ->
         val first = lastLocation == null
         lastLocation = loc
-        if (first && Weather.cachedForecast() == null) refresh(false)
+        if (first) refresh(false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,6 +125,7 @@ open class CarWeatherActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        WeatherKeeper.addListener(weatherListener)
         startLocation()
         render()
         // Appena entrati il cielo si muove per circa 15 secondi, poi si ferma.
@@ -130,6 +135,7 @@ open class CarWeatherActivity : Activity() {
 
     override fun onPause() {
         handler.removeCallbacks(tick)
+        WeatherKeeper.removeListener(weatherListener)
         locationManager?.removeUpdates(locationListener)
         sky.stop()
         super.onPause()
@@ -183,20 +189,8 @@ open class CarWeatherActivity : Activity() {
     // ---- dati ----
 
     private fun refresh(force: Boolean) {
-        if (loading) return
-        val loc = lastLocation ?: bestLastKnown()
-        if (loc == null) { render(); return }
-        loading = true
-        lastRefresh = SystemClock.elapsedRealtime()
-        if (Weather.cachedForecast() == null) render() // "Cerco il meteo..."
-        Thread {
-            val f = Weather.forecast(applicationContext, loc, force)
-            runOnUiThread {
-                loading = false
-                failed = f == null
-                if (!isDestroyed) render()
-            }
-        }.start()
+        val loc = lastLocation ?: bestLastKnown() ?: return
+        WeatherKeeper.request(this, loc, force, air = true)
     }
 
     private fun hasLocation() =
@@ -223,7 +217,7 @@ open class CarWeatherActivity : Activity() {
                 runCatching { lm.requestLocationUpdates(provider, 60_000L, 500f, locationListener, Looper.getMainLooper()) }
             }
         }
-        if (Weather.cachedForecast() == null || SystemClock.elapsedRealtime() - lastRefresh >= REFRESH_MS) refresh(false)
+        refresh(false)
     }
 
     // ---- costruzione della schermata ----
@@ -239,6 +233,7 @@ open class CarWeatherActivity : Activity() {
         root.addView(sky, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val f = Weather.cachedForecast()
         updateBackdrop()
+        oldShown = Weather.stale()
         if (f == null) {
             root.addView(message(when {
                 !hasLocation() -> getString(R.string.info_weather_no_location_permission)
@@ -290,7 +285,7 @@ open class CarWeatherActivity : Activity() {
         val c = f.current
         val today = f.days.firstOrNull()
         val updated = getString(R.string.info_weather_updated, Weather.timeLabel(f.time))
-        addView(text(listOfNotNull(f.place, updated, f.source).joinToString(" · "), 15f, MUTED).apply {
+        addView(text(listOfNotNull(f.place, updated, f.source).joinToString(" · "), 15f, if (oldShown) OLD else MUTED).apply {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             maxWidth = (root.width * 0.55f).toInt()
         })
@@ -430,7 +425,8 @@ open class CarWeatherActivity : Activity() {
         private const val CHIP_MIN_DP = 118f
         private const val HOUR_MIN_DP = 60f
         private const val MAX_HOURS = 16
-        private const val REFRESH_MS = 10 * 60 * 1000L
+        /** Meteo vecchio: ora dei dati in ambra, qui e nella scheda del cruscotto. */
+        const val OLD = 0xFFFFC857.toInt()
 
         private const val MUTED = 0xFFB4BECB.toInt()
         private const val SOFT = 0xFFE3E9F0.toInt()

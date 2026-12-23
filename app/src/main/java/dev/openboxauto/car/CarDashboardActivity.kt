@@ -474,7 +474,8 @@ open class CarDashboardActivity : Activity() {
     private val weatherTick = object : Runnable {
         override fun run() {
             refreshWeather()
-            handler.postDelayed(this, 10 * 60 * 1000L)
+            if (weatherShown != weatherKey()) showWeather() // diventato vecchio
+            handler.postDelayed(this, 60_000L)
         }
     }
 
@@ -491,11 +492,12 @@ open class CarDashboardActivity : Activity() {
     }
 
     private val locationListener = LocationListener { loc ->
+        val first = lastLocation == null
         lastLocation = loc
         parkingUpdate?.invoke()
         if (dev.openboxauto.DrivingPrefs.simulatedKmh(this) < 0 && dev.openboxauto.obd.Obd.speedKmh() == null)
             showSpeed(if (loc.hasSpeed()) loc.speed * 3.6f else null)
-        if (Weather.cached() == null) refreshWeather()
+        if (first) refreshWeather()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -578,6 +580,7 @@ open class CarDashboardActivity : Activity() {
         skyAnimFrom = android.os.SystemClock.elapsedRealtime()
         build()
         handler.post(tick)
+        dev.openboxauto.WeatherKeeper.addListener(weatherListener)
         handler.post(weatherTick)
         startLocation()
     }
@@ -593,6 +596,7 @@ open class CarDashboardActivity : Activity() {
         if (dragView != null) { endDrag(drop = false); pressFired = false }
         handler.removeCallbacks(tick)
         handler.removeCallbacks(weatherTick)
+        dev.openboxauto.WeatherKeeper.removeListener(weatherListener)
         locationManager?.removeUpdates(locationListener)
         super.onPause()
     }
@@ -607,7 +611,7 @@ open class CarDashboardActivity : Activity() {
     private fun build() {
         if (!::content.isInitialized) return
         clockTime = null; clockDate = null; clockFace = null; weatherMain = null; weatherIcon = null; weatherSub = null; weatherHours = null
-        weatherSky?.stop(); weatherSky = null; weatherChart = null
+        weatherSky?.stop(); weatherSky = null; weatherChart = null; weatherSubColor = null
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         mediaVinyl = null; mediaEq = null; mediaTitleIconPkg = null
@@ -2021,6 +2025,7 @@ open class CarDashboardActivity : Activity() {
         // Nessuna vista del meteo: la scheda non c'e'.
         if (weatherMain == null && weatherSub == null && weatherHours == null && weatherChart == null) return
         val w = Weather.cached()
+        weatherShown = weatherKey()
         weatherChart?.set(w)
         if (w == null) {
             weatherIcon?.visibility = View.GONE
@@ -2035,6 +2040,12 @@ open class CarDashboardActivity : Activity() {
         weatherSub?.text = listOfNotNull(
             w.description, "${w.min.toInt()}°/${w.max.toInt()}°", w.place
         ).joinToString(" · ")
+        // Vecchio (senza rete): prima di tutto di quando e', in ambra come nella schermata Meteo.
+        weatherSubColor = weatherSubColor ?: weatherSub?.textColors
+        if (Weather.stale()) weatherSub?.let {
+            it.text = getString(R.string.info_weather_updated, Weather.timeLabel(w.time)) + " · " + it.text
+            it.setTextColor(CarWeatherActivity.OLD)
+        } else weatherSubColor?.let { weatherSub?.setTextColor(it) }
         updateSky()
         val row = weatherHours ?: return
         row.removeAllViews()
@@ -2067,12 +2078,17 @@ open class CarDashboardActivity : Activity() {
     }
 
     private fun refreshWeather() {
+        // Scheda spenta: qui il meteo non lo guarda nessuno.
+        if (weatherSub == null) return
         val loc = lastLocation ?: bestLastKnown() ?: run { showWeather(); return }
-        Thread {
-            Weather.fetch(applicationContext, loc)
-            runOnUiThread { showWeather() }
-        }.start()
+        dev.openboxauto.WeatherKeeper.request(this, loc)
     }
+
+    /** Il dato disegnato: cambia quando ne arriva un altro e quando diventa vecchio. */
+    private fun weatherKey() = Weather.cached()?.let { "${it.at}/${Weather.stale()}" }
+    private var weatherShown: String? = null
+    private var weatherSubColor: android.content.res.ColorStateList? = null
+    private val weatherListener: () -> Unit = { showWeather() }
 
     private fun hasLocation() =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||

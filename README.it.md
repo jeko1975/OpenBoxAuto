@@ -197,7 +197,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    dall'una all'altra, e Home riporta alla schermata iniziale scelta. Anche a voce: "widget",
    "app". Le colonne seguono la larghezza del riquadro: 3 a schermo intero, 2 a meta'.
    - Meteo: Open-Meteo, gratuito e senza chiave; si invia solo la posizione arrotondata a
-     ~1 km, ogni 15 minuti al massimo (`Weather.kt`).
+     ~1 km, circa ogni 15 minuti (`Weather.kt`; quando, dalla 0.28.0, lo decide `WeatherKeeper.kt`).
    - Meteo e velocita' chiedono la posizione; la musica chiede l'accesso alle notifiche
      (`MediaListener.kt`), da attivare in Impostazioni con "Widget dell'auto" → "Attiva musica".
    - Quali schede mostrare: "Widget dell'auto" nell'app sul telefono (`WidgetPrefs.kt`).
@@ -1927,8 +1927,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           se ha meno di mezz'ora. La striscia dice quale dei due, e «possibile»: il ghiaccio non lo vede nessuno.
           - Servono tre letture in mezzo minuto. Dopo, tace finche' non risale di 2 °C per tre minuti di marcia: da
             fermi il sensore vicino al motore segna piu' del vero, e quella non e' una risalita.
-          - Il meteo si aggiorna solo quando si vede il cruscotto: con un'altra app davanti per piu' di mezz'ora, e
-            senza il sensore dell'auto, l'avviso tace.
+          - Il meteo si aggiornava solo mentre si vedeva il cruscotto; dalla 0.28.0 anche con un'altra app davanti.
           - In °C come tutta l'app, che non ha i Fahrenheit.
         - **Telefono caldo** (`drive/HeatRule.kt`, `car/AnimationSaver.kt`): un avviso quando Android dice che il telefono
           comincia a rallentare (stato termico «moderato») o la batteria arriva a 45 °C; uno solo in piu' se peggiora
@@ -2091,6 +2090,28 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           prezzo dei distributori, grafici, CSV, backup fino al riepilogo del ripristino, miglia e galloni, auto elettrica) e sul DHU col simulatore OBD:
           «Media corretta» nella scheda e domanda a fine sessione col livello dal 20 all'88 %. **Non provato su un'auto**:
           il livello vero, che non tutte danno, e la correzione con viaggi veri.
+    - **0.28.0** (in corso, dopo la 0.27.0):
+      - **Meteo fresco per tutto il viaggio** (`WeatherKeeper.kt`, regole in `WeatherSchedule.kt`): con l'auto collegata
+        il meteo si aggiorna anche se sullo schermo c'e' un'altra app, cosi' l'avviso del ghiaccio dal meteo non tace piu'
+        dopo mezz'ora. Un posto solo lo scarica, e scheda, schermata Meteo e avviso usano lo stesso dato.
+        - **Quando**: ogni 15 minuti; prima, ma non prima di 5, se ci si e' spostati di 15 km o si e' saliti o scesi di
+          300 m. Da fermi sono 4 richieste l'ora, in autostrada fra 7 e 10. La qualita' dell'aria si chiede solo con la schermata Meteo aperta.
+        - **Solo se serve**: scheda Meteo fra quelle dell'auto, o avviso del ghiaccio acceso senza una temperatura dall'auto.
+        - **Senza rete** aspetta; se il servizio non risponde riprova dopo 1, 2, 5 e poi ogni 10 minuti. Col risparmio
+          dati di Android e rete a consumo si scarica solo quello che si sta guardando.
+        - **Posizione**: quella del viaggio, senza un altro ascolto del GPS. Esce arrotondata a ~1 km, ora anche per il nome
+          del posto (`Geocoder`, che la riceveva precisa). Nel registro niente coordinate: un errore del servizio poteva
+          scriverci l'indirizzo della richiesta, con la posizione arrotondata.
+        - **Dato vecchio**: oltre mezz'ora l'avviso non lo usa, e scheda e schermata Meteo dicono in ambra di che ora e'.
+          Oltre 12 ore non si mostra piu'.
+        - Un'interruzione breve di Android Auto non riscarica niente, e due sessioni insieme fanno un aggiornamento solo:
+          chiudere la vecchia non spegne piu' gli avvisi di viaggio della nuova.
+        - Prove: `WeatherScheduleTest`; `DebugWeatherActivity --ei older 20` (dato piu' vecchio) e `--ef lat .. --ef lon ..`
+          (posto finto). Il 23/12 sul Pixel 7 col DHU e la Calcolatrice davanti: dato scaduto aggiornato entro mezzo minuto,
+          posto finto in montagna e avviso «possibile ghiaccio» dal meteo appena arrivato; dato vecchio in ambra senza rete e
+          aggiornato quando torna; DHU staccato e riattaccato senza nuove richieste; scheda e avviso spenti, nessuna
+          richiesta. L'eta' del dato era finta: **da provare in auto** un viaggio di piu' di mezz'ora con Maps davanti,
+          la quota del GPS in salita, le gallerie. Non provati sul telefono il risparmio dati e il sensore dell'auto (solo nei test).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

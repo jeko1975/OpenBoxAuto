@@ -17,10 +17,21 @@ import dev.openboxauto.car.CarWeatherActivity
  * --ei code <WMO>     finge quel tempo (61 pioggia, 71 neve, 95 temporale, 45 nebbia, 0 sereno)
  * --ez night true     finge la notte (con --ei code)
  * --ef temp 2         finge quella temperatura nella scheda (con --ei code): avviso del ghiaccio «dal meteo»
+ *
+ * Aggiornamento ([WeatherKeeper]), senza aprire la schermata:
+ * --ei older 20                 come se il dato fosse stato scaricato 20 minuti prima
+ * --ef lat 46.5 --ef lon 10.5   come se l'auto fosse li' (posto inventato); --ez here true torna a quello vero
  */
 class DebugWeatherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.hasExtra("lat") || intent.hasExtra("here") || intent.hasExtra("older")) {
+            if (intent.hasExtra("here")) WeatherKeeper.testPlace(null, null)
+            if (intent.hasExtra("lat")) WeatherKeeper.testPlace(intent.getFloatExtra("lat", 0f).toDouble(), intent.getFloatExtra("lon", 0f).toDouble())
+            Weather.ageForTest(intent.getIntExtra("older", 0))
+            Diag.log("Meteo di prova: dato piu' vecchio di ${intent.getIntExtra("older", 0)} minuti, posto ${if (intent.hasExtra("lat")) "finto" else "vero o come prima"}")
+            return finish()
+        }
         val pane = intent.getIntExtra("pane", 0).coerceIn(0, 1)
         val displayId = intent.getIntExtra("display", -1).takeIf { it >= 0 } ?: findDisplay(pane)
         if (intent.hasExtra("code")) {

@@ -138,7 +138,9 @@ object DriveAlerts {
     private fun savePause(context: Context) =
         prefs(context).edit().putString(KEY_BREAK_STATE, pause.state.encode()).apply()
 
-    fun stop() {
+    /** [moving] lo stesso di [start]: se intanto e' partita un'altra sessione, gli avvisi sono suoi e restano. */
+    fun stop(moving: () -> Boolean) {
+        if (moving !== this.moving) return
         main.removeCallbacks(tick)
         main.removeCallbacks(chime)
         queue.clear()
@@ -146,14 +148,14 @@ object DriveAlerts {
         heat = HeatRule()
         AnimationSaver.on = false
         app = null
-        moving = { false }
+        this.moving = { false }
     }
 
     private fun onTick(context: Context, now: Long) {
         lastTick = now
         if (iceOn(context)) {
             val rule = ice?.takeIf { it.limit == iceLimit(context) } ?: IceRule(iceLimit(context)).also { ice = it }
-            rule.onTick(now, carTemperature(), waitingCar(context, now), weather(now), moving())?.let { queue.add(now, it) }
+            rule.onTick(now, carTemperature(), waitingCar(context, now), weather(), moving())?.let { queue.add(now, it) }
         } else queue.remove(ObdAlertKind.ICE)
 
         if (heatOn(context)) {
@@ -209,10 +211,12 @@ object DriveAlerts {
         now - startedAt < WAIT_CAR_MS && Obd.configured(context) &&
             Obd.state.supported?.contains(ObdPid.AMBIENT.pid) != false
 
-    /** Il meteo gia' in memoria: qui non si scarica niente. L'ora e' quella dello scaricamento. */
-    private fun weather(now: Long): IceRule.Reading? = Weather.cached()?.let {
-        IceRule.Reading(it.temperature, now - (System.currentTimeMillis() - it.time))
-    }
+    /** Il meteo gia' in memoria: lo tiene fresco [dev.openboxauto.WeatherKeeper], qui non si scarica niente. */
+    private fun weather(): IceRule.Reading? = Weather.cached()?.let { IceRule.Reading(it.temperature, it.at) }
+
+    /** L'avviso del ghiaccio e' acceso e gli serve il meteo, perche' l'auto non da' la temperatura. */
+    fun wantsWeather(context: Context, now: Long): Boolean =
+        app != null && iceOn(context) && IceRule.needsWeather(now, carTemperature(), waitingCar(context, now))
 
     /** Quanto il telefono sta rallentando per il caldo, da 0 a 6. */
     private fun thermalStatus(context: Context): Int? =

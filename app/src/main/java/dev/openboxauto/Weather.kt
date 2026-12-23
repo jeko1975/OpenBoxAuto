@@ -2,10 +2,7 @@ package dev.openboxauto
 
 import android.content.Context
 import android.location.Geocoder
-import android.location.Location
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import android.os.SystemClock
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -13,11 +10,9 @@ import java.util.TimeZone
 
 /**
  * Meteo da Open-Meteo (gratuito, senza chiave). Si invia solo la posizione arrotondata a
- * ~1 km (due decimali). Il risultato resta in memoria 15 minuti.
- *
- * Due livelli: [fetch]/[Now] per la scheda del cruscotto (poche cose, una richiesta piccola) e
- * [forecast]/[Forecast] per la schermata Meteo dell'auto (ore, 7 giorni, vento, aria), che
- * passa da [source] e quindi puo' cambiare sorgente.
+ * ~1 km (due decimali). Un dato solo per tutti, in memoria: [Forecast] per la schermata Meteo dell'auto
+ * e, ricavato da quello, [Now] per la scheda del cruscotto e l'avviso del ghiaccio. Quando si scarica
+ * lo decide [WeatherKeeper]; da dove, [source].
  */
 object Weather {
 
@@ -32,6 +27,8 @@ object Weather {
         val hours: List<Hour> = emptyList(),
         /** Giorno o notte nel posto (per l'icona: sole o luna). */
         val isDay: Boolean = true,
+        /** [time] sull'orologio che non si sposta mai (elapsedRealtime), per sapere quanto e' vecchio. */
+        val at: Long = 0,
     ) {
         val description: String get() = describe(code)
     }
@@ -48,12 +45,30 @@ object Weather {
 
     private const val HOURS = 4
 
+    /** Oltre questa eta' l'avviso del ghiaccio non lo usa e dove si vede c'e' scritto di quando e'. */
+    const val STALE_MS = 30 * 60_000L
+    /** Oltre non si mostra piu': l'ora da sola non direbbe di che giorno e'. */
+    private const val GONE_MS = 12 * 60 * 60_000L
+
+    /** L'ultimo dato, con l'ora e il posto (gia' arrotondato) dello scaricamento. */
+    private class Stored(val forecast: Forecast, val now: Now?, val data: WeatherSchedule.Data, val airAsked: Boolean)
+
     @Volatile
-    private var cache: Now? = null
+    private var stored: Stored? = null
 
-    private const val MAX_AGE_MS = 15 * 60 * 1000L
+    private fun age(s: Stored) = SystemClock.elapsedRealtime() - s.data.at
+    private fun shown(): Stored? = stored?.takeIf { age(it) < GONE_MS }
 
-    fun cached(): Now? = cache
+    fun cached(): Now? = shown()?.now
+
+    /** Dato vecchio: si puo' essere altrove. */
+    fun stale(): Boolean = shown()?.let { age(it) > STALE_MS } == true
+
+    /** Quando e per dove e' stato scaricato, per [WeatherSchedule]. */
+    fun data(): WeatherSchedule.Data? = stored?.data
+
+    /** Previsioni ancora senza la qualita' dell'aria, mai chiesta. */
+    fun airMissing(): Boolean = stored?.airAsked == false
 
     // ---- previsioni complete (schermata Meteo dell'auto) ----
 
@@ -143,10 +158,7 @@ object Weather {
     @Volatile
     var source: WeatherSource = OpenMeteoSource
 
-    @Volatile
-    private var forecastCache: Forecast? = null
-
-    fun cachedForecast(): Forecast? = forecastCache
+    fun cachedForecast(): Forecast? = shown()?.forecast
 
     /**
      * Solo per le prove (DebugWeatherActivity): cambia tempo e giorno/notte delle previsioni in
@@ -154,41 +166,66 @@ object Weather {
      * pioggia. Il prossimo aggiornamento vero lo sostituisce.
      */
     fun overrideForTest(code: Int, isDay: Boolean, temperature: Double? = null) {
-        forecastCache = forecastCache?.let { it.copy(current = it.current.copy(code = code, isDay = isDay)) }
-        cache = cache?.copy(code = code, isDay = isDay) // anche la scheda del cruscotto
-        if (temperature != null) cache = cache?.copy(temperature = temperature) // per l'avviso del ghiaccio
+        val s = stored ?: return
+        stored = Stored(
+            s.forecast.copy(current = s.forecast.current.copy(code = code, isDay = isDay)),
+            // La temperatura solo nella scheda: per l'avviso del ghiaccio.
+            s.now?.copy(code = code, isDay = isDay, temperature = temperature ?: s.now.temperature),
+            s.data, s.airAsked,
+        )
+    }
+
+    /** Solo per le prove: come se il dato fosse stato scaricato [minutes] minuti prima. */
+    fun ageForTest(minutes: Int) {
+        val s = stored?.takeIf { BuildConfig.DEBUG } ?: return
+        val ms = minutes * 60_000L
+        stored = Stored(s.forecast.copy(time = s.forecast.time - ms), s.now?.copy(time = s.now.time - ms, at = s.now.at - ms),
+            WeatherSchedule.Data(s.data.at - ms, s.data.place), s.airAsked)
     }
 
     /**
-     * Previsioni complete, bloccante: da chiamare fuori dal thread principale. Con [force] si
-     * ignora la copia in memoria (tocco sulla schermata). In caso d'errore resta l'ultima
-     * copia, anche vecchia: meglio di uno schermo vuoto in galleria.
+     * Scarica per [place] (gia' arrotondato), bloccante: lo chiama solo [WeatherKeeper]. In caso
+     * d'errore resta l'ultimo dato, anche vecchio: meglio di uno schermo vuoto in galleria.
      */
-    fun forecast(context: Context, location: Location, force: Boolean = false): Forecast? {
-        if (!force) forecastCache?.let { if (System.currentTimeMillis() - it.time < MAX_AGE_MS) return it }
-        return try {
-            val f = source.forecast(location.latitude, location.longitude)
-                .copy(place = placeName(context, location))
-            forecastCache = f
-            // La scheda del cruscotto usa gli stessi dati: niente seconda richiesta.
-            cache = nowFrom(f)
-            Diag.log("Meteo (${f.source}): ${f.current.temperature}° codice ${f.current.code}, " +
-                "${f.hours.size} ore, ${f.days.size} giorni, aria ${f.air?.europeanAqi ?: "n.d."}")
-            f
-        } catch (t: Throwable) {
-            Diag.error("previsioni meteo", t)
-            forecastCache
-        }
+    fun download(context: Context, place: WeatherSchedule.Place, air: Boolean): Boolean = try {
+        val before = stored
+        val sameSpot = before?.data?.place?.takeIf { it.latitude == place.latitude && it.longitude == place.longitude } != null
+        val f = source.forecast(place.latitude, place.longitude).copy(
+            place = before?.forecast?.place?.takeIf { sameSpot } ?: placeName(context, place),
+            // Senza chiederla resta quella di prima, finche' la schermata Meteo non la chiede di nuovo.
+            air = if (air) airOrNull(place) else before?.forecast?.air,
+        )
+        val at = SystemClock.elapsedRealtime()
+        stored = Stored(f, nowFrom(f, at), WeatherSchedule.Data(at, place), air)
+        Diag.log("Meteo (${f.source}): ${f.current.temperature}° codice ${f.current.code}, " +
+            "${f.hours.size} ore, ${f.days.size} giorni" + if (air) ", aria ${f.air?.europeanAqi ?: "n.d."}" else "")
+        true
+    } catch (t: Throwable) {
+        Diag.error("meteo", t)
+        false
     }
 
-    private fun placeName(context: Context, location: Location): String? = runCatching {
+    /** Solo la qualita' dell'aria, per le previsioni gia' in memoria. Bloccante, come [download]. */
+    fun downloadAir() {
+        val s = stored ?: return
+        val air = airOrNull(s.data.place)
+        stored = Stored(s.forecast.copy(air = air), s.now, s.data, airAsked = true)
+        if (air != null) Diag.log("Meteo: aggiunta l'aria ${air.europeanAqi}")
+    }
+
+    /** E' un servizio a parte: se manca, la schermata non la mostra. */
+    private fun airOrNull(place: WeatherSchedule.Place): Air? = runCatching { source.air(place.latitude, place.longitude) }
+        .onFailure { Diag.log("Meteo: qualita' dell'aria non disponibile (${it.message})") }.getOrNull()
+
+    /** Anche il nome del posto si chiede con la posizione arrotondata. */
+    private fun placeName(context: Context, place: WeatherSchedule.Place): String? = runCatching {
         @Suppress("DEPRECATION")
-        Geocoder(context, Locale.getDefault()).getFromLocation(location.latitude, location.longitude, 1)
+        Geocoder(context, Locale.getDefault()).getFromLocation(place.latitude, place.longitude, 1)
             ?.firstOrNull()?.let { it.locality ?: it.subAdminArea }
     }.getOrNull()
 
     /** La scheda del cruscotto mostra le ore dopo quella in corso. */
-    private fun nowFrom(f: Forecast): Now? {
+    private fun nowFrom(f: Forecast, at: Long): Now? {
         val today = f.days.firstOrNull() ?: return null
         return Now(
             f.place, f.current.temperature, f.current.code, today.min, today.max, f.time,
@@ -196,6 +233,7 @@ object Weather {
                 Hour(hourLabel(it.time), it.temperature, it.code, it.rain, it.isDay)
             },
             f.current.isDay,
+            at,
         )
     }
 
@@ -254,71 +292,6 @@ object Weather {
         return android.icu.text.SimpleDateFormat(pattern, locale).apply {
             timeZone = android.icu.util.TimeZone.getTimeZone("UTC")
         }.format(Date(c.timeInMillis))
-    }
-
-    /** Bloccante: da chiamare fuori dal thread principale. */
-    fun fetch(context: Context, location: Location): Now? {
-        cache?.let { if (System.currentTimeMillis() - it.time < MAX_AGE_MS) return it }
-        val lat = String.format(Locale.US, "%.2f", location.latitude)
-        val lon = String.format(Locale.US, "%.2f", location.longitude)
-        val url = URL(
-            "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                "&current=temperature_2m,weather_code,is_day" +
-                "&daily=temperature_2m_max,temperature_2m_min" +
-                "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
-                "&forecast_days=2&timezone=auto"
-        )
-        return try {
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 8000
-            }
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            conn.disconnect()
-            val json = JSONObject(body)
-            val current = json.getJSONObject("current")
-            val daily = json.getJSONObject("daily")
-            val place = runCatching {
-                @Suppress("DEPRECATION")
-                Geocoder(context, Locale.getDefault()).getFromLocation(location.latitude, location.longitude, 1)
-                    ?.firstOrNull()?.let { it.locality ?: it.subAdminArea }
-            }.getOrNull()
-            Now(
-                place,
-                current.getDouble("temperature_2m"),
-                current.getInt("weather_code"),
-                daily.getJSONArray("temperature_2m_min").getDouble(0),
-                daily.getJSONArray("temperature_2m_max").getDouble(0),
-                System.currentTimeMillis(),
-                runCatching { hours(json, current.getString("time")) }.getOrDefault(emptyList()),
-                current.optInt("is_day", 1) == 1,
-            ).also { cache = it }
-        } catch (t: Throwable) {
-            Diag.error("meteo", t)
-            cache
-        }
-    }
-
-    /**
-     * Ore dopo [now] ("2026-12-21T15:00", ora locale del posto come le orarie): le stringhe
-     * ISO dello stesso formato si confrontano come testo.
-     */
-    private fun hours(json: JSONObject, now: String): List<Hour> {
-        val h = json.getJSONObject("hourly")
-        val times = h.getJSONArray("time")
-        val temps = h.getJSONArray("temperature_2m")
-        val codes = h.getJSONArray("weather_code")
-        val rain = h.optJSONArray("precipitation_probability")
-        val day = h.optJSONArray("is_day")
-        val out = mutableListOf<Hour>()
-        for (i in 0 until times.length()) {
-            val t = times.getString(i)
-            if (t <= now) continue
-            out += Hour(hourLabel(t), temps.getDouble(i), codes.getInt(i),
-                rain?.optInt(i, -1) ?: -1, day?.optInt(i, 1) != 0)
-            if (out.size == HOURS) break
-        }
-        return out
     }
 
     /** Codici WMO del tempo presente. */
