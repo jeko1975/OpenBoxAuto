@@ -40,7 +40,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0 e della 0.24.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0 e della 0.25.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -1812,7 +1812,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Sulle PSA, ogni 5 minuti di collegamento, anche i dati grezzi ancora da capire («dati PSA in viaggio»), uno ogni 2 s: a
           motore freddo olio e liquido hanno la stessa temperatura e la formula giusta non si distingue.
         - Prove: `ObdLogTest`, `PsaDtcTest`; sul Realme col simulatore.
-    - **0.25.0** (in corso, dopo la 0.24.0):
+    - **0.25.0** (23/12/2026; codici PSA chiesti alla centralina motore, descrizioni di quasi tutti i codici; provata
+      col simulatore OBD, le novita' non ancora in auto):
       - **Codici PSA chiesti alla centralina motore** (`Elm327.psaFaults`, `Psa.FAULTS`). La 0.24.0 spiegava i
         codici PSA ma li cercava solo con le letture standard (mode 03, 07 e 0A), dove un codice del
         costruttore come il P1435 (cerina) puo' non esserci. Ora si chiede anche `19 02 09` a 6A8: guasti presenti

@@ -38,8 +38,8 @@ deletes the settings: export the configuration before.
 | Realme X2 Pro | 11 (ColorOS) | Geely Starray, by cable; Desktop Head Unit | The phone OpenBoxAuto is developed on |
 | Pixel 7 | 17 | Desktop Head Unit only, not in a car | Dashboard, app grid, split screen, touches, Google Maps, Waze, Instagram and Google Weather in landscape |
 
-The Desktop Head Unit is Google's emulator of the car screen. The new features of 0.22.0, 0.23.0
-and 0.24.0 have not been tried in a car yet: see [Known limitations](#known-limitations).
+The Desktop Head Unit is Google's emulator of the car screen. The new features of 0.22.0, 0.23.0,
+0.24.0 and 0.25.0 have not been tried in a car yet: see [Known limitations](#known-limitations).
 
 **Do you have another phone or car?** Tell us how it goes, in English or Italian, even if everything works:
 [report what you tested](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Tested%20with%3A%20&body=Phone%20and%20Android%20version%3A%0ACar%20%28make%2C%20model%2C%20year%3B%20no%20plate%20or%20VIN%29%3A%0ACable%20or%20wireless%3A%0AOpenBoxAuto%20version%3A%0AWhat%20works%3A%0AWhat%20does%20not%3A%0A).
@@ -195,7 +195,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   test) and 2-4 values on the phone; it
   connects while the car is connected, for the speed, and otherwise only while the card is on
   screen.
-  Generic trouble codes come with a short description in 5 languages (after 0.24.0, about 8,500 codes: the part,
+  Generic trouble codes come with a short description in 5 languages (about 8,500 codes: the part,
   the kind of fault and, where the code says so, cylinder, bank and sensor); a tap searches a code
   online with the car's make and model. The VIN is read (read-only) and decoded offline.
   A tap opens a full-screen OBD dashboard (in the car in its pane; on the phone dashboard in
@@ -211,7 +211,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   read from the VIN). They are shown only if the same computer's coolant temperature or engine speed matches
   the standard reading. The other computers (body, ABS, airbag) are on pins a normal ELM327 does
   not reach. Tested with the simulator, not yet in a car. On these cars about 1,300 more trouble codes name the part
-  involved (269 in 0.24.0; when engines differ, the app lists each possible part), so the filter additive (Eolys), AdBlue and the particulate filter are told apart. After 0.24.0 the
+  involved (when engines differ, the app lists each possible part), so the filter additive (Eolys), AdBlue and the particulate filter are told apart. The
   app also asks the engine computer for its own fault list, because the standard reading may leave out maker
   codes such as P1435.
 - **Share the OBD log.** The car's raw answers stay in a log on the phone (512 KB at most); a button in the OBD
