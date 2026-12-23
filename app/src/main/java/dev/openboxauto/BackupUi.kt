@@ -20,6 +20,9 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
 
     /** Casella del salvataggio: indirizzi delle destinazioni nel file. */
     private var withAddresses = true
+    /** Caselle del diario dei viaggi: i viaggi, e a parte i luoghi di partenza e arrivo. */
+    private var withTrips = true
+    private var withPlaces = false
 
     private val createDoc = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) export(uri)
@@ -59,34 +62,46 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
     // ---- salvataggio ----
 
     /**
-     * Con indirizzi delle destinazioni salvati, prima del selettore una casella (accesa) per
-     * lasciarli fuori: il file si puo' condividere senza dire dove abita l'utente.
+     * Con indirizzi delle destinazioni o viaggi salvati, prima del selettore le caselle per
+     * lasciarli fuori: il file si puo' condividere senza dire dove abita l'utente ne' quando
+     * guida. I luoghi dei viaggi hanno una casella loro, spenta.
      */
     private fun askAddressesThenSave() {
         fun pick() = runCatching { createDoc.launch(Backup.suggestedFileName()) }.onFailure { noPicker(it) }
-        withAddresses = true
-        if (!Backup.hasAddresses(activity)) { pick(); return }
-        val checked = booleanArrayOf(true)
+        withAddresses = true; withTrips = true; withPlaces = false
+        val store = TripLog.store(activity)
+        val boxes = listOfNotNull(
+            Triple(R.string.backup_include_addresses, true) { on: Boolean -> withAddresses = on }.takeIf { Backup.hasAddresses(activity) },
+            Triple(R.string.triplog_backup_include, true) { on: Boolean -> withTrips = on }.takeIf { store.trips().isNotEmpty() },
+            Triple(R.string.triplog_backup_places, false) { on: Boolean -> withPlaces = on }.takeIf { store.hasPlaces() },
+        )
+        if (boxes.isEmpty()) { pick(); return }
+        val checked = BooleanArray(boxes.size) { boxes[it].second }
         AlertDialog.Builder(activity)
             .setTitle(s(R.string.backup_export_title))
-            .setMultiChoiceItems(arrayOf(s(R.string.backup_include_addresses)), checked) { _, _, on -> checked[0] = on }
-            .setPositiveButton(s(R.string.backup_continue)) { _, _ -> withAddresses = checked[0]; pick() }
+            .setMultiChoiceItems(boxes.map { s(it.first) }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton(s(R.string.backup_continue)) { _, _ ->
+                boxes.forEachIndexed { i, b -> b.third(checked[i]) }
+                pick()
+            }
             .setNegativeButton(s(R.string.setup_cancel), null)
             .show()
     }
 
     /** Salva in [uri] senza selettore (prove di debug, `debug_backup`). */
-    fun saveTo(uri: Uri, addresses: Boolean) {
-        withAddresses = addresses
+    fun saveTo(uri: Uri, addresses: Boolean, places: Boolean = false) {
+        withAddresses = addresses; withTrips = true; withPlaces = places
         export(uri)
     }
 
     private fun export(uri: Uri) {
         val app = activity.applicationContext
         val addresses = withAddresses
+        val trips = withTrips
+        val places = withPlaces
         Thread {
             val result = runCatching {
-                app.contentResolver.openOutputStream(uri)?.use { Backup.export(app, it, addresses) }
+                app.contentResolver.openOutputStream(uri)?.use { Backup.export(app, it, addresses, if (trips) TripLog.store(app).trips() else emptyList(), places) }
                     ?: error("file non apribile")
             }
             activity.runOnUiThread {
@@ -98,6 +113,8 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
                         s(R.string.backup_count_images, r.images),
                     )
                     if (r.sounds > 0) lines += s(R.string.backup_count_sounds, r.sounds)
+                    if (r.trips > 0) lines += s(R.string.triplog_backup_count, r.trips) +
+                        if (!r.places && TripLog.store(app).hasPlaces()) ". " + s(R.string.triplog_backup_no_places) else ""
                     if (r.imagesSkipped > 0) lines += s(R.string.backup_done_images_skipped, r.imagesSkipped)
                     if (!r.addresses) lines += s(R.string.backup_done_no_addresses)
                     if (r.garagePrivate) lines += s(R.string.backup_done_garage_private)
@@ -168,6 +185,7 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
             s(R.string.backup_count_destinations, plan.destinations),
             s(R.string.backup_count_images, plan.images),
             plan.sounds.takeIf { it > 0 }?.let { s(R.string.backup_count_sounds, it) },
+            plan.trips.takeIf { it > 0 }?.let { s(R.string.triplog_backup_count, it) },
         ).joinToString("\n")
         if (plan.addressesKept) lines += s(R.string.backup_summary_addresses_kept)
         if (plan.missingApps.isNotEmpty()) lines += s(R.string.backup_summary_missing_apps, plan.missingApps.joinToString(", "))
@@ -176,6 +194,7 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
         lines += if (plan.missingPermissions.isEmpty()) s(R.string.backup_summary_permissions_ok)
         else s(R.string.backup_summary_permissions, plan.missingPermissions.joinToString(", "))
         if (plan.garageCars > 0) lines += s(R.string.backup_summary_garage_private)
+        if (plan.trips > 0) lines += s(R.string.triplog_backup_added)
         lines += s(R.string.backup_summary_replace)
         AlertDialog.Builder(activity)
             .setTitle(s(R.string.backup_summary_title))

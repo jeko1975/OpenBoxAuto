@@ -173,6 +173,12 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   depending on the region, and the speed card follows (km/h or mph). Uses the GPS the app
   already listens to, no extra one; with an OBD adapter set up, the trip and speed cards use the
   car's own speed instead (more accurate, also in tunnels).
+- **Trip log.** Every drive with the car connected is kept on the phone, month by month: times,
+  distance, driving time, average and top speed, the car from your garage and, with an OBD
+  adapter, estimated fuel and cost (missing data is shown as missing). Label trips personal or
+  work, filter, delete, export to CSV for Excel. Stops under 10 minutes belong to the same trip.
+  On the car screen, tap the Trip card for this month's totals. No coordinates are ever stored;
+  saving the town of departure and arrival is optional and off by default.
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
   navigation card shows the next turn, distance and arrival time, with an animated arrow.
 - **Next turn on the instrument cluster.** OpenBoxAuto passes Google Maps' next turn to Android

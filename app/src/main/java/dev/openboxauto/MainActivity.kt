@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private var serviceRow: PhoneUi.Row? = null
     private var autoStartRow: PhoneUi.Row? = null
     private var garageRow: PhoneUi.Row? = null
+    private var tripLogRow: PhoneUi.Row? = null
     private var carConnected = false
     /** Sezione Backup: salva e ripristina le impostazioni; dopo un ripristino la pagina si ricostruisce. */
     private val backup = BackupUi(this) { build() }
@@ -190,6 +191,10 @@ class MainActivity : ComponentActivity() {
         garageRow = PhoneUi.row(car, R.drawable.ic_car, PhoneUi.GREEN, getString(R.string.garage_title),
             GarageUi.mainSubtitle(this)) {
             startActivity(Intent(this, GarageActivity::class.java))
+        }
+        tripLogRow = PhoneUi.row(car, R.drawable.ic_trip, WidgetCenterActivity.TRIP_COLOR, getString(R.string.triplog_title),
+            TripLogUi.mainSubtitle(this)) {
+            startActivity(Intent(this, TripLogActivity::class.java))
         }
         lateinit var clockRow: PhoneUi.Row
         clockRow = PhoneUi.row(car, R.drawable.ic_clock, PhoneUi.BLUE, getString(R.string.setup_clock_title),
@@ -589,7 +594,8 @@ class MainActivity : ComponentActivity() {
         // Salvataggio senza selettore, stesso riepilogo finale; --ez debug_no_addresses true
         // come la casella tolta: --es debug_backup file:///sdcard/Android/data/dev.openboxauto/files/b.zip
         i.getStringExtra("debug_backup")?.let {
-            backup.saveTo(android.net.Uri.parse(it), !i.getBooleanExtra("debug_no_addresses", false))
+            backup.saveTo(android.net.Uri.parse(it), !i.getBooleanExtra("debug_no_addresses", false),
+                i.getBooleanExtra("debug_places", false))
         }
         i.getStringExtra("debug_widgets")?.split(",")?.let { add ->
             for (ph in listOf(false, true)) {
@@ -814,6 +820,7 @@ class MainActivity : ComponentActivity() {
         if (UpdateCheck.due(this)) checkUpdates(manual = false)
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)
         garageRow?.subtitle?.text = GarageUi.mainSubtitle(this)
+        tripLogRow?.subtitle?.text = TripLogUi.mainSubtitle(this)
         handler.post(refresh)
     }
 

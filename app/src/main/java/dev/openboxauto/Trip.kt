@@ -58,6 +58,11 @@ object Trip {
     private var startWall = 0L
     private var drivingMs = 0L
     private var movingSince = 0L
+    /** Ora della prima partenza e dell'ultimo arresto, per il diario ([TripLog]); 0 = mai partiti. */
+    private var firstMove = 0L
+    private var lastMove = 0L
+    /** Viaggio in corso e gia' partito. */
+    val departed: Boolean @Synchronized get() = active && firstMove != 0L
     private var meters = 0.0
     private var maxKmh = 0f
     private var anchor: Location? = null
@@ -79,6 +84,8 @@ object Trip {
         startElapsed = SystemClock.elapsedRealtime()
         startWall = System.currentTimeMillis()
         drivingMs = 0L; movingSince = 0L; meters = 0.0; maxKmh = 0f
+        firstMove = 0L; lastMove = 0L
+        TripLog.begin(context)
         anchor = null; lastSpeed = -1f; lastSpeedAt = 0L; rejects = 0; discarded = 0
         obdAt = 0L; obdKmh = 0.0; obdMeters = 0.0
         save(context)
@@ -93,6 +100,7 @@ object Trip {
         active = false
         saved = s.copy(active = false); savedLoaded = true
         write(context, saved!!)
+        TripLog.onTrip(context, s, firstMove, lastMove, ended = true)
         Diag.log("Viaggio finito: %.2f km (%.2f dall'OBD), guida %d min, totale %d min, max %.0f km/h, posizioni scartate %d".format(
             Locale.ROOT, s.meters / 1000, obdMeters / 1000, s.drivingMs / 60_000, s.totalMs / 60_000, s.maxKmh, discarded))
     }
@@ -102,8 +110,15 @@ object Trip {
     fun setMoving(moving: Boolean) {
         if (!active) return
         val now = SystemClock.elapsedRealtime()
-        if (moving && movingSince == 0L) movingSince = now
-        if (!moving && movingSince != 0L) { drivingMs += now - movingSince; movingSince = 0L }
+        if (moving && movingSince == 0L) {
+            movingSince = now
+            if (firstMove == 0L) firstMove = System.currentTimeMillis()
+        }
+        if (!moving && movingSince != 0L) {
+            drivingMs += now - movingSince
+            movingSince = 0L
+            lastMove = System.currentTimeMillis()
+        }
     }
 
     /** Ultima velocita' del GPS (km/h) e quando: la scheda Consumi la usa se l'OBD non la da'. */
@@ -120,9 +135,9 @@ object Trip {
         if (loc.hasSpeed()) { gpsKmh = loc.speed * 3.6f; gpsAt = SystemClock.elapsedRealtime() }
         if (!active) return
         if (!loc.hasAccuracy() || loc.accuracy > MAX_ACCURACY_M) { discarded++; return }
-        if (obdLive()) { anchor = loc; rejects = 0; lastSpeed = -1f; return } // conta l'OBD
+        if (obdLive()) { TripLog.onPosition(context, loc); anchor = loc; rejects = 0; lastSpeed = -1f; return } // conta l'OBD
         val a = anchor
-        if (a == null) { anchor = loc; return }
+        if (a == null) { TripLog.onPosition(context, loc); anchor = loc; return }
         val dt = (loc.elapsedRealtimeNanos - a.elapsedRealtimeNanos) / 1e9
         if (dt <= 0) return
         val d = a.distanceTo(loc)
@@ -132,6 +147,7 @@ object Trip {
             return
         }
         rejects = 0
+        TripLog.onPosition(context, loc) // un salto scartato non e' un luogo
         trackMax(loc)
         if (loc.hasSpeed() && loc.speed < STILL_MPS) {
             anchor = loc // fermi: si riparte da qui, il tremolio non conta
@@ -192,7 +208,9 @@ object Trip {
 
     private fun save(context: Context) {
         lastSave = SystemClock.elapsedRealtime()
-        write(context, live())
+        val s = live()
+        write(context, s)
+        TripLog.onTrip(context, s, firstMove, if (movingSince != 0L) s.endWall else lastMove, ended = false)
     }
 
     private fun write(context: Context, s: Snapshot) {

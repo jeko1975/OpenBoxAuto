@@ -166,6 +166,10 @@
             android:name=".ObdRecordingActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="false" />
+        <!-- Diario dei viaggi (TripLog.kt). -->
+        <activity
+            android:name=".TripLogActivity"
+            android:exported="false" />
 
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service

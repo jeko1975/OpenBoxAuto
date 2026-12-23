@@ -1719,6 +1719,52 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           sospensione con rete svizzera finta, suono sul canale della guida, scaricamento vero dell'Italia.
           **Non provati**: in auto col GPS vero, il cambio di rete a un confine, l'aggiornamento settimanale,
           il controllo della velocita' media sulla striscia.
+      - **Diario dei viaggi** (`TripLog.kt`, `TripRecord.kt`, `TripStore.kt`, `TripLogActivity.kt`,
+        impostazioni → Diario dei viaggi): ogni viaggio con l'auto collegata resta sul telefono, un
+        mese alla volta, con i totali (km, ore di guida, litri, costo). Acceso di base, si spegne li'.
+        - **Regola**: un viaggio va dalla prima partenza all'ultimo arresto di una sessione
+          dell'auto (le attese da fermi a inizio e fine non contano). Se si riparte entro **10
+          minuti** con la stessa auto e' lo stesso viaggio, e la sosta sta nel tempo totale. Sotto
+          **500 m** o **un minuto** di guida non e' un viaggio e non si tiene.
+        - **Cosa si salva**: orari, km, tempo di guida e totale, media e massima, auto del garage
+          (mai la targa), litri, prezzo al litro. Solo il riepilogo: i campioni OBD no.
+        - **Consumo e costo** vengono da `FuelTrip`: con il diario acceso i PID del consumo si
+          leggono anche senza la scheda Consumi. Sono stime e cosi' si chiamano. Se l'auto non li da'
+          si legge «nessun dato», mai zero; se li da' solo per un tratto (meno del 90% della strada)
+          si dice quale. I totali dicono quanti viaggi sono senza dati o senza prezzo.
+        - **Chiusura improvvisa**: la riga del viaggio in corso si riscrive ogni minuto in un
+          database (`trips.db`). Se l'app muore si perde al piu' l'ultimo minuto e, ripartendo, la
+          regola dei 10 minuti continua lo stesso viaggio.
+        - **Telefono**: etichetta Personale o Lavoro per viaggio e filtro; dettaglio; eliminazione
+          con conferma (anche del viaggio in corso, che allora non si registra piu').
+        - **CSV** (`TripCsv.kt`): mese, anno o tutto, con il filtro scelto; selettore di file e poi
+          «Condividi». In italiano punto e virgola, virgola decimale, date gg/mm/aaaa, UTF-8 con BOM;
+          in inglese virgola e punto. Dato mancante = cella vuota, con il perche' nella colonna note.
+        - **Auto**: un tocco sulla scheda Viaggio, in qualunque stile, mostra per 30 secondi i totali
+          del mese (`car/TripMonthView.kt`): solo somme, mai i luoghi. Sulla dashboard del telefono lo
+          stesso tocco apre il diario.
+        - **Riservatezza**: nel diario non entrano mai coordinate. I luoghi sono spenti di base; accesi,
+          si salva solo il nome del comune, chiesto al Geocoder di sistema (di solito Google) con la
+          posizione arrotondata a circa 1 km. Si vedono solo sul telefono. Spegnendoli si puo' togliere
+          quelli gia' salvati. L'interruttore dei luoghi non passa col backup.
+        - **Backup**: il diario sta in `trips.json` nello zip, con una casella; i luoghi con una casella
+          loro, spenta. Importando, i viaggi si aggiungono a quelli del telefono.
+        - Le guide finte (percorso finto, simulatore OBD) non entrano nel diario, salvo
+          `DebugTripActivity --ez test true`; la stessa activity aggiunge viaggi inventati (`seed`) e
+          scrive il CSV senza selettore (`csv`).
+        - Provato il 23/12 sul DHU col Pixel 7, percorso finto e simulatore OBD: viaggio con litri e
+          costo, guida finta tenuta fuori senza `test`, app chiusa di colpo a meta' (alla ripresa lo
+          stesso viaggio, con l'ora di partenza giusta), fine del viaggio, comune di partenza e arrivo
+          senza coordinate nel database, totali del mese con gli stili classico, barre, anello e
+          contachilometri. Sul Realme (Android 11), viaggi inventati: mesi, filtro, etichette,
+          dettaglio, eliminazione, luoghi accesi, spenti e tolti, CSV con selettore e foglio di
+          condivisione, backup con e senza luoghi, ripristino senza doppioni. Il CSV e' stato aperto in
+          LibreOffice con le impostazioni italiane: date, ore e numeri giusti.
+        - **Non provato**: in auto, il CSV in Excel, lo scollegamento vero dell'auto (chiusura chiamata a
+          mano dalle prove), i testi in inglese, francese, tedesco e spagnolo sullo schermo. A riquadro
+          stretto Android Auto usa il primo tocco per ingrandire il riquadro: i totali arrivano col secondo.
+
+          <img src="docs/screenshots/trip-log.png" alt="Diario dei viaggi sul telefono: mese, filtro, totali di distanza, guida, carburante e costo, elenco dei viaggi" width="237">
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

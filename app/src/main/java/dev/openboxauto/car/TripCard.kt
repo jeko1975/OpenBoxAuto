@@ -29,6 +29,8 @@ import kotlin.math.roundToInt
  *
  * Questo e' lo stile classico; negli altri ([TripStyle]) il contenuto lo disegna [TripView] e
  * qui resta solo il titolo (viaggio in corso o ultimo).
+ *
+ * Sull'auto un tocco ([flip]) mostra per [BACK_MS] i totali del mese del diario ([TripMonthView]).
  */
 class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> TextView, style: String = "classic",
                /** Dati da mostrare: di base il viaggio vero; le anteprime degli stili ne passano uno finto. */
@@ -58,6 +60,25 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
     private val drawn = if (style == "classic") null
         else TripView(context, style, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR)
 
+    /** Retro della scheda: creato al primo tocco. */
+    private var month: TripMonthView? = null
+    private var monthUntil = 0L
+
+    /** Passa dal viaggio ai totali del mese e viceversa. */
+    fun flip() {
+        val front = drawn ?: body
+        val m = month ?: TripMonthView(context, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR).also {
+            month = it
+            view.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) })
+            it.visibility = View.GONE
+        }
+        val show = m.visibility != View.VISIBLE
+        monthUntil = if (show) android.os.SystemClock.elapsedRealtime() + BACK_MS else 0L
+        front.visibility = if (show) View.GONE else View.VISIBLE
+        m.visibility = if (show) View.VISIBLE else View.GONE
+        update()
+    }
+
     init {
         body.addView(distance)
         body.addView(sub)
@@ -70,6 +91,12 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
     private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
     fun update() {
+        if (monthUntil != 0L) {
+            if (android.os.SystemClock.elapsedRealtime() >= monthUntil) return flip()
+            title?.text = dev.openboxauto.TripLogUi.month(java.time.YearMonth.now()).uppercase(Locale.getDefault())
+            month?.update()
+            return
+        }
         val s = source?.invoke(context) ?: Trip.snapshot(context)
         title?.text = context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last)
             .uppercase(Locale.getDefault())
@@ -190,5 +217,7 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
     companion object {
         /** Da questa larghezza (dp) chilometri a sinistra e righe a destra. */
         const val WIDE_DP = 300
+        /** I totali del mese restano cosi' a lungo, poi torna il viaggio. */
+        private const val BACK_MS = 30_000L
     }
 }

@@ -304,6 +304,12 @@ object FuelTrip {
     private var lastTripM = -1.0
     private var lastLph = 0.0
     private var lastSave = 0L
+    /** Litri e metri di questa sessione dell'auto, che l'azzeramento a mano non tocca (diario, [dev.openboxauto.TripLog]). */
+    private var session: Pair<Double, Double>? = null
+
+    /** Null se in questa sessione l'auto non ha mai dato il consumo. */
+    @Synchronized
+    fun session(): Pair<Double, Double>? = session
 
     @Synchronized
     fun snapshot(context: Context): Snapshot {
@@ -322,6 +328,7 @@ object FuelTrip {
         load(context)
         if (FuelPrefs.autoReset(context) || startWall == 0L) clear()
         active = true
+        session = null
         lastAt = 0L
         lastTripM = -1.0
         bucketStart = SystemClock.elapsedRealtime()
@@ -384,6 +391,7 @@ object FuelTrip {
         val dl = mean * dt / 3_600_000.0
         liters += dl
         meters += dm
+        session = ((session?.first ?: 0.0) + dl) to ((session?.second ?: 0.0) + dm)
         if (buckets.isEmpty()) { buckets.add(DoubleArray(2)); bucketStart = now }
         if (now - bucketStart >= bucketMs) {
             buckets.add(DoubleArray(2))

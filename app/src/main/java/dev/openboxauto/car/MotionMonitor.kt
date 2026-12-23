@@ -16,6 +16,7 @@ import dev.openboxauto.DrivingPrefs
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.Garage
 import dev.openboxauto.Trip
+import dev.openboxauto.TripLog
 import dev.openboxauto.WidgetPrefs
 import dev.openboxauto.obd.BatteryHistory
 import dev.openboxauto.cams.SpeedCams
@@ -68,8 +69,8 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     private val simListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == DrivingPrefs.KEY_SIM_KMH || key == DrivingPrefs.KEY_SIM_ROUTE) applySimulation()
         if (key == ObdPrefs.KEY_SOURCE) syncObd()
-        // Scheda Consumi accesa o spenta, o cilindrata cambiata nel garage: altri valori da leggere.
-        if (key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED || key == Garage.KEY_CARS) refreshPids()
+        // Scheda Consumi o diario accesi o spenti, o cilindrata cambiata nel garage: altri valori da leggere.
+        if (key == TripLog.KEY_ON || key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED || key == Garage.KEY_CARS) refreshPids()
         if (key == BatteryHistory.KEY_ON) refreshPids()
         if (key?.startsWith(ObdAlerts.KEY_PREFIX) == true) { ObdAlerts.settingsChanged(); refreshPids() }
     }
@@ -92,10 +93,10 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     /** PID supportati con cui si e' deciso cosa leggere (null = non ancora noti). */
     private var pidsFor: Set<Int>? = null
 
-    /** Valori da leggere per la sessione: la velocita' e, con la scheda Consumi accesa, quelli del consumo. */
+    /** Valori da leggere per la sessione: la velocita' e, con la scheda Consumi o il diario accesi, quelli del consumo. */
     private fun sessionPids(): Set<ObdPid> {
         pidsFor = Obd.state.supported
-        val fuel = if (FuelPrefs.cardEnabled(context)) FuelCalc.wantedPids(context, pidsFor) else emptySet()
+        val fuel = if (FuelPrefs.cardEnabled(context) || TripLog.enabled(context)) FuelCalc.wantedPids(context, pidsFor) else emptySet()
         val start = if (quickStart()) setOf(ObdPid.RPM, ObdPid.VOLTAGE) else emptySet()
         return setOf(ObdPid.SPEED) + fuel + start
     }
@@ -164,6 +165,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         val kmh = DrivingPrefs.simulatedKmh(context)
         handler.removeCallbacks(routeTick)
         if (kmh < 0) return false
+        TripLog.markSimulated()
         val route = DrivingPrefs.simulatedRoute(context)
         Diag.log("Movimento simulato: $kmh km/h${if (route) ", con percorso finto" else ""}")
         slowSince = 0L

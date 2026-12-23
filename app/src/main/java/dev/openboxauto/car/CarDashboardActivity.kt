@@ -667,7 +667,13 @@ open class CarDashboardActivity : Activity() {
                 "media" -> mediaCard()
                 "speed" -> speedCard()
                 "trip" -> TripCard(card(getString(R.string.dash_card_trip), dev.openboxauto.WidgetCenterActivity.TRIP_COLOR),
-                    { small() }, { big(it) }, TripStyle.get(this)).also { trip = it }.view
+                    { small() }, { big(it) }, TripStyle.get(this)).also { c ->
+                        trip = c
+                        // Diario dei viaggi: sull'auto i totali del mese, sul telefono la sua pagina.
+                        c.view.setOnClickListener {
+                            if (phone) startActivity(Intent(this, dev.openboxauto.TripLogActivity::class.java)) else c.flip()
+                        }
+                    }.view
                 "favorites" -> favoritesCard(favSize, favCells, favRows)
                 "status" -> StatusCard(card(getString(R.string.dash_card_status), StatusCard.ACCENT), { small() }, StatusStyle.get(this)).also { status = it }.view
                 "calendar" -> calendarCard()

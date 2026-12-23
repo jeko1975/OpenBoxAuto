@@ -28,7 +28,9 @@ import java.util.zip.ZipOutputStream
  *   le SharedPreferences "openbox*" con il tipo di ogni valore (cosi' entrano da sole anche le
  *   impostazioni aggiunte in futuro);
  * - "car_bg/<nome>.jpg": le immagini di sfondo della raccolta (fino a [MAX_IMAGES_BYTES]);
- * - "kitt_sounds/<slot>": i suoni scelti dall'utente per il cruscotto K.I.T.T. (stesso limite).
+ * - "kitt_sounds/<slot>": i suoni scelti dall'utente per il cruscotto K.I.T.T. (stesso limite);
+ * - "trips.json": il diario dei viaggi ([TripLog]), solo con la sua casella; al ripristino i viaggi
+ *   si aggiungono a quelli del telefono.
  *
  * Non si trasferiscono: gli id dei widget Android (valgono solo nell'host dell'installazione
  * che li ha creati: al ripristino si tengono solo se sono ancora legati allo stesso provider,
@@ -37,7 +39,8 @@ import java.util.zip.ZipOutputStream
  *
  * Dati personali: targa e telaio delle auto del garage non escono mai dal telefono (al
  * ripristino restano quelli dell'auto con lo stesso id, se c'e'); gli indirizzi delle
- * destinazioni entrano solo se al salvataggio si lascia la casella (campo "dest_addresses").
+ * destinazioni entrano solo se al salvataggio si lascia la casella (campo "dest_addresses"); i
+ * luoghi di partenza e arrivo del diario solo con una casella loro, spenta di base.
  * Nessun segreto nelle preferenze "openbox*": l'accoppiamento del servizio sta in
  * "service_starter" e la chiave adb in no_backup/, entrambi fuori dal file.
  */
@@ -50,6 +53,7 @@ object Backup {
     private const val JSON_ENTRY = "openboxauto-backup.json"
     private const val IMAGE_DIR = "car_bg/"
     private const val SOUND_DIR = "kitt_sounds/"
+    private const val TRIPS_ENTRY = "trips.json"
     /** Nome mostrato del suono K.I.T.T. scelto ([KittSfx.soundFile]): vale solo col suo file. */
     private const val KITT_NAME_PREFIX = "kitt_sound_name_"
     /** Indirizzi delle destinazioni (i nomi restano): nel file solo con la casella. */
@@ -77,6 +81,8 @@ object Backup {
             dev.openboxauto.obd.FuelPrices.KEY_DATA, dev.openboxauto.obd.FuelPrices.KEY_NEXT, // prezzi MIMIT scaricati
             dev.openboxauto.cams.SpeedCams.KEY_NEXT, dev.openboxauto.cams.SpeedCams.KEY_SEEN_ISO, // autovelox: scaricamento e paese della rete
             "update_check_last", // ora dell'ultimo controllo degli aggiornamenti
+            TripLog.KEY_PLACES, // luoghi del diario: chiedono al Geocoder, si accendono a mano su ogni telefono
+            TripLog.KEY_TEST, // diario dei viaggi finti delle prove
             "obd_vin", // telaio della prima versione della scheda OBD (personale; Garage lo sposta)
         ),
     )
@@ -111,6 +117,7 @@ object Backup {
     class ExportResult(
         val settings: Int, val images: Int, val imagesSkipped: Int, val androidWidgets: List<String>,
         val sounds: Int, val addresses: Boolean, val garagePrivate: Boolean,
+        val trips: Int, val places: Boolean,
     )
 
     /** Contenuto letto e controllato, pronto per il riepilogo. */
@@ -118,6 +125,7 @@ object Backup {
         internal val json: JSONObject,
         internal val images: Map<String, ByteArray>,
         internal val sounds: Map<String, ByteArray>,
+        internal val trips: List<TripRecord>,
     ) {
         /** Il file ha gli indirizzi delle destinazioni (i backup di prima della casella li hanno). */
         internal val addresses: Boolean get() = json.optBoolean("dest_addresses", true)
@@ -148,6 +156,8 @@ object Backup {
         val missingPermissions: List<String>,
         /** Auto del garage nel file (senza targa e telaio). */
         val garageCars: Int,
+        /** Viaggi del diario nel file. */
+        val trips: Int,
         internal val keptWidgets: Set<Int>,
     )
 
@@ -195,9 +205,11 @@ object Backup {
 
     /**
      * Scrive il file. [addresses] = includere gli indirizzi delle destinazioni (casella del
-     * salvataggio); targa e telaio del garage restano fuori sempre.
+     * salvataggio), [trips] i viaggi del diario da mettere nel file e [places] anche i loro luoghi;
+     * targa e telaio del garage restano fuori sempre.
      */
-    fun export(context: Context, out: OutputStream, addresses: Boolean = true): ExportResult {
+    fun export(context: Context, out: OutputStream, addresses: Boolean = true,
+               trips: List<TripRecord> = emptyList(), places: Boolean = false): ExportResult {
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val root = JSONObject()
             .put("format", FORMAT)
@@ -269,11 +281,17 @@ object Backup {
             soundFiles += key
         }
         root.put("kitt_sounds", JSONArray(soundFiles))
+        root.put("trips", trips.size)
 
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
             zip.write(root.toString(2).toByteArray(Charsets.UTF_8))
             zip.closeEntry()
+            if (trips.isNotEmpty()) {
+                zip.putNextEntry(ZipEntry(TRIPS_ENTRY))
+                zip.write(TripStore.toJson(trips, places).toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
             for (n in included) {
                 zip.putNextEntry(ZipEntry("$IMAGE_DIR$n.jpg"))
                 CarTheme.imageFileOf(context, n).inputStream().use { it.copyTo(zip) }
@@ -286,11 +304,12 @@ object Backup {
                 zip.closeEntry()
             }
         }
-        Diag.log("Backup salvato: $settings impostazioni, ${included.size} immagini, ${soundFiles.size} suoni" +
+        Diag.log("Backup salvato: $settings impostazioni, ${included.size} immagini, ${soundFiles.size} suoni, ${trips.size} viaggi" +
             (if (skipped > 0) ", $skipped file esclusi" else "") +
             (if (!addresses) ", senza indirizzi" else "") +
             (if (widgetNames.isNotEmpty()) ", ${widgetNames.size} widget Android da riaggiungere" else ""))
-        return ExportResult(settings, included.size, skipped, widgetNames, soundFiles.size, addresses, garagePrivate)
+        return ExportResult(settings, included.size, skipped, widgetNames, soundFiles.size, addresses, garagePrivate,
+            trips.size, places)
     }
 
     // ---- lettura ----
@@ -330,6 +349,7 @@ object Backup {
         var text: String? = null
         val images = mutableMapOf<String, ByteArray>()
         val sounds = mutableMapOf<String, ByteArray>()
+        var trips: List<TripRecord>? = null
         val slots = dev.openboxauto.car.KittSfx.Slot.entries.map { it.key }.toSet()
         val isZip = b0 == 'P'.code && b1 == 'K'.code
         if (isZip) {
@@ -339,6 +359,9 @@ object Backup {
                 if (e.isDirectory) continue
                 when {
                     e.name == JSON_ENTRY -> text = String(readLimited(zip, budget), Charsets.UTF_8)
+                    e.name == TRIPS_ENTRY -> trips = String(readLimited(zip, budget), Charsets.UTF_8).let { raw ->
+                        runCatching { TripStore.fromJson(JSONArray(raw)) }.onFailure { Diag.error("diario nel backup", it) }.getOrNull()
+                    }
                     e.name.startsWith(IMAGE_DIR) && e.name.endsWith(".jpg") -> {
                         val n = e.name.removePrefix(IMAGE_DIR).removeSuffix(".jpg")
                         if (NAME_RE.matches(n)) images[n] = readLimited(zip, budget)
@@ -361,10 +384,11 @@ object Backup {
         if (version < 1) throw BadFile(tr(R.string.backup_err_not_backup))
         // Zip tagliato fra un file e l'altro: si leggerebbe lo stesso, senza dire cosa manca.
         fun listed(key: String) = json.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
-        if (isZip && (listed("images").any { NAME_RE.matches(it) && it !in images } || listed("kitt_sounds").any { it in slots && it !in sounds })) {
+        if (isZip && (listed("images").any { NAME_RE.matches(it) && it !in images } || listed("kitt_sounds").any { it in slots && it !in sounds } ||
+                (json.optInt("trips") > 0 && trips == null))) {
             throw BadFile(tr(R.string.backup_err_incomplete))
         }
-        return Parsed(json, images, sounds)
+        return Parsed(json, images, sounds, trips.orEmpty())
     }
 
     // ---- riepilogo ----
@@ -454,6 +478,7 @@ object Backup {
             addressesKept = !p.addresses,
             missingPermissions = missingPermissions,
             garageCars = runCatching { JSONArray(savedString(p, main, Garage.KEY_CARS) ?: "[]").length() }.getOrDefault(0),
+            trips = p.trips.size,
             keptWidgets = kept,
         )
     }
@@ -576,6 +601,7 @@ object Backup {
             e.commit()
         }
         CarTheme.imagesReplaced(context)
+        val trips = if (p.trips.isEmpty()) 0 else TripLog.restore(context, p.trips)
 
         // Widget Android di questo telefono che il ripristino ha tolto dalle schermate: si liberano.
         val known = WidgetPrefs.allAndroidIds(context)
@@ -584,7 +610,7 @@ object Backup {
             host.appWidgetIds.filter { it !in known }.forEach { runCatching { host.deleteAppWidgetId(it) } }
         }
 
-        Diag.log("Backup ripristinato (app ${plan.appVersion}): ${plan.settings} impostazioni, ${plan.images} immagini" +
+        Diag.log("Backup ripristinato (app ${plan.appVersion}): ${plan.settings} impostazioni, ${plan.images} immagini, $trips viaggi aggiunti" +
             (if (plan.missingApps.isNotEmpty()) ", app saltate: ${plan.missingApps.joinToString()}" else "") +
             (if (plan.widgetsToAdd.isNotEmpty()) ", widget Android da riaggiungere: ${plan.widgetsToAdd.size}" else ""))
     }

@@ -107,6 +107,42 @@ class BackupTest {
         assertEquals(plate to vin, Garage.cars(old).single().let { it.plate to it.vin })
     }
 
+    // ---- diario dei viaggi ----
+
+    private val trip = TripRecord(start = 1_000_000, end = 2_800_000, drivingMs = 1_500_000, meters = 20_000.0, maxKmh = 90f,
+        carId = "a", carName = "Prova", liters = 1.25, fuelMeters = 19_000.0, pricePerLiter = 1.7, currency = "EUR",
+        tag = TripTag.WORK, from = "Partenza Inventata", to = "Arrivo Inventato")
+
+    private fun withTrips(trips: List<TripRecord>, places: Boolean = false) =
+        ByteArrayOutputStream().also { Backup.export(old, it, trips = trips, places = places) }.toByteArray()
+
+    @Test fun diarioNelFile() {
+        val bare = trip.copy(liters = null, fuelMeters = 0.0, pricePerLiter = null, currency = null, carId = null, carName = null, tag = TripTag.NONE)
+        assertEquals(listOf(trip, bare), read(withTrips(listOf(trip, bare), places = true)).trips)
+        assertTrue(read(export(old)).trips.isEmpty())
+    }
+
+    @Test fun luoghiDelDiarioSoloSeChiesti() {
+        val b = withTrips(listOf(trip))
+        assertEquals(trip.copy(from = null, to = null), read(b).trips.single())
+        val all = ZipInputStream(ByteArrayInputStream(b)).use { z -> generateSequence { z.nextEntry }.map { z.readBytes().toString(Charsets.UTF_8) }.joinToString() }
+        assertFalse("Inventat" in all)
+    }
+
+    @Test fun diarioTagliatoORotto() {
+        val cut = file(extra = ""","trips":2""").toByteArray()
+        assertThrows(Backup.BadFile::class.java) { read(zip("openboxauto-backup.json" to cut)) }
+        val rows = """[{"start":5,"end":1,"driving":90000,"meters":9000},{"meters":"x"},7]""".toByteArray()
+        assertTrue(read(zip("openboxauto-backup.json" to cut, "trips.json" to rows)).trips.isEmpty())
+    }
+
+    @Test fun interruttoreDeiLuoghiNonPassa() {
+        old.prefs().map += mapOf(TripLog.KEY_ON to false, TripLog.KEY_PLACES to true)
+        restore(export(old))
+        assertEquals(false, new.prefs().map[TripLog.KEY_ON])
+        assertFalse(TripLog.placesOn(new))
+    }
+
     /** Un garage illeggibile resta fuori intero: potrebbe contenere targa e telaio. */
     @Test fun garageIlleggibile() {
         old.prefs().map[Garage.KEY_CARS] = """[{"id":"a","plate":"$plate","vin":"$vin" """
