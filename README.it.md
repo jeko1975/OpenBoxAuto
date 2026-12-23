@@ -1378,6 +1378,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           coincidono con quelle calcolate a parte sugli stessi file. Provati anche la sezione Consumi
           del garage, l'azzeramento (a mano e a ogni collegamento), km/l, mpg USA e mpg UK nei tre
           stili e il prezzo a mano al gallone. Non ancora in auto.
+        - Da fermi in l/h con un decimale, in gal/h con due (al minimo sono circa 0,2 gal/h).
         - Le barre del grafico seguono sempre i l/100 km: barra alta = si consuma di piu', anche in
           km/l e mpg (scelta voluta).
         - Prove: `DebugObdActivity --es source sim --ez fuel_card true --ei tank 50

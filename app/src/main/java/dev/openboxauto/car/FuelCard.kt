@@ -220,7 +220,8 @@ class FuelView(context: Context, private val kind: String) : View(context) {
         return when {
             v == null -> "--" to f.unit.economyLabel
             f.nowL100 != null -> economy(f.unit, v) to f.unit.economyLabel
-            else -> num(f.unit.volume(v)) to f.unit.perHourLabel
+            // Al minimo sono circa 0,2 gal/h: con un decimale solo il numero non si muoverebbe mai.
+            else -> num(f.unit.volume(v), if (f.unit.miles) 2 else 1) to f.unit.perHourLabel
         }
     }
 
