@@ -265,21 +265,25 @@ def fetch(country):
 ROW = re.compile(r"-?\d+\.\d{5}\t-?\d+\.\d{5}\t(\d{2,3}( mph)?)?\t(\d{1,3}a?(,\d{1,3}a?)*)?\ts?")
 
 
+class Rejected(Exception):
+    """Elenco da non pubblicare: riprovare non serve."""
+
+
 def check(old, stamp, rows, force=False):
     """Ferma un elenco che non deve sostituire [old] (testo del file pubblicato, o None)."""
     bad = next((r for r in rows if not ROW.fullmatch(r)), None)
     if bad is not None:
-        raise RuntimeError(f"riga rovinata: {bad!r}")
+        raise Rejected(f"riga rovinata: {bad!r}")
     if not rows:
-        raise RuntimeError("nessuna postazione")
+        raise Rejected("nessuna postazione")
     if not old:
         return
     head, *before = old.splitlines()
     if stamp < head.split("\t")[3]:  # date ISO: l'ordine del testo e' quello del tempo
-        raise RuntimeError(f"dati del {stamp}, piu' vecchi di quelli pubblicati")
+        raise Rejected(f"dati del {stamp}, piu' vecchi di quelli pubblicati")
     lost = len(before) - len(rows)
     if not force and lost > max(10, len(before) * 0.3):
-        raise RuntimeError(f"da {len(before)} a {len(rows)} postazioni: controllare, poi --force se e' giusto")
+        raise Rejected(f"da {len(before)} a {len(rows)} postazioni: controllare, poi --force se e' giusto")
 
 
 def main():
@@ -292,10 +296,11 @@ def main():
     if not todo:
         ap.error("manca il paese")
     OUT.mkdir(parents=True, exist_ok=True)
-    failed = []
-    for n, c in enumerate(todo):
-        if n:
-            time.sleep(20)
+    failed, again = [], []
+    queue = [(c, 20 if n else 0) for n, c in enumerate(todo)]
+    while queue:
+        c, wait = queue.pop(0)
+        time.sleep(wait)
         try:
             d = fetch(c)
             if d.get("remark"):  # interrogazione interrotta: dati a meta'
@@ -304,8 +309,12 @@ def main():
             file, stamp = OUT / f"{c}.tsv", d["osm3s"]["timestamp_osm_base"]
             check(file.read_text(encoding="utf-8") if file.exists() else None, stamp, rows, a.force)
         except Exception as e:
-            failed.append(c)
-            print(f"{c}: NON aggiornato: {e}", file=sys.stderr)
+            # Overpass sovraccarico: un secondo giro alla fine, dopo un quarto d'ora.
+            retry = c not in again and not isinstance(e, Rejected)
+            (again if retry else failed).append(c)
+            if retry:
+                queue.append((c, 20 if len(again) > 1 else 900))
+            print(f"{c}: {'rimandato alla fine' if retry else 'NON aggiornato'}: {e}", file=sys.stderr)
             continue
         head = f"#speedcams\t1\t{c}\t{stamp}\t(c) OpenStreetMap contributors, ODbL 1.0"
         file.write_text("\n".join([head, *rows]) + "\n", encoding="utf-8", newline="\n")

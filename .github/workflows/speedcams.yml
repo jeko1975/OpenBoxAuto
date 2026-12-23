@@ -3,8 +3,8 @@
 #
 # tools/speedcams.py chiede a Overpass un paese alla volta, con una pausa: una volta al mese basta e
 # resta lontano dai limiti dei server pubblici. Un elenco rovinato, piu' vecchio o crollato di colpo
-# non sostituisce quello buono. Se un paese non riesce, gli altri si pubblicano lo stesso e
-# l'esecuzione finisce con la X rossa, cosi' GitHub avvisa.
+# non sostituisce quello buono. Se un paese non riesce nemmeno al secondo
+# giro, gli altri si pubblicano lo stesso e l'esecuzione finisce con la X rossa, cosi' GitHub avvisa.
 #
 # Il commit fatto con il token del workflow non avvia "Build debug": l'app non contiene questi file.
 name: Elenchi autovelox
@@ -13,6 +13,10 @@ on:
   schedule:
     - cron: '17 3 2 * *'   # il 2 del mese, 03:17 UTC
   workflow_dispatch:
+    inputs:
+      paesi:
+        description: 'Solo questi paesi (es. NL RS); vuoto = tutti'
+        default: ''
 
 permissions:
   contents: write
@@ -30,9 +34,16 @@ jobs:
 
       - name: Elenchi da OpenStreetMap
         timeout-minutes: 90
+        env:
+          PAESI: ${{ inputs.paesi }}
         run: |
           set -o pipefail
-          python3 -u tools/speedcams.py --all 2>&1 | tee -a "$RUNNER_TEMP/esito.txt"
+          read -ra paesi <<< "$PAESI"
+          for p in "${paesi[@]}"; do
+            [[ $p =~ ^[A-Za-z]{2}$ ]] || { echo "::error::Paese non valido"; exit 1; }
+          done
+          [ ${#paesi[@]} -gt 0 ] || paesi=(--all)
+          python3 -u tools/speedcams.py "${paesi[@]}" 2>&1 | tee -a "$RUNNER_TEMP/esito.txt"
 
       - name: Commit su main
         if: ${{ !cancelled() }}
@@ -50,7 +61,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -q -m "Autovelox: elenchi di OpenStreetMap del $(date -u +%d/%m/%Y)" \
-            -m "Aggiornamento mensile automatico (tools/speedcams.py --all)."
+            -m "Fatto da GitHub Actions con tools/speedcams.py."
           # Se nel frattempo qualcuno ha spinto su main si rimette in fila; mai force.
           for i in 1 2 3; do
             git push origin HEAD:main && exit 0
