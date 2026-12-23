@@ -84,6 +84,10 @@ class FaultHistoryActivity : Activity() {
         }
         if (l.faults.isNotEmpty() && read != null) GarageUi.hint(page, getString(R.string.fh_read_at, FaultText.time(read)))
 
+        val report = PhoneUi.section(this, "")
+        PhoneUi.row(report, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.rp_title), getString(R.string.rp_row)) { ReportActivity.open(this, car, sim) }
+        PhoneUi.addSection(page, report)
+
         val how = PhoneUi.section(this, getString(R.string.fh_how))
         PhoneUi.switchRow(how, R.drawable.ic_obd, PhoneUi.AMBER, getString(R.string.bat_keep), getString(R.string.fh_keep_off),
             FaultHistory.enabled(this), subtitleOn = getString(R.string.fh_keep_on)) { FaultHistory.setEnabled(this, it) }

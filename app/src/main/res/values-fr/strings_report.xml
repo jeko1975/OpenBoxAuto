@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rapporto per il meccanico (report/, ReportActivity.kt). -->
+<resources>
+    <string name="rp_title">Rapport pour le mécanicien</string>
+    <string name="rp_row">PDF avec défauts et historique, batterie et contrôles antipollution, à partager ou imprimer</string>
+    <string name="rp_sim">DONNÉES D\'ESSAI du simulateur : elles ne viennent pas d\'une vraie voiture</string>
+    <string name="rp_car">Voiture</string>
+    <string name="rp_model">Marque et modèle</string>
+    <string name="rp_vin">N° de châssis (VIN)</string>
+    <string name="rp_km_unknown">Inconnu</string>
+    <string name="rp_date">Préparé le</string>
+    <string name="rp_readings">Ce qui a été lu</string>
+    <string name="rp_col_reading">Lecture</string>
+    <string name="rp_col_result">Résultat</string>
+    <string name="rp_col_when">Quand</string>
+    <string name="rp_r_stored">Codes mémorisés</string>
+    <string name="rp_r_pending">Codes en attente</string>
+    <string name="rp_r_permanent">Codes permanents</string>
+    <string name="rp_read">Lus : voir plus bas</string>
+    <string name="rp_never">Non lu</string>
+    <string name="rp_last_full">Dernière lecture complète : %1$s</string>
+    <string name="rp_dates">Les dates sont celles des lectures de l\'application, pas du défaut. Si la dernière lecture a échoué, ce qui est écrit ici vient d\'une lecture précédente.</string>
+    <string name="rp_none">Aucun défaut présent à la dernière lecture complète des codes mémorisés, le %1$s</string>
+    <string name="rp_unknown">Les codes mémorisés n\'ont pas été lus en entier : on ne sait pas s\'il y a des défauts</string>
+    <string name="rp_last_seen">Vu pour la dernière fois le %1$s</string>
+    <string name="rp_battery">Batterie</string>
+    <string name="rp_bat_none">Aucune mesure de la batterie</string>
+    <string name="rp_volts">%1$s V, le %2$s</string>
+    <string name="rp_limit">Les codes indiquent la pièce ou le circuit concerné, pas la cause du défaut. Un code sur un capteur ne veut pas dire que le capteur est à remplacer : câbles, connecteurs ou une autre pièce peuvent donner le même code. La cause se cherche en contrôlant la voiture.</string>
+    <string name="rp_footer">OpenBoxAuto · données de la prise OBD de la voiture</string>
+    <string name="rp_page">Page %1$d sur %2$d</string>
+    <string name="rp_private">Données personnelles</string>
+    <string name="rp_private_off">Absent du rapport</string>
+    <string name="rp_private_on">Dans le rapport : visible par qui reçoit le PDF</string>
+    <string name="rp_preview">Aperçu</string>
+    <string name="rp_preview_hint">Touche une page pour ouvrir le PDF en grand</string>
+    <string name="rp_share">Partager</string>
+    <string name="rp_print">Imprimer</string>
+    <string name="rp_reread">Relire la voiture</string>
+    <string name="rp_st_reading">Lecture de la voiture : le rapport se met à jour tout seul</string>
+    <string name="rp_st_connecting">Connexion à la voiture. En attendant, le rapport contient les dernières lectures, chacune avec sa date</string>
+    <string name="rp_st_offline">Voiture non connectée : le rapport contient les dernières lectures, chacune avec sa date</string>
+    <string name="rp_st_moving">La voiture roule : seuls les codes mémorisés sont relus. Pour le reste, arrête-toi</string>
+    <string name="rp_st_done">Voiture lue le %1$s</string>
+    <string name="rp_failed">Impossible de préparer le PDF</string>
+    <string name="rp_no_app">Aucune application de ce téléphone ne peut le faire</string>
+    <plurals name="rp_codes">
+        <item quantity="one">%d code</item>
+        <item quantity="many">%d codes</item>
+        <item quantity="other">%d codes</item>
+    </plurals>
+</resources>

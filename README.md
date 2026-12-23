@@ -242,6 +242,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   cleared it. A failed or incomplete reading never counts as "fault gone", and the dates are those of the
   readings, not of the fault. Kept on the phone and in the backup, without plate or VIN. Tested with the
   simulator, not yet in a car.
+- **Report for the mechanic.** An A4 PDF to share or print: car, mileage, what was read and when, present and past
+  faults with their history, values saved with the fault, battery and emissions checks. You see it before you
+  send it. What was not read is marked as not read, and it says that a code names the part, not the cause. Plate and
+  VIN only if you tick them, off every time. Tested with the simulator, not yet in a car.
 - **Battery over time.** For each car, the resting and charging voltage at every start, day by day,
   with a cautious note when the resting voltage keeps falling (not a diagnosis). The resting voltage
   can only be read if the phone connects before the engine starts; the true minimum while cranking

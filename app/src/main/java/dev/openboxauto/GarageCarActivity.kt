@@ -109,6 +109,9 @@ class GarageCarActivity : Activity() {
         PhoneUi.row(sec, R.drawable.ic_obd, PhoneUi.AMBER, getString(R.string.fh_title), getString(R.string.fh_row)) {
             FaultHistoryActivity.open(this, c.id)
         }
+        PhoneUi.row(sec, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.rp_title), getString(R.string.rp_row)) {
+            ReportActivity.open(this, c.id, sim = false)
+        }
         PhoneUi.addSection(page, sec)
 
         // ---- consumi ----

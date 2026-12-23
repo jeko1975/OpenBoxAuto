@@ -1879,7 +1879,6 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - I chilometri scritti per un intervento di oggi valgono anche come lettura dell'auto.
         - Prove: `UpkeepTest`; sul Realme a mano e col simulatore, anche in miglia. **Da provare in auto**: la notifica
           a fine viaggio e i dati veri delle PSA.
-        - Prove: `CarKmTest`, `Elm327Test`. **Non provato su un'auto**: ne' il dato PSA ne' il PID A6.
       - **Storico dei guasti** (`obd/FaultLog.kt`, `obd/FaultHistory.kt`, `obd/FaultText.kt`, `FaultHistoryActivity.kt`,
         `strings_faults.xml`): per ogni auto del garage e ogni codice la prima e l'ultima volta visto, quante volte e'
         ricomparso, il tipo (memorizzato, in attesa, permanente, centralina PSA), i chilometri se si sanno, quando l'app
@@ -1895,7 +1894,24 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Un file per auto in `obd_history/auto/faults/`, senza targa ne' telaio; nel backup (voce `faults.json`, si puo'
           togliere) e al ripristino si unisce a quello del telefono. Il simulatore ha il suo, fuori dal backup.
           Acceso di base, si spegne dalla pagina; si cancella con conferma, e togliendo l'auto dal garage.
-        - Prove: `FaultLogTest`, `FaultHistoryTest` (anche il backup). **Non provato su un'auto**.
+        - Prove: `FaultLogTest`, `FaultHistoryTest` (anche il backup); il 23/12 sul Realme col simulatore (sparito,
+          ricomparso, lettura fallita, cancellato e tornato). **Non provato su un'auto**.
+      - **Rapporto per il meccanico** (`report/`, `ReportActivity.kt`, `strings_report.xml`): PDF A4 da condividere o
+        stampare, dallo storico dei guasti o dalla pagina dell'auto nel garage. Auto, chilometri, cosa e' stato letto e
+        quando, guasti presenti e passati con la loro storia, dati salvati al guasto, batteria, controlli sulle
+        emissioni; in fondo dice che un codice indica la parte, non la causa.
+        - **Si vede prima di darlo**: anteprima delle pagine vere, e i pulsanti restano spenti finche' non e' pronta.
+        - **Quello che non si e' letto si scrive** («Non letto», «Lettura non riuscita», «Ultima lettura completa: ...»):
+          lo storico ricorda anche l'esito dell'ultima lettura di ogni tipo.
+        - Ad auto scollegata valgono le ultime letture con la loro data; se e' collegata si rilegge all'apertura (sola
+          lettura; in marcia solo i codici memorizzati) e il PDF si rifa' da solo.
+        - **Targa e telaio** solo se spuntati, spenti a ogni apertura; un nome dell'auto che li contiene non si scrive.
+          Mai posizione ne' adattatore.
+        - `ReportContent` fa i blocchi di testo, `ReportLayout` li impagina senza Android, `ReportPdf` li disegna con
+          `PdfDocument`: nessuna libreria in piu'. Il file sta in `cache/share/`, uno solo.
+        - Prove: `ReportTest`, coi testi veri nelle cinque lingue; il 23/12 sul Realme col simulatore, PDF guardato
+          pagina per pagina in italiano, condivisione e anteprima di stampa aperte. **Non provato** coi dati di un'auto
+          vera, ne' stampato su carta.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

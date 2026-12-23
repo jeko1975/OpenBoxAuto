@@ -12,6 +12,7 @@ import android.widget.TextView
 import dev.openboxauto.PhoneUi.dp
 import dev.openboxauto.obd.BatteryDay
 import dev.openboxauto.obd.BatteryHistory
+import dev.openboxauto.obd.BatteryText
 import dev.openboxauto.obd.BatteryTrend
 import dev.openboxauto.obd.Ignition
 import dev.openboxauto.obd.ObdHistory
@@ -21,7 +22,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 /** Batteria di un'auto nel tempo: tendenza, grafico giorno per giorno, accensioni e come si misura. */
 class BatteryHistoryActivity : Activity() {
@@ -53,7 +53,7 @@ class BatteryHistoryActivity : Activity() {
 
     private fun load() = BatteryHistory.load(this, car, sim) { list -> runOnUiThread { if (!isDestroyed) build(list) } }
 
-    private fun volts(v: Double) = "%.2f".format(Locale.getDefault(), v)
+    private fun volts(v: Double) = BatteryText.volts(v)
 
     private fun build(all: List<Ignition>) {
         page.removeAllViews()
@@ -83,19 +83,14 @@ class BatteryHistoryActivity : Activity() {
     }
 
     private fun trend(all: List<Ignition>, days: List<BatteryDay>, source: VoltSource) {
-        val today = LocalDate.now().toEpochDay()
-        val drop = BatteryTrend.drop(days, today, BatteryTrend.minDrop(source))
-        val rest = days.filter { it.rest != null && it.day > today - BatteryTrend.WINDOW_DAYS }
         val sec = PhoneUi.section(this, getString(R.string.bat_trend))
-        val (color, text) = when {
-            drop != null -> PhoneUi.AMBER to getString(R.string.bat_drop, drop.days, volts(drop.volts), drop.readings)
-            rest.isEmpty() && all.last().offCharging -> PhoneUi.GREY to getString(R.string.bat_hybrid)
-            rest.isNotEmpty() && today - rest.last().day > BatteryTrend.FRESH_DAYS -> PhoneUi.GREY to getString(R.string.bat_old, BatteryTrend.FRESH_DAYS)
-            rest.size < BatteryTrend.MIN_READINGS || rest.last().day - rest.first().day < BatteryTrend.MIN_SPAN_DAYS ->
-                PhoneUi.GREY to getString(R.string.bat_few, BatteryTrend.MIN_READINGS, rest.size)
-            else -> PhoneUi.GREEN to getString(R.string.bat_stable, BatteryTrend.WINDOW_DAYS)
+        val (level, text) = BatteryText.trend(all, days, source, LocalDate.now().toEpochDay())
+        val color = when (level) {
+            BatteryText.Level.DROP -> PhoneUi.AMBER
+            BatteryText.Level.UNKNOWN -> PhoneUi.GREY
+            BatteryText.Level.STABLE -> PhoneUi.GREEN
         }
-        PhoneUi.row(sec, R.drawable.ic_battery, color, text, if (drop != null) getString(R.string.bat_drop_note) else null)
+        PhoneUi.row(sec, R.drawable.ic_battery, color, text, if (level == BatteryText.Level.DROP) getString(R.string.bat_drop_note) else null)
             .also { it.title.textSize = 15f; it.subtitle.maxLines = 8 }
         PhoneUi.addSection(page, sec)
     }

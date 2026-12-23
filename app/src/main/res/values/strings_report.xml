@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rapporto per il meccanico (report/, ReportActivity.kt). -->
+<resources>
+    <string name="rp_title">Report for the mechanic</string>
+    <string name="rp_row">PDF with faults and their history, battery and emissions checks, to share or print</string>
+    <string name="rp_sim">TEST DATA from the simulator: not from a real car</string>
+    <string name="rp_car">Car</string>
+    <string name="rp_model">Make and model</string>
+    <string name="rp_vin">VIN</string>
+    <string name="rp_km_unknown">Not known</string>
+    <string name="rp_date">Prepared on</string>
+    <string name="rp_readings">What was read</string>
+    <string name="rp_col_reading">Reading</string>
+    <string name="rp_col_result">Result</string>
+    <string name="rp_col_when">When</string>
+    <string name="rp_r_stored">Stored codes</string>
+    <string name="rp_r_pending">Pending codes</string>
+    <string name="rp_r_permanent">Permanent codes</string>
+    <string name="rp_read">Read: see below</string>
+    <string name="rp_never">Not read</string>
+    <string name="rp_last_full">Last complete reading: %1$s</string>
+    <string name="rp_dates">The dates are those of the app\'s readings, not of the fault. If the last reading failed, what is written here comes from an earlier one.</string>
+    <string name="rp_none">No fault present at the last complete reading of the stored codes, on %1$s</string>
+    <string name="rp_unknown">The stored codes have not been fully read: it is not known whether there are faults</string>
+    <string name="rp_last_seen">Last seen on %1$s</string>
+    <string name="rp_battery">Battery</string>
+    <string name="rp_bat_none">No battery measurement</string>
+    <string name="rp_volts">%1$s V, on %2$s</string>
+    <string name="rp_limit">The codes name the part or the circuit involved, not the cause of the fault. A code about a sensor does not mean the sensor is to be replaced: wiring, connectors or another part can give the same code. The cause has to be found by checking the car.</string>
+    <string name="rp_footer">OpenBoxAuto · data from the car\'s OBD port</string>
+    <string name="rp_page">Page %1$d of %2$d</string>
+    <string name="rp_private">Personal data</string>
+    <string name="rp_private_off">Not in the report</string>
+    <string name="rp_private_on">In the report: visible to whoever receives the PDF</string>
+    <string name="rp_preview">Preview</string>
+    <string name="rp_preview_hint">Tap a page to open the PDF in full size</string>
+    <string name="rp_share">Share</string>
+    <string name="rp_print">Print</string>
+    <string name="rp_reread">Read the car again</string>
+    <string name="rp_st_reading">Reading the car: the report updates by itself</string>
+    <string name="rp_st_connecting">Connecting to the car. Meanwhile the report has the last readings, each with its date</string>
+    <string name="rp_st_offline">Car not connected: the report has the last readings, each with its date</string>
+    <string name="rp_st_moving">The car is moving: only the stored codes are read again. For the rest, stop the car</string>
+    <string name="rp_st_done">Car read on %1$s</string>
+    <string name="rp_failed">The PDF could not be prepared</string>
+    <string name="rp_no_app">No app on this phone can do this</string>
+    <plurals name="rp_codes">
+        <item quantity="one">%d code</item>
+        <item quantity="other">%d codes</item>
+    </plurals>
+</resources>

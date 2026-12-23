@@ -82,7 +82,7 @@ object FaultText {
         return PsaDtc.applies(c.effectiveMake, c.model, c.effectiveYear)
     }
 
-    /** Prima quelli che ci sono, poi i piu' recenti. */
+    /** Prima quelli che ci sono (i solo «in attesa» dopo quelli confermati), poi i piu' recenti. */
     fun sorted(l: FaultLog): List<FaultRecord> =
-        l.faults.values.sortedWith(compareByDescending<FaultRecord> { it.active }.thenByDescending { it.last }.thenBy { it.code })
+        l.faults.values.sortedWith(compareByDescending<FaultRecord> { it.active }.thenBy { it.active && it.present == setOf(FaultKind.PENDING) }.thenByDescending { it.last }.thenBy { it.code })
 }

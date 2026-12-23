@@ -204,9 +204,20 @@ class FaultLogTest {
     @Test fun datiDelGuasto() {
         val f = { n: Int, partial: Boolean -> FreezeFrames(Outcome.OK, listOf(FreezeFrame("7E8", "P0420", (1..n).associateWith { listOf(it) })), partial) }
         val log = FaultLog().onFreeze(f(5, false), 100)
-        assertEquals("una lettura a meta' non prende il posto di quella intera", log, log.onFreeze(f(2, true), 200))
+        assertEquals("una lettura a meta' non prende il posto di quella intera", log.freeze, log.onFreeze(f(2, true), 200).freeze)
         assertEquals(200L, log.onFreeze(f(2, false), 200).freeze.getValue("P0420").at)
-        assertEquals(log, log.onFreeze(FreezeFrames(Outcome.FAILED), 200))
-        assertEquals("restano anche se la centralina non li ha piu'", log, log.onFreeze(FreezeFrames(Outcome.OK), 200))
+        assertEquals(log.freeze, log.onFreeze(FreezeFrames(Outcome.FAILED), 200).freeze)
+        assertEquals("restano anche se la centralina non li ha piu'", log.freeze, log.onFreeze(FreezeFrames(Outcome.OK), 200).freeze)
+    }
+
+    /** Il rapporto deve poter dire che l'ultima lettura non e' riuscita, e da quando valgono i dati. */
+    @Test fun siRicordaComEAndataLUltimaLettura() {
+        val log = FaultLog().stored(100, ok("P0420")).stored(200, CodeList(Outcome.FAILED))
+        assertEquals(Attempt(200, Outcome.FAILED, false), log.tried(FaultKind.STORED))
+        assertEquals(100L, log.readAt(FaultKind.STORED))
+        assertNull(log.tried(FaultKind.PENDING))
+        assertEquals("meno codici di quanti ne dichiara l'auto", Attempt(300, Outcome.OK, false), log.stored(300, ok(), declared = 1).tried(FaultKind.STORED))
+        assertEquals(log, FaultLog.fromJson(org.json.JSONObject(log.toJson().toString())))
+        assertEquals(200L, FaultLog().stored(150, ok()).merge(log).tried(FaultKind.STORED)!!.at)
     }
 }

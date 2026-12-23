@@ -1,5 +1,12 @@
 # Bug risolti
 
+## 2026-12-23 — Pressione atmosferica due volte nei dati del guasto (commit c42c517)
+- **Sintomo**: nella pagina delle anomalie, sotto «Al momento del guasto», «Pressione atmosferica» c'era due
+  volte con lo stesso valore.
+- **Causa**: il PID 33 era nell'elenco dei valori dal vivo e anche in quello dei soli dati del guasto
+  (`FreezePid.ALL`).
+- **Correzione**: tolto il secondo. Test in `ObdDiagTest`; visto sul Realme col simulatore.
+
 ## 2026-12-23 — Telaio del simulatore OBD rimasto sull'auto del garage (commit 128e51b)
 - **Sintomo**: su un telefono di prova l'auto del garage, con l'adattatore vero, aveva il telaio
   inventato del simulatore. Al primo collegamento l'auto vera sarebbe stata aggiunta come un'altra.

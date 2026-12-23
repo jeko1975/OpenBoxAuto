@@ -32,6 +32,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es rest 12.1                 tensione a riposo dell'auto finta
  * --ei battery_days 40           riempie lo storico del simulatore con giorni finti, gli ultimi in calo
  * --ez history true              apre la batteria nel tempo
+ * --ez faults true              apre lo storico dei guasti; --ez report true il rapporto per il meccanico
  * --ez recordings true           apre le registrazioni OBD; --es rec start|stop le avvia e le ferma
  * --ez rec_last true             apre l'ultima registrazione
  * --ez settings true             apre la configurazione OBD (non e' esportata)
@@ -150,6 +151,8 @@ class DebugObdActivity : Activity() {
         if (i.getBooleanExtra("dash", false)) startActivity(android.content.Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java))
         if (i.getBooleanExtra("garage", false)) startActivity(android.content.Intent(this, GarageActivity::class.java))
         if (i.getBooleanExtra("history", false)) startActivity(android.content.Intent(this, BatteryHistoryActivity::class.java))
+        if (i.getBooleanExtra("faults", false)) FaultHistoryActivity.open(this)
+        if (i.getBooleanExtra("report", false)) dev.openboxauto.obd.ObdHistory.simulated(this).let { ReportActivity.open(this, dev.openboxauto.obd.ObdHistory.carKey(this, it), it) }
         when (i.getStringExtra("rec")) {
             "start" -> dev.openboxauto.obd.ObdRecorder.start(this, manual = true)
             "stop" -> dev.openboxauto.obd.ObdRecorder.stop()

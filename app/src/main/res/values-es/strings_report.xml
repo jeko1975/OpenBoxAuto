@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rapporto per il meccanico (report/, ReportActivity.kt). -->
+<resources>
+    <string name="rp_title">Informe para el mecánico</string>
+    <string name="rp_row">PDF con averías e historial, batería y controles de emisiones, para compartir o imprimir</string>
+    <string name="rp_sim">DATOS DE PRUEBA del simulador: no son de un coche real</string>
+    <string name="rp_car">Coche</string>
+    <string name="rp_model">Marca y modelo</string>
+    <string name="rp_vin">Bastidor (VIN)</string>
+    <string name="rp_km_unknown">No se conocen</string>
+    <string name="rp_date">Preparado el</string>
+    <string name="rp_readings">Qué se ha leído</string>
+    <string name="rp_col_reading">Lectura</string>
+    <string name="rp_col_result">Resultado</string>
+    <string name="rp_col_when">Cuándo</string>
+    <string name="rp_r_stored">Códigos memorizados</string>
+    <string name="rp_r_pending">Códigos pendientes</string>
+    <string name="rp_r_permanent">Códigos permanentes</string>
+    <string name="rp_read">Leídos: ver más abajo</string>
+    <string name="rp_never">No leído</string>
+    <string name="rp_last_full">Última lectura completa: %1$s</string>
+    <string name="rp_dates">Las fechas son las de las lecturas de la app, no las de la avería. Si la última lectura falló, lo que se indica aquí viene de una anterior.</string>
+    <string name="rp_none">Ninguna avería en la última lectura completa de los códigos memorizados, el %1$s</string>
+    <string name="rp_unknown">Los códigos memorizados no se han leído por completo: no se sabe si hay averías</string>
+    <string name="rp_last_seen">Visto por última vez el %1$s</string>
+    <string name="rp_battery">Batería</string>
+    <string name="rp_bat_none">Ninguna medición de la batería</string>
+    <string name="rp_volts">%1$s V, el %2$s</string>
+    <string name="rp_limit">Los códigos indican la pieza o el circuito afectado, no la causa de la avería. Un código de un sensor no significa que haya que cambiar el sensor: cables, conectores u otra pieza pueden dar el mismo código. La causa hay que buscarla revisando el coche.</string>
+    <string name="rp_footer">OpenBoxAuto · datos de la toma OBD del coche</string>
+    <string name="rp_page">Página %1$d de %2$d</string>
+    <string name="rp_private">Datos personales</string>
+    <string name="rp_private_off">No está en el informe</string>
+    <string name="rp_private_on">En el informe: visible para quien reciba el PDF</string>
+    <string name="rp_preview">Vista previa</string>
+    <string name="rp_preview_hint">Toca una página para abrir el PDF a tamaño completo</string>
+    <string name="rp_share">Compartir</string>
+    <string name="rp_print">Imprimir</string>
+    <string name="rp_reread">Volver a leer el coche</string>
+    <string name="rp_st_reading">Leyendo el coche: el informe se actualiza solo</string>
+    <string name="rp_st_connecting">Conectando con el coche. Mientras tanto el informe tiene las últimas lecturas, cada una con su fecha</string>
+    <string name="rp_st_offline">Coche no conectado: el informe tiene las últimas lecturas, cada una con su fecha</string>
+    <string name="rp_st_moving">El coche se mueve: solo se releen los códigos memorizados. Para lo demás, detente</string>
+    <string name="rp_st_done">Coche leído el %1$s</string>
+    <string name="rp_failed">No se ha podido preparar el PDF</string>
+    <string name="rp_no_app">Ninguna app de este teléfono puede hacerlo</string>
+    <plurals name="rp_codes">
+        <item quantity="one">%d código</item>
+        <item quantity="many">%d códigos</item>
+        <item quantity="other">%d códigos</item>
+    </plurals>
+</resources>

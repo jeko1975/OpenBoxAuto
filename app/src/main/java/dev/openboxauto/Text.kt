@@ -17,4 +17,6 @@ fun tr(@StringRes id: Int, vararg args: Any): String =
 
 /** Plurale tradotto: `trn(R.plurals.x, n)`; il numero e' anche il primo segnaposto. */
 fun trn(@PluralsRes id: Int, count: Int, vararg args: Any): String =
-    OpenBoxApp.instance.resources.getQuantityString(id, count, *(if (args.isEmpty()) arrayOf<Any>(count) else args))
+    (if (args.isEmpty()) arrayOf<Any>(count) else args).let { a ->
+        trForTests?.invoke(id, a) ?: OpenBoxApp.instance.resources.getQuantityString(id, count, *a)
+    }

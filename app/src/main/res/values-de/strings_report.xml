@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rapporto per il meccanico (report/, ReportActivity.kt). -->
+<resources>
+    <string name="rp_title">Bericht für die Werkstatt</string>
+    <string name="rp_row">PDF mit Fehlern und Verlauf, Batterie und Abgasprüfungen, zum Teilen oder Drucken</string>
+    <string name="rp_sim">TESTDATEN aus dem Simulator: nicht von einem echten Auto</string>
+    <string name="rp_car">Auto</string>
+    <string name="rp_model">Marke und Modell</string>
+    <string name="rp_vin">Fahrgestellnummer (FIN)</string>
+    <string name="rp_km_unknown">Nicht bekannt</string>
+    <string name="rp_date">Erstellt am</string>
+    <string name="rp_readings">Was gelesen wurde</string>
+    <string name="rp_col_reading">Abfrage</string>
+    <string name="rp_col_result">Ergebnis</string>
+    <string name="rp_col_when">Wann</string>
+    <string name="rp_r_stored">Gespeicherte Codes</string>
+    <string name="rp_r_pending">Anstehende Codes</string>
+    <string name="rp_r_permanent">Permanente Codes</string>
+    <string name="rp_read">Gelesen: siehe unten</string>
+    <string name="rp_never">Nicht gelesen</string>
+    <string name="rp_last_full">Letzte vollständige Abfrage: %1$s</string>
+    <string name="rp_dates">Die Daten sind die der Abfragen durch die App, nicht des Fehlers. Ist die letzte Abfrage fehlgeschlagen, stammen die Angaben hier aus einer früheren.</string>
+    <string name="rp_none">Kein Fehler bei der letzten vollständigen Abfrage der gespeicherten Codes am %1$s</string>
+    <string name="rp_unknown">Die gespeicherten Codes wurden nicht vollständig gelesen: ob Fehler vorliegen, ist nicht bekannt</string>
+    <string name="rp_last_seen">Zuletzt gesehen am %1$s</string>
+    <string name="rp_battery">Batterie</string>
+    <string name="rp_bat_none">Keine Batteriemessung</string>
+    <string name="rp_volts">%1$s V, am %2$s</string>
+    <string name="rp_limit">Die Codes nennen das betroffene Teil oder den Stromkreis, nicht die Ursache des Fehlers. Ein Code zu einem Sensor heißt nicht, dass der Sensor ersetzt werden muss: Kabel, Stecker oder ein anderes Teil können denselben Code auslösen. Die Ursache muss am Auto gesucht werden.</string>
+    <string name="rp_footer">OpenBoxAuto · Daten aus der OBD-Buchse des Autos</string>
+    <string name="rp_page">Seite %1$d von %2$d</string>
+    <string name="rp_private">Persönliche Daten</string>
+    <string name="rp_private_off">Nicht im Bericht</string>
+    <string name="rp_private_on">Im Bericht: sichtbar für alle, die das PDF erhalten</string>
+    <string name="rp_preview">Vorschau</string>
+    <string name="rp_preview_hint">Tippe auf eine Seite, um das PDF groß zu öffnen</string>
+    <string name="rp_share">Teilen</string>
+    <string name="rp_print">Drucken</string>
+    <string name="rp_reread">Auto neu auslesen</string>
+    <string name="rp_st_reading">Auto wird ausgelesen: Der Bericht aktualisiert sich von selbst</string>
+    <string name="rp_st_connecting">Verbindung zum Auto wird aufgebaut. Bis dahin enthält der Bericht die letzten Abfragen mit Datum</string>
+    <string name="rp_st_offline">Auto nicht verbunden: Der Bericht enthält die letzten Abfragen mit Datum</string>
+    <string name="rp_st_moving">Das Auto fährt: Nur die gespeicherten Codes werden neu gelesen. Für den Rest anhalten</string>
+    <string name="rp_st_done">Auto ausgelesen am %1$s</string>
+    <string name="rp_failed">Das PDF konnte nicht erstellt werden</string>
+    <string name="rp_no_app">Keine App auf diesem Telefon kann das</string>
+    <plurals name="rp_codes">
+        <item quantity="one">%d Code</item>
+        <item quantity="other">%d Codes</item>
+    </plurals>
+</resources>

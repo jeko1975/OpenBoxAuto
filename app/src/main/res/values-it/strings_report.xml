@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rapporto per il meccanico (report/, ReportActivity.kt). -->
+<resources>
+    <string name="rp_title">Rapporto per il meccanico</string>
+    <string name="rp_row">PDF con guasti e storico, batteria e controlli sulle emissioni, da condividere o stampare</string>
+    <string name="rp_sim">DATI DI PROVA del simulatore: non sono di un\'auto vera</string>
+    <string name="rp_car">Auto</string>
+    <string name="rp_model">Marca e modello</string>
+    <string name="rp_vin">Telaio (VIN)</string>
+    <string name="rp_km_unknown">Non noti</string>
+    <string name="rp_date">Preparato il</string>
+    <string name="rp_readings">Cosa è stato letto</string>
+    <string name="rp_col_reading">Lettura</string>
+    <string name="rp_col_result">Esito</string>
+    <string name="rp_col_when">Quando</string>
+    <string name="rp_r_stored">Codici memorizzati</string>
+    <string name="rp_r_pending">Codici in attesa</string>
+    <string name="rp_r_permanent">Codici permanenti</string>
+    <string name="rp_read">Letti: vedi sotto</string>
+    <string name="rp_never">Non letto</string>
+    <string name="rp_last_full">Ultima lettura completa: %1$s</string>
+    <string name="rp_dates">Le date sono quelle delle letture dell\'app, non del guasto. Se l\'ultima lettura non è riuscita, quello che è scritto qui viene da una precedente.</string>
+    <string name="rp_none">Nessun guasto presente all\'ultima lettura completa dei codici memorizzati, il %1$s</string>
+    <string name="rp_unknown">I codici memorizzati non sono stati letti per intero: non si sa se ci sono guasti</string>
+    <string name="rp_last_seen">Visto l\'ultima volta il %1$s</string>
+    <string name="rp_battery">Batteria</string>
+    <string name="rp_bat_none">Nessuna misura della batteria</string>
+    <string name="rp_volts">%1$s V, il %2$s</string>
+    <string name="rp_limit">I codici dicono la parte o il circuito interessato, non la causa del guasto. Un codice su un sensore non vuol dire che il sensore è da cambiare: cavi, connettori o un\'altra parte possono dare lo stesso codice. La causa va cercata controllando l\'auto.</string>
+    <string name="rp_footer">OpenBoxAuto · dati dalla presa OBD dell\'auto</string>
+    <string name="rp_page">Pagina %1$d di %2$d</string>
+    <string name="rp_private">Dati personali</string>
+    <string name="rp_private_off">Non è nel rapporto</string>
+    <string name="rp_private_on">È nel rapporto: visibile a chi riceve il PDF</string>
+    <string name="rp_preview">Anteprima</string>
+    <string name="rp_preview_hint">Tocca una pagina per aprire il PDF a grandezza intera</string>
+    <string name="rp_share">Condividi</string>
+    <string name="rp_print">Stampa</string>
+    <string name="rp_reread">Rileggi l\'auto</string>
+    <string name="rp_st_reading">Lettura dell\'auto in corso: il rapporto si aggiorna da solo</string>
+    <string name="rp_st_connecting">Collegamento all\'auto in corso. Intanto il rapporto ha le ultime letture, ognuna con la sua data</string>
+    <string name="rp_st_offline">Auto non collegata: il rapporto ha le ultime letture, ognuna con la sua data</string>
+    <string name="rp_st_moving">L\'auto si muove: si rileggono solo i codici memorizzati. Per il resto fermati</string>
+    <string name="rp_st_done">Auto letta il %1$s</string>
+    <string name="rp_failed">Non sono riuscito a preparare il PDF</string>
+    <string name="rp_no_app">Nessuna app di questo telefono può farlo</string>
+    <plurals name="rp_codes">
+        <item quantity="one">%d codice</item>
+        <item quantity="many">%d codici</item>
+        <item quantity="other">%d codici</item>
+    </plurals>
+</resources>

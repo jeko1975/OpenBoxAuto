@@ -97,6 +97,9 @@ data class SavedFreeze(val at: Long, val frame: FreezeFrame)
 /** Controlli sulle emissioni letti [at]. */
 data class SavedReadiness(val at: Long, val sinceClear: List<Readiness>, val thisTrip: List<Readiness>)
 
+/** Com'e' andata l'ultima lettura di un tipo, riuscita o no; [complete] = OK e per intero. */
+data class Attempt(val at: Long, val outcome: Outcome, val complete: Boolean)
+
 data class FaultLog(
     val faults: Map<String, FaultRecord> = emptyMap(),
     /** Per tipo e centralina ("" se non si sa), l'ultima lettura completa. */
@@ -104,7 +107,11 @@ data class FaultLog(
     /** Per codice, gli ultimi dati salvati col guasto. */
     val freeze: Map<String, SavedFreeze> = emptyMap(),
     val readiness: SavedReadiness? = null,
+    /** L'ultima lettura di ogni tipo ([FaultKind.key], [FREEZE], [READINESS]): il rapporto dice anche cosa non si e' letto. */
+    val tries: Map<String, Attempt> = emptyMap(),
 ) {
+    fun tried(kind: FaultKind): Attempt? = tries[kind.key]
+
     /** Quando si sono letti per l'ultima volta i codici di [kind], per intero. */
     fun readAt(kind: FaultKind): Long? = reads[kind]?.values?.maxOrNull()
 
@@ -115,8 +122,9 @@ data class FaultLog(
      */
     fun onRead(lists: Map<FaultKind, CodeList>, at: Long, km: Odometer? = null, declared: Int? = null): FaultLog {
         val good = lists.filterValues { it.outcome == Outcome.OK }
-        if (good.isEmpty()) return this
         fun complete(kind: FaultKind, l: CodeList) = !l.partial && !(kind == FaultKind.STORED && declared != null && declared > l.codes.size)
+        val tries = tries + lists.map { (k, l) -> k.key to Attempt(at, l.outcome, l.outcome == Outcome.OK && complete(k, l)) }
+        if (good.isEmpty()) return copy(tries = tries)
         val out = LinkedHashMap(faults)
         for (code in (faults.keys + good.values.flatMap { l -> l.codes.map { it.code } }).distinct()) {
             val old = faults[code]
@@ -160,7 +168,7 @@ data class FaultLog(
         }
         val times = reads.toMutableMap()
         for ((kind, l) in good) if (complete(kind, l)) times[kind] = times[kind].orEmpty() + l.ecus.ifEmpty { setOf("") }.associateWith { at }
-        return copy(faults = out, reads = times)
+        return copy(faults = out, reads = times, tries = tries)
     }
 
     /** L'auto ha confermato la cancellazione (mode 04). I permanenti restano. */
@@ -172,18 +180,22 @@ data class FaultLog(
             }).with(FaultEventType.CLEARED, at, km)
         },
         readiness = null, // i controlli ripartono da zero
+        tries = tries - READINESS,
     )
 
     fun onFreeze(f: FreezeFrames, at: Long): FaultLog {
-        if (f.outcome != Outcome.OK) return this
+        val tried = copy(tries = tries + (FREEZE to Attempt(at, f.outcome, f.outcome == Outcome.OK && !f.partial)))
+        if (f.outcome != Outcome.OK) return tried
         // Una lettura a meta' non prende il posto di una che ha tutti i valori.
         val add = f.frames.filter { x -> x.values.isNotEmpty() && (!f.partial || x.values.size >= (freeze[x.code]?.frame?.values?.size ?: 0)) }
-        return if (add.isEmpty()) this else copy(freeze = freeze + add.associate { it.code to SavedFreeze(at, it) })
+        return if (add.isEmpty()) tried else tried.copy(freeze = freeze + add.associate { it.code to SavedFreeze(at, it) })
     }
 
     fun onReadiness(clear: ReadinessList?, trip: ReadinessList?, at: Long): FaultLog {
-        if (clear?.outcome != Outcome.OK || clear.ecus.isEmpty()) return this
-        return copy(readiness = SavedReadiness(at, clear.ecus, trip?.ecus.orEmpty()))
+        clear ?: return this
+        val tried = copy(tries = tries + (READINESS to Attempt(at, clear.outcome, clear.outcome == Outcome.OK && !clear.partial)))
+        if (clear.outcome != Outcome.OK || clear.ecus.isEmpty()) return tried
+        return tried.copy(readiness = SavedReadiness(at, clear.ecus, trip?.ecus.orEmpty()))
     }
 
     // ---- file ----
@@ -198,6 +210,7 @@ data class FaultLog(
                     .put("values", JSONObject().apply { f.values.forEach { (pid, b) -> put(pid.toString(), JSONArray(b)) } }))
             }
         })
+        .put("tries", JSONObject().apply { tries.forEach { (k, t) -> put(k, JSONObject().put("at", t.at).put("is", t.outcome.name).put("full", t.complete)) } })
         .apply { readiness?.let { r -> put("ready", JSONObject().put("at", r.at).put("clear", json(r.sinceClear)).put("trip", json(r.thisTrip))) } }
 
     /**
@@ -224,9 +237,12 @@ data class FaultLog(
         },
         freeze = (freeze.keys + o.freeze.keys).associateWith { c -> listOfNotNull(freeze[c], o.freeze[c]).maxBy { it.at } },
         readiness = listOfNotNull(readiness, o.readiness).maxByOrNull { it.at },
+        tries = (tries.keys + o.tries.keys).associateWith { k -> listOfNotNull(tries[k], o.tries[k]).maxBy { it.at } },
     )
 
     companion object {
+        const val FREEZE = "f"
+        const val READINESS = "r"
         private const val VERSION = 1
         private const val MAX_EVENTS = 60
         private val CODE = Regex("[PCBU][0-3][0-9A-F]{3}")
@@ -273,7 +289,13 @@ data class FaultLog(
                 }.toMap()))
             }.associateBy { it.frame.code }
             val ready = o.optJSONObject("ready")?.let { SavedReadiness(it.optLong("at"), readiness(it.optJSONArray("clear")), readiness(it.optJSONArray("trip"))) }
-            return FaultLog(faults, reads, freeze, ready?.takeIf { it.sinceClear.isNotEmpty() })
+            val tries = o.optJSONObject("tries")?.let { t ->
+                t.keys().asSequence().mapNotNull { k ->
+                    val a = t.optJSONObject(k) ?: return@mapNotNull null
+                    Outcome.entries.firstOrNull { it.name == a.optString("is") }?.let { k to Attempt(a.optLong("at"), it, a.optBoolean("full")) }
+                }.toMap()
+            }.orEmpty()
+            return FaultLog(faults, reads, freeze, ready?.takeIf { it.sinceClear.isNotEmpty() }, tries)
         }
 
         private fun record(f: JSONObject): FaultRecord? {

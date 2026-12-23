@@ -74,7 +74,8 @@ object FaultHistory {
             if (log == old) return@run
             dirty = true
             val news = log.faults.size != old.faults.size || log.reads.keys != old.reads.keys || log.freeze.keys != old.freeze.keys ||
-                (log.readiness == null) != (old.readiness == null) || log.faults.any { (c, r) -> old.faults[c]?.events != r.events }
+                (log.readiness == null) != (old.readiness == null) ||
+                log.tries.mapValues { it.value.copy(at = 0) } != old.tries.mapValues { it.value.copy(at = 0) } || log.faults.any { (c, r) -> old.faults[c]?.events != r.events }
             if (news) log.faults.values.filter { old.faults[it.code]?.events != it.events }.forEach { r ->
                 Diag.log("OBD: storico dei guasti: ${r.code} ${r.events.last().type.key}")
             }
