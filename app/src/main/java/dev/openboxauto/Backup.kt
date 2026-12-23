@@ -97,7 +97,8 @@ object Backup {
     )
 
     private fun isState(file: String, key: String) =
-        key in STATE_KEYS[file].orEmpty() || STATE_PREFIXES[file].orEmpty().any { key.startsWith(it) }
+        key in STATE_KEYS[file].orEmpty() || STATE_PREFIXES[file].orEmpty().any { key.startsWith(it) } ||
+            (file == LauncherPrefs.PREFS && CarKm.isState(key))
 
     /** Elenchi di schede, che possono contenere widget Android ("aw:<id>"). */
     private val CARD_LIST_KEYS = listOf(WidgetPrefs.KEY_ENABLED, WidgetPrefs.KEY_ORDER).flatMap {
@@ -486,10 +487,11 @@ object Backup {
     /**
      * Chiavi di questo telefono che il ripristino lascia come sono: lo stato, gli indirizzi se
      * il file non li ha, il nome di un suono K.I.T.T. che il file non porta (il file del suono
-     * qui resta, e con lui il suo nome).
+     * qui resta, e con lui il suo nome), i chilometri delle auto di cui il file non parla.
      */
     private fun keepLocal(file: String, key: String, p: Parsed): Boolean = isState(file, key) ||
         (file == LauncherPrefs.PREFS && key in DEST_ADDRESS_KEYS && !p.addresses) ||
+        (file == LauncherPrefs.PREFS && CarKm.isReading(key) && saved(p, file, key) == null) ||
         (file == LauncherPrefs.PREFS && key.startsWith(KITT_NAME_PREFIX) && key.removePrefix(KITT_NAME_PREFIX) !in p.sounds)
 
     /**
@@ -596,7 +598,10 @@ object Backup {
                 if (keepLocal(name, k, p)) return@forEach
                 val v = saved.optJSONObject(k) ?: return@forEach
                 if (!sameType(here[k], v)) { Diag.log("Ripristino: $k saltata, tipo ${v.optString("type")} sbagliato"); return@forEach }
-                adjust(context, name, k, v, plan)?.let { put(e, k, it) }
+                // Chilometri dell'auto: la lettura piu' recente fra quella di qui e quella del file.
+                val value = if (name == LauncherPrefs.PREFS && CarKm.isReading(k)) CarKm.newest(here[k] as? String, v.optString("value"))
+                    ?.let { JSONObject().put("type", "string").put("value", it) } else adjust(context, name, k, v, plan)
+                value?.let { put(e, k, it) }
             }
             e.commit()
         }

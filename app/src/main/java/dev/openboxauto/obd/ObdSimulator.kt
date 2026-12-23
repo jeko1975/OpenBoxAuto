@@ -156,7 +156,7 @@ class SimulatorTransport : ObdTransport {
     private fun fmt(hex: String): String = if (spaces) hex.chunked(2).joinToString(" ") else hex
 
     private fun mode01(pid: Int): String? {
-        if (pid == 0x00 || pid == 0x20 || pid == 0x40) return bitmap(pid)
+        if (pid % 0x20 == 0 && pid <= 0xA0) return bitmap(pid)
         if (pid !in supported) return null
         forced[pid]?.let { return encode(pid, it) }
         val all = (SystemClock.elapsedRealtime() - start) / 1000.0
@@ -195,6 +195,7 @@ class SimulatorTransport : ObdTransport {
             0x10 -> (maf * 100).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x5E -> (rate * 20).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x44 -> 32768.let { "%02X%02X".format(it / 256, it % 256) } // lambda 1: benzina
+            0xA6 -> "%08X".format(((54_321 + t / 60) * 10).toInt()) // chilometri totali (solo con --es pids)
             0x51 -> if (scenario == SimScenario.DIESEL) "04" else "01" // gasolio o benzina
             else -> null
         }

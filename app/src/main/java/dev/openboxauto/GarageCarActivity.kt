@@ -97,6 +97,7 @@ class GarageCarActivity : Activity() {
             if (c.vin.isEmpty()) getString(R.string.garage_vin_hint)
             else listOfNotNull(c.vin, listOfNotNull(decoded?.make, decoded?.country, decoded?.year?.toString())
                 .takeIf { it.isNotEmpty() }?.joinToString(" · ")).joinToString("\n")) { editVin() }
+        CarKmUi.rows(this, sec, c.id) { GarageReminder.check(this); build() }
         PhoneUi.row(sec, R.drawable.ic_bluetooth, PhoneUi.GREY, getString(R.string.garage_obd),
             obdLabel(c)) {
             if (inUse) startActivity(Intent(this, ObdSettingsActivity::class.java))

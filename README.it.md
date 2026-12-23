@@ -1841,6 +1841,22 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Scartato mytrile (MIT): sbagliava anche il P0420. Classificazione fatta per parole chiave e controllata a
           campione: un singolo codice puo' essere impreciso.
         - Prove: `DtcTableTest`.
+    - **0.26.0** (in corso, dopo la 0.25.0):
+      - **Chilometri dell'auto** (`CarKm.kt`, `CarKmUi.kt`, `strings_upkeep.xml`): una funzione sola,
+        `CarKm.current(context)` (auto in uso) o `CarKm.of(context, id)`, con valore, data e provenienza;
+        `CarKm.text` li scrive nella lingua e nell'unita' dell'app. Si vedono e si scrivono nella pagina
+        dell'auto, nel garage.
+        - **Letti dall'auto** a ogni collegamento: dato PSA D49C, se no il PID standard A6 quando l'auto lo dichiara
+          (`Elm327.odometer`: le pagine 60, 80 e A0 si chiedono solo se ci sono). Solo richieste di lettura.
+        - **A mano**: valgono sempre, anche indietro.
+        - **Stima**: fra una lettura e l'altra si aggiungono i viaggi del diario di quell'auto, e la scritta dice
+          «stima». Col diario spento, o per i viaggi fatti senza il telefono, la strada manca.
+        - **Letture che non tornano** (indietro, o oltre 300 km piu' 1500 al giorno): non sostituiscono quella
+          buona, restano da parte (`car_kmodd_*`) e nel garage una riga ambra chiede quale tenere. Di quello scritto a
+          mano, che si arrotonda, l'auto corregge da sola fino a 100 km indietro.
+        - Una riga di preferenze per auto (`car_km_<id>`), nel backup; al ripristino resta la lettura piu' recente.
+          Il simulatore ha la sua, fuori dal backup; `--ez km_test true` la fa valere per l'auto in uso.
+        - Prove: `CarKmTest`, `Elm327Test`. **Non provato su un'auto**: ne' il dato PSA ne' il PID A6.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

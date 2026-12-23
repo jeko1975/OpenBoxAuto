@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chilometri delle auto del garage e scadenze a chilometri. -->
+<resources>
+    <string name="km_title">Kilometraje</string>
+    <string name="km_unknown">No se sabe: lo lee el adaptador, si el coche lo da, o lo escribes tú</string>
+    <string name="km_from_car">%1$s, leídos del coche el %2$s</string>
+    <string name="km_by_hand">%1$s, escritos a mano el %2$s</string>
+    <string name="km_estimate">Unos %1$s: estimación del diario de viajes, a partir de %2$s del %3$s</string>
+    <string name="km_edit_hint">El total del cuadro. Entre una lectura y otra la app suma la distancia del diario de viajes y lo llama estimación.</string>
+    <string name="km_odd_title">El coche dice %s</string>
+    <string name="km_odd_sub">No cuadra con el valor anterior. Toca para decidir</string>
+    <string name="km_odd_ask">El %2$s el coche indicó %1$s, pero el último valor bueno es %3$s. Puede ser otro coche, una centralita que responde mal o un error al escribir.</string>
+    <string name="km_odd_use">Usar los del coche</string>
+    <string name="km_write">Escribir</string>
+    <string name="km_range">De %1$d a %2$d</string>
+</resources>

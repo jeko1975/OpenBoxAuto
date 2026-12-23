@@ -314,6 +314,8 @@ object Obd {
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
                 val psa = probePsa(context, elm, source, supported)
                 val psaAt0 = SystemClock.elapsedRealtime()
+                val km = psa[ObdPid.PSA_ODOMETER.pid] ?: try { elm.odometer(supported) } catch (e: java.io.IOException) { null }
+                dev.openboxauto.CarKm.onRead(context, source, km, psa[ObdPid.PSA_OIL_NEXT.pid])
                 var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported + psa.keys,
                     values = psa, readAt = psa.mapValues { psaAt0 }, fuelType = fuelType, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key)
                 // Prima di dire «collegato»: da li' in poi una richiesta vale per questo collegamento.
@@ -495,6 +497,7 @@ object Obd {
                 if (v == null) values.remove(p.pid) else {
                     values[p.pid] = v
                     readAt[p.pid] = SystemClock.elapsedRealtime()
+                    if (p == ObdPid.PSA_ODOMETER) dev.openboxauto.CarKm.onRead(OpenBoxApp.instance, source, v)
                 }
             }
             if (raw != null) bytes = elm.psaRead(raw)

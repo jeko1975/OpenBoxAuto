@@ -69,6 +69,19 @@ class Elm327Test {
         assertEquals(1726.0, Elm327(Wire { whole.map { it.toString() } }).read(ObdPid.RPM)!!, 0.0)
     }
 
+    /** Chilometri totali (PID A6): si arriva fino alla sua pagina solo se l'auto dice che c'e'. */
+    @Test fun chilometriTotali() {
+        val pages = mutableMapOf("0160" to "4160 00000001", "0180" to "4180 00000001", "01A0" to "41A0 04000000", "01A6" to "41A6 0008499A")
+        val wire = Wire { listOf((pages[it] ?: "NO DATA") + "\r\r>") }
+        assertEquals(54_313.0, Elm327(wire).odometer(setOf(0x0D, 0x60))!!, 0.05)
+        assertNull(Elm327(wire).odometer(setOf(0x0D)))
+        assertEquals(4, wire.sent.size) // la seconda volta nessuna richiesta
+        pages["01A0"] = "41A0 08000000" // c'e' la pagina, non il dato
+        assertNull(Elm327(wire).odometer(setOf(0x60)))
+        pages["0180"] = "NO DATA"
+        assertNull(Elm327(wire).odometer(setOf(0x60)))
+    }
+
     /** Con l'eco accesa il comando ripetuto non e' un dato; un byte nullo in mezzo si salta. */
     @Test fun ecoEDisturbi() {
         assertEquals(1726.0, Elm327(Wire { listOf("$it\r41 0C 1A F8\r\r>") }).read(ObdPid.RPM)!!, 0.0)

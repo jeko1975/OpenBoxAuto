@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chilometri delle auto del garage e scadenze a chilometri. -->
+<resources>
+    <string name="km_title">Chilometri</string>
+    <string name="km_unknown">Non si sanno: li legge l\'adattatore, se l\'auto li dà, o li scrivi tu</string>
+    <string name="km_from_car">%1$s, letti dall\'auto il %2$s</string>
+    <string name="km_by_hand">%1$s, scritti a mano il %2$s</string>
+    <string name="km_estimate">Circa %1$s: stima dal diario dei viaggi, partendo da %2$s del %3$s</string>
+    <string name="km_edit_hint">Il totale scritto sul quadro. Fra una lettura e l\'altra l\'app aggiunge la strada del diario dei viaggi e la chiama stima.</string>
+    <string name="km_odd_title">L\'auto dice %s</string>
+    <string name="km_odd_sub">Non torna col valore di prima. Tocca per decidere</string>
+    <string name="km_odd_ask">Il %2$s l\'auto ha detto %1$s, ma l\'ultimo valore buono è %3$s. Può essere un\'altra auto, una centralina che risponde male o un errore di battitura.</string>
+    <string name="km_odd_use">Usa quelli dell\'auto</string>
+    <string name="km_write">Scrivili</string>
+    <string name="km_range">Da %1$d a %2$d</string>
+</resources>

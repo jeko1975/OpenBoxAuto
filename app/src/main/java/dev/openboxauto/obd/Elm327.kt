@@ -68,6 +68,21 @@ class Elm327(private val transport: ObdTransport) {
     /** Primo byte di dati di un PID del mode 01 (codici come il tipo di carburante); null se non risponde. */
     fun readByte(pid: Int): Int? = mode01(pid, 2000).firstOrNull { it.isNotEmpty() }?.get(0)
 
+    /**
+     * Chilometri totali dal PID standard A6, se l'auto lo dichiara (poche, quasi tutte dal 2019 in poi);
+     * null altrimenti. [supported] arriva alla pagina 40: le altre si chiedono qui, solo se ci sono.
+     */
+    fun odometer(supported: Set<Int>): Double? {
+        val have = supported.toMutableSet()
+        for (base in listOf(0x60, 0x80, 0xA0)) {
+            if (base !in have) return null
+            mode01(base, 3000).filter { it.size >= 4 }.forEach { have += DiagDecoder.bitmap(base, it.toList()) }
+        }
+        if (ODOMETER !in have) return null
+        val b = mode01(ODOMETER, 2000).firstOrNull { it.size >= 4 } ?: return null
+        return Psa.unsigned(b.copyOf(4)) / 10.0
+    }
+
     /** L'adattatore non sa dire la tensione (alcuni cloni), o non ha risposto: non si riprova. */
     private var voltsRefused = false
 
@@ -442,6 +457,7 @@ class Elm327(private val transport: ObdTransport) {
 
     companion object {
         private const val CLEAR_DTCS = "04"
+        private const val ODOMETER = 0xA6
         private val PSA_ON = listOf("ATSH6A8", "ATCRA688")
         /** Controllo di flusso verso 6A8: «manda tutto, 10 ms fra un frame e l'altro» (i cloni lenti ne perdono). */
         private val FLOW_SETUP = listOf("ATFCSH6A8", "ATFCSD30000A")

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chilometri delle auto del garage e scadenze a chilometri. -->
+<resources>
+    <string name="km_title">Kilometerstand</string>
+    <string name="km_unknown">Nicht bekannt: Der Adapter liest ihn, wenn das Auto ihn liefert, oder du gibst ihn ein</string>
+    <string name="km_from_car">%1$s, am %2$s aus dem Auto gelesen</string>
+    <string name="km_by_hand">%1$s, am %2$s von Hand eingegeben</string>
+    <string name="km_estimate">Etwa %1$s: aus dem Fahrtenbuch geschätzt, ausgehend von %2$s am %3$s</string>
+    <string name="km_edit_hint">Der Gesamtstand im Kombiinstrument. Zwischen zwei Ablesungen zählt die App die Strecke aus dem Fahrtenbuch dazu und nennt das eine Schätzung.</string>
+    <string name="km_odd_title">Das Auto meldet %s</string>
+    <string name="km_odd_sub">Passt nicht zum vorigen Wert. Zum Entscheiden tippen</string>
+    <string name="km_odd_ask">Am %2$s hat das Auto %1$s gemeldet, der letzte gute Wert ist aber %3$s. Es kann ein anderes Auto sein, ein Steuergerät, das falsch antwortet, oder ein Tippfehler.</string>
+    <string name="km_odd_use">Wert vom Auto</string>
+    <string name="km_write">Eingeben</string>
+    <string name="km_range">Von %1$d bis %2$d</string>
+</resources>

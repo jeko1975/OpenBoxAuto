@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chilometri delle auto del garage e scadenze a chilometri. -->
+<resources>
+    <string name="km_title">Mileage</string>
+    <string name="km_unknown">Not known: the adapter reads it if the car reports it, or you enter it</string>
+    <string name="km_from_car">%1$s, read from the car on %2$s</string>
+    <string name="km_by_hand">%1$s, entered by hand on %2$s</string>
+    <string name="km_estimate">About %1$s: estimated from the trip log, starting from %2$s on %3$s</string>
+    <string name="km_edit_hint">The total on the dashboard. Between readings the app adds the distance in the trip log and calls it an estimate.</string>
+    <string name="km_odd_title">The car says %s</string>
+    <string name="km_odd_sub">It does not match the previous value. Tap to decide</string>
+    <string name="km_odd_ask">The car reported %1$s on %2$s, but the last good value is %3$s. It may be another car, a control unit that answers wrongly or a typing mistake.</string>
+    <string name="km_odd_use">Use the car\'s</string>
+    <string name="km_write">Enter it</string>
+    <string name="km_range">From %1$d to %2$d</string>
+</resources>
