@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi autovelox (cams/SpeedCams.kt, cams/SpeedCamUi.kt, car/MessageBanner.kt, tasto RADAR di car/KittPanel.kt). -->
+<resources>
+    <string name="cam_section">Radares</string>
+    <string name="cam_title">Avisos de radares</string>
+    <string name="cam_on">Una franja en la pantalla del coche, sobre cualquier app, cerca de un radar fijo marcado en OpenStreetMap</string>
+    <string name="cam_off">Desactivados. Avisan de los radares fijos marcados en OpenStreetMap</string>
+    <string name="cam_country">País</string>
+    <string name="cam_sound">Sonido en el coche</string>
+    <string name="cam_sound_on">Un breve toque en los altavoces del coche</string>
+    <string name="cam_sound_off">Desactivado: solo la franja en la pantalla</string>
+    <string name="cam_info">Qué debes saber</string>
+    <string name="cam_credit">© OpenStreetMap contributors · ODbL</string>
+    <string name="cam_downloading">Descargando la lista…</string>
+    <string name="cam_download_failed">Lista no descargada: comprueba la conexión</string>
+    <string name="cam_no_data">lista aún no descargada</string>
+    <string name="cam_data_day">datos del %1$s</string>
+    <string name="cam_suspended">Suspendidos: estás en un país que los prohíbe (%1$s)</string>
+    <string name="cam_update_now">Actualizar ahora</string>
+    <string name="cam_accept">Activar</string>
+    <string name="cam_warning">Las ubicaciones vienen de OpenStreetMap, escrito por voluntarios: faltan muchas, algunas son antiguas o erróneas. Solo radares fijos, nunca controles móviles. Sin aviso no significa sin control: respeta siempre los límites.</string>
+    <string name="cam_warning_law">En algunos países estos avisos al conducir están prohibidos o limitados, también en una app del teléfono. Según las fuentes consultadas en diciembre de 2026: %1$s. Si la red móvil dice que estás allí, los avisos se suspenden. Las normas cambian: comprueba las del país donde conduces.</string>
+    <string name="cam_info_data">La lista de todo el país se descarga del repositorio de GitHub de la app, una vez a la semana más o menos y por Wi-Fi; la comparación con tu posición se hace en el teléfono, y la posición nunca sale de él. Si no se sabe el sentido controlado, el aviso vale en los dos sentidos.</string>
+    <string name="cam_banner_title">Radar</string>
+    <string name="cam_banner_average">Control de velocidad media</string>
+    <string name="cam_banner_no_limit">Fijo · límite no indicado</string>
+    <string name="cam_banner_source">Fijo · © OpenStreetMap</string>
+    <string name="cam_say_ahead">Radar a %1$s.</string>
+    <string name="cam_say_average">Control de velocidad media a %1$s.</string>
+    <string name="cam_say_limit">Límite %1$s.</string>
+    <string name="cam_say_limit_unknown">El límite no está indicado.</string>
+    <string name="cam_say_none">Ningún radar marcado delante en los próximos %1$s.</string>
+    <string name="cam_say_no_position">No tengo la posición.</string>
+    <string name="cam_say_no_data">La lista de radares aún no se ha descargado.</string>
+    <string name="cam_say_suspended">Avisos de radares suspendidos: en este país no se pueden usar.</string>
+</resources>

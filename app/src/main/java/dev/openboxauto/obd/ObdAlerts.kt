@@ -113,6 +113,10 @@ object ObdAlerts {
     private var engine: ObdAlertEngine? = null
     private var engineCar = ""
     private var lastAt = 0L
+
+    /** Ora dell'ultimo avviso mostrato: gli altri suoni aspettano (autovelox). */
+    var lastAlertAt = Long.MIN_VALUE / 2
+        private set
     /** Ultima lettura dei codici gia' guardata (auto, codici, spia, numero). */
     private var lastFaults: Any? = null
 
@@ -137,6 +141,7 @@ object ObdAlerts {
         val alerts = e.onValues(s.values, s.readAt).filter { enabled(context, it.kind) } +
             listOfNotNull(if (faultsOn(context)) faults(context, car, s) else null)
         if (alerts.isEmpty()) return
+        lastAlertAt = now
         // Il piu' grave per primo.
         for (a in alerts.sortedByDescending { it.kind.severe }) {
             Diag.log("Avviso OBD: ${title(a)} ${value(a)} (${detail(a)})")

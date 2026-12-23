@@ -18,6 +18,7 @@ import dev.openboxauto.Garage
 import dev.openboxauto.Trip
 import dev.openboxauto.WidgetPrefs
 import dev.openboxauto.obd.BatteryHistory
+import dev.openboxauto.cams.SpeedCams
 import dev.openboxauto.obd.FuelCalc
 import dev.openboxauto.obd.FuelPrefs
 import dev.openboxauto.obd.FuelTrip
@@ -37,7 +38,8 @@ import dev.openboxauto.obd.ObdRecorder
  * altro ascoltatore. Con un adattatore OBD scelto lo tiene collegato per la sessione e la
  * velocita' dell'auto ([Obd.speedKmh]) vale al posto di quella del GPS finche' arriva; con la
  * scheda Consumi accesa legge anche i valori del consumo e alimenta [FuelTrip]. Con gli avvisi alla
- * guida accesi ([ObdAlerts]) aggiunge le loro letture lente.
+ * guida accesi ([ObdAlerts]) aggiunge le loro letture lente. Le stesse posizioni servono agli avvisi
+ * autovelox ([SpeedCams]).
  * In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
  * simulata, con qualche posizione imprecisa e qualche salto per provare i filtri del viaggio.
  */
@@ -55,6 +57,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
             if (DrivingPrefs.simulatedKmh(context) >= 0) return
             if (location.hasSpeed() && Obd.speedKmh() == null) update(location.speed * 3.6f)
             Trip.onLocation(context, location)
+            SpeedCams.onLocation(context, location)
         }
         @Deprecated("Deprecated in Java")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -125,6 +128,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         if (running) return
         running = true
         Trip.start(context)
+        SpeedCams.start(context)
         FuelTrip.onSessionStart(context)
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
         syncObd()
@@ -151,6 +155,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         syncObd()
         ObdRecorder.onSessionStop()
         Trip.stop(context)
+        SpeedCams.stop(context)
         FuelTrip.onSessionStop(context)
     }
 

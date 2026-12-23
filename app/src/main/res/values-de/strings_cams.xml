@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi autovelox (cams/SpeedCams.kt, cams/SpeedCamUi.kt, car/MessageBanner.kt, tasto RADAR di car/KittPanel.kt). -->
+<resources>
+    <string name="cam_section">Blitzer</string>
+    <string name="cam_title">Blitzerwarnungen</string>
+    <string name="cam_on">Ein Streifen auf dem Autobildschirm, über jeder App, vor einem festen Blitzer aus OpenStreetMap</string>
+    <string name="cam_off">Aus. Warnen vor festen Blitzern aus OpenStreetMap</string>
+    <string name="cam_country">Land</string>
+    <string name="cam_sound">Ton im Auto</string>
+    <string name="cam_sound_on">Ein kurzer Gong über die Autolautsprecher</string>
+    <string name="cam_sound_off">Aus: nur der Streifen auf dem Bildschirm</string>
+    <string name="cam_info">Gut zu wissen</string>
+    <string name="cam_credit">© OpenStreetMap contributors · ODbL</string>
+    <string name="cam_downloading">Liste wird geladen…</string>
+    <string name="cam_download_failed">Liste nicht geladen: Verbindung prüfen</string>
+    <string name="cam_no_data">Liste noch nicht geladen</string>
+    <string name="cam_data_day">Daten vom %1$s</string>
+    <string name="cam_suspended">Ausgesetzt: Du bist in einem Land, das sie verbietet (%1$s)</string>
+    <string name="cam_update_now">Jetzt aktualisieren</string>
+    <string name="cam_accept">Einschalten</string>
+    <string name="cam_warning">Die Standorte stammen aus OpenStreetMap, von Freiwilligen eingetragen: Viele fehlen, manche sind alt oder falsch. Nur feste Blitzer, nie mobile Kontrollen. Keine Warnung heißt nicht keine Kontrolle: Tempolimits immer einhalten.</string>
+    <string name="cam_warning_law">In einigen Ländern sind solche Warnungen während der Fahrt verboten oder eingeschränkt, auch als Handy-App. Nach den im Dezember 2026 geprüften Quellen: %1$s. Meldet das Mobilfunknetz, dass du dort bist, werden die Warnungen ausgesetzt. Die Regeln ändern sich: Prüfe die des Landes, in dem du fährst.</string>
+    <string name="cam_info_data">Die Liste des ganzen Landes wird aus dem GitHub-Repository der App geladen, etwa einmal pro Woche und über WLAN; der Vergleich mit deiner Position passiert auf dem Handy, die Position verlässt es nie. Ist die kontrollierte Fahrtrichtung unbekannt, gilt die Warnung für beide Richtungen.</string>
+    <string name="cam_banner_title">Blitzer</string>
+    <string name="cam_banner_average">Abschnittskontrolle</string>
+    <string name="cam_banner_no_limit">Fest · Limit nicht eingetragen</string>
+    <string name="cam_banner_source">Fest · © OpenStreetMap</string>
+    <string name="cam_say_ahead">Blitzer in %1$s.</string>
+    <string name="cam_say_average">Abschnittskontrolle in %1$s.</string>
+    <string name="cam_say_limit">Limit %1$s.</string>
+    <string name="cam_say_limit_unknown">Das Limit ist nicht eingetragen.</string>
+    <string name="cam_say_none">Kein Blitzer voraus auf den nächsten %1$s eingetragen.</string>
+    <string name="cam_say_no_position">Ich habe keine Position.</string>
+    <string name="cam_say_no_data">Die Blitzerliste ist noch nicht geladen.</string>
+    <string name="cam_say_suspended">Blitzerwarnungen ausgesetzt: In diesem Land sind sie nicht erlaubt.</string>
+</resources>

@@ -23,6 +23,8 @@ import dev.openboxauto.MusicApp
 import dev.openboxauto.NavInfo
 import dev.openboxauto.Navigators
 import dev.openboxauto.R
+import dev.openboxauto.cams.SpeedCamEngine
+import dev.openboxauto.cams.SpeedCams
 import dev.openboxauto.obd.FuelData
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdAlerts
@@ -148,7 +150,12 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
             codes != null -> Lamp.ON
             else -> Lamp.OFF
         })
-        set(KittKey.RADAR, if (NavInfo.current != null) Lamp.ON else Lamp.OFF)
+        // Avvisi autovelox: accesa quando guardano la strada, lampeggia vicino a una postazione.
+        set(KittKey.RADAR, when {
+            phone || SpeedCams.status(activity) != SpeedCams.Status.READY -> Lamp.OFF
+            SpeedCams.near != null -> Lamp.BLINK
+            else -> Lamp.ON
+        })
         set(KittKey.TURBO, if ((boost() ?: 0.0) > BOOST_ON) Lamp.ON else Lamp.OFF)
         for (m in MODES) set(m, if (m == mode) Lamp.ON else Lamp.OFF)
         set(KittKey.FM, if (isPlaying(music())) Lamp.ON else Lamp.OFF)
@@ -171,7 +178,7 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
             KittKey.AUX -> openMusic()
             KittKey.SAT_COMM -> openAssistant()
             KittKey.SCAN -> scan()
-            KittKey.RADAR -> openNavigator()
+            KittKey.RADAR -> radar()
             KittKey.TURBO -> turbo()
             KittKey.EJECT -> Unit
             KittKey.AUTO, KittKey.NORMAL, KittKey.PURSUIT -> setMode(k)
@@ -352,6 +359,27 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
         val comp = AiAssistants.component(activity, choice)?.let { ComponentName.unflattenFromString(it) }
             ?: return unset(R.string.kitt_say_assistant_unset, "SAT COMM --")
         open(comp, choice.label)
+    }
+
+    /** Il prossimo autovelox davanti, se gli avvisi sono accesi; e comunque il navigatore accanto. */
+    private fun radar() {
+        val status = if (phone) SpeedCams.Status.OFF else SpeedCams.status(activity)
+        val a = SpeedCams.ahead()
+        val spoken = when {
+            status == SpeedCams.Status.OFF -> null
+            status == SpeedCams.Status.SUSPENDED -> tr(R.string.cam_say_suspended)
+            status == SpeedCams.Status.NO_DATA -> tr(R.string.cam_say_no_data)
+            !SpeedCams.located() -> tr(R.string.cam_say_no_position)
+            a == null -> tr(R.string.cam_say_none, SpeedCams.distance(SpeedCamEngine.LOOK_M))
+            else -> tr(if (a.cam.average) R.string.cam_say_average else R.string.cam_say_ahead, SpeedCams.distance(a.meters)) + " " +
+                (a.cam.limit?.let { tr(R.string.cam_say_limit, SpeedCams.limitText(it)) } ?: tr(R.string.cam_say_limit_unknown))
+        }
+        if (spoken == null) return openNavigator()
+        // Senza navigatore la frase e' comunque quella dell'autovelox.
+        if (Navigators.launchComponent(activity, NavInfo.current?.pkg) != null) openNavigator()
+        say(spoken)
+        if (a == null || status != SpeedCams.Status.READY) note { spoken.trimEnd('.') }
+        else note { SpeedCams.ahead()?.let { "RADAR ${SpeedCams.distance(it.meters)} · " + (it.cam.limit?.let(SpeedCams::limitText) ?: "--") } ?: "RADAR --" }
     }
 
     private fun openNavigator() {

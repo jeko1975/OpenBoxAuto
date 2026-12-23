@@ -1677,6 +1677,47 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           Con le lancette aperte la lettura durante il motorino non c'e' stata: resta «non misurata».
           NON provato: l'auto vera (tensioni, avviamento, 0-100, consumo di spazio), lo zoom con due
           dita e lo scorrimento del grafico, la pulizia automatica a limite raggiunto (solo test unitari).
+      - **Avvisi degli autovelox fissi** (`cams/`, `strings_cams.xml`, dati in `data/speedcams/`), **spenti
+        di base**: una striscia sopra qualsiasi app, col cartello del limite e la distanza che scende.
+        - **Dati**: `highway=speed_camera` e relazioni `enforcement` (velocita' e velocita' media) di
+          OpenStreetMap, © OpenStreetMap contributors, licenza ODbL. Incompleti e a volte vecchi: l'app lo
+          dice prima di accendere. In Italia 5396 postazioni il 23/12/2026, 4378 col limite.
+        - **Da dove**: i telefoni non interrogano Overpass, le cui regole sconsigliano di usare i server
+          pubblici come sorgente di un'app. Lo fa `tools/speedcams.py` (una richiesta per paese) e l'app
+          scarica l'elenco del paese intero dal repository, circa 50 KB per l'Italia: la posizione non esce
+          mai. Una volta alla settimana e in Wi-Fi; la prima volta su qualsiasi rete. La data mostrata e'
+          quella dei dati di OpenStreetMap. **Gli elenchi si aggiornano a mano**:
+          `python tools/speedcams.py --all` (circa 10 minuti), poi commit.
+        - **Senso di marcia**: dalla relazione (`from`, `to`), se no dalla strada accanto (a senso unico: il
+          suo verso; se no i due sensi). Il tag `direction` da solo non basta: e' dove guarda la telecamera
+          e nelle relazioni italiane coincide col senso di marcia in 84 casi ed e' opposto in 45, quindi
+          dice solo quale strada. Risultato in Italia: 1569 con un senso preciso, 3826 nei due sensi.
+        - **Quando avvisa** (`SpeedCamEngine`): circa 22 secondi prima (300 m a 50 km/h, 800 m a 130), se la
+          postazione e' davanti e il senso e' il nostro. Un avviso solo per posto (pali entro 150 m); si ripete
+          dopo 3 minuti e 2 km di distanza. Limite sconosciuto: «limite non segnato».
+        - **Precedenza**: un avviso di guasto lo interrompe subito, anche nel suono; l'autovelox torna se e'
+          ancora davanti. I messaggi aspettano. In PURSUIT resta.
+        - **Tasto RADAR** (K.I.T.T.): acceso con gli avvisi attivi, lampeggia vicino a un autovelox; premuto
+          dice distanza e limite del prossimo entro 3 km e apre il navigatore accanto. Con gli avvisi spenti
+          apre solo il navigatore e la luce resta spenta (prima diceva se una navigazione era in corso).
+        - **Paesi** (`SpeedCamCountries`, fonti viste il 23/12/2026): elenchi per i 16 paesi in cui risultano
+          permessi (automobile club OeAMTC). Sospesi se la rete dell'operatore dice Germania (§ 23 StVO,
+          testo letto), Svizzera, Liechtenstein, Francia, Bosnia, Bielorussia, Cipro, Irlanda, Macedonia del
+          Nord, Slovacchia, Turchia (fonti secondarie; dove non concordano si sospende). Italia: l'art. 45
+          comma 9-bis vieta i dispositivi che segnalano i rilevatori, ma la circolare del Ministero
+          dell'Interno del 6/7/2007 ne esclude i navigatori con posizioni registrate prima.
+        - Prova: `DebugCameraActivity --ei kmh 70` (percorso e postazioni inventati nell'oceano;
+          `--es iso CH` rete di un altro paese, `--ez back true` ritorno, `--ez stop true` fine).
+        - Test unitari: distanza, direzione, ripetizioni, file (`SpeedCamEngineTest`), precedenza sulla
+          striscia (`BannerPriorityTest`), lettura di tutti gli elenchi pubblicati. Ripercorrendo sul PC 1500
+          tratti di strada italiani di OpenStreetMap con le stesse regole: avvisato il 98% dei passaggi
+          attesi, circa 100 avvisi su 1800 per postazioni di fianco e non su quella strada.
+        - Provato il 23/12 col percorso finto sul Pixel 7 bloccato e il DHU: avviso col limite e senza, silenzio
+          per il senso opposto e la strada che incrocia, distanza che scende, avviso del liquido caldo che
+          lo interrompe e autovelox che torna, PURSUIT, RADAR (luce, lampeggio, distanza e Maps accanto),
+          sospensione con rete svizzera finta, suono sul canale della guida, scaricamento vero dell'Italia.
+          **Non provati**: in auto col GPS vero, il cambio di rete a un confine, l'aggiornamento settimanale,
+          il controllo della velocita' media sulla striscia.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -13,6 +13,8 @@ import android.text.TextUtils
 import dev.openboxauto.Diag
 import dev.openboxauto.MessageAlerts
 import dev.openboxauto.R
+import dev.openboxauto.cams.CamAhead
+import dev.openboxauto.cams.SpeedCams
 import dev.openboxauto.obd.ObdAlert
 import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.tr
@@ -25,6 +27,9 @@ import dev.openboxauto.tr
  * Gli avvisi OBD ([ObdAlert]) usano la stessa striscia, un po' piu' alta e col valore in grande, nel
  * colore della gravita'; un tocco apre il cruscotto OBD. Uno alla volta: un messaggio non copre mai
  * un avviso dell'auto, aspetta che finisca; un avviso dell'auto passa davanti al messaggio.
+ *
+ * Gli autovelox ([CamAhead]) stanno in mezzo: davanti ai messaggi, dietro agli avvisi dell'auto, che
+ * li interrompono subito. La distanza si aggiorna ([move]); passata la postazione la striscia va via.
  *
  * In movimento ([moving]) niente testo: solo app e mittente. Prende solo i tocchi dentro la
  * striscia; tutto il resto va ai riquadri. Lavora in pixel della superficie dell'auto.
@@ -53,6 +58,9 @@ class MessageBanner(
     /** Avvisi OBD in attesa, e l'ultimo messaggio arrivato mentre c'era un avviso OBD. */
     private val alerts = ArrayDeque<ObdAlert>()
     private var laterMessage: MessageAlerts.Message? = null
+    /** Autovelox mostrato, e quello interrotto da un avviso OBD (torna se e' ancora davanti). */
+    private var cam: CamAhead? = null
+    private var laterCam: CamAhead? = null
     private var rect = RectF()
     /** Seconda riga dell'avviso del carburante: il distributore a cui porta il tocco, null = nessuno. */
     var fuelDetail: String? = null
@@ -86,8 +94,11 @@ class MessageBanner(
         render()
     }
 
+    /** Cosa si vede adesso (per i test). */
+    internal val shown: Any? get() = alert ?: cam ?: message
+
     fun show(msg: MessageAlerts.Message) {
-        if (alert != null) {
+        if (alert != null || cam != null) {
             laterMessage = msg
             return
         }
@@ -110,8 +121,31 @@ class MessageBanner(
         }
         message?.let { laterMessage = it }
         message = null
+        cam?.let { laterCam = it }
+        cam = null
         alert = a
         display(if (a.kind.severe) SHOW_SEVERE_MS else SHOW_ALERT_MS)
+    }
+
+    /** Autovelox vicino: aspetta un avviso OBD, passa davanti a un messaggio. */
+    fun show(a: CamAhead) {
+        if (alert != null) {
+            laterCam = a
+            return
+        }
+        message?.let { laterMessage = it }
+        message = null
+        cam = a
+        display(SHOW_CAM_MS)
+    }
+
+    /** Distanza nuova dell'autovelox; null = passato, o non si sa piu' dov'e'. */
+    fun move(a: CamAhead?) {
+        if (laterCam != null) laterCam = a
+        if (cam == null) return
+        if (a == null) return next()
+        cam = a
+        render()
     }
 
     private fun display(ms: Long) {
@@ -121,29 +155,35 @@ class MessageBanner(
     }
 
     /** Finito questo avviso: il prossimo in attesa, o via la striscia. */
-    private fun next() {
+    internal fun next() {
         handler.removeCallbacks(autoHide)
-        if (message == null && alert == null) return
+        if (message == null && alert == null && cam == null) return
         message = null
         alert = null
+        cam = null
         alerts.removeFirstOrNull()?.let { return show(it) }
+        laterCam?.let { laterCam = null; return show(it) }
         laterMessage?.let { laterMessage = null; return show(it) }
         onRender(null, 0, 0)
     }
 
     /** Auto partita o fermata, o lingua cambiata: si ridisegna se c'e' un avviso. */
     fun refresh() {
-        if (message != null || alert != null) render()
+        if (message != null || alert != null || cam != null) render()
     }
 
     /** Tocco sullo schermo dell'auto: true se era sulla striscia (non va alle app). */
     fun onClick(x: Float, y: Float): Boolean {
         val msg = message
         val obd = alert
-        if (msg == null && obd == null) return false
+        if (msg == null && obd == null && cam == null) return false
         // Un po' di margine: in auto si tocca al volo.
         val m = px(6f)
         if (x < rect.left - m || x > rect.right + m || y < rect.top - m || y > rect.bottom + m) return false
+        if (cam != null) { // niente da aprire: si toglie e basta
+            next()
+            return true
+        }
         if (msg != null) Diag.log("Avviso del messaggio toccato: apro ${msg.pkg}")
         else {
             Diag.log("Avviso OBD toccato (${obd?.kind})")
@@ -160,6 +200,8 @@ class MessageBanner(
         alert = null
         alerts.clear()
         laterMessage = null
+        cam = null
+        laterCam = null
     }
 
     // ---- disegno ----
@@ -184,7 +226,8 @@ class MessageBanner(
     private fun render() {
         val msg = message
         val obd = alert
-        if (msg == null && obd == null) return
+        val cam = cam
+        if (msg == null && obd == null && cam == null) return
         if (width == 0 || height == 0) return
         val v = visible
         val left = (v?.left ?: 0).coerceIn(0, width - 1)
@@ -194,14 +237,15 @@ class MessageBanner(
         // Larga quanto basta, centrata sulle app: lascia liberi gli angoli (pulsante di Android
         // Auto in alto a destra, linguetta sul bordo).
         val w = minOf(px(440f), area - px(32f)).toInt().coerceAtLeast(1)
-        val h = px(if (obd != null) 70f else 58f).toInt()
+        val h = px(if (msg == null) 70f else 58f).toInt()
         val x = left + (area - w) / 2
         val y = top + px(8f).toInt()
         rect = RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat())
 
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        if (obd != null) drawObd(c, obd, w.toFloat(), h.toFloat()) else if (msg != null) drawMessage(c, msg, w, h)
+        if (obd != null) drawObd(c, obd, w.toFloat(), h.toFloat())
+        else if (cam != null) drawCam(c, cam, w.toFloat(), h.toFloat()) else if (msg != null) drawMessage(c, msg, w, h)
         onRender(bmp, x, y)
     }
 
@@ -210,7 +254,16 @@ class MessageBanner(
      * in grande a destra. Uguale da fermi e in movimento: poche parole e un numero.
      */
     private fun drawObd(c: Canvas, a: ObdAlert, w: Float, h: Float) {
-        val color = if (a.kind.severe) SEVERE else NOTICE
+        drawAlert(c, w, h, if (a.kind.severe) SEVERE else NOTICE, ObdAlerts.icon(a), null,
+            ObdAlerts.title(a), fuelDetail?.takeIf { a.kind == dev.openboxauto.obd.ObdAlertKind.FUEL } ?: ObdAlerts.detail(a), ObdAlerts.value(a))
+    }
+
+    /** Autovelox: il cartello del limite al posto dell'icona, se OpenStreetMap lo dice, e la distanza. */
+    private fun drawCam(c: Canvas, a: CamAhead, w: Float, h: Float) =
+        drawAlert(c, w, h, NOTICE, R.drawable.ic_speedcam, a.cam.limit?.value?.toString(),
+            SpeedCams.title(a), SpeedCams.detail(a), SpeedCams.distance(a.meters))
+
+    private fun drawAlert(c: Canvas, w: Float, h: Float, color: Int, icon: Int, sign: String?, name: String, detail: String, value: String) {
         val r = px(16f)
         c.drawRoundRect(RectF(0f, 0f, w, h), r, r, bg)
         accent.color = (color and 0x00FFFFFF) or 0x2E000000
@@ -222,29 +275,40 @@ class MessageBanner(
         // Icona scura su un cerchio pieno: si riconosce il colore anche con la coda dell'occhio.
         val pad = px(14f)
         val d = px(42f)
-        accent.color = color
-        c.drawCircle(pad + d / 2, h / 2, d / 2, accent)
-        context.getDrawable(ObdAlerts.icon(a))?.mutate()?.apply {
-            setTint(0xFF14181E.toInt())
-            val s = d * 0.31f
-            setBounds((pad + d / 2 - s).toInt(), (h / 2 - s).toInt(), (pad + d / 2 + s).toInt(), (h / 2 + s).toInt())
-            draw(c)
+        if (sign != null) drawSign(c, pad + d / 2, h / 2, d / 2, sign) else {
+            accent.color = color
+            c.drawCircle(pad + d / 2, h / 2, d / 2, accent)
+            context.getDrawable(icon)?.mutate()?.apply {
+                setTint(0xFF14181E.toInt())
+                val s = d * 0.31f
+                setBounds((pad + d / 2 - s).toInt(), (h / 2 - s).toInt(), (pad + d / 2 + s).toInt(), (h / 2 + s).toInt())
+                draw(c)
+            }
         }
         val tx = pad + d + px(13f)
-        val value = ObdAlerts.value(a)
         big.textSize = px(26f)
         val valueW = big.measureText(value)
         if (value.isNotEmpty()) c.drawText(value, w - pad - valueW, h / 2 - (big.ascent() + big.descent()) / 2, big)
         val room = w - tx - pad - if (value.isEmpty()) 0f else valueW + px(12f)
-        val name = ObdAlerts.title(a)
         // Le lingue lunghe e lo schermo diviso: prima si rimpicciolisce, poi si taglia.
         title.textSize = px(19f)
         val tw = title.measureText(name)
         if (tw > room) title.textSize = (title.textSize * room / tw * 0.97f).coerceAtLeast(px(14f))
         c.drawText(ellipsize(name, title, room), tx, h / 2 - px(3f), title)
         body.textSize = px(13f)
-        val detail = fuelDetail?.takeIf { a.kind == dev.openboxauto.obd.ObdAlertKind.FUEL } ?: ObdAlerts.detail(a)
         c.drawText(ellipsize(detail, body, room), tx, h / 2 + px(17f), body)
+    }
+
+    /** Cartello del limite: bianco, bordo rosso, numero nero. */
+    private fun drawSign(c: Canvas, x: Float, y: Float, r: Float, number: String) {
+        accent.color = 0xFFD8232A.toInt()
+        c.drawCircle(x, y, r, accent)
+        accent.color = 0xFFFFFFFF.toInt()
+        c.drawCircle(x, y, r * 0.78f, accent)
+        big.color = 0xFF14181E.toInt()
+        big.textSize = r * if (number.length > 2) 0.82f else 1.05f
+        c.drawText(number, x - big.measureText(number) / 2, y - (big.ascent() + big.descent()) / 2, big)
+        big.color = 0xFFFFFFFF.toInt()
     }
 
     private fun drawMessage(c: Canvas, msg: MessageAlerts.Message, w: Int, h: Int) {
@@ -302,6 +366,7 @@ class MessageBanner(
         /** Quanto resta l'avviso: abbastanza per leggerlo con un'occhiata, poi sparisce. */
         const val SHOW_MS = 7_000L
         const val SHOW_ALERT_MS = 9_000L
+        const val SHOW_CAM_MS = 12_000L
         const val SHOW_SEVERE_MS = 14_000L
         private const val SEVERE = 0xFFFF5A4E.toInt()
         private const val NOTICE = 0xFFFFB547.toInt()

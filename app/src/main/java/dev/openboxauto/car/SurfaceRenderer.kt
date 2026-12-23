@@ -286,6 +286,18 @@ class SurfaceRenderer(
             obdWaiting += android.os.SystemClock.elapsedRealtime() to a
         }
     }
+    /**
+     * Autovelox vicino o distanza cambiata. Anche in inseguimento (K.I.T.T.). Se si sta guardando
+     * un'altra app di Android Auto si sente solo il suono; tornando qui, se e' ancora davanti, si vede.
+     */
+    private val camListener: (Boolean) -> Unit = { alert ->
+        val a = dev.openboxauto.cams.SpeedCams.near
+        if (alert && !onScreen) camMissed = true
+        if (alert && onScreen && a != null) banner.show(a) else banner.move(a)
+        if (a == null) camMissed = false
+    }
+    private var camMissed = false
+
     private val obdWaiting = mutableListOf<Pair<Long, dev.openboxauto.obd.ObdAlert>>()
 
     private fun showWaitingAlerts() {
@@ -295,6 +307,8 @@ class SurfaceRenderer(
             banner.show(it.second)
         }
         obdWaiting.clear()
+        if (camMissed) dev.openboxauto.cams.SpeedCams.near?.let { banner.show(it) }
+        camMissed = false
     }
 
     /** Distributore proposto dall'avviso del carburante ([dev.openboxauto.obd.FuelStops]), con la scheda Distributori accesa. */
@@ -343,6 +357,7 @@ class SurfaceRenderer(
         motion.start()
         dev.openboxauto.MessageAlerts.addListener(messageListener)
         dev.openboxauto.obd.ObdAlerts.addListener(obdAlertListener)
+        dev.openboxauto.cams.SpeedCams.addListener(camListener)
         current = this
         Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
@@ -357,6 +372,7 @@ class SurfaceRenderer(
         motion.stop()
         dev.openboxauto.MessageAlerts.removeListener(messageListener)
         dev.openboxauto.obd.ObdAlerts.removeListener(obdAlertListener)
+        dev.openboxauto.cams.SpeedCams.removeListener(camListener)
         banner.release()
         guardActive = false
         mainHandler.removeCallbacks(guardTick)

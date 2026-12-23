@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi autovelox (cams/SpeedCams.kt, cams/SpeedCamUi.kt, car/MessageBanner.kt, tasto RADAR di car/KittPanel.kt). -->
+<resources>
+    <string name="cam_section">Speed cameras</string>
+    <string name="cam_title">Speed camera alerts</string>
+    <string name="cam_on">A strip on the car screen, above any app, when you approach a fixed camera marked on OpenStreetMap</string>
+    <string name="cam_off">Off. Alerts for fixed speed cameras marked on OpenStreetMap</string>
+    <string name="cam_country">Country</string>
+    <string name="cam_sound">Sound in the car</string>
+    <string name="cam_sound_on">A short chime through the car speakers</string>
+    <string name="cam_sound_off">Off: only the strip on the screen</string>
+    <string name="cam_info">What to know</string>
+    <string name="cam_credit">© OpenStreetMap contributors · ODbL</string>
+    <string name="cam_downloading">Downloading the list…</string>
+    <string name="cam_download_failed">List not downloaded: check the connection</string>
+    <string name="cam_no_data">list not downloaded yet</string>
+    <string name="cam_data_day">data from %1$s</string>
+    <string name="cam_suspended">Paused: you are in %1$s</string>
+    <string name="cam_update_now">Update now</string>
+    <string name="cam_accept">Turn on</string>
+    <string name="cam_warning">The locations come from OpenStreetMap, written by volunteers: many are missing, some are old or wrong. Only fixed cameras, never mobile checks. No alert does not mean no check: always respect the speed limits.</string>
+    <string name="cam_warning_law">In some countries these alerts are banned or restricted while driving, even as a phone app. According to the sources we checked in December 2026: %1$s. If the mobile network says you are there, the alerts pause. The rules change: check those of the country you drive in.</string>
+    <string name="cam_info_data">The list of the whole country is downloaded from this app\'s GitHub repository, about once a week and over Wi-Fi; the comparison with your position happens on the phone, and the position never leaves it. If the travel direction is not known, the alert works both ways.</string>
+    <string name="cam_banner_title">Speed camera</string>
+    <string name="cam_banner_average">Average speed check</string>
+    <string name="cam_banner_no_limit">Fixed · limit not on the map</string>
+    <string name="cam_banner_source">Fixed · © OpenStreetMap</string>
+    <string name="cam_say_ahead">Speed camera in %1$s.</string>
+    <string name="cam_say_average">Average speed check in %1$s.</string>
+    <string name="cam_say_limit">Limit %1$s.</string>
+    <string name="cam_say_limit_unknown">The limit is not on the map.</string>
+    <string name="cam_say_none">No speed camera marked ahead within %1$s.</string>
+    <string name="cam_say_no_position">I don\'t have the position.</string>
+    <string name="cam_say_no_data">The speed camera list has not been downloaded yet.</string>
+    <string name="cam_say_suspended">Speed camera alerts paused: they are not allowed in this country.</string>
+</resources>

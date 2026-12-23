@@ -311,6 +311,9 @@ class MainActivity : ComponentActivity() {
         }
         PhoneUi.addSection(page, car)
 
+        // ---- avvisi autovelox ----
+        dev.openboxauto.cams.SpeedCamUi(this).addSection(page)
+
         // ---- telefono ----
         val phone = PhoneUi.section(this, getString(R.string.setup_section_phone))
         PhoneUi.row(phone, R.drawable.ic_dashboard, PhoneUi.GREEN, getString(R.string.setup_open_dashboard_title),

@@ -75,6 +75,7 @@ object Backup {
             "trip_last", // ultimo viaggio (Trip)
             "fuel_trip", "fuel_avg", // viaggio dei consumi e media dei viaggi lunghi (FuelTrip)
             dev.openboxauto.obd.FuelPrices.KEY_DATA, dev.openboxauto.obd.FuelPrices.KEY_NEXT, // prezzi MIMIT scaricati
+            dev.openboxauto.cams.SpeedCams.KEY_NEXT, dev.openboxauto.cams.SpeedCams.KEY_SEEN_ISO, // autovelox: scaricamento e paese della rete
             "update_check_last", // ora dell'ultimo controllo degli aggiornamenti
             "obd_vin", // telaio della prima versione della scheda OBD (personale; Garage lo sposta)
         ),
@@ -84,6 +85,7 @@ object Backup {
             Parking.KEY_PREFIX, // dove e' parcheggiata l'auto
             dev.openboxauto.obd.ObdVehicle.MODELS_PREFIX, // modelli scaricati da vPIC: si richiedono
             dev.openboxauto.obd.ObdAlerts.SEEN_PREFIX, // codici guasto gia' visti per auto
+            dev.openboxauto.cams.SpeedCams.KEY_DAY, // data degli elenchi degli autovelox scaricati
             GarageReminder.KEY_NOTIFIED, // promemoria delle scadenze gia' mostrati
         ),
     )

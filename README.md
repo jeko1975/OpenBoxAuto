@@ -95,7 +95,8 @@ The buttons on the left say a value of the car and light up with its state (blin
 a look): voltage, service date, oil temperature, catalyst temperature, fuel and range. The others
 open the music app, the AI assistant, the navigation app or an app of your choice (P1), read the
 trouble codes (SCAN), show the turbo pressure, control the music and listen for a voice command.
-AUTO CRUISE splits the screen and starts navigation home, PURSUIT leaves only speed and revs and
+With speed camera alerts on, RADAR lights up, blinks near a camera and says the distance and limit of the next
+one ahead, besides opening the navigation app. AUTO CRUISE splits the screen and starts navigation home, PURSUIT leaves only speed and revs and
 mutes message alerts. The modes change the screen, never the driving. EJECT is just for show.
 
 ![OBD dashboard in the K.I.T.T. style: red segment speed inside an LED arc, three-column voice bars between two columns of lit buttons, green rev arc and bars on the right](docs/screenshots/obd-kitt.png)
@@ -127,6 +128,12 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   the car. The same cards open on the phone too (its own dashboard: from the app, or from the «Dashboard» shortcut that appears when you
   hold the app icon, which can be dragged to the Home screen):
   while it is in front the screen stays on and the phone does not lock.
+- **Fixed speed camera alerts (off by default).** A strip above any app with the speed limit sign and
+  the distance counting down, for cameras marked on OpenStreetMap. The list of a whole country is
+  downloaded and matched on the phone, so your position never leaves it. The data is incomplete and may be
+  old, covers fixed cameras only, and is no reason not to respect the limits. In some countries (Germany,
+  Switzerland and France among them) such alerts are banned or restricted while driving: the app
+  pauses them when the mobile network says you are there, but checking the local rules is up to you.
 - **Favorites card sizes.** One cell, two or three cells side by side or stacked, or a bar
   along the left, right, top or bottom edge of the dashboard (as tall or as wide as the
   screen, with as many apps as fit); the other cards use the space that is left.
@@ -418,7 +425,8 @@ debugging; OpenBoxAuto's own Kotlin implementation of adb's pairing protocol and
 SPAKE2, no code copied),
 [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) and
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
-[Open-Meteo](https://open-meteo.com/). On Android 11 the pairing uses
+[Open-Meteo](https://open-meteo.com/). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). On Android 11 the pairing uses
 [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0) to read the
 TLS keying material from the system's Conscrypt: that call only became public in Android 12.
 

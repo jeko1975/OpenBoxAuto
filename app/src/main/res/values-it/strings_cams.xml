@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi autovelox (cams/SpeedCams.kt, cams/SpeedCamUi.kt, car/MessageBanner.kt, tasto RADAR di car/KittPanel.kt). -->
+<resources>
+    <string name="cam_section">Autovelox</string>
+    <string name="cam_title">Avvisi autovelox</string>
+    <string name="cam_on">Una striscia sullo schermo dell\'auto, sopra qualsiasi app, vicino a un autovelox fisso segnato su OpenStreetMap</string>
+    <string name="cam_off">Spenti. Avvisano degli autovelox fissi segnati su OpenStreetMap</string>
+    <string name="cam_country">Paese</string>
+    <string name="cam_sound">Suono in auto</string>
+    <string name="cam_sound_on">Un breve rintocco nelle casse dell\'auto</string>
+    <string name="cam_sound_off">Spento: solo la striscia sullo schermo</string>
+    <string name="cam_info">Cosa sapere</string>
+    <string name="cam_credit">© OpenStreetMap contributors · ODbL</string>
+    <string name="cam_downloading">Scarico l\'elenco…</string>
+    <string name="cam_download_failed">Elenco non scaricato: controlla la connessione</string>
+    <string name="cam_no_data">elenco non ancora scaricato</string>
+    <string name="cam_data_day">dati del %1$s</string>
+    <string name="cam_suspended">Sospesi: sei in un paese che li vieta (%1$s)</string>
+    <string name="cam_update_now">Aggiorna ora</string>
+    <string name="cam_accept">Accendi</string>
+    <string name="cam_warning">Le postazioni vengono da OpenStreetMap, scritto da volontari: ne mancano molte, qualcuna è vecchia o sbagliata. Solo autovelox fissi, mai i controlli mobili. Nessun avviso non vuol dire nessun controllo: i limiti si rispettano comunque.</string>
+    <string name="cam_warning_law">In alcuni paesi questi avvisi durante la guida sono vietati o limitati, anche in un\'app del telefono. Secondo le fonti controllate a dicembre 2026: %1$s. Se la rete del telefono dice che sei lì, gli avvisi si sospendono. Le regole cambiano: controlla quelle del paese in cui guidi.</string>
+    <string name="cam_info_data">L\'elenco di tutto il paese si scarica dal repository GitHub dell\'app, circa una volta alla settimana e in Wi-Fi; il confronto con la tua posizione si fa sul telefono, e la posizione non esce mai. Se il senso di marcia controllato non è noto, l\'avviso vale nei due sensi.</string>
+    <string name="cam_banner_title">Autovelox</string>
+    <string name="cam_banner_average">Controllo velocità media</string>
+    <string name="cam_banner_no_limit">Fisso · limite non segnato</string>
+    <string name="cam_banner_source">Fisso · © OpenStreetMap</string>
+    <string name="cam_say_ahead">Autovelox fra %1$s.</string>
+    <string name="cam_say_average">Controllo della velocità media fra %1$s.</string>
+    <string name="cam_say_limit">Limite %1$s.</string>
+    <string name="cam_say_limit_unknown">Il limite non è segnato.</string>
+    <string name="cam_say_none">Nessun autovelox segnato davanti nei prossimi %1$s.</string>
+    <string name="cam_say_no_position">Non ho la posizione.</string>
+    <string name="cam_say_no_data">L\'elenco degli autovelox non è ancora scaricato.</string>
+    <string name="cam_say_suspended">Avvisi autovelox sospesi: in questo paese non si possono usare.</string>
+</resources>
