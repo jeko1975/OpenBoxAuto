@@ -359,7 +359,8 @@ class SurfaceRenderer(
     // ---- ciclo di vita ----
 
     override fun onCreate(owner: LifecycleOwner) {
-        carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
+        // L'auto puo' staccarsi mentre la sessione parte. Il resto si registra lo stesso: lo toglie onDestroy.
+        val connected = hostCall("superficie") { carContext.getCarService(AppManager::class.java).setSurfaceCallback(this) }
         ServiceBridge.addListener(serviceListener)
         CarPaneState.addListener(paneListener)
         LauncherPrefs.prefs(carContext).registerOnSharedPreferenceChangeListener(zoomListener)
@@ -371,7 +372,7 @@ class SurfaceRenderer(
         dev.openboxauto.obd.ObdAlerts.addListener(obdAlertListener)
         dev.openboxauto.cams.SpeedCams.addListener(camListener)
         current = this
-        Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
+        if (connected) Diag.log("Sessione auto avviata (Car API ${carContext.carAppApiLevel}), attendo la superficie")
     }
 
     override fun onDestroy(owner: LifecycleOwner) {

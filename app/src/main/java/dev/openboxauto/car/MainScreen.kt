@@ -30,7 +30,7 @@ class MainScreen(
 
     init {
         // Schermo diviso, riquadro attivo o contenuto cambiati: si rifanno i pulsanti.
-        renderer.onSplitChanged = { invalidate() }
+        renderer.onSplitChanged = { hostCall("pulsanti") { invalidate() } }
     }
 
     override fun onGetTemplate(): Template {

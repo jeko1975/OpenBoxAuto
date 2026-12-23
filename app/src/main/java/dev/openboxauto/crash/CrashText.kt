@@ -127,7 +127,7 @@ internal object CrashText {
         "InvalidDisplayException", "CalledFromWrongThreadException", "BadParcelableException", "TransactionTooLargeException",
         "DeadObjectException", "DeadSystemException", "RemoteServiceException", "CannotDeliverBroadcastException",
         "ForegroundServiceDidNotStartInTimeException", "ForegroundServiceStartNotAllowedException", "CrashedByAdbException",
-        "NotFoundException", "InflateException", "OutOfResourcesException", "RejectedExecutionException", "TimeoutException",
+        "HostException", "NotFoundException", "InflateException", "OutOfResourcesException", "RejectedExecutionException", "TimeoutException",
     )
 
     private fun shortName(t: Throwable) = t.javaClass.name.substringAfterLast('.').substringAfterLast('$')
