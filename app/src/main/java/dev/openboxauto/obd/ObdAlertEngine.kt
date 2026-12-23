@@ -22,10 +22,13 @@ enum class ObdAlertKind(val severe: Boolean, val car: Boolean = true) {
     /** Spia motore appena accesa, senza codici nuovi. */
     MIL(false),
     /** Possibile ghiaccio: temperatura esterna bassa. */
-    ICE(false, car = false);
+    ICE(false, car = false),
+    /** Telefono che comincia a rallentare per il caldo, e se peggiora. */
+    PHONE_HOT(false, car = false),
+    PHONE_HOTTER(false, car = false);
 
     /** Chi passa davanti sulla striscia: guasti gravi, poi il resto dell'auto, poi gli avvisi di viaggio. */
-    val rank: Int get() = if (severe) 3 else if (car) 2 else 1
+    val rank: Int get() = if (severe) 4 else if (car) 3 else if (this == ICE) 2 else 1
 }
 
 /** Avviso da mostrare: [value] il valore letto, [codes] i codici nuovi, [mil] la spia. */

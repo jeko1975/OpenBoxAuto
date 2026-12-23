@@ -1,15 +1,20 @@
 package dev.openboxauto.drive
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
+import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.StringRes
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
 import dev.openboxauto.Weather
+import dev.openboxauto.car.AnimationSaver
 import dev.openboxauto.car.CarVoice
 import dev.openboxauto.car.VoiceEnd
 import dev.openboxauto.obd.Obd
@@ -20,7 +25,8 @@ import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.tr
 
 /**
- * Avvisi di viaggio che non sono guasti dell'auto: possibile ghiaccio ([IceRule]). Usano la striscia
+ * Avvisi di viaggio che non sono guasti dell'auto: possibile ghiaccio ([IceRule]) e telefono caldo
+ * ([HeatRule], che intanto ferma le animazioni con [AnimationSaver]). Usano la striscia
  * degli avvisi OBD ([ObdAlerts.post]) ma vengono dopo i guasti e dopo gli autovelox, aspettano la fine di
  * una telefonata e non coprono la voce del navigatore. Si fanno sentire con la voce dell'app
  * ([CarVoice]) o con un rintocco ([How]).
@@ -34,6 +40,7 @@ object DriveAlerts {
     const val KEY_PREFIX = "drive_alert_"
     private const val KEY_ICE_ON = "drive_alert_ice_on"
     private const val KEY_ICE = "drive_alert_ice"
+    private const val KEY_HEAT_ON = "drive_alert_heat_on"
     private const val KEY_SOUND = "drive_alert_sound"
 
     const val ICE_DEFAULT = 3.0
@@ -60,6 +67,9 @@ object DriveAlerts {
     fun iceLimit(context: Context): Double = prefs(context).getFloat(KEY_ICE, ICE_DEFAULT.toFloat()).toDouble()
     fun setIceLimit(context: Context, celsius: Double) = prefs(context).edit().putFloat(KEY_ICE, celsius.toFloat()).apply()
 
+    fun heatOn(context: Context) = prefs(context).getBoolean(KEY_HEAT_ON, true)
+    fun setHeat(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_HEAT_ON, on).apply()
+
     /** Come si fanno sentire, oltre alla striscia. */
     enum class How(val key: String, @StringRes val label: Int) {
         VOICE("voice", R.string.drive_alert_how_voice),
@@ -83,6 +93,7 @@ object DriveAlerts {
     private var startedAt = 0L
     private var lastTick = 0L
     private var ice: IceRule? = null
+    private var heat = HeatRule()
     private val queue = AlertQueue()
 
     private val tick = object : Runnable {
@@ -106,6 +117,8 @@ object DriveAlerts {
         main.removeCallbacks(tick)
         main.removeCallbacks(chime)
         queue.clear()
+        heat = HeatRule()
+        AnimationSaver.on = false
         app = null
         moving = { false }
     }
@@ -116,6 +129,21 @@ object DriveAlerts {
             val rule = ice?.takeIf { it.limit == iceLimit(context) } ?: IceRule(iceLimit(context)).also { ice = it }
             rule.onTick(now, carTemperature(), waitingCar(context, now), weather(now), moving())?.let { queue.add(now, it) }
         } else queue.remove(ObdAlertKind.ICE)
+
+        if (heatOn(context)) {
+            heat.onTick(now, thermalStatus(context), batteryCelsius(context))?.let {
+                if (it.kind == ObdAlertKind.PHONE_HOTTER) queue.remove(ObdAlertKind.PHONE_HOT)
+                queue.add(now, it)
+            }
+        } else {
+            heat = HeatRule()
+            queue.remove(ObdAlertKind.PHONE_HOT)
+            queue.remove(ObdAlertKind.PHONE_HOTTER)
+        }
+        if (AnimationSaver.on != heat.saving) {
+            AnimationSaver.on = heat.saving
+            Diag.log("Telefono ${if (heat.saving) "caldo: animazioni ferme" else "raffreddato: animazioni come prima"}")
+        }
 
         val due = queue.due(now, inCall(context))
         if (due.isEmpty()) return
@@ -150,6 +178,14 @@ object DriveAlerts {
         IceRule.Reading(it.temperature, now - (System.currentTimeMillis() - it.time))
     }
 
+    /** Quanto il telefono sta rallentando per il caldo, da 0 a 6. */
+    private fun thermalStatus(context: Context): Int? =
+        runCatching { context.getSystemService(PowerManager::class.java)?.currentThermalStatus }.getOrNull()
+
+    private fun batteryCelsius(context: Context): Double? =
+        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)?.takeIf { it != Int.MIN_VALUE }?.let { it / 10.0 }
+
     // ---- telefonate, navigatore e suono ----
 
     /** Telefonata che squilla o in corso, anche di WhatsApp e simili: si capisce dall'audio, senza permessi. */
@@ -172,16 +208,25 @@ object DriveAlerts {
 
     // ---- testi della striscia ----
 
-    fun title(a: ObdAlert): String = tr(R.string.drive_alert_ice)
+    fun title(a: ObdAlert): String = tr(when (a.kind) {
+        ObdAlertKind.PHONE_HOT -> R.string.drive_alert_heat
+        ObdAlertKind.PHONE_HOTTER -> R.string.drive_alert_hotter
+        else -> R.string.drive_alert_ice
+    })
 
-    fun detail(a: ObdAlert): String =
-        tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_car else R.string.drive_alert_ice_weather)
+    fun detail(a: ObdAlert): String = tr(when {
+        a.kind == ObdAlertKind.PHONE_HOT -> R.string.drive_alert_heat_detail
+        a.kind == ObdAlertKind.PHONE_HOTTER -> R.string.drive_alert_hotter_detail
+        a.source == TempSource.CAR -> R.string.drive_alert_ice_car
+        else -> R.string.drive_alert_ice_weather
+    })
 
     fun value(a: ObdAlert): String = a.value?.let { "${ObdPid.AMBIENT.format(it)} ${ObdPid.AMBIENT.unit}" }.orEmpty()
 
     /** La frase detta a voce. */
     private fun spoken(a: ObdAlert): String =
-        tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_say_car else R.string.drive_alert_ice_say_weather, value(a))
+        if (a.kind != ObdAlertKind.ICE) "${title(a)}. ${detail(a)}."
+        else tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_say_car else R.string.drive_alert_ice_say_weather, value(a))
 
-    fun icon(a: ObdAlert): Int = R.drawable.ic_snow
+    fun icon(a: ObdAlert): Int = if (a.kind == ObdAlertKind.ICE) R.drawable.ic_snow else R.drawable.ic_phone_hot
 }

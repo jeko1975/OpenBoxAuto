@@ -13,4 +13,9 @@
     <string name="drive_alert_how_off">Nur der Streifen</string>
     <string name="drive_alert_ice_say_car">Glätte möglich. Draußen: %1$s.</string>
     <string name="drive_alert_ice_say_weather">Glätte möglich. Laut Wetterdienst: %1$s.</string>
+    <string name="drive_alert_heat">Handy warm</string>
+    <string name="drive_alert_hotter">Handy sehr heiß</string>
+    <string name="drive_alert_heat_detail">Animationen pausieren, bis es abkühlt</string>
+    <string name="drive_alert_hotter_detail">Es wird langsamer: aus der Sonne nehmen</string>
+    <string name="drive_alert_heat_on">Ein Hinweis, wenn es langsamer wird; Animationen pausieren so lange und kommen von selbst zurück</string>
 </resources>

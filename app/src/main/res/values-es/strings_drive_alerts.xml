@@ -13,4 +13,9 @@
     <string name="drive_alert_how_off">Solo la franja</string>
     <string name="drive_alert_ice_say_car">Posible hielo. Fuera: %1$s.</string>
     <string name="drive_alert_ice_say_weather">Posible hielo. Según el tiempo: %1$s.</string>
+    <string name="drive_alert_heat">Teléfono caliente</string>
+    <string name="drive_alert_hotter">Teléfono muy caliente</string>
+    <string name="drive_alert_heat_detail">Animaciones paradas hasta que se enfríe</string>
+    <string name="drive_alert_hotter_detail">Va más lento: mantenlo lejos del sol</string>
+    <string name="drive_alert_heat_on">Un aviso cuando empieza a ir más lento; las animaciones se paran y luego vuelven solas</string>
 </resources>

@@ -142,7 +142,7 @@ class ObdClusterView(context: Context) : View(context) {
         when {
             CarScreen.hides(this) -> Unit // riparte da onScreen
             moving -> postInvalidateOnAnimation()
-            style == "eighties" -> postInvalidateDelayed(40)
+            style == "eighties" -> postInvalidateDelayed(if (AnimationSaver.on) 120 else 40)
             flashing -> postInvalidateDelayed(flashUntil - now)
         }
     }

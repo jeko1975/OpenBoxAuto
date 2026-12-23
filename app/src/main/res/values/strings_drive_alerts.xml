@@ -13,4 +13,9 @@
     <string name="drive_alert_how_off">Only the strip</string>
     <string name="drive_alert_ice_say_car">Possible ice. Outside: %1$s.</string>
     <string name="drive_alert_ice_say_weather">Possible ice. According to the weather: %1$s.</string>
+    <string name="drive_alert_heat">Hot phone</string>
+    <string name="drive_alert_hotter">Phone very hot</string>
+    <string name="drive_alert_heat_detail">Animations stopped until it cools down</string>
+    <string name="drive_alert_hotter_detail">It is slowing down: keep it out of the sun</string>
+    <string name="drive_alert_heat_on">A notice when it starts to slow down; meanwhile animations stop, then come back on their own</string>
 </resources>

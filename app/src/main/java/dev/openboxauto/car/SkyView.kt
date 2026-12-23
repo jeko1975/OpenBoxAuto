@@ -329,6 +329,7 @@ internal class SkyView(context: Context) : View(context) {
 
     /** Qualche secondo di movimento che rallenta fino a fermarsi. */
     fun animateIn() {
+        if (AnimationSaver.on) return stop() // telefono caldo: subito l'immagine ferma
         animator?.cancel()
         t = 0f
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -388,14 +389,14 @@ internal class SkyDrawable(private val radius: Float, private val plain: IntArra
     /** Movimento dall'istante [startedAt] (SystemClock.elapsedRealtime), se non e' gia' finito. */
     fun animateFrom(startedAt: Long) {
         from = startedAt
-        if (sky == null || SystemClock.elapsedRealtime() - from >= ANIM_MS) { stop(); return }
+        if (AnimationSaver.on || sky == null || SystemClock.elapsedRealtime() - from >= ANIM_MS) { stop(); return }
         if (animator != null) return
         animator = TimeAnimator().apply {
             var drawn = -FRAME_MS
             setTimeListener { _, total, _ ->
                 val view = callback as? View
                 // Scheda tolta (cruscotto ricostruito), finestra nascosta o auto su altro: ci si ferma.
-                if (view == null || !view.isAttachedToWindow || view.windowVisibility != View.VISIBLE || CarScreen.hides(view) ||
+                if (view == null || !view.isAttachedToWindow || view.windowVisibility != View.VISIBLE || CarScreen.hides(view) || AnimationSaver.on ||
                     SystemClock.elapsedRealtime() - from >= ANIM_MS) {
                     stop(); return@setTimeListener
                 }

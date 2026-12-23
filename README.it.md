@@ -1929,7 +1929,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           - Il meteo si aggiorna solo quando si vede il cruscotto: con un'altra app davanti per piu' di mezz'ora, e
             senza il sensore dell'auto, l'avviso tace.
           - In °C come tutta l'app, che non ha i Fahrenheit.
-        - Prove: `IceRuleTest`, `AlertQueueTest`; `DebugDriveAlertsActivity` finge la sessione dell'auto. Il 23/12 sul
+        - **Telefono caldo** (`drive/HeatRule.kt`, `car/AnimationSaver.kt`): un avviso quando Android dice che il telefono
+          comincia a rallentare (stato termico «moderato») o la batteria arriva a 45 °C; uno solo in piu' se peggiora
+          («grave», o 50 °C). Per 15 secondi almeno, e non lo si ridice prima di 20 minuti.
+          - Intanto si fermano sfondi animati, cielo e icone del meteo, e K.I.T.T. va piu' piano; dopo due minuti di
+            telefono raffreddato riprendono da dove erano. Le preferenze salvate non cambiano mai.
+          - La risoluzione dei riquadri non si tocca: ridimensionerebbe i display con le app aperte.
+        - Prove: `IceRuleTest`, `HeatRuleTest`, `AlertQueueTest`; `DebugDriveAlertsActivity` finge la sessione dell'auto. Il 23/12 sul
           Realme e, con la striscia, sul Pixel 7 col DHU: dall'auto (simulatore), dal meteo, con la navigazione. **Da
           provare in auto**: il sensore vero, la voce nelle casse, una telefonata.
       - **Registro delle chiusure improvvise** (`crash/`, `CrashLogActivity.kt`, `service/ShellCrash.kt`,

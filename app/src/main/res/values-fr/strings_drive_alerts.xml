@@ -13,4 +13,9 @@
     <string name="drive_alert_how_off">Bandeau seul</string>
     <string name="drive_alert_ice_say_car">Verglas possible. Dehors : %1$s.</string>
     <string name="drive_alert_ice_say_weather">Verglas possible. Selon la météo : %1$s.</string>
+    <string name="drive_alert_heat">Téléphone chaud</string>
+    <string name="drive_alert_hotter">Téléphone très chaud</string>
+    <string name="drive_alert_heat_detail">Animations arrêtées le temps qu\'il refroidisse</string>
+    <string name="drive_alert_hotter_detail">Il ralentit : gardez-le à l\'abri du soleil</string>
+    <string name="drive_alert_heat_on">Une alerte quand il commence à ralentir ; les animations s\'arrêtent puis reviennent toutes seules</string>
 </resources>

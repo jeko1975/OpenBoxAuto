@@ -99,6 +99,7 @@ object CarScenes {
     /** Pausa fra due fotogrammi: il movimento e' lento, 20 al secondo bastano e il telefono scalda meno. */
     private const val FRAME_MS = 50L
     private const val HIDDEN_MS = 500L
+    private const val MAX_STEP_MS = 250L
 
     /**
      * Lato lungo massimo di un disegno: gli schermi grandi (15 pollici, 2560x1440) e i riquadri a
@@ -176,17 +177,19 @@ object CarScenes {
     /**
      * Sfondo animato. Ogni disegno prenota il successivo: se la schermata non si vede non si
      * disegna, e quindi si ferma da sola; sui display dell'auto aspetta anche che l'auto torni
-     * a mostrarli ([CarScreen]), guardando due volte al secondo senza ridisegnare. Si muove anche con le animazioni di Android spente: chi
+     * a mostrarli ([CarScreen]) o che il telefono caldo si raffreddi ([AnimationSaver]), guardando due volte al secondo senza ridisegnare. Si muove anche con le animazioni di Android spente: chi
      * lo sceglie lo vuole animato, e per lo schermo fermo ci sono tutti gli altri.
      */
     private class LiveDrawable(scene: Scene) : Base(scene) {
         private var frame: LiveScenes.Frame? = null
         private var made = 0L
         private val madeFor = Rect()
-        private val start = SystemClock.uptimeMillis() - (STILL_AT * 1000).toLong()
+        /** Tempo della scena: avanza coi fotogrammi, cosi' dopo una pausa riprende da dov'era. */
+        private var played = (STILL_AT * 1000).toLong()
+        private var last = 0L
         private val next: Runnable = object : Runnable {
             override fun run() {
-                if (!CarScreen.hides(host())) invalidateSelf()
+                if (!CarScreen.hides(host()) && !AnimationSaver.on) invalidateSelf()
                 else scheduleSelf(this, SystemClock.uptimeMillis() + HIDDEN_MS)
             }
         }
@@ -215,10 +218,13 @@ object CarScenes {
             canvas.clipRect(b)
             canvas.translate(b.left.toFloat(), b.top.toFloat())
             if (b.width() != madeFor.width() || b.height() != madeFor.height()) canvas.scale(b.width().toFloat() / madeFor.width(), b.height().toFloat() / madeFor.height())
-            f.draw(canvas, (SystemClock.uptimeMillis() - start) / 1000f)
+            val now = SystemClock.uptimeMillis()
+            if (!AnimationSaver.on) played += (now - last).coerceIn(0, MAX_STEP_MS)
+            last = now
+            f.draw(canvas, played / 1000f)
             canvas.restore()
             unscheduleSelf(next)
-            scheduleSelf(next, SystemClock.uptimeMillis() + FRAME_MS)
+            scheduleSelf(next, SystemClock.uptimeMillis() + if (AnimationSaver.on) HIDDEN_MS else FRAME_MS)
         }
 
         override fun setVisible(visible: Boolean, restart: Boolean): Boolean {

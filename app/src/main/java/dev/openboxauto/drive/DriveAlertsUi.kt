@@ -19,6 +19,8 @@ class DriveAlertsUi(private val a: Activity) {
             { DriveAlerts.iceLimit(a) }, { a.getString(R.string.obd_alert_below, "${ObdPid.AMBIENT.format(it)} ${ObdPid.AMBIENT.unit}") }) {
             DriveAlerts.setIceLimit(a, it)
         }
+        PhoneUi.switchRow(card, R.drawable.ic_phone_hot, PhoneUi.CORAL, a.getString(R.string.drive_alert_heat), off,
+            DriveAlerts.heatOn(a), subtitleOn = a.getString(R.string.drive_alert_heat_on)) { DriveAlerts.setHeat(a, it) }
         choiceRow(card, R.drawable.ic_music, R.string.drive_alert_how, DriveAlerts.How.entries, null,
             { DriveAlerts.how(a) }, { a.getString(it.label) }) { DriveAlerts.setHow(a, it) }
         PhoneUi.addSection(page, card)

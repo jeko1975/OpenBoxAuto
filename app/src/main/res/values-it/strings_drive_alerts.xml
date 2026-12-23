@@ -13,4 +13,9 @@
     <string name="drive_alert_how_off">Solo la striscia</string>
     <string name="drive_alert_ice_say_car">Possibile ghiaccio. Fuori: %1$s.</string>
     <string name="drive_alert_ice_say_weather">Possibile ghiaccio. Secondo il meteo: %1$s.</string>
+    <string name="drive_alert_heat">Telefono caldo</string>
+    <string name="drive_alert_hotter">Telefono molto caldo</string>
+    <string name="drive_alert_heat_detail">Animazioni ferme finché si raffredda</string>
+    <string name="drive_alert_hotter_detail">Sta rallentando: tienilo lontano dal sole</string>
+    <string name="drive_alert_heat_on">Un avviso quando comincia a rallentare; intanto le animazioni si fermano e poi tornano da sole</string>
 </resources>
