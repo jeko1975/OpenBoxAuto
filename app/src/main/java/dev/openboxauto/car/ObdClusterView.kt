@@ -70,6 +70,7 @@ class ObdClusterView(context: Context) : View(context) {
     fun update(s: Obd.State, msg: String?) {
         st = s
         message = msg
+        kitt?.update(s)
         for (i in 0..4) {
             val v = s.values[PIDS[i].pid]
             has[i] = v != null && s.status == Obd.Status.CONNECTED
@@ -529,20 +530,23 @@ class ObdClusterView(context: Context) : View(context) {
 
     // ---- K.I.T.T. (anni '80): scanner, voce a barre, tasti luminosi con i suoni ----
 
-    /** Tasto finto: [group] 1 = modo di guida (uno solo acceso), 0 = acceso/spento, 2 = azione. */
-    private class KBtn(val label: String, val color: Int, val group: Int, var on: Boolean = false) {
+    /** Tasto luminoso; [on] = acceso nelle anteprime, dove non c'e' [kitt] a dire lo stato vero. */
+    private class KBtn(val label: String, val color: Int, val on: Boolean = false) {
         val rect = RectF()
         val lines = label.split('\n')
     }
 
-    /** 0-5 colonna a sinistra della voce, 6-11 a destra, 12-14 i modi sotto, 15-17 sotto la velocita'. */
+    /**
+     * Nell'ordine di [KittKey]: 0-5 colonna a sinistra della voce, 6-11 a destra, 12-14 i modi sotto,
+     * 15-17 sotto la velocita'.
+     */
     private val kButtons = listOf(
-        KBtn("ALT", K_LIME, 0, on = true), KBtn("OIL\nPRESS", K_YELLOW, 0), KBtn("OIL\nTEMP", K_RED, 0),
-        KBtn("EGT", K_RED, 0), KBtn("FUEL", K_RED, 0), KBtn("P1", K_ORANGE, 0),
-        KBtn("AUX", K_LIME, 0, on = true), KBtn("SAT\nCOMM", K_YELLOW, 0), KBtn("SCAN", K_RED, 0, on = true),
-        KBtn("RADAR", K_RED, 0), KBtn("TURBO\nBOOST", K_ORANGE, 2), KBtn("EJECT", K_RED, 2),
-        KBtn("AUTO\nCRUISE", K_LIME, 1), KBtn("NORMAL\nCRUISE", K_YELLOW, 1, on = true), KBtn("PURSUIT", K_RED, 1),
-        KBtn("AM", K_ORANGE, 0), KBtn("FM", K_LIME, 0, on = true), KBtn("CB", K_ORANGE, 0),
+        KBtn("ALT", K_LIME, on = true), KBtn("OIL\nPRESS", K_YELLOW), KBtn("OIL\nTEMP", K_RED),
+        KBtn("EGT", K_RED), KBtn("FUEL", K_RED), KBtn("P1", K_ORANGE),
+        KBtn("AUX", K_LIME, on = true), KBtn("SAT\nCOMM", K_YELLOW), KBtn("SCAN", K_RED, on = true),
+        KBtn("RADAR", K_RED), KBtn("TURBO\nBOOST", K_ORANGE), KBtn("EJECT", K_RED),
+        KBtn("AUTO\nCRUISE", K_LIME), KBtn("NORMAL\nCRUISE", K_YELLOW, on = true), KBtn("PURSUIT", K_RED),
+        KBtn("AM", K_ORANGE), KBtn("FM", K_LIME, on = true), KBtn("CB", K_ORANGE),
     )
     private val kVoiceRect = RectF()
     private val kScanRect = RectF()
@@ -554,6 +558,16 @@ class ObdClusterView(context: Context) : View(context) {
     private var kScanLast = 0L
     private var sfx: KittSfx? = null
 
+    /** Cosa fanno i tasti e lo stato delle loro luci; null nelle anteprime (solo disegno). */
+    var kitt: KittPanel? = null
+        set(v) {
+            field = v
+            v?.onChange = { if (style == "eighties") invalidate() }
+            v?.sfx = { sfx }
+        }
+
+    private val kMode: KittKey get() = kitt?.mode ?: KittKey.NORMAL
+
     /**
      * Tocco sul cruscotto (coordinate della vista): true se ha preso un tasto finto dello stile
      * K.I.T.T. (o la voce, che allora parla), con il suo suono.
@@ -563,12 +577,7 @@ class ObdClusterView(context: Context) : View(context) {
         val now = SystemClock.uptimeMillis()
         val s = sfx ?: KittSfx(context).also { sfx = it }
         if (kScanRect.contains(x, y)) {
-            // La barra dello scanner: il suo suono, con la luce che riparte da sinistra.
-            kButtons.first { it.label == "SCAN" }.on = true
-            s.playScanner((1000 / (kScanSpeed(now) * SCAN_RATE)).toLong(), 6) {
-                kScanPhase = 0.0
-                kScanLast = SystemClock.uptimeMillis()
-            }
+            playScanner(s, now, 6)
             invalidate()
             return true
         }
@@ -579,37 +588,37 @@ class ObdClusterView(context: Context) : View(context) {
         }
         val i = kButtons.indexOfFirst { it.rect.contains(x, y) }
         if (i < 0) return false
-        val b = kButtons[i]
-        when {
-            b.label.startsWith("TURBO") -> {
-                kTurboUntil = now + 1500; s.play(KittSfx.Fx.TURBO); flash("TURBO BOOST")
-                if (!s.custom(KittSfx.Slot.TURBO)) s.say(tr(R.string.kitt_say_turbo))
-            }
-            b.label == "EJECT" -> {
+        val k = KittKey.entries[i]
+        when (k) {
+            KittKey.TURBO -> { kTurboUntil = now + 1500; s.play(KittSfx.Fx.TURBO); flash("TURBO BOOST") }
+            KittKey.EJECT -> {
                 kEjectUntil = now + 1500; s.play(KittSfx.Fx.EJECT); flash("EJECT")
                 if (!s.custom(KittSfx.Slot.EJECT)) s.say(tr(R.string.kitt_say_eject))
             }
-            b.group == 1 -> {
-                kButtons.forEach { if (it.group == 1) it.on = it === b }
+            KittKey.AUTO, KittKey.NORMAL, KittKey.PURSUIT -> {
                 s.play(KittSfx.Fx.CHIRP)
-                if (!s.custom(KittSfx.Slot.MODE)) s.say(tr(when (i) { 12 -> R.string.kitt_say_auto; 14 -> R.string.kitt_say_pursuit; else -> R.string.kitt_say_normal }))
+                if (!s.custom(KittSfx.Slot.MODE)) s.say(tr(when (k) {
+                    KittKey.AUTO -> R.string.kitt_say_auto
+                    KittKey.PURSUIT -> R.string.kitt_say_pursuit
+                    else -> R.string.kitt_say_normal
+                }))
             }
-            b.label == "SCAN" -> {
-                b.on = !b.on
-                if (b.on) {
-                    s.playScanner((1000 / (kScanSpeed(now) * SCAN_RATE)).toLong(), 4) {
-                        kScanPhase = 0.0
-                        kScanLast = SystemClock.uptimeMillis()
-                    }
-                } else s.play(KittSfx.Fx.BLIP, 0)
-                if (!s.custom(KittSfx.Slot.SCANNER)) s.say(tr(if (b.on) R.string.kitt_say_scan_on else R.string.kitt_say_scan_off))
-            }
-            else -> { b.on = !b.on; s.play(KittSfx.Fx.BLIP, if (b.on) i else i - 5) }
+            KittKey.SCAN -> playScanner(s, now, 4)
+            else -> s.play(KittSfx.Fx.BLIP, i)
         }
+        kitt?.press(k)
         kPressed = i
         kPressedUntil = now + 180
         invalidate()
         return true
+    }
+
+    /** Il suono dello scanner, con la luce che riparte da sinistra. */
+    private fun playScanner(s: KittSfx, now: Long, passes: Int) {
+        s.playScanner((1000 / (kScanSpeed(now) * SCAN_RATE)).toLong(), passes) {
+            kScanPhase = 0.0
+            kScanLast = SystemClock.uptimeMillis()
+        }
     }
 
     override fun onDetachedFromWindow() {
@@ -618,8 +627,6 @@ class ObdClusterView(context: Context) : View(context) {
         sfx = null
         super.onDetachedFromWindow()
     }
-
-    private fun kOn(label: String) = kButtons.first { it.label == label }.on
 
     /** Cosa dice la voce: i valori principali e lo stato delle spie, o che l'auto non risponde. */
     private fun kittPhrase(): String {
@@ -661,18 +668,30 @@ class ObdClusterView(context: Context) : View(context) {
 
         // In fondo: gli altri valori in cifre (se l'auto li da').
         val wide = w / h > 1.3f
-        val items = extras().take(if (wide) 6 else 3)
+        val pursuit = kMode == KittKey.PURSUIT
+        val items = if (pursuit) emptyList() else extras().take(if (wide) 6 else 3)
         val tilesH = if (items.isEmpty()) 0f else h * 0.13f
         // In fondo restano i pallini delle pagine e, se c'e', l'avviso come riga di terminale.
         val foot = h * 0.045f
-        val msgH = if (message != null) h * 0.06f else 0f
+        // Coi tasti veri la riga c'e' sempre: cio' che dice un tasto non sposta gli altri.
+        val note = kitt?.note(now)
+        val row = note ?: message ?: kitt?.modeText()
+        val msgH = if (row != null) h * 0.06f else 0f
         val bt = pad + sh + pad
         val bottom = h - foot - msgH
         val bb = bottom - (if (tilesH > 0) tilesH + pad else 0f)
-        message?.let {
+        row?.let {
             text.textAlign = Paint.Align.CENTER
             text.textSize = msgH * 0.6f
-            text.color = if ((now / 600) % 2 == 0L) K_ORANGE else blend(0xFF000000.toInt(), K_ORANGE, 0.55f)
+            text.color = when {
+                note != null -> K_ORANGE
+                message == null -> K_DIM
+                (now / 600) % 2 == 0L -> K_ORANGE
+                else -> blend(0xFF000000.toInt(), K_ORANGE, 0.55f)
+            }
+            // Un po' piu' piccolo prima di tagliare: nello schermo diviso la riga e' corta.
+            val full = text.measureText("> " + it.uppercase())
+            if (full > w - 2 * pad) text.textSize *= max(0.75f, (w - 2 * pad) / full * 0.98f)
             c.drawText(fit("> " + it.uppercase(), w - 2 * pad, text), w / 2, bottom + msgH * 0.72f, text)
         }
         if (items.isNotEmpty()) {
@@ -691,7 +710,9 @@ class ObdClusterView(context: Context) : View(context) {
             }
         }
 
-        if (wide) {
+        if (pursuit) {
+            pursuitBlocks(c, pad, bt, w - pad, bb, pad, wide, now)
+        } else if (wide) {
             // Tre blocchi: velocita' | voce con i tasti | giri e barre.
             val zw = (w - 4 * pad) / 3
             val x1 = pad + zw * 1.02f
@@ -708,18 +729,49 @@ class ObdClusterView(context: Context) : View(context) {
         }
     }
 
+    /** Inseguimento: solo velocita' e giri, grandi, e i modi sotto per uscirne. */
+    private fun pursuitBlocks(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, pad: Float, wide: Boolean, now: Long) {
+        for (b in kButtons) b.rect.setEmpty()
+        kVoiceRect.setEmpty()
+        val modeH = (y1 - y0) * 0.14f
+        val bottom = y1 - modeH - pad
+        if (wide) {
+            val mid = (x0 + x1) / 2
+            speedBlock(c, x0, y0, mid - pad / 2, bottom, radio = false)
+            gaugeBlock(c, mid + pad / 2, y0, x1, bottom, bars = false)
+        } else {
+            val mid = (y0 + bottom) / 2
+            speedBlock(c, x0, y0, x1, mid - pad / 2, radio = false)
+            gaugeBlock(c, x0, mid + pad / 2, x1, bottom, bars = false)
+        }
+        modeButtons(c, x0, y1 - modeH, x1, y1, now)
+    }
+
+    /** I tre modi in fila. */
+    private fun modeButtons(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, now: Long) {
+        val cw = (x1 - x0) / 3
+        for (k in 0 until 3) {
+            kButtons[12 + k].rect.set(x0 + k * cw + cw * 0.04f, y0, x0 + (k + 1) * cw - cw * 0.04f, y1)
+            kButton(c, kButtons[12 + k], 12 + k, now)
+        }
+    }
+
     /** La velocita': cifre rosse in una finestra scura, dentro un arco di LED, giri sotto. */
-    private fun speedBlock(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float) {
+    private fun speedBlock(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, radio: Boolean = true) {
         gridPanel(c, x0, y0, x1, y1)
         val bw = x1 - x0
         val bh = y1 - y0
-        val cx = (x0 + x1) / 2
-        val r = min(bw * 0.44f, bh * 0.5f)
+        // Largo e basso (schermo diviso): la radio sta a destra dell'arco, con tasti da poter premere.
+        val side = radio && bw > bh * 1.8f
+        val sideW = if (side) bw * 0.26f else 0f
+        val cx = (x0 + x1 - sideW) / 2
+        // Senza la radio sotto, l'arco prende tutta l'altezza (scende di un terzo del raggio sotto il centro).
+        val r = min((bw - sideW) * 0.44f, bh * (if (radio && !side) 0.5f else 0.64f))
         val cy = y0 + bh * 0.06f + r
         val len = r * 0.16f
         arcLeds(c, cx, cy, r, len, 32, frac(IS), 160.0, 220.0, null)
         // Cifre piccole abbastanza da stare dentro l'arco senza coprirlo.
-        val digitH = r * 0.44f
+        val digitH = r * (if (radio && !side) 0.44f else 0.54f)
         val dw = digitH * 0.56f
         val unitW = digitH * 0.8f
         val winW = dw * 3.6f + unitW
@@ -741,6 +793,17 @@ class ObdClusterView(context: Context) : View(context) {
         text.textSize = digitH * 0.22f
         text.color = K_TEAL
         c.drawText(tr(R.string.obd_unit_kmh).uppercase(), x - dw * 0.05f, top + digitH, text)
+        if (!radio) return
+        if (side) {
+            val gap = bh * 0.06f
+            val ch = (bh - gap * 4) / 3
+            for (k in 0..2) {
+                val by = y0 + gap + k * (ch + gap)
+                kButtons[15 + k].rect.set(x1 - gap - sideW, by, x1 - gap, by + ch)
+                kButton(c, kButtons[15 + k], 15 + k, SystemClock.uptimeMillis())
+            }
+            return
+        }
         // Sotto l'arco: i tasti della radio.
         val rowTop = max(cy + r * 0.34f + len, top + digitH * 1.2f) + bh * 0.03f
         val rowH = min(bh * 0.13f, y1 - rowTop - bh * 0.04f)
@@ -764,9 +827,9 @@ class ObdClusterView(context: Context) : View(context) {
         val mw = x1 - x0
         val mh = y1 - y0
         val inset = min(mw, mh) * 0.03f
-        val modeH = mh * 0.15f
-        // Largo e basso (schermo diviso): i tasti di ogni lato su due colonne da tre.
+        // Largo e basso (schermo diviso): i tasti di ogni lato su due colonne da tre, e i modi piu' alti.
         val cols = if (mw / mh > 1.4f) 2 else 1
+        val modeH = mh * (if (cols == 2) 0.21f else 0.15f)
         val rows = 6 / cols
         val colW = mw * (if (cols == 2) 0.34f else 0.25f)
         val top = y0 + inset
@@ -782,22 +845,18 @@ class ObdClusterView(context: Context) : View(context) {
             kButtons[6 + k].rect.set(x1 - inset - colW + cx * cellW + cellW * 0.04f, ty + cellH * 0.08f,
                 x1 - inset - colW + (cx + 1) * cellW - cellW * 0.04f, ty + cellH - cellH * 0.08f)
         }
-        val mx0 = x0 + inset
-        val mcw = (mw - 2 * inset) / 3
-        for (k in 0 until 3) {
-            kButtons[12 + k].rect.set(mx0 + k * mcw + mcw * 0.04f, y1 - inset - modeH, mx0 + (k + 1) * mcw - mcw * 0.04f, y1 - inset)
-        }
-        for (i in 0..14) kButton(c, kButtons[i], i, now)
+        modeButtons(c, x0 + inset, y1 - inset - modeH, x1 - inset, y1 - inset, now)
+        for (i in 0..11) kButton(c, kButtons[i], i, now)
         kVoiceRect.set(x0 + inset * 2 + colW, top, x1 - inset * 2 - colW, bottom)
         drawVoice(c, kVoiceRect, now)
     }
 
     /** A destra: arco verde dei giri con le cifre, barre del liquido, del carburante e del carico. */
-    private fun gaugeBlock(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float) {
+    private fun gaugeBlock(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, bars: Boolean = true) {
         gridPanel(c, x0, y0, x1, y1)
         val bw = x1 - x0
         val bh = y1 - y0
-        val r = min(bw * 0.4f, bh * 0.36f)
+        val r = min(bw * (if (bars) 0.4f else 0.44f), bh * (if (bars) 0.36f else 0.78f))
         val cx = (x0 + x1) / 2
         val cy = y0 + bh * 0.06f + r
         arcLeds(c, cx, cy, r, r * 0.17f, 26, frac(IR), 180.0, 180.0, K_LIME)
@@ -809,11 +868,12 @@ class ObdClusterView(context: Context) : View(context) {
         text.textSize = r * 0.13f
         text.color = K_TEAL
         c.drawText(tr(R.string.obd_dash_rpm_scale).uppercase().replace("×1000 ", ""), cx, cy + r * 0.08f, text)
+        if (!bars) return
         // Barre orizzontali.
-        val bars = listOf(Triple("TEMP", IC, true), Triple("FUEL", IF, false), Triple("LOAD", IL, true))
+        val rows = listOf(Triple("TEMP", IC, true), Triple("FUEL", IF, false), Triple("LOAD", IL, true))
         val top = cy + r * 0.25f
-        val rowH = (y1 - top - bh * 0.04f) / bars.size
-        for ((k, bar) in bars.withIndex()) {
+        val rowH = (y1 - top - bh * 0.04f) / rows.size
+        for ((k, bar) in rows.withIndex()) {
             val y = top + k * rowH
             text.textAlign = Paint.Align.LEFT
             text.textSize = rowH * 0.28f
@@ -875,15 +935,15 @@ class ObdClusterView(context: Context) : View(context) {
         line.strokeCap = Paint.Cap.ROUND
     }
 
-    /** Luce rossa che corre avanti e indietro, con la scia; piu' veloce in inseguimento e col turbo. */
     /** Passaggi al secondo della luce dello scanner, secondo il modo e il turbo. */
     private fun kScanSpeed(now: Long): Double = when {
         now < kTurboUntil || now < kEjectUntil -> 3.2
-        kOn("PURSUIT") -> 1.9
-        kOn("AUTO\nCRUISE") -> 1.3
+        kMode == KittKey.PURSUIT -> 1.9
+        kMode == KittKey.AUTO -> 1.3
         else -> 1.0
     }
 
+    /** Luce rossa che corre avanti e indietro, con la scia; piu' veloce in inseguimento e col turbo. */
     private fun drawScanner(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, now: Long) {
         gridPanel(c, x0, y0, x1, y1)
         kScanRect.set(x0, y0, x1, y1)
@@ -892,15 +952,13 @@ class ObdClusterView(context: Context) : View(context) {
         val cw = (x1 - x0 - 2 * inset) / n
         val dt = if (kScanLast == 0L) 0L else (now - kScanLast).coerceIn(0, 100)
         kScanLast = now
-        val on = kOn("SCAN") || now < kEjectUntil
-        if (on) kScanPhase = (kScanPhase + dt / 1000.0 * kScanSpeed(now) * SCAN_RATE) % 2.0
+        kScanPhase = (kScanPhase + dt / 1000.0 * kScanSpeed(now) * SCAN_RATE) % 2.0
         val tri = if (kScanPhase < 1) kScanPhase else 2 - kScanPhase
         val head = tri * (n - 1)
         val dir = if (kScanPhase < 1) 1 else -1
         for (k in 0 until n) {
             val behind = (head - k) * dir
             val glow = when {
-                !on -> 0f
                 behind >= -0.5 -> exp(-max(0.0, behind) * 0.9).toFloat() * (if (behind < 0) (1 + behind * 2).toFloat() else 1f)
                 else -> 0f
             }.coerceIn(0f, 1f)
@@ -939,7 +997,13 @@ class ObdClusterView(context: Context) : View(context) {
     /** Un tasto luminoso: acceso pieno, spento scuro ma col suo colore; EJECT con le strisce. */
     private fun kButton(c: Canvas, b: KBtn, i: Int, now: Long) {
         val pressed = i == kPressed && now < kPressedUntil
-        val active = b.on || (b.label.startsWith("TURBO") && now < kTurboUntil) ||
+        val lamp = kitt?.lamp(KittKey.entries[i])
+        val on = when (lamp) {
+            null -> b.on
+            KittPanel.Lamp.BLINK -> (now / 450) % 2 == 0L
+            else -> lamp == KittPanel.Lamp.ON
+        }
+        val active = on || (b.label.startsWith("TURBO") && now < kTurboUntil) ||
             (b.label == "EJECT" && now < kEjectUntil && (now / 150) % 2 == 0L)
         val rr = b.rect.height() * 0.06f
         if (b.label == "EJECT") {

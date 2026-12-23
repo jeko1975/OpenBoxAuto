@@ -34,7 +34,11 @@ enum class ObdPid(
     // rapporto aria/carburante comandato (lambda, utile soprattutto per il gasolio).
     FUEL_RATE(0x5E, R.string.fuel_pid_rate, R.string.fuel_unit_lh, 2, 1, { (it[0] * 256 + it[1]) / 20.0 }),
     MAF(0x10, R.string.fuel_pid_maf, R.string.fuel_unit_gs, 2, 1, { (it[0] * 256 + it[1]) / 100.0 }),
-    LAMBDA(0x44, R.string.fuel_pid_lambda, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 });
+    LAMBDA(0x44, R.string.fuel_pid_lambda, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }),
+    // Per i tasti K.I.T.T. ([dev.openboxauto.car.KittPanel]): temperatura del catalizzatore (bancata 1) e
+    // pressione dell'aria fuori, che tolta al collettore da' la pressione del turbo.
+    CATALYST(0x3C, R.string.obd_pid_catalyst, R.string.obd_unit_celsius, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }),
+    BARO(0x33, R.string.obd_diag_baro, R.string.obd_unit_kpa, 1, 0, { it[0].toDouble() });
 
     val label: String get() = tr(labelRes)
     val unit: String get() = tr(unitRes)

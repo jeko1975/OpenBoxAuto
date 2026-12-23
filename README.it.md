@@ -1486,6 +1486,39 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           prevista»; se i controlli corrispondono a un altro lettore; quante prove danno i test
           interni e in quanto tempo (nel registro «OBD: diagnosi in … ms» e «OBD: test interni in
           … ms»); se le lancette restano fluide mentre legge. Non serve cancellare niente.
+      - **Tasti veri nello stile K.I.T.T.** (`car/KittPanel.kt`, agganci in `ObdClusterView`,
+        `CarObdActivity` e `SurfaceRenderer`): prima si accendevano e basta, ora ognuno fa qualcosa.
+        Cio' che dice la voce compare anche nella riga in basso; un dato che l'auto non da' si dice
+        che manca, non si inventa.
+        - **A sinistra i dati**, con la luce accesa se va bene, lampeggiante se c'e' da guardare,
+          spenta se il dato non c'e' (soglie degli avvisi OBD): ALT tensione (PID 42); OIL PRESS
+          scadenza del tagliando dal garage, perche' la pressione dell'olio non e' fra i dati OBD
+          standard; OIL TEMP olio (5C) o, se manca, il liquido, dicendolo; EGT catalizzatore (3C);
+          FUEL livello, autonomia, consumo medio e costo del viaggio; P1 apre l'app scelta nelle
+          impostazioni OBD, «Tasti K.I.T.T.».
+        - **A destra le azioni**: AUX app musicale predefinita, SAT COMM assistente AI, SCAN legge i
+          codici di errore (mode 03) e dice quanti sono, RADAR navigatore nell'altro riquadro (non
+          ha dati sugli autovelox), TURBO BOOST pressione del turbo adesso e massima da quando il
+          cruscotto e' aperto (collettore 0B meno aria esterna 33). EJECT resta di scena.
+        - **Radio**: AM brano precedente, FM play/pausa (acceso se suona), CB comando vocale.
+        - **Modi**: AUTO CRUISE divide lo schermo e avvia il navigatore verso Casa (se una
+          navigazione e' gia' in corso la mostra e basta; se il navigatore non ha il permesso di
+          posizione lo dice, perche' Maps si apre ma non parte e non spiega niente), NORMAL CRUISE schermo intero, PURSUIT
+          solo velocita' e giri, grandi, senza gli avvisi dei messaggi (quelli dei guasti restano).
+          Cambiano solo lo schermo, mai la guida: la voce ora dice «Navigazione attiva».
+        - Sulla dashboard del telefono le app si aprono sul telefono; CB e' solo per l'auto. Nelle
+          anteprime degli stili i tasti restano disegnati.
+        - Prova (build di debug): `DebugObdActivity --es source sim --ez dash true` apre il
+          cruscotto del telefono; con `--es pids 0C,0D,05` un'auto che da' pochi dati.
+        - Provato il 23/12 col simulatore. Sul DHU col Pixel 7 (Android 17, telefono bloccato), a
+          schermo intero: FM e AM con Spotify, OIL PRESS, FUEL, TURBO BOOST, SCAN, RADAR, AUX, SAT
+          COMM, P1, CB («Ti ascolto…», nessun comando detto). AUTO CRUISE con Waze (indicazioni
+          partite) e con Maps senza posizione (avviso); NORMAL CRUISE anche dal riquadro destro;
+          in PURSUIT un messaggio non si vede e l'avviso di temperatura si'. Sulla dashboard del
+          telefono del Realme (Android 11) i tasti dei dati, anche con un'auto che ne da' pochi, e
+          la scelta di P1.
+        - **Non provato**: su un'auto vera; AUTO CRUISE con Maps che ha la posizione; come si
+          sentono le frasi della voce (dalle prove si vede solo la riga in basso).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -146,7 +146,9 @@ class SimulatorTransport : ObdTransport {
             0x42 -> (volts * 1000).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x0F -> "%02X".format(24 + 40)
             0x11 -> "%02X".format(((if (speed < 1) 0.0 else load * 0.8) * 255 / 100).toInt())
-            0x0B -> "%02X".format((30 + load * 0.8).toInt())
+            0x0B -> "%02X".format((30 + load * 1.9).toInt()) // oltre i 100 kPa sotto carico: il turbo spinge
+            0x33 -> "%02X".format(100)
+            0x3C -> ((min(620.0, 60 + t * 6) + load * 2 + 40) * 10).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x5C -> "%02X".format((min(98.0, 20 + t * 0.45) + 40).toInt())
             0x46 -> "%02X".format(12 + 40)
             0x10 -> (maf * 100).toInt().let { "%02X%02X".format(it / 256, it % 256) }
@@ -181,7 +183,7 @@ class SimulatorTransport : ObdTransport {
 
         /** PID che l'auto finta dice di avere (DebugObdActivity --es pids). */
         @Volatile
-        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x41, 0x42, 0x46, 0x51, 0x5C)
+        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x33, 0x3C, 0x41, 0x42, 0x46, 0x51, 0x5C)
 
         @Volatile
         var withDtcs = true

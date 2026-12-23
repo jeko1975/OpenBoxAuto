@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import dev.openboxauto.PhoneUi.dp
+import dev.openboxauto.car.KittPanel
 import dev.openboxauto.car.KittSfx
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdAlerts
@@ -122,6 +123,23 @@ class ObdSettingsActivity : Activity() {
             setPadding(dp(this@ObdSettingsActivity, 4), dp(this@ObdSettingsActivity, 6), dp(this@ObdSettingsActivity, 4), 0)
         })
 
+        // ---- tasti dello stile K.I.T.T.: solo P1 si sceglie ----
+        val keys = PhoneUi.section(this, getString(R.string.kitt_p1_section))
+        var p1: PhoneUi.Row? = null
+        p1 = PhoneUi.row(keys, R.drawable.ic_apps, PhoneUi.CORAL, getString(R.string.kitt_p1_app), p1Label()) {
+            AutoStartDialog.pickApp(this, getString(R.string.kitt_p1_app), AutoStartDialog.loadApps(this), R.string.dash_music_app_none) {
+                KittPanel.setP1App(this, it)
+                p1?.subtitle?.text = p1Label()
+            }
+        }
+        PhoneUi.addSection(page, keys)
+        page.addView(TextView(this).apply {
+            text = getString(R.string.kitt_p1_hint)
+            textSize = 12f
+            setTextColor(PhoneUi.MUTED)
+            setPadding(dp(this@ObdSettingsActivity, 4), dp(this@ObdSettingsActivity, 6), dp(this@ObdSettingsActivity, 4), 0)
+        })
+
         // ---- suoni dello stile K.I.T.T.: file dell'utente, solo su questo telefono ----
         val sounds = PhoneUi.section(this, getString(R.string.kitt_sounds_section))
         soundRows.clear()
@@ -199,6 +217,8 @@ class ObdSettingsActivity : Activity() {
             .setNegativeButton(R.string.obd_cancel, null)
             .show()
     }
+
+    private fun p1Label() = AutoStartPrefs.label(this, KittPanel.p1App(this))
 
     private val soundRows = HashMap<KittSfx.Slot, PhoneUi.Row>()
     private var pickingSound: KittSfx.Slot? = null

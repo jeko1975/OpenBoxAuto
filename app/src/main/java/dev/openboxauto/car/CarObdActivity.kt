@@ -56,6 +56,8 @@ open class CarObdActivity : Activity() {
     private val pane: Int get() = if (this is CarObdActivity2) 1 else 0
     /** Aperto dalla dashboard del telefono: niente auto dietro, si chiude e basta. */
     private val phone: Boolean get() = this is PhoneObdActivity
+    /** Cosa fanno i tasti dello stile K.I.T.T. */
+    private val kitt by lazy { KittPanel(this, pane, phone) }
     private val density get() = resources.displayMetrics.density
     /** Scala dei testi della seconda pagina, dall'altezza (1 = 400 dp). */
     private var scale = 1f
@@ -74,7 +76,7 @@ open class CarObdActivity : Activity() {
         super.onCreate(savedInstanceState)
         root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
-        cluster = ObdClusterView(this)
+        cluster = ObdClusterView(this).also { it.kitt = kitt }
         details = FrameLayout(this).apply { setBackgroundColor(0xFF0B0E12.toInt()) }
         dots = LinearLayout(this).apply { gravity = Gravity.CENTER }
         root.addView(cluster, FrameLayout.LayoutParams(-1, -1))
@@ -93,6 +95,7 @@ open class CarObdActivity : Activity() {
     override fun onResume() {
         super.onResume()
         cluster.style = ObdDashStyle.get(this)
+        syncKitt()
         Obd.addListener(update)
         Obd.acquire(tag, all = true, fast = true)
         if (Obd.state.status == Obd.Status.CONNECTED) Obd.requestDtcs()
@@ -100,7 +103,11 @@ open class CarObdActivity : Activity() {
         root.post { layoutPages() }
     }
 
+    /** Le luci dei tasti si aggiornano solo con lo stile K.I.T.T. in vista. */
+    private fun syncKitt() = if (cluster.style == "eighties") kitt.start() else kitt.stop()
+
     override fun onPause() {
+        kitt.stop()
         Obd.removeListener(update)
         Obd.release(tag)
         super.onPause()
@@ -291,6 +298,7 @@ open class CarObdActivity : Activity() {
         box.addView(button(getString(R.string.obd_dash_style_row, ObdDashStyle.style(this).label), 0xFF2A3340.toInt()) {
             ObdUi.chooseDashStyle(this) { st ->
                 cluster.style = st.id
+                syncKitt()
                 detailsKey = ""
                 refresh()
             }

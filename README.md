@@ -56,11 +56,18 @@ Choosing a card style with animated previews (speedometer, Large panes, made-up 
 ![Grid of the ten speedometer styles, each drawn as a small animated card, the chosen one framed in blue](docs/screenshots/style-previews.png)
 
 The K.I.T.T. style of the OBD dashboard, a tribute to the talking car of the 80s series: red
-scanner, voice bars, lit buttons you can press, each with its own sound (generated in the app),
+scanner, voice bars, lit buttons that do real things, each with its own sound (generated in the app),
 a scanner bar that sounds in time with its light when tapped (each sound can be replaced
 with an audio file of your own in the OBD settings; it stays on that phone only), and a voice that reads out
 speed, revs and engine temperature through the phone's speech synthesis. Sounds and voice play
 like navigation prompts, so Android Auto sends them to the car speakers.
+
+The buttons on the left say a value of the car and light up with its state (blinking when it needs
+a look): voltage, service date, oil temperature, catalyst temperature, fuel and range. The others
+open the music app, the AI assistant, the navigation app or an app of your choice (P1), read the
+trouble codes (SCAN), show the turbo pressure, control the music and listen for a voice command.
+AUTO CRUISE splits the screen and starts navigation home, PURSUIT leaves only speed and revs and
+mutes message alerts. The modes change the screen, never the driving. EJECT is just for show.
 
 ![OBD dashboard in the K.I.T.T. style: red segment speed inside an LED arc, three-column voice bars between two columns of lit buttons, green rev arc and bars on the right](docs/screenshots/obd-kitt.png)
 
@@ -329,8 +336,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   right and hides by itself.
 - The OBD card supports classic Bluetooth (SPP) and Bluetooth LE ELM327 adapters, not Wi-Fi
   ones yet. The OBD card and the K.I.T.T. dashboard have been used in a real car with a Bluetooth
-  LE adapter; the full diagnosis (pending and permanent codes, saved fault data, emissions checks,
-  self-tests) has been tested with the built-in simulator only.
+  LE adapter; the functions behind the K.I.T.T. buttons (new in 0.22.0) and the full diagnosis (pending and permanent codes, saved fault data, emissions checks,
+  self-tests) have been tested with the built-in simulator only.
 - The fuel card's figures are estimates, tested with the built-in simulator only, not yet in a car. On a diesel that
   gives neither the fuel rate nor lambda, consumption from the air flow reads higher than real.
 - **Android 17:** if OpenBoxAuto's process is killed while it is projecting (force stop, an

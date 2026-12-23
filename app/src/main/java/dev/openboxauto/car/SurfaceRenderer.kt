@@ -271,7 +271,8 @@ class SurfaceRenderer(
 
     /** Messaggio nuovo: la striscia compare solo con le app vere (compositore pronto). */
     private val messageListener: (dev.openboxauto.MessageAlerts.Message) -> Unit = { msg ->
-        if (compositor != null) banner.show(msg)
+        // In inseguimento (K.I.T.T.) tacciono i messaggi; gli avvisi dei guasti no.
+        if (compositor != null && !KittPanel.pursuitShown) banner.show(msg)
     }
 
     /**
@@ -582,6 +583,45 @@ class SurfaceRenderer(
             runCatching { service.launch(displayId, component) }
                 .onFailure { Diag.error("avvio di $component", it) }
         }
+    }
+
+    // ---- tasti dello stile K.I.T.T. ([KittPanel]) ----
+
+    /** Riquadro dove aprire qualcosa dal cruscotto in [pane]: l'altro, se lo schermo e' o va diviso. */
+    private fun besidePane(pane: Int, split: Boolean): Int {
+        val c = compositor ?: return -1
+        if (split && !c.split) toggleSplit()
+        val target = if (c.split) 1 - pane else pane
+        if (c.displayId(target) < 0) return -1
+        c.focusedPane = target
+        rail.refresh()
+        return target
+    }
+
+    /** Apre l'app accanto al cruscotto; a schermo intero, senza [split], al suo posto. */
+    fun openBeside(pane: Int, component: String, split: Boolean) {
+        val target = besidePane(pane, split).takeIf { it >= 0 } ?: return
+        LauncherPrefs.addRecent(carContext, component)
+        dev.openboxauto.AutoStartPrefs.recordLaunch(carContext, target, component)
+        launchOn(compositor?.displayId(target) ?: return, component)
+    }
+
+    /** Come [openBeside], sempre con lo schermo diviso, con gli argomenti di `am start` (navigazione). */
+    fun startBeside(pane: Int, args: List<String>) {
+        val target = besidePane(pane, true).takeIf { it >= 0 } ?: return
+        val id = compositor?.displayId(target) ?: return
+        val service = ServiceBridge.service ?: return
+        launcher.execute {
+            runCatching { service.start(id, args) }.onFailure { Diag.error("avvio accanto al cruscotto", it) }
+        }
+    }
+
+    /** Schermo intero per il cruscotto in [pane]: se era a destra si riapre a sinistra ([component]). */
+    fun fullScreen(pane: Int, component: String) {
+        val c = compositor ?: return
+        if (!c.split) return
+        toggleSplit()
+        if (pane == 1) launchOn(c.displayId(0), component)
     }
 
     // ---- avvio automatico ----

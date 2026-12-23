@@ -25,6 +25,7 @@ import dev.openboxauto.obd.SimulatorTransport
  *                                diesel, multi, mixed, clone, can29, kline, iso (obd/SimulatedDiag.kt); riparte il collegamento
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez settings true             apre la configurazione OBD (non e' esportata)
+ * --ez dash true                 apre il cruscotto a tutto schermo del telefono (non e' esportato)
  * --ez garage true               apre il garage (non e' esportato)
  * --ez fuel_card true            accende la scheda Consumi su auto e telefono (false la spegne)
  * --ei tank 50 --ei cc 1500      serbatoio (litri) e cilindrata dell'auto in uso (0 = non detti)
@@ -106,6 +107,7 @@ class DebugObdActivity : Activity() {
             else -> if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
         }
         if (i.getBooleanExtra("settings", false)) startActivity(android.content.Intent(this, ObdSettingsActivity::class.java))
+        if (i.getBooleanExtra("dash", false)) startActivity(android.content.Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java))
         if (i.getBooleanExtra("garage", false)) startActivity(android.content.Intent(this, GarageActivity::class.java))
         finish()
     }

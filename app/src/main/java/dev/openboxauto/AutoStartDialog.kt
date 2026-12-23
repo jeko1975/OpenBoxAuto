@@ -23,7 +23,7 @@ import android.widget.TextView
  */
 object AutoStartDialog {
 
-    private class App(val component: String?, val label: String, val icon: Drawable?)
+    class App(val component: String?, val label: String, val icon: Drawable?)
 
     /** [onSaved] dopo "Salva", per aggiornare il riepilogo sul pulsante. */
     fun show(activity: Activity, onSaved: () -> Unit) {
@@ -106,8 +106,8 @@ object AutoStartDialog {
     }
 
     /** Elenco delle app con l'icona; la prima voce e' "Nessuna" (schermata iniziale). */
-    private fun pickApp(activity: Activity, title: String, apps: List<App>, onPick: (String?) -> Unit) {
-        val items = listOf(App(null, activity.getString(R.string.setup_autostart_none_item), null)) + apps
+    fun pickApp(activity: Activity, title: String, apps: List<App>, none: Int = R.string.setup_autostart_none_item, onPick: (String?) -> Unit) {
+        val items = listOf(App(null, activity.getString(none), null)) + apps
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         val adapter = object : BaseAdapter() {
@@ -139,7 +139,7 @@ object AutoStartDialog {
     }
 
     /** Le app del telefono, come nel launcher dell'auto. */
-    private fun loadApps(activity: Activity): List<App> {
+    fun loadApps(activity: Activity): List<App> {
         val pm = activity.packageManager
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .filter { it.activityInfo.packageName != activity.packageName }
