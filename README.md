@@ -4,6 +4,12 @@
 
 # OpenBoxAuto
 
+<p align="center">
+  <a href="docs/demo/openboxauto-demo.mp4"><img src="docs/demo/openboxauto-demo.webp" width="800" alt="Animated preview of OpenBoxAuto on the car screen: card dashboard, Google Maps, split screen with Calculator, next turn, OBD gauges, K.I.T.T. style, trouble codes explained, card styles"></a>
+  <br><a href="docs/demo/openboxauto-demo.mp4"><b>▶ Watch the full video</b></a> (55 s, no sound)
+  <br><sub>Recorded on Google's Desktop Head Unit, the car screen emulator, with demo data; OBD values are simulated.</sub>
+</p>
+
 **Any Android app on your car's screen, through Android Auto, without root and without other apps.**
 
 OpenBoxAuto turns your phone into an "AI box" like the Ottocast ones, with no extra hardware.

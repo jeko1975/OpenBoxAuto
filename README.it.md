@@ -4,6 +4,12 @@
 
 # OpenBoxAuto
 
+<p align="center">
+  <a href="docs/demo/openboxauto-demo.mp4"><img src="docs/demo/openboxauto-demo.webp" width="800" alt="Anteprima animata di OpenBoxAuto sullo schermo dell'auto: cruscotto a schede, Google Maps, schermo diviso con la Calcolatrice, prossima svolta, strumenti OBD, stile K.I.T.T., codici di errore spiegati, stili delle schede"></a>
+  <br><a href="docs/demo/openboxauto-demo.mp4"><b>▶ Guarda il video intero</b></a> (55 s, senza audio)
+  <br><sub>Ripreso sul Desktop Head Unit di Google, l'emulatore dello schermo dell'auto, con dati di prova; i valori OBD sono simulati.</sub>
+</p>
+
 Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.
 Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root**. Dal 22/12 senza
 Shizuku: il servizio lo avvia l'app stessa con il Debug wireless.
