@@ -2018,7 +2018,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         aperto Spotify). Ora per 1,2 s vale anche il posto di prima. Riguardava tutte le strisce, anche i guasti dell'auto.
         Nel riquadro stretto il primo tocco lo prende Android Auto per ingrandire l'app: la striscia si usa dal secondo.
       - **Prove di messaggi e voce** (23/12/2026, Pixel 7 con Android 17, DHU, solo notifiche finte e testo al posto della
-        voce): Leggi (la musica riceve l'ordine di abbassarsi, l'audio esce dal canale voce di Android Auto), Ferma,
+        voce): Leggi e lettura automatica (l'audio esce dal canale voce di Android Auto e la musica riceve la richiesta di
+        abbassarsi, ma era in pausa: non sentito a orecchio), tre messaggi di un gruppo in una lettura sola, Ferma,
         risposta dettata con «si'», «no», «cambia», silenzio, errore del microfono, microfono assente, risposta pronta con
         Invia, notifica sparita a meta', gruppo, notifica senza risposta, pagina delle impostazioni. Partita solo dopo si' o Invia.
         **Da provare in auto**: dettatura con voce vera (anche con un'altra app a schermo intero: Android puo' negare il
