@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-23 — Il primo tocco sulla striscia degli avvisi finiva all'app sotto (commit bec838b)
+- **Sintomo**: sull'auto, toccando la striscia di un avviso dopo un po' che non si toccava lo schermo, si apriva
+  l'app o la scheda che stava sotto (sul DHU: Spotify dalla scheda Musica).
+- **Causa**: al primo tocco Android Auto mostra il pulsante «indietro» e restringe l'area visibile; la striscia
+  scendeva di 76 px, e il tocco, che arriva circa mezzo secondo dopo, si confrontava col posto nuovo.
+- **Correzione**: `BannerSpot` tiene buono anche il posto di prima per 1,2 s, se la misura e' la stessa. Test in
+  `BannerSpotTest`; visto sul DHU col Pixel 7. Il riquadro stretto non cambia: li' il primo tocco lo prende Android
+  Auto per ingrandire l'app.
+
 ## 2026-12-23 — Pressione atmosferica due volte nei dati del guasto (commit c42c517)
 - **Sintomo**: nella pagina delle anomalie, sotto «Al momento del guasto», «Pressione atmosferica» c'era due
   volte con lo stesso valore.
