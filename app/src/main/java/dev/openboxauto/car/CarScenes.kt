@@ -11,7 +11,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.LruCache
-import android.view.Display
 import android.view.View
 import androidx.annotation.StringRes
 import dev.openboxauto.Diag
@@ -29,12 +28,6 @@ import java.util.concurrent.Executors
  * ricche chiedono qualche decimo di secondo), e poi si copia: intanto si vede il suo colore.
  */
 object CarScenes {
-    /**
-     * L'auto sta mostrando OpenBoxAuto. I display dei riquadri restano accesi anche quando
-     * Android Auto mostra un'altra app: senza saperlo gli sfondi animati lavorerebbero a vuoto.
-     */
-    @Volatile var carShown = true
-
 
     /** [id] e' quello salvato ("s:<id>"); il nome mostrato viene dalle risorse. */
     class Scene internal constructor(
@@ -182,8 +175,8 @@ object CarScenes {
 
     /**
      * Sfondo animato. Ogni disegno prenota il successivo: se la schermata non si vede non si
-     * disegna, e quindi si ferma da sola; sui display dell'auto aspetta anche che [carShown] torni
-     * vero, guardando due volte al secondo senza ridisegnare. Si muove anche con le animazioni di Android spente: chi
+     * disegna, e quindi si ferma da sola; sui display dell'auto aspetta anche che l'auto torni
+     * a mostrarli ([CarScreen]), guardando due volte al secondo senza ridisegnare. Si muove anche con le animazioni di Android spente: chi
      * lo sceglie lo vuole animato, e per lo schermo fermo ci sono tutti gli altri.
      */
     private class LiveDrawable(scene: Scene) : Base(scene) {
@@ -193,16 +186,15 @@ object CarScenes {
         private val start = SystemClock.uptimeMillis() - (STILL_AT * 1000).toLong()
         private val next: Runnable = object : Runnable {
             override fun run() {
-                if (carShown || !onCarDisplay()) invalidateSelf()
+                if (!CarScreen.hides(host())) invalidateSelf()
                 else scheduleSelf(this, SystemClock.uptimeMillis() + HIDDEN_MS)
             }
         }
 
-        private fun onCarDisplay(): Boolean {
+        private fun host(): View? {
             var c: Drawable.Callback? = callback
             while (c is Drawable) c = c.callback // dentro lo strato col velo della notte
-            val display = (c as? View)?.display ?: return false
-            return display.displayId != Display.DEFAULT_DISPLAY
+            return c as? View
         }
 
         override fun draw(canvas: Canvas) {

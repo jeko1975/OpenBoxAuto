@@ -1328,7 +1328,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           l'elenco. Si preparano su un thread a parte; intanto si vede il colore dello sfondo.
         - **Animati** (aurora, mare di luna, lucciole, colori vivi, nastri di luce): 20 fotogrammi al
           secondo, lenti e senza lampi; fermi se la schermata non si vede, anche quando
-          Android Auto mostra un'altra app (`CarScenes.carShown`). Si muovono anche con le animazioni
+          Android Auto mostra un'altra app (`CarScreen`). Si muovono anche con le animazioni
           di Android spente. Sfocati ai lati delle app in verticale restano fermi.
         - Lato massimo di un disegno 1920 px, poi si allarga: sullo schermo da 15,4" della Geely e
           coi riquadri a risoluzione tripla a piena misura servirebbero anche 30 MB.
@@ -1378,6 +1378,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           coincidono con quelle calcolate a parte sugli stessi file. Non ancora in auto.
         - Prove: `DebugObdActivity --es source sim --ez fuel_card true --ei tank 50
           --es fuel_price 1.85`; con `--es pids` si tolgono i PID per provare gli altri metodi.
+      - **Schede ferme quando l'auto mostra altro** (`car/CarScreen.kt`): con un'altra app di
+        Android Auto davanti i display dei riquadri restano accesi (le app aperte non devono
+        chiudersi), quindi per Android il cruscotto era sempre visibile e si ridisegnava a vuoto,
+        circa 30 volte al secondo. Ora `SurfaceRenderer` segnala quando la superficie arriva e se
+        ne va: `IconClock`, che muove le icone e le schede animate, si ferma e riparte al ritorno;
+        numeri e lancette saltano al valore nuovo senza scorrere. Si ferma solo il disegno: dati,
+        posizione, OBD e musica continuano, e la dashboard sul telefono non cambia. Chi aggiunge
+        una scheda animata usa `IconClock`, o chiede a `CarScreen.hides(view)`.
+        - Misurato il 23/12 sul Pixel 7 col DHU, Spotify davanti: da 154 a 5-7 fotogrammi in 5 s e
+          da circa 22% a 2-3% di un core, anche con uno sfondo animato; al ritorno di nuovo 156.
+          Con l'adattatore OBD collegato e in marcia non e' ancora stato misurato.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

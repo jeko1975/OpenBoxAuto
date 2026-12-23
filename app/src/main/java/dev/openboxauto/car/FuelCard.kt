@@ -193,7 +193,7 @@ class FuelView(context: Context, private val kind: String) : View(context) {
         val target = target(f)
         val from = shown
         val sameKind = old != null && (old.nowL100 != null) == (f.nowL100 != null)
-        if (target == null || from == null || !sameKind || !isAttachedToWindow) {
+        if (target == null || from == null || !sameKind || !isAttachedToWindow || CarScreen.hides(this)) {
             anim?.cancel(); shown = target; invalidate(); return
         }
         if (target == from) { invalidate(); return }

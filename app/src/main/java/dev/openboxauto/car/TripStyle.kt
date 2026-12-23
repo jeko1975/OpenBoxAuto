@@ -96,7 +96,7 @@ class TripView(context: Context, private val kind: String, private val accent: I
         val toMax = (t.maxKmh / FULL_KMH).coerceIn(0f, 1f)
         val from = floatArrayOf(tenths, share, avgFrac, maxFrac)
         anim?.cancel()
-        if (!isAttachedToWindow) { tenths = toTenths; share = toShare; avgFrac = toAvg; maxFrac = toMax; invalidate(); return }
+        if (!isAttachedToWindow || CarScreen.hides(this)) { tenths = toTenths; share = toShare; avgFrac = toAvg; maxFrac = toMax; invalidate(); return }
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 900
             interpolator = DecelerateInterpolator()

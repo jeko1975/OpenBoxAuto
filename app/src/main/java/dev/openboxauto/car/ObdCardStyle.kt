@@ -124,7 +124,7 @@ class ObdValuesView(context: Context, private val kind: String) : View(context) 
         val changed = pids != this.pids
         this.pids = pids
         val next = pids.mapNotNull { p -> values[p.pid]?.let { p.pid to it } }.toMap()
-        if (changed || shown.isEmpty()) { target = next; shown = next; invalidate(); return }
+        if (changed || shown.isEmpty() || CarScreen.hides(this)) { anim?.cancel(); target = next; shown = next; invalidate(); return }
         if (next == target) return
         from = shown
         target = next

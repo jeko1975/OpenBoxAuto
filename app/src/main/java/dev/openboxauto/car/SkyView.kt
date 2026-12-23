@@ -394,8 +394,8 @@ internal class SkyDrawable(private val radius: Float, private val plain: IntArra
             var drawn = -FRAME_MS
             setTimeListener { _, total, _ ->
                 val view = callback as? View
-                // Scheda tolta (cruscotto ricostruito) o finestra nascosta: ci si ferma.
-                if (view == null || !view.isAttachedToWindow || view.windowVisibility != View.VISIBLE ||
+                // Scheda tolta (cruscotto ricostruito), finestra nascosta o auto su altro: ci si ferma.
+                if (view == null || !view.isAttachedToWindow || view.windowVisibility != View.VISIBLE || CarScreen.hides(view) ||
                     SystemClock.elapsedRealtime() - from >= ANIM_MS) {
                     stop(); return@setTimeListener
                 }

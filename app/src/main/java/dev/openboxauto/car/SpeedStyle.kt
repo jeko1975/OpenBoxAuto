@@ -109,7 +109,10 @@ class SpeedView(context: Context, private val kind: String, private val miles: B
         this.value = value
         this.kmh = kmh
         val target = ((value ?: 0).toFloat()).coerceIn(0f, max * 1.25f)
-        if (target != shown || animator?.isRunning == true) {
+        if (CarScreen.hides(this)) {
+            animator?.cancel()
+            shown = target
+        } else if (target != shown || animator?.isRunning == true) {
             animator?.cancel()
             animator = ValueAnimator.ofFloat(shown, target).apply {
                 duration = 600

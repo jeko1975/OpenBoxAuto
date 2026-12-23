@@ -114,7 +114,7 @@ class ParkingView(context: Context, private val kind: String, private val accent
 
     /** La freccia gira dalla parte piu' corta verso la direzione nuova. */
     private fun rotateTo(b: Float) {
-        if (bearing == null || !isAttachedToWindow) { shownBearing = b; return }
+        if (bearing == null || !isAttachedToWindow || CarScreen.hides(this)) { turn?.cancel(); shownBearing = b; return }
         var delta = (b - shownBearing) % 360f
         if (delta > 180f) delta -= 360f
         if (delta < -180f) delta += 360f

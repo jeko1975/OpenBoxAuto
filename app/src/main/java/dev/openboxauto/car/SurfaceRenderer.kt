@@ -331,7 +331,7 @@ class SurfaceRenderer(
         touch.cancel()
         releaseTestPage()
         container = surfaceContainer
-        CarScenes.carShown = true
+        CarScreen.shown = true
         dev.openboxauto.MediaRelay.onScreen() // tasti del volante per i riquadri (WheelKeys)
         width = surfaceContainer.width
         height = surfaceContainer.height
@@ -376,7 +376,7 @@ class SurfaceRenderer(
         // I display restano vivi: le app non si chiudono se Android Auto toglie la superficie.
         Diag.log("Superficie dell'auto rilasciata")
         container = null
-        CarScenes.carShown = false
+        CarScreen.shown = false
         touch.cancel()
         compositor?.detach()
         releaseTestPage()

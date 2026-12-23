@@ -93,7 +93,7 @@ class StatusView(context: Context, private val kind: String) : View(context) {
         if (old != null && old.ramUsed == more.ramUsed && old.diskUsed == more.diskUsed && old.signal == more.signal) { invalidate(); return }
         val from = floatArrayOf(ram, disk, bars)
         anim?.cancel()
-        if (!isAttachedToWindow) { ram = to[0]; disk = to[1]; bars = to[2]; invalidate(); return }
+        if (!isAttachedToWindow || CarScreen.hides(this)) { ram = to[0]; disk = to[1]; bars = to[2]; invalidate(); return }
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 800
             interpolator = DecelerateInterpolator()

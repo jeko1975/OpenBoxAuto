@@ -74,7 +74,14 @@ class ObdClusterView(context: Context) : View(context) {
             has[i] = v != null && s.status == Obd.Status.CONNECTED
             if (v != null) target[i] = v.toFloat().coerceIn(MIN[i], MAX[i])
         }
-        invalidate()
+        if (!CarScreen.hides(this)) invalidate()
+    }
+
+    private val onScreen: () -> Unit = { invalidate() }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        CarScreen.listen(onScreen)
     }
 
     /** Giro di prova delle lancette, come all'accensione. */
@@ -131,6 +138,7 @@ class ObdClusterView(context: Context) : View(context) {
         val flashing = now < flashUntil
         if (flashing) flashText?.let { drawFlash(c, w, h, it) }
         when {
+            CarScreen.hides(this) -> Unit // riparte da onScreen
             moving -> postInvalidateOnAnimation()
             style == "eighties" -> postInvalidateDelayed(40)
             flashing -> postInvalidateDelayed(flashUntil - now)
@@ -596,6 +604,7 @@ class ObdClusterView(context: Context) : View(context) {
     }
 
     override fun onDetachedFromWindow() {
+        CarScreen.unlisten(onScreen)
         sfx?.release()
         sfx = null
         super.onDetachedFromWindow()

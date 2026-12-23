@@ -68,17 +68,25 @@ class WeatherIconView(context: Context) : View(context) {
 
 /**
  * Tempo delle icone animate di una vista: un TimeAnimator a 30 fotogrammi al secondo che la
- * ridisegna, solo mentre la vista e' attaccata e la sua finestra si vede. La vista chiama
- * [update] quando cambia qualcosa (attacco, visibilita', dati) e [stop] quando si stacca.
+ * ridisegna, solo mentre la vista e' attaccata, la sua finestra si vede e l'auto mostra
+ * OpenBoxAuto ([CarScreen]). La vista chiama [update] quando cambia qualcosa (attacco, visibilita', dati) e [stop] quando si stacca.
  */
 class IconClock(private val view: View) {
     /** Secondi di animazione, avvolti su un'ora (i float restano precisi dopo giorni). */
     var t = 0f
         private set
     private var animator: TimeAnimator? = null
+    private var active = false
+    private val onScreen: () -> Unit = { sync() }
 
     fun update(active: Boolean) {
-        val run = active && view.isAttachedToWindow && view.windowVisibility == View.VISIBLE
+        this.active = active
+        if (view.isAttachedToWindow) CarScreen.listen(onScreen)
+        sync()
+    }
+
+    private fun sync() {
+        val run = active && view.isAttachedToWindow && view.windowVisibility == View.VISIBLE && !CarScreen.hides(view)
         if (run && animator == null) {
             animator = TimeAnimator().apply {
                 // Il tempo riparte da dove era: niente salti quando la schermata torna visibile.
@@ -94,10 +102,16 @@ class IconClock(private val view: View) {
                 }
                 start()
             }
-        } else if (!run) stop()
+        } else if (!run) halt()
     }
 
+    /** Da chiamare quando la vista si stacca. */
     fun stop() {
+        CarScreen.unlisten(onScreen)
+        halt()
+    }
+
+    private fun halt() {
         animator?.cancel()
         animator = null
     }
