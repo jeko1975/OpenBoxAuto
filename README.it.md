@@ -1558,6 +1558,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - **Non provato**: su un'auto vera; AUTO CRUISE con Maps che ha la posizione; come si
           sentono le frasi della voce (dalle prove si vede solo la riga in basso).
     - **0.23.0** (in corso, dopo la 0.22.0):
+      - **Piu' test automatici** (da 44 a 97) su consumi e prezzi, backup, tasti del volante e
+        protocollo ELM327; girano sul PC (`.\build.ps1 testDebugUnitTest`) e su GitHub a ogni push
+        (`build.yml`). Preferenze, orologio e adattatore sono finti (`app/src/test`). Cinque difetti
+        corretti, in `bug_risolti.md`. NON coperti: quello che disegna, il Bluetooth e i comandi
+        che arrivano davvero da Android Auto.
       - **Pagina GitHub per chi scarica l'app**: note di versione scritte a mano
         (`docs/releases/`, usate da `release.yml`), moduli per problemi e richieste
         (`.github/ISSUE_TEMPLATE/`) con l'avviso di togliere i dati personali dal registro, sezioni

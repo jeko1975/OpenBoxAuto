@@ -1,5 +1,22 @@
 # Bug risolti
 
+## 2026-12-23 — Cinque difetti trovati scrivendo i test (commit 429778b)
+Trovati dai test sul PC, non segnalati da nessuno; non riprovati sui telefoni.
+- **Consumo zero mostrato come «0,0 km/l»**: in rilascio, con l'auto che dichiara il consumo (PID
+  5E), km/l e mpg mostravano il valore peggiore al posto del migliore. `FuelUnit.economy` ora si
+  ferma a 999. In l/100 km era gia' giusto.
+- **«L'auto non risponde» coi dati arrivati**: `Elm327` buttava tutta la riga che inizia con
+  «SEARCHING...» o «BUS INIT: ...OK»; un adattatore che ci mette dietro la risposta senza andare a
+  capo sembrava muto. Ora toglie solo il messaggio. Caso noto di alcuni cloni, non visto su uno vero.
+- **Backup tagliato accettato in silenzio**: un file interrotto dopo le impostazioni si
+  ripristinava senza le immagini e i suoni, senza dirlo. Ora, se manca qualcosa dell'elenco che il
+  file porta con se', si rifiuta e si spiega.
+- **Tipo sbagliato nel backup**: una chiave salvata come testo dove l'app aspetta un si/no la
+  faceva chiudere a ogni avvio. Una chiave che sul telefono ha gia' un altro tipo si salta. Resta
+  scoperta la chiave mai usata su quel telefono: il file va preso solo da chi ci si fida.
+- **Voci ignorate di uno zip fuori dal limite di lettura**: un file ostile poteva tenere occupato
+  il telefono a lungo. Ora contano anche quelle nei 48 MB.
+
 ## 2026-12-23 — Scheda Consumi: costo tagliato nel grafico e unita' automatica sbagliata (commit 0373d50)
 - **Sintomo**: nel «Grafico del viaggio» il costo col giorno dei prezzi MIMIT usciva coi puntini
   al posto della cifra («€0.…»). Fra le unita', «Automatica (…)» mostrava quella scelta adesso:
