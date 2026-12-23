@@ -19,5 +19,5 @@ if (-not (Test-Path "$PSScriptRoot\local.properties")) {
 
 # Gradle scrive avvisi su stderr: con 'Stop' PowerShell 5.1 li tratterebbe come errori fatali.
 $ErrorActionPreference = 'Continue'
-& 'E:\Android\gradle-8.11.1\bin\gradle.bat' -p $PSScriptRoot --console=plain @Tasks
+& 'E:\Android\gradle-8.14.9\bin\gradle.bat' -p $PSScriptRoot --console=plain @Tasks
 exit $LASTEXITCODE
