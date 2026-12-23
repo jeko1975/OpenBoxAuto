@@ -1664,6 +1664,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           cruscotto a lancette aperto le letture sono piu' fitte e l'errore cala.
         - Lo storico resta sul telefono, fuori dal file della configurazione. I dati del simulatore
           stanno in una cartella a parte (`obd_history/sim`) e non toccano quelli dell'auto vera.
+          Anche il suo telaio inventato resta fuori dal garage: per provare il garage si scrive a mano.
         - Prove (build di debug), `DebugObdActivity`: `--ez start true` auto finta che si avvia dopo 25 s,
           `--ei battery_days 40`, `--ez history true`, `--ez recordings true`, `--es rec start|stop`,
           `--ez rec_last true`.

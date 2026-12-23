@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-23 — Telaio del simulatore OBD rimasto sull'auto del garage (commit 128e51b)
+- **Sintomo**: su un telefono di prova l'auto del garage, con l'adattatore vero, aveva il telaio
+  inventato del simulatore. Al primo collegamento l'auto vera sarebbe stata aggiunta come un'altra.
+- **Causa**: `Garage.onVinRead` non guardava da dove arrivava il telaio: riempiva il campo vuoto
+  dell'auto in uso, o creava un'auto se il garage era vuoto.
+- **Correzione**: il telaio del simulatore si ignora. Solo le build di debug hanno il simulatore.
+  Un telaio finto gia' salvato non si toglie da solo: si svuota il campo nella scheda dell'auto.
+  Test in `GarageVinTest`; non ancora provato con un'auto vera.
+
 ## 2026-12-23 — «Nessuna release disponibile» anche senza rete (commit 5cbf344)
 - **Sintomo**: accendendo «Cerca aggiornamenti» senza internet la riga diceva che su GitHub non
   c'erano release. Nella stessa pagina «Apri la dashboard» citava un'icona che non esiste piu'.
