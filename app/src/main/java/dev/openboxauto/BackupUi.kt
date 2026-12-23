@@ -1,6 +1,8 @@
 package dev.openboxauto
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.LinearLayout
@@ -16,6 +18,9 @@ import java.text.DateFormat
  */
 class BackupUi(private val activity: ComponentActivity, private val onRestored: () -> Unit) {
 
+    /** Casella del salvataggio: indirizzi delle destinazioni nel file. */
+    private var withAddresses = true
+
     private val createDoc = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) export(uri)
     }
@@ -29,7 +34,7 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
     fun addSection(page: LinearLayout) {
         val card = PhoneUi.section(activity, s(R.string.backup_section))
         PhoneUi.row(card, R.drawable.ic_backup, PhoneUi.BLUE, s(R.string.backup_export_title), s(R.string.backup_export_sub)) {
-            runCatching { createDoc.launch(Backup.suggestedFileName()) }.onFailure { noPicker(it) }
+            askAddressesThenSave()
         }
         PhoneUi.row(card, R.drawable.ic_restore, PhoneUi.BLUE, s(R.string.backup_import_title), s(R.string.backup_import_sub)) {
             // Tutti i tipi: secondo l'app dei file uno zip puo' risultare anche octet-stream.
@@ -53,11 +58,35 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
 
     // ---- salvataggio ----
 
+    /**
+     * Con indirizzi delle destinazioni salvati, prima del selettore una casella (accesa) per
+     * lasciarli fuori: il file si puo' condividere senza dire dove abita l'utente.
+     */
+    private fun askAddressesThenSave() {
+        fun pick() = runCatching { createDoc.launch(Backup.suggestedFileName()) }.onFailure { noPicker(it) }
+        withAddresses = true
+        if (!Backup.hasAddresses(activity)) { pick(); return }
+        val checked = booleanArrayOf(true)
+        AlertDialog.Builder(activity)
+            .setTitle(s(R.string.backup_export_title))
+            .setMultiChoiceItems(arrayOf(s(R.string.backup_include_addresses)), checked) { _, _, on -> checked[0] = on }
+            .setPositiveButton(s(R.string.backup_continue)) { _, _ -> withAddresses = checked[0]; pick() }
+            .setNegativeButton(s(R.string.setup_cancel), null)
+            .show()
+    }
+
+    /** Salva in [uri] senza selettore (prove di debug, `debug_backup`). */
+    fun saveTo(uri: Uri, addresses: Boolean) {
+        withAddresses = addresses
+        export(uri)
+    }
+
     private fun export(uri: Uri) {
         val app = activity.applicationContext
+        val addresses = withAddresses
         Thread {
             val result = runCatching {
-                app.contentResolver.openOutputStream(uri)?.use { Backup.export(app, it) }
+                app.contentResolver.openOutputStream(uri)?.use { Backup.export(app, it, addresses) }
                     ?: error("file non apribile")
             }
             activity.runOnUiThread {
@@ -68,13 +97,17 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
                         s(R.string.backup_count_settings, r.settings),
                         s(R.string.backup_count_images, r.images),
                     )
+                    if (r.sounds > 0) lines += s(R.string.backup_count_sounds, r.sounds)
                     if (r.imagesSkipped > 0) lines += s(R.string.backup_done_images_skipped, r.imagesSkipped)
+                    if (!r.addresses) lines += s(R.string.backup_done_no_addresses)
+                    if (r.garagePrivate) lines += s(R.string.backup_done_garage_private)
                     if (r.androidWidgets.isNotEmpty()) lines += s(R.string.backup_done_widgets, r.androidWidgets.joinToString(", "))
                     lines += s(R.string.backup_note_permissions)
                     AlertDialog.Builder(activity)
                         .setTitle(s(R.string.backup_done_title))
                         .setMessage(lines.joinToString("\n\n"))
                         .setPositiveButton(android.R.string.ok, null)
+                        .apply { if (uri.scheme == "content") setNeutralButton(s(R.string.backup_share)) { _, _ -> share(uri) } }
                         .show()
                 }.onFailure {
                     Diag.error("salvataggio del backup", it)
@@ -82,6 +115,15 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
                 }
             }
         }.start()
+    }
+
+    /** Manda il file appena salvato a un'altra app (Quick Share, posta, Drive...). */
+    private fun share(uri: Uri) {
+        val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(null, uri) // il permesso di lettura passa anche alla scelta dell'app
+        runCatching { activity.startActivity(Intent.createChooser(send, s(R.string.backup_share))) }
+            .onFailure { Diag.error("condivisione del backup", it) }
     }
 
     // ---- ripristino ----
@@ -125,11 +167,15 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
             s(R.string.backup_count_favorites, plan.favorites),
             s(R.string.backup_count_destinations, plan.destinations),
             s(R.string.backup_count_images, plan.images),
+            plan.sounds.takeIf { it > 0 }?.let { s(R.string.backup_count_sounds, it) },
         ).joinToString("\n")
+        if (plan.addressesKept) lines += s(R.string.backup_summary_addresses_kept)
         if (plan.missingApps.isNotEmpty()) lines += s(R.string.backup_summary_missing_apps, plan.missingApps.joinToString(", "))
         if (plan.widgetsToAdd.isNotEmpty()) lines += s(R.string.backup_summary_widgets, plan.widgetsToAdd.joinToString(", "))
         if (plan.backgroundLost) lines += s(R.string.backup_summary_background_lost)
-        lines += s(R.string.backup_note_permissions)
+        lines += if (plan.missingPermissions.isEmpty()) s(R.string.backup_summary_permissions_ok)
+        else s(R.string.backup_summary_permissions, plan.missingPermissions.joinToString(", "))
+        if (plan.garageCars > 0) lines += s(R.string.backup_summary_garage_private)
         lines += s(R.string.backup_summary_replace)
         AlertDialog.Builder(activity)
             .setTitle(s(R.string.backup_summary_title))
@@ -153,6 +199,7 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
                 val todo = mutableListOf<String>()
                 if (plan.widgetsToAdd.isNotEmpty()) todo += s(R.string.backup_summary_widgets, plan.widgetsToAdd.joinToString(", "))
                 if (plan.missingApps.isNotEmpty()) todo += s(R.string.backup_summary_missing_apps, plan.missingApps.joinToString(", "))
+                if (plan.missingPermissions.isNotEmpty()) todo += s(R.string.backup_summary_permissions, plan.missingPermissions.joinToString(", "))
                 if (todo.isEmpty()) {
                     Toast.makeText(activity, s(R.string.backup_restored), Toast.LENGTH_SHORT).show()
                 } else {

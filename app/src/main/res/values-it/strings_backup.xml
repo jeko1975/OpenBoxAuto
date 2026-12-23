@@ -2,9 +2,9 @@
 <!-- Salvataggio e ripristino delle impostazioni (Backup.kt, BackupUi.kt). -->
 <resources>
     <string name="backup_section">Backup</string>
-    <string name="backup_export_title">Salva le impostazioni in un file</string>
+    <string name="backup_export_title">Esporta configurazione</string>
     <string name="backup_export_sub">Schede, sfondo, destinazioni, preferiti e il resto: per cambiare telefono o reinstallare</string>
-    <string name="backup_import_title">Ripristina da un file</string>
+    <string name="backup_import_title">Importa configurazione</string>
     <string name="backup_import_sub">Sostituisce le impostazioni attuali. Permessi e widget Android non sono nel file</string>
     <string name="backup_err_no_picker">Nessuna app disponibile per scegliere i file</string>
     <string name="backup_err_write">Impossibile salvare il file: %1$s</string>
@@ -31,4 +31,16 @@
     <string name="backup_summary_replace">Le impostazioni attuali verranno sostituite.</string>
     <string name="backup_restore">Ripristina</string>
     <string name="backup_restored">Impostazioni ripristinate</string>
+    <string name="backup_include_addresses">Includi gli indirizzi di Casa, Lavoro e Preferito (destinazioni)</string>
+    <string name="backup_continue">Continua</string>
+    <string name="backup_count_sounds">Suoni K.I.T.T.: %1$d</string>
+    <string name="backup_done_no_addresses">Indirizzi delle destinazioni lasciati fuori dal file.</string>
+    <string name="backup_done_garage_private">Targa e telaio delle auto del garage non sono nel file: restano su questo telefono.</string>
+    <string name="backup_summary_addresses_kept">Il file non ha gli indirizzi delle destinazioni: restano quelli di questo telefono.</string>
+    <string name="backup_summary_permissions">Da concedere di nuovo su questo telefono (Configurazione guidata o «Da sistemare»): %1$s</string>
+    <string name="backup_summary_permissions_ok">Permessi: già concessi su questo telefono.</string>
+    <string name="backup_summary_garage_private">Targa e telaio delle auto del garage non sono mai nel file: se servono, riscrivili su questo telefono.</string>
+    <string name="backup_perm_app_notifications">Notifiche di OpenBoxAuto</string>
+    <string name="backup_perm_calendar">Calendario (scheda Agenda)</string>
+    <string name="backup_share">Condividi</string>
 </resources>

@@ -576,6 +576,11 @@ class MainActivity : ComponentActivity() {
         // Ripristino da un file senza il selettore (che non accetta i tocchi di adb), es.
         // --es debug_restore file:///sdcard/Android/data/dev.openboxauto/files/b.zip
         i.getStringExtra("debug_restore")?.let { backup.load(android.net.Uri.parse(it)) }
+        // Salvataggio senza selettore, stesso riepilogo finale; --ez debug_no_addresses true
+        // come la casella tolta: --es debug_backup file:///sdcard/Android/data/dev.openboxauto/files/b.zip
+        i.getStringExtra("debug_backup")?.let {
+            backup.saveTo(android.net.Uri.parse(it), !i.getBooleanExtra("debug_no_addresses", false))
+        }
         i.getStringExtra("debug_widgets")?.split(",")?.let { add ->
             for (ph in listOf(false, true)) {
                 WidgetPrefs.setEnabled(this, (WidgetPrefs.enabledIds(this, ph) + add).distinct(), ph)

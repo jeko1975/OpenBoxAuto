@@ -27,13 +27,19 @@ import java.util.zip.ZipOutputStream
  * - "openboxauto-backup.json": formato, versione del formato, versione dell'app, data, e tutte
  *   le SharedPreferences "openbox*" con il tipo di ogni valore (cosi' entrano da sole anche le
  *   impostazioni aggiunte in futuro);
- * - "car_bg/<nome>.jpg": le immagini di sfondo della raccolta (fino a [MAX_IMAGES_BYTES]).
+ * - "car_bg/<nome>.jpg": le immagini di sfondo della raccolta (fino a [MAX_IMAGES_BYTES]);
+ * - "kitt_sounds/<slot>": i suoni scelti dall'utente per il cruscotto K.I.T.T. (stesso limite).
  *
  * Non si trasferiscono: gli id dei widget Android (valgono solo nell'host dell'installazione
  * che li ha creati: al ripristino si tengono solo se sono ancora legati allo stesso provider,
  * gli altri vanno riaggiunti), le app non installate (saltate) e i permessi (non sono
- * impostazioni dell'app). Niente di segreto nel file: indirizzi delle destinazioni, app
- * preferite e recenti sono dati dell'utente e servono.
+ * impostazioni dell'app: il riepilogo elenca quelli che mancano sul telefono che ripristina).
+ *
+ * Dati personali: targa e telaio delle auto del garage non escono mai dal telefono (al
+ * ripristino restano quelli dell'auto con lo stesso id, se c'e'); gli indirizzi delle
+ * destinazioni entrano solo se al salvataggio si lascia la casella (campo "dest_addresses").
+ * Nessun segreto nelle preferenze "openbox*": l'accoppiamento del servizio sta in
+ * "service_starter" e la chiave adb in no_backup/, entrambi fuori dal file.
  */
 object Backup {
 
@@ -43,6 +49,13 @@ object Backup {
 
     private const val JSON_ENTRY = "openboxauto-backup.json"
     private const val IMAGE_DIR = "car_bg/"
+    private const val SOUND_DIR = "kitt_sounds/"
+    /** Nome mostrato del suono K.I.T.T. scelto ([KittSfx.soundFile]): vale solo col suo file. */
+    private const val KITT_NAME_PREFIX = "kitt_sound_name_"
+    /** Indirizzi delle destinazioni (i nomi restano): nel file solo con la casella. */
+    private val DEST_ADDRESS_KEYS = setOf("dest_home", "dest_work", "dest_fav")
+    /** Campi personali di ogni auto in [Garage.KEY_CARS]: mai nel file. */
+    private val GARAGE_PRIVATE_FIELDS = listOf("plate", "vin")
     private const val PREFS_PREFIX = "openbox"
     private const val AUTOSTART_PREFS = "openbox_autostart"
     /** Oltre questa somma le immagini restano fuori (con avviso): il file deve restare piccolo. */
@@ -61,6 +74,7 @@ object Backup {
             DrivingPrefs.KEY_SIM_KMH, "drive_sim_route", DrivingPrefs.KEY_SIM_MILES, // simulazioni di debug
             "trip_last", // ultimo viaggio (Trip)
             "update_check_last", // ora dell'ultimo controllo degli aggiornamenti
+            "obd_vin", // telaio della prima versione della scheda OBD (personale; Garage lo sposta)
         ),
     )
     private val STATE_PREFIXES = mapOf(
@@ -89,10 +103,20 @@ object Backup {
     /** File che non e' un backup, o di una versione piu' nuova: [message] e' gia' tradotto. */
     class BadFile(message: String) : Exception(message)
 
-    class ExportResult(val settings: Int, val images: Int, val imagesSkipped: Int, val androidWidgets: List<String>)
+    class ExportResult(
+        val settings: Int, val images: Int, val imagesSkipped: Int, val androidWidgets: List<String>,
+        val sounds: Int, val addresses: Boolean, val garagePrivate: Boolean,
+    )
 
     /** Contenuto letto e controllato, pronto per il riepilogo. */
-    class Parsed internal constructor(internal val json: JSONObject, internal val images: Map<String, ByteArray>)
+    class Parsed internal constructor(
+        internal val json: JSONObject,
+        internal val images: Map<String, ByteArray>,
+        internal val sounds: Map<String, ByteArray>,
+    ) {
+        /** Il file ha gli indirizzi delle destinazioni (i backup di prima della casella li hanno). */
+        internal val addresses: Boolean get() = json.optBoolean("dest_addresses", true)
+    }
 
     /** Riepilogo di cosa fara' il ripristino su questo telefono. */
     class Plan internal constructor(
@@ -111,6 +135,14 @@ object Backup {
         val widgetsToAdd: List<String>,
         /** Lo sfondo era un'immagine rimasta fuori dal file: torna quello predefinito. */
         val backgroundLost: Boolean,
+        /** Suoni K.I.T.T. personali nel file. */
+        val sounds: Int,
+        /** Il file non ha gli indirizzi delle destinazioni: restano quelli di questo telefono. */
+        val addressesKept: Boolean,
+        /** Permessi e accessi che mancano su questo telefono (nomi gia' tradotti). */
+        val missingPermissions: List<String>,
+        /** Auto del garage nel file (senza targa e telaio). */
+        val garageCars: Int,
         internal val keptWidgets: Set<Int>,
     )
 
@@ -140,20 +172,55 @@ object Backup {
     fun suggestedFileName(): String =
         "OpenBoxAuto-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".zip"
 
-    fun export(context: Context, out: OutputStream): ExportResult {
+    /** Il garage senza targa e telaio; null se illeggibile (allora resta fuori). */
+    private fun garageWithoutPrivate(raw: String): String? = runCatching {
+        val a = JSONArray(raw)
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { car -> GARAGE_PRIVATE_FIELDS.forEach { car.remove(it) } }
+        a.toString()
+    }.getOrNull()
+
+    private fun garageHasPrivate(raw: String?): Boolean = raw != null && runCatching {
+        val a = JSONArray(raw)
+        (0 until a.length()).any { i -> GARAGE_PRIVATE_FIELDS.any { a.optJSONObject(i)?.optString(it).isNullOrBlank().not() } }
+    }.getOrDefault(false)
+
+    /** Ci sono indirizzi delle destinazioni da chiedere se includere. */
+    fun hasAddresses(context: Context): Boolean =
+        DEST_ADDRESS_KEYS.any { !LauncherPrefs.prefs(context).getString(it, null).isNullOrBlank() }
+
+    /**
+     * Scrive il file. [addresses] = includere gli indirizzi delle destinazioni (casella del
+     * salvataggio); targa e telaio del garage restano fuori sempre.
+     */
+    fun export(context: Context, out: OutputStream, addresses: Boolean = true): ExportResult {
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val root = JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("app_version", BuildConfig.VERSION_NAME)
             .put("created", iso.format(Date()))
+            .put("dest_addresses", addresses)
 
+        val main = LauncherPrefs.PREFS
+        val sounds = dev.openboxauto.car.KittSfx.Slot.entries
+            .filter { dev.openboxauto.car.KittSfx.soundFile(context, it).length() > 0 }.map { it.key }
         var settings = 0
+        var garagePrivate = false
         val prefs = JSONObject()
         for (name in prefsNames(context)) {
             val o = JSONObject()
             context.getSharedPreferences(name, Context.MODE_PRIVATE).all.toSortedMap().forEach { (k, v) ->
-                if (!isState(name, k)) encode(v)?.let { o.put(k, it); settings++ }
+                if (isState(name, k)) return@forEach
+                var value = v
+                if (name == main) {
+                    if (k in DEST_ADDRESS_KEYS && !addresses) return@forEach
+                    if (k.startsWith(KITT_NAME_PREFIX) && k.removePrefix(KITT_NAME_PREFIX) !in sounds) return@forEach
+                    if (k == Garage.KEY_CARS && v is String) {
+                        garagePrivate = garageHasPrivate(v)
+                        value = garageWithoutPrivate(v) ?: return@forEach
+                    }
+                }
+                encode(value)?.let { o.put(k, it); settings++ }
             }
             if (o.length() > 0) prefs.put(name, o)
         }
@@ -187,6 +254,16 @@ object Backup {
         }
         root.put("images", JSONArray(included))
         root.put("images_skipped", skipped)
+        // Suoni K.I.T.T. scelti dall'utente, nello stesso limite delle immagini.
+        val soundFiles = mutableListOf<String>()
+        for (key in sounds) {
+            val slot = dev.openboxauto.car.KittSfx.Slot.entries.first { it.key == key }
+            val len = dev.openboxauto.car.KittSfx.soundFile(context, slot).length()
+            if (total + len > MAX_IMAGES_BYTES) { skipped++; continue }
+            total += len
+            soundFiles += key
+        }
+        root.put("kitt_sounds", JSONArray(soundFiles))
 
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
@@ -197,11 +274,18 @@ object Backup {
                 CarTheme.imageFileOf(context, n).inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
+            for (key in soundFiles) {
+                val slot = dev.openboxauto.car.KittSfx.Slot.entries.first { it.key == key }
+                zip.putNextEntry(ZipEntry("$SOUND_DIR$key"))
+                dev.openboxauto.car.KittSfx.soundFile(context, slot).inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
         }
-        Diag.log("Backup salvato: $settings impostazioni, ${included.size} immagini" +
-            (if (skipped > 0) ", $skipped immagini escluse" else "") +
+        Diag.log("Backup salvato: $settings impostazioni, ${included.size} immagini, ${soundFiles.size} suoni" +
+            (if (skipped > 0) ", $skipped file esclusi" else "") +
+            (if (!addresses) ", senza indirizzi" else "") +
             (if (widgetNames.isNotEmpty()) ", ${widgetNames.size} widget Android da riaggiungere" else ""))
-        return ExportResult(settings, included.size, skipped, widgetNames)
+        return ExportResult(settings, included.size, skipped, widgetNames, soundFiles.size, addresses, garagePrivate)
     }
 
     // ---- lettura ----
@@ -229,6 +313,8 @@ object Backup {
         stream.reset()
         var text: String? = null
         val images = mutableMapOf<String, ByteArray>()
+        val sounds = mutableMapOf<String, ByteArray>()
+        val slots = dev.openboxauto.car.KittSfx.Slot.entries.map { it.key }.toSet()
         if (b0 == 'P'.code && b1 == 'K'.code) {
             val zip = ZipInputStream(stream)
             while (true) {
@@ -240,6 +326,8 @@ object Backup {
                         val n = e.name.removePrefix(IMAGE_DIR).removeSuffix(".jpg")
                         if (NAME_RE.matches(n)) images[n] = readLimited(zip, budget)
                     }
+                    e.name.startsWith(SOUND_DIR) && e.name.removePrefix(SOUND_DIR) in slots ->
+                        sounds[e.name.removePrefix(SOUND_DIR)] = readLimited(zip, budget)
                 }
             }
         } else {
@@ -253,7 +341,7 @@ object Backup {
         val version = json.optInt("version", 0)
         if (version > VERSION) throw BadFile(tr(R.string.backup_err_newer, json.optString("app_version", "?")))
         if (version < 1) throw BadFile(tr(R.string.backup_err_not_backup))
-        return Parsed(json, images)
+        return Parsed(json, images, sounds)
     }
 
     // ---- riepilogo ----
@@ -302,6 +390,26 @@ object Backup {
         fun cardCount(key: String, default: Int) =
             savedString(p, main, key)?.let { v -> cards(v).count { WidgetPrefs.androidId(it).let { id -> id == null || id in kept } } } ?: default
 
+        // Permessi e accessi che qui mancano: quelli che servono a tutte le schede, piu' il
+        // calendario se il file accende la scheda Agenda.
+        val calendarCard = listOf(WidgetPrefs.KEY_ENABLED, WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED)
+            .any { "calendar" in cards(savedString(p, main, it)) }
+        val missingPermissions = buildList {
+            if (!SetupChecks.serviceReady() && !(dev.openboxauto.adb.ServiceStarter.supported && SetupChecks.servicePaired(context))) {
+                add(tr(if (dev.openboxauto.adb.ServiceStarter.supported) R.string.guide_service_pair_title else R.string.guide_service_pc_title))
+            }
+            if (!SetupChecks.location(context)) add(tr(R.string.guide_perm_location_title))
+            if (!SetupChecks.microphone(context)) add(tr(R.string.guide_perm_mic_title))
+            if (!SetupChecks.notifications(context)) add(tr(R.string.guide_perm_notif_title))
+            if (!SetupChecks.appNotifications(context)) add(tr(R.string.backup_perm_app_notifications))
+            if (calendarCard && !SetupChecks.calendar(context)) add(tr(R.string.backup_perm_calendar))
+        }
+        val destinations = if (p.addresses) {
+            DEST_ADDRESS_KEYS.count { !savedString(p, main, it).isNullOrBlank() }
+        } else {
+            DEST_ADDRESS_KEYS.count { !LauncherPrefs.prefs(context).getString(it, null).isNullOrBlank() }
+        }
+
         return Plan(
             parsed = p,
             created = p.json.optString("created").takeIf { it.isNotBlank() }?.let { s ->
@@ -314,14 +422,45 @@ object Backup {
             carCards = cardCount(WidgetPrefs.KEY_ENABLED, WidgetPrefs.all.size),
             phoneCards = cardCount(WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED, -1),
             favorites = favorites.count { AutoStartPrefs.isInstalled(context, it) },
-            destinations = listOf("home", "work", "fav").count { !savedString(p, main, "dest_$it").isNullOrBlank() },
+            destinations = destinations,
             images = p.images.size,
             missingApps = missing,
             widgetsToAdd = toAdd,
             backgroundLost = bgLost,
+            sounds = p.sounds.size,
+            addressesKept = !p.addresses,
+            missingPermissions = missingPermissions,
+            garageCars = runCatching { JSONArray(savedString(p, main, Garage.KEY_CARS) ?: "[]").length() }.getOrDefault(0),
             keptWidgets = kept,
         )
     }
+
+    /**
+     * Chiavi di questo telefono che il ripristino lascia come sono: lo stato, gli indirizzi se
+     * il file non li ha, il nome di un suono K.I.T.T. che il file non porta (il file del suono
+     * qui resta, e con lui il suo nome).
+     */
+    private fun keepLocal(file: String, key: String, p: Parsed): Boolean = isState(file, key) ||
+        (file == LauncherPrefs.PREFS && key in DEST_ADDRESS_KEYS && !p.addresses) ||
+        (file == LauncherPrefs.PREFS && key.startsWith(KITT_NAME_PREFIX) && key.removePrefix(KITT_NAME_PREFIX) !in p.sounds)
+
+    /**
+     * Il garage del file con targa e telaio di questo telefono, per le auto con lo stesso id
+     * (ripristino sullo stesso telefono, o su uno a cui il garage era gia' stato copiato).
+     */
+    private fun garageWithLocalPrivate(context: Context, raw: String): String = runCatching {
+        val local = LauncherPrefs.prefs(context).getString(Garage.KEY_CARS, null)?.let { JSONArray(it) } ?: JSONArray()
+        val byId = (0 until local.length()).mapNotNull { local.optJSONObject(it) }.associateBy { it.optString("id") }
+        val a = JSONArray(raw)
+        for (i in 0 until a.length()) {
+            val car = a.optJSONObject(i) ?: continue
+            val here = byId[car.optString("id")] ?: continue
+            GARAGE_PRIVATE_FIELDS.forEach { f ->
+                if (car.optString(f).isBlank() && here.optString(f).isNotBlank()) car.put(f, here.optString(f))
+            }
+        }
+        a.toString()
+    }.getOrDefault(raw)
 
     // ---- ripristino ----
 
@@ -343,6 +482,7 @@ object Backup {
             file == LauncherPrefs.PREFS && key in APP_LIST_KEYS ->
                 str(apps(v).filter { AutoStartPrefs.isInstalled(context, it) }.joinToString("\n"))
             file == LauncherPrefs.PREFS && key == "car_bg" && plan.backgroundLost -> null
+            file == LauncherPrefs.PREFS && key == Garage.KEY_CARS -> str(garageWithLocalPrivate(context, v))
             file == AUTOSTART_PREFS && key in AUTOSTART_APP_KEYS ->
                 o.takeIf { AutoStartPrefs.isInstalled(context, v) }
             else -> o
@@ -373,6 +513,13 @@ object Backup {
             tmp.writeBytes(bytes)
             if (!tmp.renameTo(file)) { tmp.delete(); Diag.log("Ripristino: immagine $name non scritta") }
         }
+        for ((key, bytes) in p.sounds) {
+            val slot = dev.openboxauto.car.KittSfx.Slot.entries.firstOrNull { it.key == key } ?: continue
+            val file = dev.openboxauto.car.KittSfx.soundFile(context, slot)
+            val tmp = File(file.path + ".tmp")
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(file)) { tmp.delete(); Diag.log("Ripristino: suono $key non scritto") }
+        }
 
         val prefs = p.json.getJSONObject("prefs")
         prefs.keys().forEach { name ->
@@ -380,9 +527,9 @@ object Backup {
             val saved = prefs.optJSONObject(name) ?: return@forEach
             val sp = context.getSharedPreferences(name, Context.MODE_PRIVATE)
             val e = sp.edit()
-            sp.all.keys.filter { !isState(name, it) }.forEach { e.remove(it) }
+            sp.all.keys.filter { !keepLocal(name, it, p) }.forEach { e.remove(it) }
             saved.keys().forEach { k ->
-                if (!isState(name, k)) saved.optJSONObject(k)?.let { adjust(context, name, k, it, plan) }?.let { put(e, k, it) }
+                if (!keepLocal(name, k, p)) saved.optJSONObject(k)?.let { adjust(context, name, k, it, plan) }?.let { put(e, k, it) }
             }
             e.commit()
         }

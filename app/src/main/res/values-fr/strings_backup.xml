@@ -2,9 +2,9 @@
 <!-- Sauvegarde et restauration des réglages (Backup.kt, BackupUi.kt). -->
 <resources>
     <string name="backup_section">Sauvegarde</string>
-    <string name="backup_export_title">Enregistrer les réglages dans un fichier</string>
+    <string name="backup_export_title">Exporter la configuration</string>
     <string name="backup_export_sub">Cartes, fond, destinations, favoris et le reste : pour changer de téléphone ou réinstaller</string>
-    <string name="backup_import_title">Restaurer depuis un fichier</string>
+    <string name="backup_import_title">Importer la configuration</string>
     <string name="backup_import_sub">Remplace les réglages actuels. Les autorisations et les widgets Android ne sont pas dans le fichier</string>
     <string name="backup_err_no_picker">Aucune application disponible pour choisir les fichiers</string>
     <string name="backup_err_write">Impossible d\'enregistrer le fichier : %1$s</string>
@@ -31,4 +31,16 @@
     <string name="backup_summary_replace">Les réglages actuels seront remplacés.</string>
     <string name="backup_restore">Restaurer</string>
     <string name="backup_restored">Réglages restaurés</string>
+    <string name="backup_include_addresses">Inclure les adresses Domicile, Travail et Favori (destinations)</string>
+    <string name="backup_continue">Continuer</string>
+    <string name="backup_count_sounds">Sons K.I.T.T. : %1$d</string>
+    <string name="backup_done_no_addresses">Adresses des destinations laissées hors du fichier.</string>
+    <string name="backup_done_garage_private">La plaque et le numéro VIN des voitures du garage ne sont pas dans le fichier : ils restent sur ce téléphone.</string>
+    <string name="backup_summary_addresses_kept">Le fichier ne contient pas les adresses des destinations : celles de ce téléphone sont conservées.</string>
+    <string name="backup_summary_permissions">À accorder de nouveau sur ce téléphone (Configuration guidée ou « À régler ») : %1$s</string>
+    <string name="backup_summary_permissions_ok">Autorisations : déjà accordées sur ce téléphone.</string>
+    <string name="backup_summary_garage_private">La plaque et le numéro VIN des voitures du garage ne sont jamais dans le fichier : saisissez-les de nouveau sur ce téléphone si besoin.</string>
+    <string name="backup_perm_app_notifications">Notifications d\'OpenBoxAuto</string>
+    <string name="backup_perm_calendar">Agenda (carte Agenda)</string>
+    <string name="backup_share">Partager</string>
 </resources>

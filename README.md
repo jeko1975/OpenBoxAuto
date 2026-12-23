@@ -178,9 +178,11 @@ like navigation prompts, so Android Auto sends them to the car speakers.
 - **Service watch.** After the phone restarts, and when the car connects, OpenBoxAuto checks
   that its service is running and starts it; if it can't (no Wi-Fi, for example), a
   notification opens a step-by-step guide.
-- **Backup and restore.** Save all settings (cards and layout, backgrounds and theme,
-  destinations, favourites, auto start...) to a .zip file and restore them on a new phone or
-  after reinstalling. Android widgets and permissions are not included: add them again.
+- **Copy your configuration.** Export all settings (cards and layout, styles, backgrounds and
+  theme, destinations, favourites, auto start...) to a .zip file, share it and import it on
+  another phone or after reinstalling. Before anything changes, a summary lists the apps that
+  are missing, the Android widgets to add again and the permissions to grant. Number plates and
+  VINs are never in the file, and you can leave out your destination addresses.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
 - **Guided setup.** On first launch the phone app walks you through the Wireless debugging

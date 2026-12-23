@@ -2,9 +2,9 @@
 <!-- Sicherung und Wiederherstellung der Einstellungen (Backup.kt, BackupUi.kt). -->
 <resources>
     <string name="backup_section">Sicherung</string>
-    <string name="backup_export_title">Einstellungen in einer Datei sichern</string>
+    <string name="backup_export_title">Konfiguration exportieren</string>
     <string name="backup_export_sub">Karten, Hintergrund, Ziele, Favoriten und mehr: für ein neues Telefon oder eine Neuinstallation</string>
-    <string name="backup_import_title">Aus einer Datei wiederherstellen</string>
+    <string name="backup_import_title">Konfiguration importieren</string>
     <string name="backup_import_sub">Ersetzt die aktuellen Einstellungen. Berechtigungen und Android-Widgets sind nicht in der Datei</string>
     <string name="backup_err_no_picker">Keine App zur Dateiauswahl verfügbar</string>
     <string name="backup_err_write">Datei konnte nicht gespeichert werden: %1$s</string>
@@ -31,4 +31,16 @@
     <string name="backup_summary_replace">Die aktuellen Einstellungen werden ersetzt.</string>
     <string name="backup_restore">Wiederherstellen</string>
     <string name="backup_restored">Einstellungen wiederhergestellt</string>
+    <string name="backup_include_addresses">Adressen von Zuhause, Arbeit und Favorit (Ziele) einschließen</string>
+    <string name="backup_continue">Weiter</string>
+    <string name="backup_count_sounds">K.I.T.T.-Töne: %1$d</string>
+    <string name="backup_done_no_addresses">Adressen der Ziele nicht in der Datei gespeichert.</string>
+    <string name="backup_done_garage_private">Kennzeichen und FIN der Autos in der Garage sind nicht in der Datei: Sie bleiben auf diesem Telefon.</string>
+    <string name="backup_summary_addresses_kept">Die Datei enthält keine Adressen der Ziele: Die dieses Telefons bleiben erhalten.</string>
+    <string name="backup_summary_permissions">Auf diesem Telefon erneut erteilen (Einrichtungsassistent oder „Zu erledigen“): %1$s</string>
+    <string name="backup_summary_permissions_ok">Berechtigungen: auf diesem Telefon bereits erteilt.</string>
+    <string name="backup_summary_garage_private">Kennzeichen und FIN der Autos in der Garage sind nie in der Datei: Bei Bedarf auf diesem Telefon neu eingeben.</string>
+    <string name="backup_perm_app_notifications">Benachrichtigungen von OpenBoxAuto</string>
+    <string name="backup_perm_calendar">Kalender (Karte Termine)</string>
+    <string name="backup_share">Teilen</string>
 </resources>

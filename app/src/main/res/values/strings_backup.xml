@@ -2,9 +2,9 @@
 <!-- Backup and restore of the settings (Backup.kt, BackupUi.kt). -->
 <resources>
     <string name="backup_section">Backup</string>
-    <string name="backup_export_title">Save settings to a file</string>
+    <string name="backup_export_title">Export configuration</string>
     <string name="backup_export_sub">Cards, background, destinations, favourites and more: to switch phone or reinstall</string>
-    <string name="backup_import_title">Restore from a file</string>
+    <string name="backup_import_title">Import configuration</string>
     <string name="backup_import_sub">Replaces the current settings. Permissions and Android widgets are not in the file</string>
     <string name="backup_err_no_picker">No app to choose files is available</string>
     <string name="backup_err_write">Could not save the file: %1$s</string>
@@ -31,4 +31,16 @@
     <string name="backup_summary_replace">The current settings will be replaced.</string>
     <string name="backup_restore">Restore</string>
     <string name="backup_restored">Settings restored</string>
+    <string name="backup_include_addresses">Include the addresses of Home, Work and Favorite (destinations)</string>
+    <string name="backup_continue">Continue</string>
+    <string name="backup_count_sounds">K.I.T.T. sounds: %1$d</string>
+    <string name="backup_done_no_addresses">Destination addresses left out of the file.</string>
+    <string name="backup_done_garage_private">Plate and VIN of the garage cars are not in the file: they stay on this phone.</string>
+    <string name="backup_summary_addresses_kept">The file has no destination addresses: the ones on this phone stay.</string>
+    <string name="backup_summary_permissions">To grant again on this phone (Setup guide or «To fix»): %1$s</string>
+    <string name="backup_summary_permissions_ok">Permissions: already granted on this phone.</string>
+    <string name="backup_summary_garage_private">Plate and VIN of the garage cars are never in the file: write them again on this phone if you need them.</string>
+    <string name="backup_perm_app_notifications">OpenBoxAuto notifications</string>
+    <string name="backup_perm_calendar">Calendar (Calendar card)</string>
+    <string name="backup_share">Share</string>
 </resources>

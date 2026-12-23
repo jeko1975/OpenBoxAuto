@@ -2,9 +2,9 @@
 <!-- Copia y restauración de los ajustes (Backup.kt, BackupUi.kt). -->
 <resources>
     <string name="backup_section">Copia de seguridad</string>
-    <string name="backup_export_title">Guardar los ajustes en un archivo</string>
+    <string name="backup_export_title">Exportar configuración</string>
     <string name="backup_export_sub">Tarjetas, fondo, destinos, favoritos y lo demás: para cambiar de teléfono o reinstalar</string>
-    <string name="backup_import_title">Restaurar desde un archivo</string>
+    <string name="backup_import_title">Importar configuración</string>
     <string name="backup_import_sub">Sustituye los ajustes actuales. Los permisos y los widgets de Android no están en el archivo</string>
     <string name="backup_err_no_picker">No hay ninguna app para elegir archivos</string>
     <string name="backup_err_write">No se pudo guardar el archivo: %1$s</string>
@@ -31,4 +31,16 @@
     <string name="backup_summary_replace">Los ajustes actuales se sustituirán.</string>
     <string name="backup_restore">Restaurar</string>
     <string name="backup_restored">Ajustes restaurados</string>
+    <string name="backup_include_addresses">Incluir las direcciones de Casa, Trabajo y Favorito (destinos)</string>
+    <string name="backup_continue">Continuar</string>
+    <string name="backup_count_sounds">Sonidos K.I.T.T.: %1$d</string>
+    <string name="backup_done_no_addresses">Direcciones de los destinos excluidas del archivo.</string>
+    <string name="backup_done_garage_private">La matrícula y el VIN de los coches del garaje no están en el archivo: se quedan en este teléfono.</string>
+    <string name="backup_summary_addresses_kept">El archivo no tiene las direcciones de los destinos: se mantienen las de este teléfono.</string>
+    <string name="backup_summary_permissions">Para conceder de nuevo en este teléfono (Configuración guiada o «Por resolver»): %1$s</string>
+    <string name="backup_summary_permissions_ok">Permisos: ya concedidos en este teléfono.</string>
+    <string name="backup_summary_garage_private">La matrícula y el VIN de los coches del garaje nunca están en el archivo: vuelve a escribirlos en este teléfono si los necesitas.</string>
+    <string name="backup_perm_app_notifications">Notificaciones de OpenBoxAuto</string>
+    <string name="backup_perm_calendar">Calendario (tarjeta Agenda)</string>
+    <string name="backup_share">Compartir</string>
 </resources>

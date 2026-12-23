@@ -754,7 +754,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           Auto puo' restare bloccato sulla vecchia connessione: Android Auto → ⋮ → «Arresta» e
           «Avvia server unità principale»; meglio chiuderlo con `quit` nella sua console.
       - **Backup delle impostazioni** (`Backup.kt`, `BackupUi.kt`, sezione «Backup» della
-        configurazione). «Salva le impostazioni in un file» scrive con il selettore di Android
+        configurazione). «Esporta configurazione» (fino alla 0.21.0 «Salva le impostazioni in un
+        file») scrive con il selettore di Android
         (Storage Access Framework) uno zip con `openboxauto-backup.json` (formato
         `openboxauto-backup`, versione 1, versione dell'app, data) e le immagini di sfondo
         della raccolta in `car_bg/` (fino a 20 MB, la scelta per prima; oltre si avvisa).
@@ -762,9 +763,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         le impostazioni nuove entrano da sole; restano fuori solo gli stati (`car_is_night`,
         `car_bg_ver`, simulazioni di debug, ultimo viaggio, ora del controllo aggiornamenti) e la
         posizione del parcheggio (`park_*`, anche per riservatezza): una funzione nuova che
-        tiene uno stato nelle preferenze va aggiunta a `Backup.STATE_KEYS`. Nulla di segreto:
-        indirizzi delle destinazioni, preferiti e recenti sono dati dell'utente.
-        - «Ripristina da un file» controlla formato e versione (un file di una versione piu'
+        tiene uno stato nelle preferenze va aggiunta a `Backup.STATE_KEYS`. Nulla di segreto;
+        targa, telaio e indirizzi: vedi la 0.22.0.
+        - «Importa configurazione» (prima «Ripristina da un file») controlla formato e versione (un file di una versione piu'
           nuova si rifiuta), mostra un riepilogo (data, schede, preferiti, destinazioni,
           immagini, cosa non si trasferisce) e solo dopo la conferma sostituisce i file di
           preferenze presenti nel backup e ricostruisce la pagina; l'auto si aggiorna da sola.
@@ -1248,6 +1249,26 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         spegne e il telefono non si blocca (`FLAG_KEEP_SCREEN_ON`); uscendo dalla dashboard o
         col tasto di accensione torna tutto normale.
     - **0.22.0** (in corso, dopo la 0.21.0):
+      - **Copia della configurazione da un telefono all'altro** (`Backup.kt`, `BackupUi.kt`): il
+        backup che c'era gia' diventa «Esporta configurazione» e «Importa configurazione».
+        - **Targa e telaio** delle auto del garage non entrano piu' nel file (prima si');
+          importando restano quelli che il telefono ha gia' per la stessa auto (stesso id).
+        - **Indirizzi di Casa, Lavoro e Preferito**: casella all'esportazione, accesa. Tolta, il
+          file non li ha (`dest_addresses: false`) e chi importa tiene i propri.
+        - Il riepilogo dell'importazione **elenca i permessi che mancano** su quel telefono
+          (servizio, posizione, microfono, notifiche, calendario se c'e' la scheda Agenda).
+        - Entrano nel file anche i **suoni K.I.T.T.** scelti dall'utente (`kitt_sounds/`, nel
+          limite di 20 MB con le immagini). «Condividi» alla fine dell'esportazione.
+        - Il formato resta la versione 1: i file vecchi si importano ancora.
+        - Prova senza selettore (build di debug): `am start -n dev.openboxauto/.MainActivity
+          --es debug_backup file:///sdcard/Android/data/dev.openboxauto/files/<file>.zip`
+          (`--ez debug_no_addresses true` = casella tolta), poi `debug_restore` sull'altro.
+          A telefono bloccato serve anche `-f 0x10008000`, se no la richiesta aspetta lo sblocco.
+        - Provato il 23/12 dal Pixel 7 (Android 17) al Realme X2 Pro (Android 11): 42 impostazioni
+          e un suono personale, tutte uguali dopo l'importazione tranne preferiti, recenti e avvio
+          automatico, da cui spariscono le app non installate (elencate nel riepilogo). Sul Realme
+          anche selettore, casella e «Condividi»; la scelta del file da importare nel selettore no
+          (ignora i tocchi di adb). Cruscotto sull'auto non guardato, solo la dashboard del telefono.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
