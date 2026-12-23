@@ -8,8 +8,12 @@
 #   OPENBOX_KEY_PASSWORD       password della chiave
 # Se ne manca uno il workflow si ferma con un errore: non firma mai con la chiave di debug.
 #
+# Note della release: docs/releases/<versione>.md (es. docs/releases/0.22.0.md), se c'e'; GitHub ci
+# aggiunge in fondo il collegamento alle modifiche. Senza il file restano solo le note di GitHub.
+#
 # Prova senza pubblicare: Actions → Release → Run workflow (da main). Controlla i secret,
-# compila e firma, e lascia l'APK firmato fra gli artefatti invece di creare la release.
+# compila e firma, e lascia l'APK firmato fra gli artefatti invece di creare la release. Le note
+# che userebbe si leggono nel riepilogo dell'esecuzione.
 name: Release
 
 on:
@@ -54,6 +58,16 @@ jobs:
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Note della release
+        run: |
+          notes="docs/releases/$VERSION.md"
+          if [ -s "$notes" ]; then
+            echo "NOTES_FILE=$notes" >> "$GITHUB_ENV"
+            cat "$notes" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Note mancanti::$notes non c'e': la release avra' solo le note generate da GitHub."
+          fi
 
       - uses: actions/setup-java@v6
         with:
@@ -114,7 +128,10 @@ jobs:
         run: |
           pre=""
           case "$TAG" in *-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" out/* --title "OpenBoxAuto $VERSION" --generate-notes --verify-tag $pre
+          # Con tutte e due le opzioni il testo del file sta sopra a quello generato.
+          notes=(--generate-notes)
+          if [ -n "${NOTES_FILE:-}" ]; then notes+=(--notes-file "$NOTES_FILE"); fi
+          gh release create "$TAG" out/* --title "OpenBoxAuto $VERSION" "${notes[@]}" --verify-tag $pre
 
       - name: Pulizia
         if: always()

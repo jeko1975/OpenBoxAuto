@@ -1,0 +1,94 @@
+name: Problem / Problema
+description: Something doesn't work. English or Italian, as you prefer. / Qualcosa non funziona, anche in italiano.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## ⚠️ Remove personal data first / Prima togli i dati personali
+        **This page is public.** The event log can contain **street names and addresses**, what you said to voice commands, and the names of your devices. Before you send, delete from the log, the text and the screenshots:
+        - addresses and places
+        - number plate and VIN
+        - Wi-Fi names, Bluetooth and IP addresses
+        - names and messages of people
+
+        **Questa pagina è pubblica.** Prima di inviare togli da registro, testo e schermate:
+        - indirizzi e luoghi
+        - targa e telaio (VIN)
+        - nomi del Wi-Fi, indirizzi Bluetooth e IP
+        - nomi e messaggi di persone
+
+        You can answer in English or Italian. / Puoi rispondere in inglese o in italiano.
+  - type: input
+    id: version
+    attributes:
+      label: OpenBoxAuto version
+      description: At the top of the app on the phone. / In alto nell'app sul telefono.
+      placeholder: 0.22.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      description: Model, Android version and, if any, the maker's system (ColorOS, One UI, HyperOS...).
+      placeholder: Pixel 7, Android 17
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Where does it happen?
+      options:
+        - In the car, phone connected by cable
+        - In the car, wireless Android Auto
+        - Desktop Head Unit (Google's emulator)
+        - Only on the phone
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Make, model and year. No number plate, no VIN. / Marca, modello e anno. Niente targa né telaio.
+      placeholder: Geely Starray, 2025
+  - type: input
+    id: obd
+    attributes:
+      label: OBD adapter
+      description: Only if the problem is about OBD.
+      placeholder: Veepeak OBDCheck BLE+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, one step per line. / Che cosa hai fatto, un passo per riga.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: Does it happen every time? You can drop screenshots here, without personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Event log (without personal data)
+      description: |
+        On the phone: **Diagnostics → Event log**, hold a line, select the text and copy it. Do it right after the problem, without closing the app: the log keeps the last 300 lines and is lost when the app closes. It is in Italian, newest line first.
+
+        **⚠️ Read it before you paste it and delete streets, addresses, plate, VIN and Wi-Fi names.**
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Personal data
+      options:
+        - label: I removed addresses, number plate, VIN, Wi-Fi names and other personal data from the text, the log and the screenshots. / Ho tolto indirizzi, targa, telaio, nomi del Wi-Fi e altri dati personali da testo, registro e schermate.
+          required: true

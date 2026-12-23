@@ -14,6 +14,39 @@ Il Realme GT2 europeo non si sblocca dall'app ufficiale (Deep Testing), quindi n
 schermo dell'auto **qualsiasi app**, comprese quelle di streaming. Lo schermo del telefono resta
 indipendente.
 
+## Installazione
+
+1. Sul telefono scarica l'ultimo `OpenBoxAuto-<versione>.apk` dalle
+   [Release](https://github.com/jeko1975/OpenBoxAuto/releases/latest) e aprilo. Android chiede di
+   consentire le installazioni dal browser o dal gestore dei file. (Il file `.sha256` accanto serve a
+   controllare lo scaricamento.)
+2. Apri OpenBoxAuto e segui la configurazione guidata, un passo per schermata: Debug wireless,
+   *Origini sconosciute* di Android Auto, permessi, opzioni sviluppatore. Servono Android 11 o
+   successivo e una rete Wi-Fi: niente root, niente computer.
+3. Collega l'auto e apri **OpenBoxAuto** dal launcher di Android Auto.
+
+Se Android rifiuta l'*accesso alle notifiche* come impostazione con limitazioni: Impostazioni → App →
+OpenBoxAuto → ⋮ → **Consenti impostazioni con limitazioni** (da Android 13), poi riprova.
+
+**Per aggiornare** apri il nuovo APK sopra la versione vecchia: le impostazioni restano. Una build di
+debug (compilata da te o scaricata da Actions) ha un'altra firma: va prima disinstallata, e le
+impostazioni si perdono. Esporta prima la configurazione.
+
+## Provato con
+
+| Telefono | Android | Schermo | Che cosa |
+|---|---|---|---|
+| Realme X2 Pro | 11 (ColorOS) | Geely Starray, col cavo; Desktop Head Unit | Il telefono su cui si sviluppa OpenBoxAuto |
+| Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
+
+Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0 non sono
+ancora state provate in auto.
+
+**Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
+[segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
+Per qualcosa che non va c'e' il [modulo dei problemi](https://github.com/jeko1975/OpenBoxAuto/issues/new/choose).
+Le segnalazioni sono pubbliche: niente indirizzi, targhe, telai o nomi del Wi-Fi.
+
 ## Schermate
 
 Dal Desktop Head Unit di Google (800x480), telefono in italiano; dati personali sfocati.
@@ -58,6 +91,9 @@ Lo stile K.I.T.T. del cruscotto OBD: scanner, voce a barre e tasti luminosi che 
 ![Cruscotto OBD nello stile K.I.T.T.: velocita' in cifre rosse nell'arco di LED, voce a tre colonne di barre fra due colonne di tasti luminosi, arco verde dei giri e barre a destra](docs/screenshots/obd-kitt.png)
 
 ## Cosa deve fare
+
+Sono gli obiettivi di partenza. Ad oggi mancano lo streaming con DRM (senza root resta nero) e
+l'apertura automatica sul telefono di un'app a scelta.
 
 - **Schermo dell'auto**: un launcher con le app del telefono, che girano su un display virtuale
   proiettato in Android Auto. Nessun blocco in marcia.
@@ -577,10 +613,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Cerca aggiornamenti** (`UpdateCheck.kt`, telefono → Diagnosi), **spento di base**:
         acceso, una volta al giorno all'apertura dell'app chiede a GitHub l'ultima release
         (`releases/latest`) e, se e' piu' nuova, propone di aprirne la pagina nel browser (non
-        scarica e non installa nulla da solo). Finche' il repository e' privato GitHub risponde
-        404 e la riga dice «Nessuna release disponibile per ora»: funzionera' quando il
-        repository sara' pubblico e avra' una release.
-        Provato sul telefono il 21/12: acceso → GitHub 404 → «Nessuna release disponibile per
+        scarica e non installa nulla da solo). Funziona dal 22/12/2026, quando il repository e'
+        diventato pubblico con le sue release (il 23/12 l'API risponde 200 senza accesso). Se
+        GitHub non si raggiunge la riga dice «Nessuna release disponibile per ora su GitHub».
+        Provato sul telefono il 21/12, col repository ancora privato: acceso → GitHub 404 → «Nessuna release disponibile per
         ora su GitHub»; rispento.
       - **Cielo animato dietro la scheda Meteo** (`SkyView.kt`): la scheda del cruscotto ha
         come sfondo lo stesso cielo della schermata Meteo a tutto schermo (pioggia, neve,
@@ -1522,6 +1558,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - **Non provato**: su un'auto vera; AUTO CRUISE con Maps che ha la posizione; come si
           sentono le frasi della voce (dalle prove si vede solo la riga in basso).
     - **0.23.0** (in corso, dopo la 0.22.0):
+      - **Pagina GitHub per chi scarica l'app**: note di versione scritte a mano
+        (`docs/releases/`, usate da `release.yml`), moduli per problemi e richieste
+        (`.github/ISSUE_TEMPLATE/`) con l'avviso di togliere i dati personali dal registro, sezioni
+        «Installazione» e «Provato con». Corrette nel README inglese frasi non vere: i video in
+        marcia sono visibili di base, l'indirizzo del parcheggio lo cerca il servizio di Android. I
+        passi nuovi di `release.yml` sono provati sul PC; la pubblicazione vera si vedra' col
+        prossimo tag.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
@@ -1554,9 +1597,12 @@ L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
 - **Release**: un tag `v<versionName>` (es. `v0.19.0`, deve coincidere con `versionName`)
   avvia «Release» (`release.yml`): firma con la chiave dei secret, verifica con `apksigner` che
   non sia quella di debug e pubblica `OpenBoxAuto-<versione>.apk` e il suo `.sha256` nelle
-  Release, con le note generate dai commit. Un tag con `-` (es. `v0.20.0-beta1`) esce come
+  Release. Le note sono quelle di `docs/releases/<versione>.md` (es. `docs/releases/0.22.0.md`), da
+  scrivere **prima del tag**: inglese e sotto l'italiano, un paragrafo per riga perche' nelle
+  release GitHub rispetta gli a capo. In fondo GitHub aggiunge il collegamento alle modifiche; senza il
+  file restano solo le sue note, con un avviso nell'esecuzione. Un tag con `-` (es. `v0.20.0-beta1`) esce come
   pre-release. Da Actions → Release → Run workflow su main fa la stessa prova senza
-  pubblicare (APK firmato fra gli artefatti).
+  pubblicare (APK firmato fra gli artefatti, note nel riepilogo).
 - **Firma**: `app/build.gradle.kts` legge `OPENBOX_KEYSTORE_FILE`, `OPENBOX_KEYSTORE_PASSWORD`,
   `OPENBOX_KEY_ALIAS`, `OPENBOX_KEY_PASSWORD` dall'ambiente; nel repository non c'e' nessuna
   chiave (`*.jks` e `*.keystore` sono in `.gitignore`).

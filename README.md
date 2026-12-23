@@ -11,11 +11,40 @@ Your phone, connected to the car with Android Auto, shows real phone apps on the
 side by side if you want, next to a dashboard of widgets. The phone's own screen stays
 independent.
 
-> **Status: early, private preview (0.22.0).** Developed and tested on a Realme X2 Pro (Android 11,
-> ColorOS) with a Geely Starray and Google's Desktop Head Unit emulator, and tested on a
-> Pixel 7 (Android 17) with the Desktop Head Unit: dashboard, app grid, split screen, touches,
-> Google Maps, Waze, Instagram and Google Weather in landscape. Other phones and Android
-> versions are not tested yet.
+> **Status: early public preview.** It works, but it has been tried on two phones and one car so
+> far (see [Tested with](#tested-with)), and it needs a one-time setup in the developer options.
+
+## Install
+
+1. On the phone, download the latest `OpenBoxAuto-<version>.apk` from
+   [Releases](https://github.com/jeko1975/OpenBoxAuto/releases/latest) and open it. Android asks you to
+   allow installs from your browser or file manager. (The `.sha256` file next to it is for checking the
+   download.)
+2. Open OpenBoxAuto and follow the guided setup, one step per screen; the same steps are under
+   [Setup](#setup). You need Android 11 or later and a Wi-Fi network: no root, no computer.
+3. Connect the car and open **OpenBoxAuto** from the Android Auto launcher.
+
+If Android refuses *Notification access* as a restricted setting, open the phone's Settings → Apps →
+OpenBoxAuto → ⋮ → **Allow restricted settings** (Android 13 or later), then try again.
+
+**To update**, open the new APK over the old version: the settings stay. A debug build (one you compiled
+or downloaded from Actions) is signed with a different key and has to be uninstalled first, which
+deletes the settings: export the configuration before.
+
+## Tested with
+
+| Phone | Android | Screen | Tested |
+|---|---|---|---|
+| Realme X2 Pro | 11 (ColorOS) | Geely Starray, by cable; Desktop Head Unit | The phone OpenBoxAuto is developed on |
+| Pixel 7 | 17 | Desktop Head Unit only, not in a car | Dashboard, app grid, split screen, touches, Google Maps, Waze, Instagram and Google Weather in landscape |
+
+The Desktop Head Unit is Google's emulator of the car screen. The new features of 0.22.0 have not been
+tried in a car yet: see [Known limitations](#known-limitations).
+
+**Do you have another phone or car?** Tell us how it goes, in English or Italian, even if everything works:
+[report what you tested](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Tested%20with%3A%20&body=Phone%20and%20Android%20version%3A%0ACar%20%28make%2C%20model%2C%20year%3B%20no%20plate%20or%20VIN%29%3A%0ACable%20or%20wireless%3A%0AOpenBoxAuto%20version%3A%0AWhat%20works%3A%0AWhat%20does%20not%3A%0A).
+For something that doesn't work, use the [problem form](https://github.com/jeko1975/OpenBoxAuto/issues/new/choose).
+Issues are public: leave out addresses, number plates, VINs and Wi-Fi names.
 
 ## Screenshots
 
@@ -76,12 +105,17 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 - **Phone apps on the car screen.** Apps run on a virtual display sized to the car screen;
   touches, scrolls, Home and Back are forwarded to them. On Android 13 and later they keep
   working with the phone locked, like Android Auto's own screen.
-- **Split screen.** Two panes, each with its own app, resizable by dragging the divider.
+- **Keyboard on the car screen.** Text fields in the panes open the keyboard in the car, also with
+  the phone locked.
+- **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
+  to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
   resolution, so apps that ignore the display density (such as ColorOS's own apps) keep their
   proportions instead of coming out oversized. Normal, Double or Triple in Settings.
 - **Large panes (Android 16+).** Lowers the pane density so that portrait-only apps (Instagram,
   for one) fill the pane in landscape, and the dashboard fits more rows.
+- **Auto start and app zoom.** When the car connects, OpenBoxAuto can open the apps you choose, or the
+  last ones you used, in the panes (off by default). Apps can also be drawn smaller, down to 65%.
 - **Restart when back on the phone.** Apps that measure the screen only once (eWeLink, for one)
   are restarted when they move from a car pane back to the phone, so they get the phone's
   layout again. You choose which apps.
@@ -138,7 +172,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   Auto as its own navigation, so cars that show turns in the instrument cluster or head-up
   display can show it (Maps inside a pane can't). Can be switched off in Destinations.
 - **Where did I park.** When the car disconnects, the phone's location is saved with the time
-  and address (it never leaves the phone). The Parking card shows the address, how long ago
+  and address. Both are kept only on the phone; the address is looked up from the coordinates by
+  Android's own geocoding service (Google's on most phones). The Parking card shows the address, how long ago
   and how far away; a tap starts Google Maps walking directions back to the car.
 - **OBD card.** Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
   stored trouble codes from an ELM327 adapter, classic Bluetooth or Bluetooth LE (such as
@@ -207,7 +242,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   change track, and play, pause and Android Auto's on-screen buttons always control the music.
   While this is on, Android Auto's media card shows OpenBoxAuto with the current track instead of
   the app that is playing. Needs notification access.
-- **Driving safety.** Video apps are hidden while the car is moving (can be changed).
+- **Hide video while driving (optional).** Video apps **stay visible** while driving unless you turn off
+  *Show video while driving* in the phone settings. With it off, they are covered above 10 km/h and
+  the audio keeps playing. Please turn it off if you can see the screen while driving.
 - **Backgrounds.** 25 drawn backgrounds in five categories (landscapes, sky and space, city and
   road, abstract, animated), plus gradients and your own photos from the gallery, any folder or
   the phone wallpaper. The five animated ones move slowly and stop when they are not visible.
@@ -216,8 +253,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   full whites. It follows the car (headlights, light sensor or the Android Auto setting) or
   sunrise and sunset at your location, or stays always day or always night. Apps in the panes
   keep their own night theme.
-- **Phone screen profiles.** While connected, the phone can switch off its panel, show its own
-  dashboard or open an app of your choice.
+- **The phone's own screen.** Its panel can be switched off, by hand or whenever the car connects,
+  while the apps in the car keep running. Or you can open the phone dashboard, or a black standby
+  page.
 - **No helper apps.** The privileged part (virtual displays, touches) runs in OpenBoxAuto's own
   process with the shell user's permissions, the same a computer gets over USB debugging.
   OpenBoxAuto starts it by itself through the phone's **Wireless debugging**: you pair it once
@@ -237,8 +275,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   pairing, Android Auto's developer mode, permissions and the recommended developer options, one step per screen, with
   a green tick for what it can check and a button to the right setting. Skip it any time and
   reopen it from Diagnostics.
-- **Update check (optional, off by default).** Once a day, looks for a newer version in the
-  GitHub Releases and offers to open its page; it never downloads or installs anything by itself.
+- **Update check (optional, off by default).** Switch it on under *Diagnostics*. At most once a day, when
+  you open the app, it looks for a newer version in the GitHub Releases and offers to open its page;
+  it never downloads or installs anything by itself.
 
 ## Requirements
 
@@ -258,7 +297,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 
 1. **Android Auto developer mode:** Android Auto settings → tap **Version** ten times →
    ⋮ menu → Developer settings → enable **Unknown sources**.
-2. **Install the APK:** `adb install -r app-debug.apk` (or open it on the phone).
+2. **Install the APK** from the Releases (see [Install](#install)).
 3. **Pair with Wireless debugging (once):** in OpenBoxAuto tap **Pair**. A notification appears
    and the developer options open: turn on **Wireless debugging**, open it, choose **Pair
    device with pairing code**, then pull down the notification shade and type the 6-digit code
@@ -266,8 +305,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
    permission to turn Wireless debugging back on after a restart. On Realme/ColorOS first enable
    *Disable permission monitoring* in the developer options, and allow OpenBoxAuto's *Auto
    launch* so it can restart the service after a phone restart.
-4. **Recommended developer options:** *Stay awake while charging* (Android pauses apps on the
-   car display when the phone screen is off) and *Force activities to be resizable* (apps adapt
+4. **Recommended developer options:** *Stay awake while charging* (up to Android 12, Android pauses
+   the apps on the car display when the phone screen is off) and *Force activities to be resizable* (apps adapt
    when you resize a split-screen pane).
 5. Connect the car (or the Desktop Head Unit) and open **OpenBoxAuto** from the Android Auto
    launcher.
@@ -288,7 +327,7 @@ top of the script, or run `gradle assembleDebug` (Gradle 8.11.1, JDK 17+) with y
 APK ends up in `app\build\outputs\apk\debug\app-debug.apk`.
 
 GitHub Actions builds a debug APK on every push to `main` that changes more than documentation
-(downloadable from the run's artifacts) and, for every `v*` tag, a signed release published in GitHub Releases. The release
+(downloadable from the run's artifacts) and, for every `v*` tag, a signed release published in GitHub Releases, with the notes in `docs/releases/<version>.md`. The release
 key is read only from the repository secrets (`OPENBOX_KEYSTORE_BASE64`,
 `OPENBOX_KEYSTORE_PASSWORD`, `OPENBOX_KEY_ALIAS`, `OPENBOX_KEY_PASSWORD`); without them the
 release workflow stops with an error instead of signing with a debug key. Step-by-step setup (in
@@ -349,8 +388,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   comes back in about 2 s. If detaching ever fails the car screen just freezes on the last
   frame: switch to another Android Auto app and back to get a fresh surface.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
-- The update check reads the GitHub Releases API, which only works once the repository is
-  public and has a release; until then it reports that no release is available.
+- When the update check can't reach GitHub (no network, for example), the app says "No release
+  available yet on GitHub": it means the check failed, not that there is no release.
 - Not a replacement for paying attention to the road: use it with care and follow local laws.
 
 ## Credits

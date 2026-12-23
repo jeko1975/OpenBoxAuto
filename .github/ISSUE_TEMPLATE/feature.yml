@@ -1,0 +1,37 @@
+name: Feature request / Richiesta di funzione
+description: Something OpenBoxAuto could do. English or Italian. / Qualcosa che OpenBoxAuto potrebbe fare, anche in italiano.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **⚠️ This page is public**: no addresses, number plate, VIN or Wi-Fi names, not even in screenshots.
+
+        **⚠️ Questa pagina è pubblica**: niente indirizzi, targa, telaio o nomi del Wi-Fi, nemmeno nelle schermate.
+
+        You can answer in English or Italian. / Puoi rispondere in inglese o in italiano.
+
+        Two things are not possible without root: DRM video (Netflix, Prime Video, Disney+), and starting the service on Android 11 or later without Wi-Fi or a computer.
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do?
+      description: The situation in which you would need it, in the car or on the phone. / In quale situazione ti servirebbe.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How should it work?
+      description: Where you would tap, what you would see. Another app that does it well also helps.
+  - type: input
+    id: setup
+    attributes:
+      label: Your phone, Android version and car
+      placeholder: Pixel 7, Android 17, Geely Starray
+  - type: input
+    id: version
+    attributes:
+      label: OpenBoxAuto version
+      description: At the top of the app on the phone.
+      placeholder: 0.22.0
