@@ -1575,8 +1575,6 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         riuscito, non che manca la release; la riga «Apri la dashboard» spiega il collegamento
         (icona dell'app tenuta premuta) al posto della vecchia icona «OpenBox Dashboard». Compilato,
         NON guardato su un telefono.
-        passi nuovi di `release.yml` sono provati sul PC; la pubblicazione vera si vedra' col
-        prossimo tag.
       - **Scheda Distributori** (`obd/FuelStations.kt` calcolo, `obd/FuelStops.kt`,
         `car/FuelStopsCard.kt`, `strings_stations.xml`, id `stations`, spenta di base, solo
         Italia): da 3 a 5 distributori fra i piu' convenienti per il carburante dell'auto in uso,
