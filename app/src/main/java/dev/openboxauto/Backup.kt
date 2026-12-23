@@ -306,6 +306,17 @@ object Backup {
         return out.toByteArray()
     }
 
+    /** Voce che non si usa: si salta, ma quello che contiene conta nel limite. */
+    private fun skipLimited(input: InputStream, budget: LongArray) {
+        val buf = ByteArray(16 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) return
+            budget[0] -= n
+            if (budget[0] < 0) throw BadFile(tr(R.string.backup_err_too_big))
+        }
+    }
+
     /** Legge e controlla il file (zip, o il solo JSON estratto). */
     fun read(input: InputStream): Parsed {
         val budget = longArrayOf(MAX_READ_BYTES)
@@ -318,7 +329,8 @@ object Backup {
         val images = mutableMapOf<String, ByteArray>()
         val sounds = mutableMapOf<String, ByteArray>()
         val slots = dev.openboxauto.car.KittSfx.Slot.entries.map { it.key }.toSet()
-        if (b0 == 'P'.code && b1 == 'K'.code) {
+        val isZip = b0 == 'P'.code && b1 == 'K'.code
+        if (isZip) {
             val zip = ZipInputStream(stream)
             while (true) {
                 val e = zip.nextEntry ?: break
@@ -331,6 +343,7 @@ object Backup {
                     }
                     e.name.startsWith(SOUND_DIR) && e.name.removePrefix(SOUND_DIR) in slots ->
                         sounds[e.name.removePrefix(SOUND_DIR)] = readLimited(zip, budget)
+                    else -> skipLimited(zip, budget)
                 }
             }
         } else {
@@ -344,6 +357,11 @@ object Backup {
         val version = json.optInt("version", 0)
         if (version > VERSION) throw BadFile(tr(R.string.backup_err_newer, json.optString("app_version", "?")))
         if (version < 1) throw BadFile(tr(R.string.backup_err_not_backup))
+        // Zip tagliato fra un file e l'altro: si leggerebbe lo stesso, senza dire cosa manca.
+        fun listed(key: String) = json.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+        if (isZip && (listed("images").any { NAME_RE.matches(it) && it !in images } || listed("kitt_sounds").any { it in slots && it !in sounds })) {
+            throw BadFile(tr(R.string.backup_err_incomplete))
+        }
         return Parsed(json, images, sounds)
     }
 
@@ -492,6 +510,21 @@ object Backup {
         }
     }
 
+    /**
+     * Il tipo e' quello che la chiave ha gia' su questo telefono (se c'e'). Con un altro tipo
+     * l'app si chiuderebbe leggendola, a ogni avvio: meglio il valore predefinito.
+     */
+    private fun sameType(here: Any?, o: JSONObject): Boolean = when (here) {
+        null -> true
+        is String -> "string"
+        is Int -> "int"
+        is Long -> "long"
+        is Float -> "float"
+        is Boolean -> "boolean"
+        is Set<*> -> "set"
+        else -> null
+    }.let { it == true || it == o.optString("type") }
+
     private fun put(e: SharedPreferences.Editor, key: String, o: JSONObject) {
         when (o.optString("type")) {
             "string" -> e.putString(key, o.optString("value"))
@@ -530,9 +563,13 @@ object Backup {
             val saved = prefs.optJSONObject(name) ?: return@forEach
             val sp = context.getSharedPreferences(name, Context.MODE_PRIVATE)
             val e = sp.edit()
-            sp.all.keys.filter { !keepLocal(name, it, p) }.forEach { e.remove(it) }
+            val here = sp.all
+            here.keys.filter { !keepLocal(name, it, p) }.forEach { e.remove(it) }
             saved.keys().forEach { k ->
-                if (!keepLocal(name, k, p)) saved.optJSONObject(k)?.let { adjust(context, name, k, it, plan) }?.let { put(e, k, it) }
+                if (keepLocal(name, k, p)) return@forEach
+                val v = saved.optJSONObject(k) ?: return@forEach
+                if (!sameType(here[k], v)) { Diag.log("Ripristino: $k saltata, tipo ${v.optString("type")} sbagliato"); return@forEach }
+                adjust(context, name, k, v, plan)?.let { put(e, k, it) }
             }
             e.commit()
         }

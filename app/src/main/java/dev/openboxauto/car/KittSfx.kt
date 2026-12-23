@@ -377,10 +377,12 @@ class KittSfx(private val context: Context) {
         private const val OPEN_MS = 250L
 
         /** Come la voce di un navigatore: Android Auto la porta alle casse dell'auto. */
-        private val GUIDE: AudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
+        private val GUIDE: AudioAttributes by lazy {
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        }
 
         /** Voci maschili locali della sintesi di Google, per lingua, in ordine di preferenza. */
         private val MALE_VOICES = mapOf(

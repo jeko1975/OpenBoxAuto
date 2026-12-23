@@ -40,6 +40,9 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Test unitari
+        run: gradle testDebugUnitTest --console=plain
+
       - name: Compila l'APK di debug
         run: gradle assembleDebug --console=plain
 

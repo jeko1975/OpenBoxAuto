@@ -62,4 +62,6 @@ dependencies {
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
     // Test unitari sul PC (app/src/test): .\build.ps1 testDebugUnitTest
     testImplementation("junit:junit:4.13.2")
+    // org.json vero: quello di android.jar sul PC non fa niente (Backup, FuelTrip, FuelPrices).
+    testImplementation("org.json:json:20240303")
 }

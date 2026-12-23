@@ -144,9 +144,12 @@ enum class FuelUnit(val litersPerVolume: Double, val miles: Boolean) {
     /** Consumo nell'unita' da quello in l/100 km. */
     fun economy(l100: Double): Double = when (this) {
         L100 -> l100
-        KML -> if (l100 > 0) 100 / l100 else 0.0
-        MPG_US, MPG_UK -> if (l100 > 0) 100 / l100 / Trip.KM_PER_MILE * litersPerVolume else 0.0
+        KML -> perVolume(100 / l100)
+        MPG_US, MPG_UK -> perVolume(100 / l100 / Trip.KM_PER_MILE * litersPerVolume)
     }
+
+    /** In rilascio il consumo e' zero e la strada per litro infinita: si mostra il massimo, non 0. */
+    private fun perVolume(v: Double): Double = if (v in 0.0..MAX_PER_VOLUME) v else MAX_PER_VOLUME
 
     val economyLabel: String get() = when (this) {
         L100 -> tr(R.string.fuel_unit_l100)
@@ -160,6 +163,8 @@ enum class FuelUnit(val litersPerVolume: Double, val miles: Boolean) {
 
     fun volume(liters: Double): Double = liters / litersPerVolume
     fun distance(km: Double): Double = if (miles) km / Trip.KM_PER_MILE else km
+
+    companion object { private const val MAX_PER_VOLUME = 999.0 }
 }
 
 /** Scelte della scheda Consumi; prezzo sempre salvato per litro. */
@@ -357,13 +362,16 @@ object FuelTrip {
      * Una lettura dell'adattatore: il carburante dalla lettura prima (consumo medio dei due
      * istanti per il tempo passato) e la strada fatta intanto (dal viaggio di [Trip]).
      */
+    fun onObd(context: Context) = onReading(context) { FuelCalc.litersPerHour(context, Obd.state) }
+
+    /** [litersPerHour] si calcola solo se la lettura serve; null = l'auto non lo dice adesso. */
     @Synchronized
-    fun onObd(context: Context) {
+    internal fun onReading(context: Context, litersPerHour: () -> Double?) {
         if (!active) return
         val now = SystemClock.elapsedRealtime()
         val dt = now - lastAt
         if (lastAt != 0L && dt < 500) return // piu' avvisi per lo stesso giro, o cruscotto a lancette
-        val lph = FuelCalc.litersPerHour(context, Obd.state)
+        val lph = litersPerHour()
         if (lph == null) { lastAt = 0L; return }
         val tripM = Trip.snapshot(context)?.takeIf { it.active }?.meters ?: -1.0
         val first = lastAt == 0L || dt > GAP_MS

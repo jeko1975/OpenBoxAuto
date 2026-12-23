@@ -311,8 +311,9 @@ class Elm327(private val transport: ObdTransport) {
         }
         val echo = cmd.replace(" ", "").uppercase()
         return text.split('\r', '\n')
-            .map { it.replace(" ", "").uppercase() }
-            .filter { it.isNotEmpty() && it != echo && !it.startsWith("SEARCHING") && !it.startsWith("BUSINIT") }
+            // Si toglie solo il messaggio: certi cloni mettono la risposta sulla stessa riga.
+            .map { it.replace(" ", "").uppercase().replaceFirst(SERVICE, "") }
+            .filter { it.isNotEmpty() && it != echo }
     }
 
     /** L'adattatore risponde ma l'auto no ("UNABLE TO CONNECT": quadro spento o protocollo non trovato). */
@@ -357,6 +358,8 @@ class Elm327(private val transport: ObdTransport) {
         const val MODE_PENDING = 0x07
         const val MODE_PERMANENT = 0x0A
         private val HEX = Regex("[0-9A-F]+")
+        /** "SEARCHING...", "BUSINIT:...OK", "BUSINIT:ERROR" in cima a una riga. */
+        private val SERVICE = Regex("^(SEARCHING\\.*|BUSINIT:?\\.*(OK|ERROR)?)")
         /** 17 caratteri, senza I, O e Q (esclusi dallo standard per non confonderli con 1 e 0). */
         private val VIN = Regex("[A-HJ-NPR-Z0-9]{17}")
         private val HEX_OR_FRAME = Regex("([0-9A-F]:)?[0-9A-F]+")

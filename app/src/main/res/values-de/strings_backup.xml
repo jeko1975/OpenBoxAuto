@@ -12,6 +12,7 @@
     <string name="backup_err_not_backup">Diese Datei ist keine OpenBoxAuto-Sicherung.</string>
     <string name="backup_err_newer">Diese Sicherung stammt von einer neueren OpenBoxAuto-Version (%1$s). Bitte zuerst die App aktualisieren.</string>
     <string name="backup_err_too_big">Die Datei ist zu groß für eine OpenBoxAuto-Sicherung.</string>
+    <string name="backup_err_incomplete">Die Datei ist unvollständig (Kopie oder Download abgebrochen?). Kopiere sie noch einmal und versuche es erneut.</string>
     <string name="backup_done_title">Einstellungen gesichert</string>
     <string name="backup_done_file">Datei: %1$s</string>
     <string name="backup_done_images_skipped">Nicht gesicherte Hintergrundbilder (die Datei wäre zu groß): %1$d</string>

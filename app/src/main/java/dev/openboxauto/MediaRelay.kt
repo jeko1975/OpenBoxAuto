@@ -236,8 +236,8 @@ object MediaRelay {
             // Coi tasti per i riquadri (WheelKeys) si copiano anche le app media di Android Auto
             // (Spotify...): solo la sorgente che Android Auto crede in riproduzione riceve i tasti.
             val wheel = WheelKeys.active(ctx)
-            val mine = all.filter { it.packageName != ctx.packageName &&
-                (wheel || (enabled(ctx) && !isCarMediaApp(it.packageName))) }
+            val others = enabled(ctx)
+            val mine = all.filter { RelayRules.follows(it.packageName, ctx.packageName, wheel, others, ::isCarMediaApp) }
             if (mine.map { it.sessionToken } != sessions.map { it.sessionToken }) {
                 watched.forEach { it.unregisterCallback(othersCallback) }
                 watched.clear()
@@ -245,9 +245,9 @@ object MediaRelay {
                 sessions = mine
                 service?.notifyChildrenChanged(MediaRelayService.ROOT)
             }
-            val playing = mine.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            val keep = target?.let { t -> mine.firstOrNull { it.sessionToken == t.sessionToken } }
-            setTarget(playing ?: keep ?: mine.firstOrNull())
+            val t = target
+            setTarget(RelayRules.target(mine, playing = { it.playbackState?.state == PlaybackState.STATE_PLAYING },
+                current = { t != null && it.sessionToken == t.sessionToken }))
             if (wheel && !first && target != null) claimLater()
         }
 
@@ -261,7 +261,7 @@ object MediaRelay {
          * se l'altra app si ferma e riparte, fino al prossimo elenco ([first] dice com'era l'ultimo).
          */
         private var first = false
-        private val claims = ArrayDeque<Long>()
+        private val claims = ClaimLimit(MAX_CLAIMS, CLAIM_WINDOW_MS)
         private val claim = Runnable { claimNow() }
 
         /**
@@ -281,13 +281,11 @@ object MediaRelay {
             val t = target ?: return
             if (first || !WheelKeys.active(ctx)) return
             val now = SystemClock.elapsedRealtime()
-            while (claims.isNotEmpty() && now - claims.first() > CLAIM_WINDOW_MS) claims.removeFirst()
-            if (claims.size >= MAX_CLAIMS) {
+            if (!claims.allow(now)) {
                 // Un'app che torna in cima di continuo: non la si rincorre, si riprova piu' tardi.
                 Diag.log("Volante: ${t.packageName} resta davanti, riprovo fra un po'")
                 return claimLater(CLAIM_WINDOW_MS)
             }
-            claims.addLast(now)
             Diag.log("Volante: sorgente «OpenBoxAuto» davanti a ${t.packageName}")
             session.isActive = false
             session.setPlaybackState(PlaybackState.Builder()
@@ -322,9 +320,7 @@ object MediaRelay {
                 PlaybackState.ACTION_PLAY_FROM_MEDIA_ID
             // Con lo spostamento dichiarato Android Auto mostra i pulsanti «10 secondi» al posto del
             // brano precedente e successivo: lo si copia solo da chi non sa cambiare brano.
-            val actions = s?.actions ?: 0L
-            val extra = if (actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) 0L else actions and
-                (PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND)
+            val extra = RelayRules.seekActions(s?.actions ?: 0L)
             val state = when {
                 t == null -> PlaybackState.STATE_NONE
                 SystemClock.elapsedRealtime() < pulseUntil -> PlaybackState.STATE_PLAYING
@@ -377,8 +373,7 @@ object MediaRelay {
 
         /** Avanti/indietro: col comando se l'app lo dichiara, se no col tasto media. */
         private fun skip(t: MediaController, next: Boolean) {
-            val action = if (next) PlaybackState.ACTION_SKIP_TO_NEXT else PlaybackState.ACTION_SKIP_TO_PREVIOUS
-            if ((t.playbackState?.actions ?: 0L) and action != 0L) {
+            if (RelayRules.skipsByCommand(t.playbackState?.actions ?: 0L, next)) {
                 if (next) t.transportControls.skipToNext() else t.transportControls.skipToPrevious()
             } else {
                 val code = if (next) KeyEvent.KEYCODE_MEDIA_NEXT else KeyEvent.KEYCODE_MEDIA_PREVIOUS
@@ -406,6 +401,41 @@ object MediaRelay {
                 )
             }
         }
+    }
+}
+
+/** Le regole di [MediaRelay] senza Android: chi si segue, chi comandano i tasti (test: WheelKeysTest). */
+internal object RelayRules {
+
+    /**
+     * Si copia la sessione di [pkg]? Mai la nostra; coi tasti per i riquadri ([wheel]) tutte, se no
+     * solo ([others]) le app che Android Auto non comanda gia' da se' ([carMedia]).
+     */
+    fun follows(pkg: String, own: String, wheel: Boolean, others: Boolean, carMedia: (String) -> Boolean): Boolean =
+        pkg != own && (wheel || (others && !carMedia(pkg)))
+
+    /** Chi comandano i tasti: la prima che suona, se no quella di prima, se no la prima dell'elenco. */
+    fun <T> target(sessions: List<T>, playing: (T) -> Boolean, current: (T) -> Boolean): T? =
+        sessions.firstOrNull(playing) ?: sessions.firstOrNull(current) ?: sessions.firstOrNull()
+
+    /** Spostamenti nel brano da dichiarare: solo se l'app non sa passare al brano dopo. */
+    fun seekActions(actions: Long): Long = if (actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) 0L else actions and
+        (PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND)
+
+    /** L'app dichiara il comando avanti/indietro; se no le si manda il tasto media. */
+    fun skipsByCommand(actions: Long, next: Boolean): Boolean =
+        actions and (if (next) PlaybackState.ACTION_SKIP_TO_NEXT else PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L
+}
+
+/** Al massimo [max] volte ogni [windowMs]: per non rincorrere all'infinito un'app che torna in cima. */
+internal class ClaimLimit(private val max: Int, private val windowMs: Long) {
+    private val times = ArrayDeque<Long>()
+
+    fun allow(now: Long): Boolean {
+        while (times.isNotEmpty() && now - times.first() > windowMs) times.removeFirst()
+        if (times.size >= max) return false
+        times.addLast(now)
+        return true
     }
 }
 

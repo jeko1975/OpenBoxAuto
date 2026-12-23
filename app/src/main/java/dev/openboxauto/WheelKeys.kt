@@ -43,8 +43,7 @@ object WheelKeys {
         if (enabled(context)) SurfaceRenderer.current?.takeIf { it.onScreen } else null
 
     private val main = Handler(Looper.getMainLooper())
-    private var heldCode = 0
-    private var longDone = false
+    private val press = WheelPress()
     private val longPress = Runnable { fireLong("tenuto ${LONG_MS} ms") }
     private var heldRenderer: SurfaceRenderer? = null
 
@@ -53,48 +52,78 @@ object WheelKeys {
      * lunga. True = usato qui, non va alla musica ([toMusic] se poi non c'era niente da sfogliare).
      */
     fun onKey(context: Context, key: KeyEvent, toMusic: (next: Boolean) -> Unit): Boolean {
-        val code = key.keyCode
-        if (code != KeyEvent.KEYCODE_MEDIA_NEXT && code != KeyEvent.KEYCODE_MEDIA_PREVIOUS) return false
-        when (key.action) {
-            KeyEvent.ACTION_DOWN -> {
-                if (key.repeatCount == 0) {
-                    val r = renderer(context) ?: return false
-                    main.removeCallbacks(longPress)
-                    heldCode = code
-                    heldRenderer = r
-                    longDone = false
-                    main.postDelayed(longPress, LONG_MS)
-                    return true
-                }
-                if (heldCode != code) return false
-                // Ripetizioni del tasto tenuto: la prima col segno di pressione lunga basta.
-                if ((key.flags and KeyEvent.FLAG_LONG_PRESS) != 0 || key.repeatCount > 0) {
-                    main.removeCallbacks(longPress)
-                    fireLong("ripetizione ${key.repeatCount}")
-                }
-                return true
+        val r = renderer(context)
+        val act = press.key(key.keyCode, key.action, key.repeatCount, ours = r != null)
+        if (act != WheelPress.Act.MUSIC) main.removeCallbacks(longPress)
+        when (act) {
+            WheelPress.Act.MUSIC -> return false
+            WheelPress.Act.HOLD -> {
+                heldRenderer = r
+                main.postDelayed(longPress, LONG_MS)
             }
-            KeyEvent.ACTION_UP -> {
-                if (heldCode != code) return false
-                main.removeCallbacks(longPress)
-                val r = heldRenderer
-                heldCode = 0
+            WheelPress.Act.REPEAT -> fireLong("ripetizione ${key.repeatCount}")
+            WheelPress.Act.RELEASED -> heldRenderer = null
+            WheelPress.Act.SHORT -> {
+                val held = heldRenderer
                 heldRenderer = null
-                if (longDone || r == null) return true
-                val next = code == KeyEvent.KEYCODE_MEDIA_NEXT
+                val next = key.keyCode == KeyEvent.KEYCODE_MEDIA_NEXT
                 // Niente da sfogliare (un'app a schermo intero): il tasto torna alla musica.
-                if (!r.wheelStep(next)) toMusic(next)
-                return true
+                if (held != null && !held.wheelStep(next)) toMusic(next)
             }
         }
-        return false
+        return true
     }
 
     private fun fireLong(why: String) {
-        if (longDone) return
-        longDone = true
+        if (!press.long()) return
         val r = heldRenderer ?: return
         Diag.log("Volante: pressione lunga ($why): schermo diviso")
         r.toggleSplit()
+    }
+}
+
+/**
+ * Pressione breve o lunga dei tasti avanti e indietro, senza Android (test: WheelKeysTest).
+ * Decide solo di chi e' il tasto: lo schermo e il tempo li tiene [WheelKeys].
+ */
+internal class WheelPress {
+    enum class Act {
+        /** Non e' per i riquadri: va alla musica. */
+        MUSIC,
+        /** Appena premuto: parte il tempo della pressione lunga. */
+        HOLD,
+        /** Ripetizione del tasto tenuto: e' una pressione lunga. */
+        REPEAT,
+        /** Rilasciato dopo una pressione lunga: gia' fatto tutto. */
+        RELEASED,
+        /** Rilasciato in tempo: pressione breve. */
+        SHORT,
+    }
+
+    private var held = 0
+    private var longDone = false
+
+    /** [ours] = la funzione e' accesa e OpenBoxAuto e' sullo schermo: conta solo quando si preme. */
+    fun key(code: Int, action: Int, repeat: Int, ours: Boolean): Act {
+        if (code != KeyEvent.KEYCODE_MEDIA_NEXT && code != KeyEvent.KEYCODE_MEDIA_PREVIOUS) return Act.MUSIC
+        return when (action) {
+            KeyEvent.ACTION_DOWN -> when {
+                repeat > 0 -> if (held == code) Act.REPEAT else Act.MUSIC
+                !ours -> Act.MUSIC
+                else -> { held = code; longDone = false; Act.HOLD }
+            }
+            KeyEvent.ACTION_UP -> when {
+                held != code -> Act.MUSIC
+                else -> { held = 0; if (longDone) Act.RELEASED else Act.SHORT }
+            }
+            else -> Act.MUSIC
+        }
+    }
+
+    /** Pressione lunga (tempo scaduto o ripetizione): true una volta sola per pressione. */
+    fun long(): Boolean {
+        if (longDone) return false
+        longDone = true
+        return true
     }
 }

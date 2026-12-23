@@ -12,6 +12,7 @@
     <string name="backup_err_not_backup">Ce fichier n\'est pas une sauvegarde d\'OpenBoxAuto.</string>
     <string name="backup_err_newer">Cette sauvegarde a été faite avec une version plus récente d\'OpenBoxAuto (%1$s). Mettez d\'abord l\'application à jour.</string>
     <string name="backup_err_too_big">Le fichier est trop volumineux pour être une sauvegarde d\'OpenBoxAuto.</string>
+    <string name="backup_err_incomplete">Le fichier est incomplet (copie ou téléchargement interrompu ?). Copiez-le à nouveau et réessayez.</string>
     <string name="backup_done_title">Réglages enregistrés</string>
     <string name="backup_done_file">Fichier : %1$s</string>
     <string name="backup_done_images_skipped">Images de fond laissées de côté (le fichier serait trop volumineux) : %1$d</string>
