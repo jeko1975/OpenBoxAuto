@@ -47,7 +47,7 @@ object Garage {
         val obdSource: String = "",
         val obdName: String = "",
         val deadlines: Map<Deadline, LocalDate> = emptyMap(),
-        /** Carburante per la scheda Consumi ([dev.openboxauto.obd.FuelType.key]); "" = quello detto dall'auto. */
+        /** Carburante per la scheda Consumi ([dev.openboxauto.obd.FuelType.key]); "" = quello detto dall'auto, [Refuels.ELECTRIC] = nessuno. */
         val fuel: String = "",
         /** Capacita' del serbatoio in litri (autonomia della scheda Consumi), 0 = non detta. */
         val tankL: Int = 0,
@@ -134,6 +134,7 @@ object Garage {
         save(context, list, if (current == id) list.firstOrNull()?.id.orEmpty() else null)
         dev.openboxauto.obd.BatteryHistory.clear(context, id, sim = false)
         CarKm.clear(context, id)
+        Refuels.clear(context, id)
         dev.openboxauto.obd.FaultHistory.clear(context, id, sim = false)
         Diag.log("Garage: auto tolta, ne restano ${list.size}")
     }

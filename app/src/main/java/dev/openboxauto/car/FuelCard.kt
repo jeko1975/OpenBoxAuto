@@ -231,6 +231,8 @@ class FuelView(context: Context, private val kind: String) : View(context) {
     }
 
     private fun avgText(f: FuelData): String = f.trip.avgL100?.let { "${economy(f.unit, it)} ${f.unit.economyLabel}" } ?: "—"
+    /** Con la stima corretta sui pieni lo si dice: "Media corretta". */
+    private fun avgLabel(f: FuelData): String = tr(if (f.corrected) R.string.refuel_avg_corrected else R.string.fuel_avg)
     private fun usedText(f: FuelData): String = "${num(f.unit.volume(f.trip.liters), 2)} ${f.unit.volumeLabel}"
     private fun rangeText(f: FuelData): String = f.rangeKm?.let { "${num(f.unit.distance(it), 0)} ${f.unit.distanceLabel}" }
         ?: f.levelPct?.let { "${num(it, 0)} %" } ?: "—"
@@ -306,7 +308,7 @@ class FuelView(context: Context, private val kind: String) : View(context) {
         val (v, u) = nowText(f)
         val color = if (f.nowL100 != null) tint(shown, f.trip.avgL100).let { if (it == ObdUi.OFF) Color.WHITE else it } else Color.WHITE
         val stats = listOf(
-            tr(R.string.fuel_avg) to avgText(f), tr(R.string.fuel_used) to usedText(f),
+            avgLabel(f) to avgText(f), tr(R.string.fuel_used) to usedText(f),
             rangeLabel(f) to rangeText(f), costLabel(f) to costText(f),
         )
         if (w >= h * 1.5f) {
@@ -396,7 +398,7 @@ class FuelView(context: Context, private val kind: String) : View(context) {
         if (h - top < 18 * d) return
         val colW = w / 3
         // La media senza unita': e' quella scritta sopra e della scala, cosi' il numero resta grande.
-        listOf(tr(R.string.fuel_avg) to (f.trip.avgL100?.let { economy(f.unit, it) } ?: "—"), rangeLabel(f) to rangeText(f), costLabel(f) to costText(f))
+        listOf(avgLabel(f) to (f.trip.avgL100?.let { economy(f.unit, it) } ?: "—"), rangeLabel(f) to rangeText(f), costLabel(f) to costText(f))
             .forEachIndexed { i, (label, value) ->
                 rect.set(i * colW + 2 * d, top, (i + 1) * colW - 2 * d, h)
                 stat(c, rect, label, value, align = when (i) { 0 -> Paint.Align.LEFT; 1 -> Paint.Align.CENTER; else -> Paint.Align.RIGHT })
@@ -411,10 +413,10 @@ class FuelView(context: Context, private val kind: String) : View(context) {
         val headS = min(12.5f * d, h * 0.13f)
         val headY = headS
         val avg = f.trip.avgL100
-        line(c, "${tr(R.string.fuel_avg)}  ${avgText(f)}", 0f, headY, headS, w * 0.6f, Color.WHITE, bold)
+        line(c, "${avgLabel(f)}  ${avgText(f)}", 0f, headY, headS, w * 0.6f, Color.WHITE, bold)
         // Il costo ha tutto il posto che la media lascia; se non basta, col giorno dei prezzi MIMIT
         // salta la parola "Costo" (la cifra e il giorno devono restare interi).
-        val costW = w - min(text.measureText("${tr(R.string.fuel_avg)}  ${avgText(f)}"), w * 0.6f) - 10 * d
+        val costW = w - min(text.measureText("${avgLabel(f)}  ${avgText(f)}"), w * 0.6f) - 10 * d
         val cost = if (f.cost != null) "${costLabel(f)}  ${costText(f)}" else usedText(f)
         text.typeface = bold; text.textSize = min(headS, 9 * d)
         val short = f.priceDay?.takeIf { f.cost != null && text.measureText(cost) > costW }

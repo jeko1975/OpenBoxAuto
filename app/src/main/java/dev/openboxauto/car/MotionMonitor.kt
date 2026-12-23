@@ -15,6 +15,7 @@ import dev.openboxauto.Diag
 import dev.openboxauto.DrivingPrefs
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.Garage
+import dev.openboxauto.RefuelReminder
 import dev.openboxauto.Trip
 import dev.openboxauto.TripLog
 import dev.openboxauto.WidgetPrefs
@@ -72,7 +73,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         if (key == ObdPrefs.KEY_SOURCE) syncObd()
         // Scheda Consumi o diario accesi o spenti, o cilindrata cambiata nel garage: altri valori da leggere.
         if (key == TripLog.KEY_ON || key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED || key == Garage.KEY_CARS) refreshPids()
-        if (key == BatteryHistory.KEY_ON) refreshPids()
+        if (key == BatteryHistory.KEY_ON || key == RefuelReminder.KEY_ON) refreshPids()
         if (key?.startsWith(ObdAlerts.KEY_PREFIX) == true) { ObdAlerts.settingsChanged(); refreshPids() }
         if (key?.startsWith(DriveAlerts.KEY_PREFIX) == true) refreshPids()
     }
@@ -88,6 +89,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
             // Saputo cosa da' l'auto, si leggono solo i valori del metodo del consumo.
             if (Obd.state.supported != pidsFor || (BatteryHistory.enabled(context) && BatteryHistory.waitingStart) != quickFor) refreshPids()
             FuelTrip.onObd(context)
+            RefuelReminder.onObd(context)
             ObdAlerts.onObd(context)
         }
     }
@@ -100,7 +102,8 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         pidsFor = Obd.state.supported
         val fuel = if (FuelPrefs.cardEnabled(context) || TripLog.enabled(context)) FuelCalc.wantedPids(context, pidsFor) else emptySet()
         val start = if (quickStart()) setOf(ObdPid.RPM, ObdPid.VOLTAGE) else emptySet()
-        return setOf(ObdPid.SPEED) + fuel + start
+        val level = if (RefuelReminder.enabled(context)) setOf(ObdPid.FUEL) else emptySet()
+        return setOf(ObdPid.SPEED) + fuel + start + level
     }
 
     /** Motore non ancora partito: giri e tensione a ogni giro, per lo storico della batteria. */
@@ -134,6 +137,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         SpeedCams.start(context)
         DriveAlerts.start(context) { moving }
         FuelTrip.onSessionStart(context)
+        RefuelReminder.onSessionStart()
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
         syncObd()
         ObdRecorder.onSessionStart(context)
@@ -162,6 +166,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         SpeedCams.stop(context)
         DriveAlerts.stop()
         FuelTrip.onSessionStop(context)
+        RefuelReminder.onSessionStop(context)
     }
 
     /** Velocita' finta delle prove; true se attiva. */

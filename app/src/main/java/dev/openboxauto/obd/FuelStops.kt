@@ -153,6 +153,24 @@ object FuelStops {
         file.delete()
     }
 
+    // ---- prezzo per il registro dei rifornimenti ----
+
+    /**
+     * I distributori intorno a qui, dal piu' vicino, e il giorno dei dati; lista vuota se manca la posizione o la copia.
+     * Risponde sul thread principale. Vale anche a scheda spenta, coi dati che ci sono: non scarica niente.
+     */
+    fun nearest(context: Context, type: FuelType, done: (List<FuelStop>, LocalDate?) -> Unit) {
+        val ask = ask(context, type) as? Ask ?: return done(emptyList(), null)
+        val app = context.applicationContext
+        worker.execute {
+            val r = runCatching {
+                around(app, ask).let { MimitData.rank(MimitData.stops(it.stations, type, ask.lat, ask.lon, NEAREST_KM, ask.today), false, MAX) to it.day }
+            }.getOrElse { broken(app, it); emptyList<FuelStop>() to null }
+            main.post { done(r.first, r.second) }
+        }
+    }
+    private const val NEAREST_KM = 5.0
+
     // ---- carburante basso ----
 
     /**

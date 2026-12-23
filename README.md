@@ -278,6 +278,12 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   with its date on the card); a price you type in always wins, and elsewhere it is the only way.
   The whole national files are downloaded and distances are worked out on the phone: your
   location is never sent. Source: MIMIT (Italian Ministry of Enterprises), IODL 2.0 licence.
+- **Fuel log.** For each car in the garage, write down fill-ups (two of volume, price and total are enough) and get
+  the real consumption from one full tank to the next, spending by month and year and cost per km or mile. Partial
+  fill-ups are added to the next full tank; a missing one, an odometer going backwards or an unbelievable figure is
+  flagged and left out of the averages. It is compared with the OBD estimate and, after three stretches between full tanks, can correct
+  the Fuel card if you turn that on. An optional question (off by default) asks if you refuelled when the OBD fuel level
+  has gone up a lot between two drives. CSV export, included in the backup; where you refuelled is not saved.
 - **Fuel stations card (Italy only, off by default).** The 3 to 5 cheapest stations nearby for the
   fuel of your car, with price, brand, self-service or attended, date of the price and distance as
   the crow flies. Sort by price or distance, choose the radius, tap one to navigate there with
@@ -467,6 +473,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   self-tests) have been tested with the built-in simulator only.
 - The fuel card's figures are estimates, tested with the built-in simulator only, not yet in a car. On a diesel that
   gives neither the fuel rate nor lambda, consumption from the air flow reads higher than real.
+- The fuel log's question after refuelling and its correction of the OBD estimate have been tried with the simulator and made-up
+  data only. Bi-fuel cars: stretches with different fuels are not worked out.
 - **Android 17:** if OpenBoxAuto's process is killed while it is projecting (force stop, an
   APK update, a crash), Android Auto hands the restarted app the same car surface, still
   attached to the dead process, and never detaches it. A virtual display on that surface made

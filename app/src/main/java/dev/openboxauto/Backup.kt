@@ -34,7 +34,8 @@ import java.util.zip.ZipOutputStream
  * - "trips.json": il diario dei viaggi ([TripLog]), solo con la sua casella; al ripristino i viaggi
  *   si aggiungono a quelli del telefono;
  * - "faults.json": lo storico dei guasti per id dell'auto ([FaultHistory]), solo con la sua casella; al
- *   ripristino si unisce a quello del telefono. Codici, date e valori: ne' telaio ne' targa.
+ *   ripristino si unisce a quello del telefono. Codici, date e valori: ne' telaio ne' targa;
+ * - "refuels.json": il registro dei rifornimenti per id dell'auto ([Refuels]), con le stesse regole.
  *
  * Non si trasferiscono: gli id dei widget Android (valgono solo nell'host dell'installazione
  * che li ha creati: al ripristino si tengono solo se sono ancora legati allo stesso provider,
@@ -59,6 +60,7 @@ object Backup {
     private const val SOUND_DIR = "kitt_sounds/"
     private const val TRIPS_ENTRY = "trips.json"
     private const val FAULTS_ENTRY = "faults.json"
+    private const val REFUELS_ENTRY = "refuels.json"
     /** Nome mostrato del suono K.I.T.T. scelto ([KittSfx.soundFile]): vale solo col suo file. */
     private const val KITT_NAME_PREFIX = "kitt_sound_name_"
     /** Indirizzi delle destinazioni (i nomi restano): nel file solo con la casella. */
@@ -88,6 +90,7 @@ object Backup {
             "update_check_last", // ora dell'ultimo controllo degli aggiornamenti
             TripLog.KEY_PLACES, // luoghi del diario: chiedono al Geocoder, si accendono a mano su ogni telefono
             TripLog.KEY_TEST, TripLog.KEY_TEST_DB, // diario dei viaggi finti delle prove
+            RefuelReminder.KEY_PENDING, RefuelReminder.KEY_TEST, // domanda sul rifornimento in sospeso, prove
             "obd_vin", // telaio della prima versione della scheda OBD (personale; Garage lo sposta)
         ),
     )
@@ -98,6 +101,7 @@ object Backup {
             dev.openboxauto.obd.ObdAlerts.SEEN_PREFIX, // codici guasto gia' visti per auto
             dev.openboxauto.cams.SpeedCams.KEY_DAY, // data degli elenchi degli autovelox scaricati
             GarageReminder.KEY_NOTIFIED, // promemoria delle scadenze gia' mostrati
+            RefuelReminder.LEVEL_PREFIX, Refuels.FACTOR_PREFIX, // livello a fine viaggio e correzione della stima: si ricalcola
         ),
     )
 
@@ -123,7 +127,7 @@ object Backup {
     class ExportResult(
         val settings: Int, val images: Int, val imagesSkipped: Int, val androidWidgets: List<String>,
         val sounds: Int, val addresses: Boolean, val garagePrivate: Boolean,
-        val trips: Int, val places: Boolean, val faults: Int = 0,
+        val trips: Int, val places: Boolean, val faults: Int = 0, val refuels: Int = 0,
     )
 
     /** Contenuto letto e controllato, pronto per il riepilogo. */
@@ -133,6 +137,7 @@ object Backup {
         internal val sounds: Map<String, ByteArray>,
         internal val trips: List<TripRecord>,
         internal val faults: Map<String, FaultLog>,
+        internal val refuels: Map<String, List<Refuel>>,
     ) {
         /** Il file ha gli indirizzi delle destinazioni (i backup di prima della casella li hanno). */
         internal val addresses: Boolean get() = json.optBoolean("dest_addresses", true)
@@ -167,6 +172,8 @@ object Backup {
         val trips: Int,
         /** Auto con lo storico dei guasti nel file. */
         val faults: Int,
+        /** Rifornimenti nel file. */
+        val refuels: Int,
         internal val keptWidgets: Set<Int>,
     )
 
@@ -215,11 +222,12 @@ object Backup {
     /**
      * Scrive il file. [addresses] = includere gli indirizzi delle destinazioni (casella del
      * salvataggio), [trips] i viaggi del diario da mettere nel file e [places] anche i loro luoghi,
-     * [faults] gli storici dei guasti per id dell'auto;
+     * [faults] gli storici dei guasti e [refuels] i rifornimenti, per id dell'auto;
      * targa e telaio del garage restano fuori sempre.
      */
     fun export(context: Context, out: OutputStream, addresses: Boolean = true,
-               trips: List<TripRecord> = emptyList(), places: Boolean = false, faults: Map<String, FaultLog> = emptyMap()): ExportResult {
+               trips: List<TripRecord> = emptyList(), places: Boolean = false, faults: Map<String, FaultLog> = emptyMap(),
+               refuels: Map<String, List<Refuel>> = emptyMap()): ExportResult {
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val root = JSONObject()
             .put("format", FORMAT)
@@ -293,6 +301,7 @@ object Backup {
         root.put("kitt_sounds", JSONArray(soundFiles))
         root.put("trips", trips.size)
         root.put("faults", faults.size)
+        root.put("refuels", refuels.values.sumOf { it.size })
 
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
@@ -306,6 +315,11 @@ object Backup {
             if (faults.isNotEmpty()) {
                 zip.putNextEntry(ZipEntry(FAULTS_ENTRY))
                 zip.write(JSONObject().apply { faults.forEach { (id, l) -> put(id, l.toJson()) } }.toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            if (refuels.isNotEmpty()) {
+                zip.putNextEntry(ZipEntry(REFUELS_ENTRY))
+                zip.write(JSONObject().apply { refuels.forEach { (id, l) -> put(id, Refuel.listToJson(l)) } }.toString().toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
             }
             for (n in included) {
@@ -325,7 +339,7 @@ object Backup {
             (if (!addresses) ", senza indirizzi" else "") +
             (if (widgetNames.isNotEmpty()) ", ${widgetNames.size} widget Android da riaggiungere" else ""))
         return ExportResult(settings, included.size, skipped, widgetNames, soundFiles.size, addresses, garagePrivate,
-            trips.size, places, faults.size)
+            trips.size, places, faults.size, refuels.values.sumOf { it.size })
     }
 
     // ---- lettura ----
@@ -367,6 +381,7 @@ object Backup {
         val sounds = mutableMapOf<String, ByteArray>()
         var trips: List<TripRecord>? = null
         var faults: Map<String, FaultLog>? = null
+        var refuels: Map<String, List<Refuel>>? = null
         val slots = dev.openboxauto.car.KittSfx.Slot.entries.map { it.key }.toSet()
         val isZip = b0 == 'P'.code && b1 == 'K'.code
         if (isZip) {
@@ -383,6 +398,11 @@ object Backup {
                         runCatching {
                             JSONObject(raw).let { o -> o.keys().asSequence().mapNotNull { id -> o.optJSONObject(id)?.let { id to FaultLog.fromJson(it) } }.toMap() }
                         }.onFailure { Diag.error("storico dei guasti nel backup", it) }.getOrNull()
+                    }
+                    e.name == REFUELS_ENTRY -> refuels = String(readLimited(zip, budget), Charsets.UTF_8).let { raw ->
+                        runCatching {
+                            JSONObject(raw).let { o -> o.keys().asSequence().mapNotNull { id -> o.optJSONArray(id)?.let { id to Refuel.listFromJson(it) } }.toMap() }
+                        }.onFailure { Diag.error("rifornimenti nel backup", it) }.getOrNull()
                     }
                     e.name.startsWith(IMAGE_DIR) && e.name.endsWith(".jpg") -> {
                         val n = e.name.removePrefix(IMAGE_DIR).removeSuffix(".jpg")
@@ -407,10 +427,11 @@ object Backup {
         // Zip tagliato fra un file e l'altro: si leggerebbe lo stesso, senza dire cosa manca.
         fun listed(key: String) = json.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
         if (isZip && (listed("images").any { NAME_RE.matches(it) && it !in images } || listed("kitt_sounds").any { it in slots && it !in sounds } ||
-                (json.optInt("trips") > 0 && trips == null) || (json.optInt("faults") > 0 && faults == null))) {
+                (json.optInt("trips") > 0 && trips == null) || (json.optInt("faults") > 0 && faults == null) ||
+                (json.optInt("refuels") > 0 && refuels == null))) {
             throw BadFile(tr(R.string.backup_err_incomplete))
         }
-        return Parsed(json, images, sounds, trips.orEmpty(), faults.orEmpty())
+        return Parsed(json, images, sounds, trips.orEmpty(), faults.orEmpty(), refuels.orEmpty())
     }
 
     // ---- riepilogo ----
@@ -502,6 +523,7 @@ object Backup {
             garageCars = runCatching { JSONArray(savedString(p, main, Garage.KEY_CARS) ?: "[]").length() }.getOrDefault(0),
             trips = p.trips.size,
             faults = p.faults.size,
+            refuels = p.refuels.values.sumOf { it.size },
             keptWidgets = kept,
         )
     }
@@ -630,6 +652,7 @@ object Backup {
         CarTheme.imagesReplaced(context)
         val trips = if (p.trips.isEmpty()) 0 else TripLog.restore(context, p.trips)
         val faults = if (p.faults.isEmpty()) 0 else FaultHistory.restore(context, p.faults) // dopo il garage: vale per le sue auto
+        val refuels = Refuels.restore(context, p.refuels) // dopo i viaggi: rifa' anche la correzione della stima
 
         // Widget Android di questo telefono che il ripristino ha tolto dalle schermate: si liberano.
         val known = WidgetPrefs.allAndroidIds(context)
@@ -638,7 +661,7 @@ object Backup {
             host.appWidgetIds.filter { it !in known }.forEach { runCatching { host.deleteAppWidgetId(it) } }
         }
 
-        Diag.log("Backup ripristinato (app ${plan.appVersion}): ${plan.settings} impostazioni, ${plan.images} immagini, $trips viaggi aggiunti, guasti di $faults auto" +
+        Diag.log("Backup ripristinato (app ${plan.appVersion}): ${plan.settings} impostazioni, ${plan.images} immagini, $trips viaggi aggiunti, guasti di $faults auto, $refuels rifornimenti" +
             (if (plan.missingApps.isNotEmpty()) ", app saltate: ${plan.missingApps.joinToString()}" else "") +
             (if (plan.widgetsToAdd.isNotEmpty()) ", widget Android da riaggiungere: ${plan.widgetsToAdd.size}" else ""))
     }

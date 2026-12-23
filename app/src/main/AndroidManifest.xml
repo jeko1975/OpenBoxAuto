@@ -200,6 +200,10 @@
             android:name=".TripTagReceiver"
             android:exported="false" />
 
+        <activity
+            android:name=".RefuelActivity"
+            android:exported="false" />
+
         <!-- Scadenza della sosta: dialogo aperto dalle notifiche, anche sopra il blocco (ci sono solo orari). -->
         <activity
             android:name=".ParkTimerActivity"

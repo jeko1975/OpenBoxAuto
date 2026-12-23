@@ -161,6 +161,44 @@ class BackupTest {
         assertFalse(TripLog.placesOn(new))
     }
 
+    // ---- rifornimenti ----
+
+    private val fill = Refuel(id = "r1", at = 1_000_000, liters = 40.5, pricePerLiter = 1.759, total = 71.24, currency = "EUR", km = 12_345.0,
+        kmGuess = true, missedBefore = true, fuel = "diesel", edited = 7)
+
+    private fun withRefuels(list: Map<String, List<Refuel>>) =
+        ByteArrayOutputStream().also { Backup.export(old, it, refuels = list) }.toByteArray()
+
+    @Test fun rifornimentiNelFile() {
+        val bare = Refuel(id = "r2", at = 2_000_000, liters = 10.0, full = false)
+        assertEquals(mapOf("a" to listOf(fill, bare)), read(withRefuels(mapOf("a" to listOf(fill, bare)))).refuels)
+        assertTrue(read(export(old)).refuels.isEmpty())
+    }
+
+    /** Si uniscono a quelli del telefono, e solo per le auto che nel garage ci sono. */
+    @Test fun rifornimentiUniti() {
+        Garage.put(old, Garage.Car(id = "a", name = "Prova"))
+        old.prefs().map += mapOf(Refuels.FIX_PREFIX + "a" to true, Refuels.FACTOR_PREFIX + "a" to 0.8f, RefuelReminder.LEVEL_PREFIX + "a" to "50;1",
+            RefuelReminder.KEY_PENDING to "x", RefuelReminder.KEY_ON to true)
+        Refuels.put(new, "a", fill.copy(liters = 41.0), now = 9)
+        Refuels.put(new, "a", fill.copy(id = "qui"), now = 9)
+        val plan = restore(withRefuels(mapOf("a" to listOf(fill, fill.copy(id = "r3")), "tolta" to listOf(fill), "../fuori" to listOf(fill))))
+        assertEquals(4, plan.refuels)
+        assertEquals(mapOf("r1" to 41.0, "qui" to 40.5, "r3" to 40.5), Refuels.load(new, "a").associate { it.id to it.liters })
+        assertEquals(setOf("a"), Refuels.all(new).keys)
+        assertEquals(true, new.prefs().map[Refuels.FIX_PREFIX + "a"])
+        assertEquals(true, new.prefs().map[RefuelReminder.KEY_ON])
+        // Stato del telefono vecchio: non passa, e il fattore si ricalcola (qui i pieni non bastano).
+        for (k in listOf(Refuels.FACTOR_PREFIX + "a", RefuelReminder.LEVEL_PREFIX + "a", RefuelReminder.KEY_PENDING)) assertFalse(k, k in new.prefs().map)
+    }
+
+    @Test fun rifornimentiTagliatiORotti() {
+        val cut = file(extra = ""","refuels":2""").toByteArray()
+        assertThrows(Backup.BadFile::class.java) { read(zip("openboxauto-backup.json" to cut)) }
+        val rows = """{"a":[{"at":5},7],"b":"x"}""".toByteArray()
+        assertTrue(read(zip("openboxauto-backup.json" to cut, "refuels.json" to rows)).refuels.values.all { it.isEmpty() })
+    }
+
     /** Un garage illeggibile resta fuori intero: potrebbe contenere targa e telaio. */
     @Test fun garageIlleggibile() {
         old.prefs().map[Garage.KEY_CARS] = """[{"id":"a","plate":"$plate","vin":"$vin" """

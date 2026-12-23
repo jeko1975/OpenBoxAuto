@@ -504,6 +504,7 @@ object CardSettings {
             a.getString(R.string.fuel_reset_now),
             a.getString(R.string.fuel_set_garage).takeIf { phone },
             a.getString(R.string.fuel_set_adapter).takeIf { phone },
+            a.getString(R.string.refuel_title).takeIf { phone && Garage.current(a)?.let(Refuels::fits) == true },
         )
         AlertDialog.Builder(a)
             .setTitle(R.string.fuel_card)
@@ -517,6 +518,7 @@ object CardSettings {
                     5 -> a.startActivity(Garage.current(a)?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
                         ?: Intent(a, GarageActivity::class.java))
                     6 -> a.startActivity(Intent(a, ObdSettingsActivity::class.java))
+                    7 -> Garage.current(a)?.let { a.startActivity(RefuelActivity.intent(a, it.id)) }
                 }
             }
             .setNegativeButton(R.string.dash_cancel, null)

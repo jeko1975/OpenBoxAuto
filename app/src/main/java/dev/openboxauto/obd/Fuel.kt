@@ -7,6 +7,8 @@ import dev.openboxauto.Diag
 import dev.openboxauto.Garage
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
+import dev.openboxauto.RefuelReminder
+import dev.openboxauto.Refuels
 import dev.openboxauto.Trip
 import dev.openboxauto.WidgetPrefs
 import dev.openboxauto.tr
@@ -456,21 +458,29 @@ data class FuelData(
     val unit: FuelUnit,
     /** Giorno del prezzo se viene dal MIMIT, null se e' scritto a mano. */
     val priceDay: java.time.LocalDate? = null,
+    /** La stima e' corretta sui pieni dell'utente ([dev.openboxauto.Refuels]): la scheda lo dice. */
+    val corrected: Boolean = false,
 ) {
     companion object {
         fun of(context: Context, s: Obd.State): FuelData {
-            val lph = FuelCalc.litersPerHour(context, s)
+            val fix = correction(context)
+            val lph = FuelCalc.litersPerHour(context, s)?.times(fix ?: 1.0)
             val kmh = s.values[ObdPid.SPEED.pid]?.takeIf { s.status == Obd.Status.CONNECTED } ?: Trip.gpsKmh()
             val now = if (lph != null && kmh != null && kmh >= FuelCalc.MOVING_KMH) (lph / kmh * 100).coerceAtMost(99.9) else null
-            val trip = FuelTrip.snapshot(context)
+            val raw = FuelTrip.snapshot(context)
+            val trip = if (fix == null) raw else raw.copy(liters = raw.liters * fix, buckets = raw.buckets.map { (l, m) -> l * fix to m })
             val car = FuelCalc.car(context, s)
             val level = s.values[ObdPid.FUEL.pid]?.takeIf { s.status == Obd.Status.CONNECTED }
             val left = if (level != null && car.tankL > 0) level / 100 * car.tankL else null
-            val avg = FuelTrip.rangeAvgL100(context, trip)
+            val avg = FuelTrip.rangeAvgL100(context, raw)?.times(fix ?: 1.0)
             val range = if (left != null && avg != null && avg > 0) left / avg * 100 else null
             val price = FuelPrefs.price(context, car.type)
             val cost = price?.let { it.perLiter * trip.liters }
-            return FuelData(now, lph, trip, left, range, level, cost, FuelPrefs.unit(context), price?.day)
+            return FuelData(now, lph, trip, left, range, level, cost, FuelPrefs.unit(context), price?.day, fix != null)
         }
+
+        /** Correzione accesa dall'utente per l'auto in uso; mai sui dati del simulatore. */
+        private fun correction(context: Context): Double? =
+            if (!RefuelReminder.real(context)) null else Garage.current(context)?.let { Refuels.factor(context, it.id) }
     }
 }

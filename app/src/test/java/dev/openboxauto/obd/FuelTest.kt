@@ -286,4 +286,30 @@ class FuelTest {
         // Adattatore scollegato: i valori rimasti nello stato non valgono piu'.
         data(go, Obd.Status.ERROR).let { assertNull(it.nowLph); assertNull(it.nowL100); assertNull(it.levelPct); assertNull(it.rangeKm) }
     }
+
+    /** La correzione sui pieni tocca solo la scheda: il viaggio, e quindi il diario, resta con la stima com'e'. */
+    @Test fun stimaCorrettaSoloNellaScheda() {
+        Garage.put(ctx, Garage.Car(id = "a", tankL = 50))
+        ctx.prefs().map["fuel_avg"] = 5f
+        Trip.start(ctx)
+        FuelTrip.onSessionStart(ctx)
+        repeat(3601) { tick(1000, 6.0, 90.0) }
+        FuelPrefs.setPricePerLiter(ctx, 2.0)
+        fun data() = FuelData.of(ctx, Obd.State(Obd.Status.CONNECTED, supported = setOf(ObdPid.FUEL_RATE.pid, ObdPid.RPM.pid),
+            values = v(ObdPid.SPEED to 100.0, ObdPid.RPM to 2000.0, ObdPid.FUEL_RATE to 6.0, ObdPid.FUEL to 50.0)))
+        val plain = data()
+        assertFalse(plain.corrected)
+        ctx.prefs().map[dev.openboxauto.Refuels.FACTOR_PREFIX + "a"] = 0.5f
+        val d = data()
+        assertTrue(d.corrected)
+        assertEquals(plain.nowL100!! / 2, d.nowL100!!, 1e-6)
+        assertEquals(plain.trip.liters / 2, d.trip.liters, 1e-6)
+        assertEquals(plain.trip.avgL100!! / 2, d.trip.avgL100!!, 1e-6)
+        assertEquals(plain.cost!! / 2, d.cost!!, 1e-6)
+        assertEquals(plain.rangeKm!! * 2, d.rangeKm!!, 1e-3)
+        assertEquals(6.0, FuelTrip.snapshot(ctx).liters, 0.001)
+        // Coi dati del simulatore niente correzione.
+        ctx.prefs().map[ObdPrefs.KEY_SOURCE] = "sim"
+        assertFalse(data().corrected)
+    }
 }

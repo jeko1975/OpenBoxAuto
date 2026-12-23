@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private var msgVoiceRow: PhoneUi.Row? = null
     private var garageRow: PhoneUi.Row? = null
     private var tripLogRow: PhoneUi.Row? = null
+    private var refuelRow: PhoneUi.Row? = null
     private var crashRow: PhoneUi.Row? = null
     /** Avviso discreto dopo una chiusura improvvisa (crash/CrashUi.kt). */
     private val crashNotice by lazy { dev.openboxauto.crash.CrashNotice(this) }
@@ -197,6 +198,11 @@ class MainActivity : ComponentActivity() {
         garageRow = PhoneUi.row(car, R.drawable.ic_car, PhoneUi.GREEN, getString(R.string.garage_title),
             GarageUi.mainSubtitle(this)) {
             startActivity(Intent(this, GarageActivity::class.java))
+        }
+        refuelRow = PhoneUi.row(car, R.drawable.ic_fuel, PhoneUi.BLUE, getString(R.string.refuel_title), RefuelUi.mainSubtitle(this)) {
+            Garage.current(this).let { c ->
+                startActivity(if (c != null && Refuels.fits(c)) RefuelActivity.intent(this, c.id) else Intent(this, GarageActivity::class.java))
+            }
         }
         tripLogRow = PhoneUi.row(car, R.drawable.ic_trip, WidgetCenterActivity.TRIP_COLOR, getString(R.string.triplog_title),
             TripLogUi.mainSubtitle(this)) {
@@ -835,6 +841,7 @@ class MainActivity : ComponentActivity() {
         msgVoiceRow?.subtitle?.text = MessageVoicePrefs.describe(this)
         garageRow?.subtitle?.text = GarageUi.mainSubtitle(this)
         tripLogRow?.subtitle?.text = TripLogUi.mainSubtitle(this)
+        refuelRow?.subtitle?.text = RefuelUi.mainSubtitle(this)
         crashRow?.let { dev.openboxauto.crash.CrashUi.updateRow(this, it) }
         handler.post(refresh)
     }

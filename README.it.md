@@ -2052,6 +2052,32 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           guardato pagina per pagina, condivisione e anteprima di stampa aperte.
           Sul Pixel 7 col DHU, percorso finto: pulsanti solo da fermi, etichetta nel titolo e poi nel diario. **Non provato**:
           l'auto vera, le pagine sullo schermo nelle altre lingue, il PDF stampato su carta.
+      - **Rifornimenti** (`Refuel.kt` i conti, `Refuels.kt` l'archivio, `RefuelActivity.kt`, `RefuelForm.kt`, `RefuelReminder.kt`,
+        `strings_refuel.xml`): per ogni auto del garage un registro con consumo reale e spesa. Si apre dalla pagina
+        principale, dall'auto nel garage e da *Configura* della scheda Consumi.
+        - **Inserimento**: bastano due valori fra litri, prezzo e totale, il terzo si calcola (spento, per distinguerlo).
+          Chilometri proposti da `CarKm`, da controllare sul quadro. Il prezzo dei distributori si prende solo toccandolo,
+          dai dati MIMIT gia' sul telefono. Dove si e' fatto il pieno non si salva.
+        - **Consumo da pieno a pieno**: i parziali si sommano al pieno dopo. Se ne manca uno lo segna l'utente e quel tratto
+          non si calcola; senza due pieni la pagina dice che cosa manca. Chilometri indietro, carburanti diversi e consumi
+          fuori da 1-35 l/100 km restano fuori dalle medie e si segnalano, prima di salvare e nell'elenco: niente si
+          corregge da solo. Con chilometri stimati scrive «circa».
+        - **Riepilogo**: consumo medio e ultimo, spesa per mese e anno, costo al chilometro, un grafico a barre. Valute
+          diverse non si sommano, i rifornimenti senza prezzo si contano a parte.
+        - **Confronto con la stima OBD** sulla stessa strada: contano i tratti in cui il diario ha i dati dell'auto per
+          almeno il 60 %. La correzione e' spenta di base, si puo' accendere dopo tre tratti e vale solo per la scheda
+          Consumi, che scrive «Media corretta»; viaggio e diario restano con la stima com'e' (se no si correggerebbe da
+          sola). Cambiando cilindrata o carburante nel garage il fattore resta quello dei pieni gia' fatti.
+        - **«Hai fatto rifornimento?»**: spento di base. Se il livello OBD sale di almeno 15 punti fra due viaggi, ad auto
+          scollegata una notifica apre il rifornimento da scrivere. Col simulatore non guarda niente.
+        - Miglia e galloni secondo le unita' scelte; nel Regno Unito il consumo e' in mpg ma il volume in litri, come alla
+          pompa. Un'auto «Elettrica» (scelta nuova nel garage) non ha rifornimenti, serbatoio ne' cilindrata; niente kWh.
+        - Un file per auto in `files/refuels/`; nel backup (voce `refuels.json`, si puo' togliere) e al ripristino si unisce
+          a quello del telefono. Esporta in CSV con le regole del diario. Togliendo l'auto dal garage si cancella.
+        - Prove: `RefuelTest`, `BackupTest`, `FuelTest`; il 23/12 sul Realme con un'auto di prova poi tolta (inserimento, correzione, cancellazione,
+          prezzo dei distributori, grafici, CSV, backup fino al riepilogo del ripristino, miglia e galloni, auto elettrica) e sul DHU col simulatore OBD:
+          «Media corretta» nella scheda e domanda a fine sessione col livello dal 20 all'88 %. **Non provato su un'auto**:
+          il livello vero, che non tutte danno, e la correzione con viaggi veri.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

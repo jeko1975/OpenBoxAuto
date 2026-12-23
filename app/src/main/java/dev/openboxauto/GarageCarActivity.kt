@@ -117,14 +117,19 @@ class GarageCarActivity : Activity() {
         // ---- consumi ----
         val fuel = PhoneUi.section(this, getString(R.string.fuel_garage_section))
         PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_type),
-            dev.openboxauto.obd.FuelType.of(c.fuel)?.label ?: getString(R.string.fuel_type_auto)) { chooseFuel() }
-        PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_tank),
-            if (c.tankL > 0) getString(R.string.fuel_garage_liters, c.tankL) else getString(R.string.fuel_garage_tank_hint)) {
-            askNumber(getString(R.string.fuel_garage_tank), c.tankL, 5..300) { v -> update { it.copy(tankL = v) } }
-        }
-        PhoneUi.row(fuel, R.drawable.ic_obd, PhoneUi.GREY, getString(R.string.fuel_garage_cc),
-            if (c.engineCc > 0) getString(R.string.fuel_garage_cc_value, c.engineCc) else getString(R.string.fuel_garage_cc_hint)) {
-            askNumber(getString(R.string.fuel_garage_cc), c.engineCc, 50..10_000) { v -> update { it.copy(engineCc = v) } }
+            dev.openboxauto.obd.FuelType.of(c.fuel)?.label ?: getString(if (Refuels.fits(c)) R.string.fuel_type_auto else R.string.refuel_electric)) { chooseFuel() }
+        if (Refuels.fits(c)) { // un'auto elettrica non ha serbatoio ne' cilindrata
+            PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.BLUE, getString(R.string.refuel_title), RefuelUi.subtitle(this, c.id)) {
+                startActivity(RefuelActivity.intent(this, c.id))
+            }
+            PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_tank),
+                if (c.tankL > 0) getString(R.string.fuel_garage_liters, c.tankL) else getString(R.string.fuel_garage_tank_hint)) {
+                askNumber(getString(R.string.fuel_garage_tank), c.tankL, 5..300) { v -> update { it.copy(tankL = v) } }
+            }
+            PhoneUi.row(fuel, R.drawable.ic_obd, PhoneUi.GREY, getString(R.string.fuel_garage_cc),
+                if (c.engineCc > 0) getString(R.string.fuel_garage_cc_value, c.engineCc) else getString(R.string.fuel_garage_cc_hint)) {
+                askNumber(getString(R.string.fuel_garage_cc), c.engineCc, 50..10_000) { v -> update { it.copy(engineCc = v) } }
+            }
         }
         PhoneUi.addSection(page, fuel)
 
@@ -195,13 +200,13 @@ class GarageCarActivity : Activity() {
     /** Carburante per la scheda Consumi: quello detto dall'auto o uno scelto. */
     private fun chooseFuel() {
         val types = dev.openboxauto.obd.FuelType.choosable
-        val labels = listOf(getString(R.string.fuel_type_auto)) + types.map { it.label }
-        val current = types.indexOfFirst { it.key == car?.fuel } + 1
+        val keys = listOf("") + types.map { it.key } + Refuels.ELECTRIC
+        val labels = listOf(getString(R.string.fuel_type_auto)) + types.map { it.label } + getString(R.string.refuel_electric)
         AlertDialog.Builder(this)
             .setTitle(R.string.fuel_garage_type)
-            .setSingleChoiceItems(labels.toTypedArray(), current) { d, which ->
+            .setSingleChoiceItems(labels.toTypedArray(), keys.indexOf(car?.fuel)) { d, which ->
                 d.dismiss()
-                update { it.copy(fuel = if (which == 0) "" else types[which - 1].key) }
+                update { it.copy(fuel = keys[which]) }
             }
             .setNegativeButton(R.string.obd_cancel, null)
             .show()
