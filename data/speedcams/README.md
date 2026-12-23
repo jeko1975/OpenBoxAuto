@@ -13,4 +13,4 @@ each file, the format in the header of the script. To correct a camera, edit it 
 [openstreetmap.org](https://www.openstreetmap.org/): it arrives here at the next update.
 
 Phones never query Overpass: its usage policy discourages using the public servers as the backend of an app.
-The script asks once per country, one country at a time.
+The script asks once per country, one country at a time, and a GitHub workflow runs it once a month.

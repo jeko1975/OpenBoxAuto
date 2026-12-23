@@ -3,7 +3,9 @@
 
     python tools/speedcams.py IT          un paese
     python tools/speedcams.py --all       tutti quelli di COUNTRIES, uno alla volta con una pausa
+    --force                               accetta anche un elenco crollato rispetto a quello di prima
 
+Una volta al mese lo lancia GitHub (.github/workflows/speedcams.yml), che pubblica gli elenchi su main.
 I telefoni non interrogano Overpass: le sue regole sconsigliano di usare le istanze pubbliche come
 sorgente di un'app distribuita (https://dev.overpass-api.de/overpass-doc/en/preface/commons.html).
 Lo interroga questo script, una richiesta per paese, e l'app scarica il file gia' pronto da GitHub.
@@ -24,11 +26,13 @@ Il tag direction del nodo sceglie solo QUALE strada: per il wiki e' dove guarda 
 nelle relazioni italiane coincide col senso di marcia in 84 casi ed e' opposto in 45 (23/12/2026).
 """
 import argparse
+import http.client
 import json
 import math
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -250,17 +254,39 @@ def fetch(country):
         try:
             with urllib.request.urlopen(req, timeout=400) as r:
                 return json.load(r)
-        except urllib.error.HTTPError as e:
-            if e.code not in (429, 504) or wait is None:
+        except (OSError, http.client.HTTPException, ValueError) as e:  # rete, server o risposta tagliata
+            code = getattr(e, "code", None)
+            if wait is None or code is not None and code not in (429, 502, 503, 504):
                 raise
-            print(f"{country}: Overpass risponde {e.code}, riprovo fra {wait} s", file=sys.stderr)
+            print(f"{country}: Overpass non risponde ({e}), riprovo fra {wait} s", file=sys.stderr)
             time.sleep(wait)
+
+
+ROW = re.compile(r"-?\d+\.\d{5}\t-?\d+\.\d{5}\t(\d{2,3}( mph)?)?\t(\d{1,3}a?(,\d{1,3}a?)*)?\ts?")
+
+
+def check(old, stamp, rows, force=False):
+    """Ferma un elenco che non deve sostituire [old] (testo del file pubblicato, o None)."""
+    bad = next((r for r in rows if not ROW.fullmatch(r)), None)
+    if bad is not None:
+        raise RuntimeError(f"riga rovinata: {bad!r}")
+    if not rows:
+        raise RuntimeError("nessuna postazione")
+    if not old:
+        return
+    head, *before = old.splitlines()
+    if stamp < head.split("\t")[3]:  # date ISO: l'ordine del testo e' quello del tempo
+        raise RuntimeError(f"dati del {stamp}, piu' vecchi di quelli pubblicati")
+    lost = len(before) - len(rows)
+    if not force and lost > max(10, len(before) * 0.3):
+        raise RuntimeError(f"da {len(before)} a {len(rows)} postazioni: controllare, poi --force se e' giusto")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("countries", nargs="*")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     todo = COUNTRIES if a.all else [c.upper() for c in a.countries]
     if not todo:
@@ -275,14 +301,14 @@ def main():
             if d.get("remark"):  # interrogazione interrotta: dati a meta'
                 raise RuntimeError(d["remark"])
             rows = build(d["elements"])
-            if not rows:
-                raise RuntimeError("nessuna postazione")
+            file, stamp = OUT / f"{c}.tsv", d["osm3s"]["timestamp_osm_base"]
+            check(file.read_text(encoding="utf-8") if file.exists() else None, stamp, rows, a.force)
         except Exception as e:
             failed.append(c)
             print(f"{c}: NON aggiornato: {e}", file=sys.stderr)
             continue
-        head = f"#speedcams\t1\t{c}\t{d['osm3s']['timestamp_osm_base']}\t(c) OpenStreetMap contributors, ODbL 1.0"
-        (OUT / f"{c}.tsv").write_text("\n".join([head, *rows]) + "\n", encoding="utf-8", newline="\n")
+        head = f"#speedcams\t1\t{c}\t{stamp}\t(c) OpenStreetMap contributors, ODbL 1.0"
+        file.write_text("\n".join([head, *rows]) + "\n", encoding="utf-8", newline="\n")
         f = [r.split("\t") for r in rows]
         print(f"{c}: {len(rows)} postazioni, {sum(1 for r in f if r[2])} col limite, "
               f"{sum(1 for r in f if r[3] and 'a' not in r[3])} col senso di marcia, "

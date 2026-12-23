@@ -1687,8 +1687,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           pubblici come sorgente di un'app. Lo fa `tools/speedcams.py` (una richiesta per paese) e l'app
           scarica l'elenco del paese intero dal repository, circa 50 KB per l'Italia: la posizione non esce
           mai. Una volta alla settimana e in Wi-Fi; la prima volta su qualsiasi rete. La data mostrata e'
-          quella dei dati di OpenStreetMap. **Gli elenchi si aggiornano a mano**:
-          `python tools/speedcams.py --all` (circa 10 minuti), poi commit.
+          quella dei dati di OpenStreetMap. **Gli elenchi li rifa' GitHub il 2 di
+          ogni mese** (`.github/workflows/speedcams.yml`, commit su main); a mano con Actions → Elenchi
+          autovelox, o `python tools/speedcams.py --all` (circa 10 minuti) e commit. Un elenco piu' vecchio,
+          rovinato o con oltre il 30% di postazioni in meno non sostituisce quello pubblicato: l'esecuzione
+          finisce in errore, si guarda e se e' giusto si usa `--force`.
         - **Senso di marcia**: dalla relazione (`from`, `to`), se no dalla strada accanto (a senso unico: il
           suo verso; se no i due sensi). Il tag `direction` da solo non basta: e' dove guarda la telecamera
           e nelle relazioni italiane coincide col senso di marcia in 84 casi ed e' opposto in 45, quindi
