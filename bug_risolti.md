@@ -1,5 +1,20 @@
 # Bug risolti
 
+## 2026-12-23 — Seconda riga del cruscotto tagliata a pochi pixel (commit f11e844)
+- **Sintomo**: sul DHU, con quattro schede e le righe automatiche, reinstallando l'app o
+  riavviando il servizio col cruscotto aperto la seconda riga tornava alta circa 12 px e
+  restava cosi' finche' la griglia non si ricostruiva.
+- **Causa**: la griglia si misura la prima volta quando il riquadro e' ancora alto 0, con righe
+  di ripiego (2 x 300 px, 640 in tutto). Arrivata l'altezza vera si chiamava
+  `content.requestLayout()`, che non tocca la griglia: con le stesse misure richieste Android le
+  ridava dalla cache i 640 px e la rimisurava solo dentro `layout()`, con le righe giuste
+  (562 px) in uno spazio vecchio che tagliava la seconda. Con molte schede non si vedeva
+  perche' una scheda che si aggiorna fa rimisurare anche la griglia.
+- **Correzione**: si chiama `requestLayout()` sulla griglia, o su `CardPager` a pagine, che ne
+  svuota la cache. Vale per ogni vista che legge una misura da fuori (`availableHeight`):
+  rimisurare il contenitore non basta. Provato sul Pixel 7 col DHU: quattro riavvii di fila con
+  la seconda riga intera; 14 schede, 3 righe fisse e a pagine invariati.
+
 ## 2026-12-23 — Targa e telaio nel file di backup (commit 70ce2d4)
 - **Sintomo**: il file salvato da «Backup» conteneva targa e numero di telaio delle auto del
   garage, anche se la documentazione del codice diceva che restano sul telefono.
