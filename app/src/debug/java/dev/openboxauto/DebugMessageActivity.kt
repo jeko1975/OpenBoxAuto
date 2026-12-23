@@ -48,7 +48,10 @@ class DebugMessageActivity : Activity() {
             Diag.log("Dettatura di prova: ${if (h == "off") "spenta" else "${h.split('|').size} frasi"}")
         }
         val nm = getSystemService(NotificationManager::class.java)
-        if (intent.getBooleanExtra("remove", false)) nm.cancel(DebugMessages.ID)
+        if (intent.getBooleanExtra("remove", false)) {
+            nm.cancel(DebugMessages.ID)
+            nm.deleteNotificationChannel(MessageAlerts.TEST_CHANNEL)
+        }
         val sender = intent.getStringExtra("sender")
         val text = intent.getStringExtra("text").orEmpty()
         if (sender != null && intent.getBooleanExtra("notify", false)) {

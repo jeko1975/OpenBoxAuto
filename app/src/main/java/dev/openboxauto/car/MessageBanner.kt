@@ -68,7 +68,7 @@ class MessageBanner(
     /** Autovelox mostrato, e quello interrotto da un avviso OBD (torna se e' ancora davanti). */
     private var cam: CamAhead? = null
     private var laterCam: CamAhead? = null
-    private var rect = RectF()
+    private val spot = BannerSpot()
     /** Seconda riga dell'avviso del carburante: il distributore a cui porta il tocco, null = nessuno. */
     var fuelDetail: String? = null
         set(v) { field = v; refresh() }
@@ -201,6 +201,7 @@ class MessageBanner(
     private fun display(ms: Long) {
         handler.removeCallbacks(autoHide)
         handler.postDelayed(autoHide, ms)
+        spot.forget()
         render()
     }
 
@@ -222,6 +223,7 @@ class MessageBanner(
     private fun later() {
         if (panel != null) return render()
         laterMessage?.let { laterMessage = null; return show(it) }
+        spot.forget()
         onRender(null, 0, 0)
     }
 
@@ -236,14 +238,13 @@ class MessageBanner(
         val obd = alert
         if (msg == null && obd == null && cam == null && panel == null) return false
         // Un po' di margine: in auto si tocca al volo.
-        val m = px(6f)
-        if (x < rect.left - m || x > rect.right + m || y < rect.top - m || y > rect.bottom + m) return false
+        val (bx, by) = spot.local(x, y, px(6f), android.os.SystemClock.uptimeMillis()) ?: return false
         if (cam != null) { // niente da aprire: si toglie e basta
             next()
             return true
         }
         if (obd == null) {
-            val id = drawer.hit(x - rect.left, y - rect.top)
+            val id = drawer.hit(bx, by)
             if (id != null) {
                 Diag.log("Striscia del messaggio: $id")
                 onButton(id, msg)
@@ -317,7 +318,7 @@ class MessageBanner(
         // Navigando la manovra sta in alto: un avviso di viaggio non la copre, va in basso.
         val low = obd != null && !obd.kind.car && (NavInfo.current != null || NavInfo.wazeOpen)
         val y = if (low) ((v?.bottom ?: height).coerceIn(top + 1, height) - h - px(8f)).toInt().coerceAtLeast(top) else top + px(8f).toInt()
-        rect = RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat())
+        spot.place(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat(), android.os.SystemClock.uptimeMillis())
 
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
