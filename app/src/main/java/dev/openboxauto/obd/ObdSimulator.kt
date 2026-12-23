@@ -31,6 +31,8 @@ class SimulatorTransport : ObdTransport {
     private var spaces = true
     private var headers = false
     private var searched = false
+    /** Dopo ATSH6A8 le richieste vanno solo alla centralina motore PSA. */
+    private var psaAddress = false
     private var open = false
     /** Codici cancellati col mode 04: tornano al prossimo collegamento, come un guasto vero. */
     private var cleared = false
@@ -80,14 +82,16 @@ class SimulatorTransport : ObdTransport {
         val cmd = raw.replace(" ", "").uppercase()
         val prefix = if (echo) "$raw\r" else ""
         when {
-            cmd == "ATZ" -> { echo = true; spaces = true; headers = false; searched = false; reply("$prefix\rELM327 v1.5", 300) }
+            cmd == "ATZ" -> { echo = true; spaces = true; headers = false; searched = false; psaAddress = false; reply("$prefix\rELM327 v1.5", 300) }
             cmd == "ATE0" -> { echo = false; reply("${prefix}OK") }
             cmd == "ATS0" -> { spaces = false; reply("${prefix}OK") }
             cmd == "ATDPN" -> reply(prefix + diag.protocol)
             cmd == "ATH1" && diag.refusesHeaders -> reply("$prefix?")
             cmd == "ATH1" || cmd == "ATH0" -> { headers = cmd == "ATH1"; reply("${prefix}OK") }
             cmd == "ATRV" -> reply("$prefix%.1fV".format(java.util.Locale.ROOT, volts(rpmNow()) - 0.1))
+            cmd.startsWith("ATSH") -> { psaAddress = cmd == "ATSH6A8"; reply("${prefix}OK") }
             cmd.startsWith("AT") -> reply("${prefix}OK")
+            psaAddress || cmd.startsWith("22") -> reply(prefix + if (psa && psaAddress && cmd.length == 6 && cmd.startsWith("22")) fmt(psaAnswer(cmd.substring(2))) else "NO DATA")
             cmd in listOf("03", "07", "0A") || cmd.startsWith("02") || cmd.startsWith("06") ->
                 reply(prefix + diag.answer(cmd).joinToString("\r") { if (it.contains(' ')) it else fmt(it) }, 60)
             cmd == "04" -> { cleared = true; reply(prefix + fmt("44"), 300) }
@@ -105,6 +109,29 @@ class SimulatorTransport : ObdTransport {
             }
             else -> reply("$prefix?")
         }
+    }
+
+    /** Servizio 22 della centralina motore PSA: una diesel con filtro e AdBlue; quello che non ha lo rifiuta (31). */
+    private fun psaAnswer(did: String): String {
+        fun word(v: Double) = "%04X".format(v.toInt() and 0xFFFF)
+        val t = (SystemClock.elapsedRealtime() - start) / 1000.0
+        val data = when (did) {
+            "D40A" -> mode01(0x05)?.let { word(it.toInt(16) - 40.0) }
+            "D400" -> mode01(0x0C)?.let { word(it.toInt(16) / 4.0) }
+            "D467" -> word(87 * 16.0)
+            "D497" -> "%08X".format(((6.5 + 3 * sin(t / 9)) * 1024).toInt())
+            "D496" -> word(18 * 2.0)
+            "D49C" -> "%08X".format(98_765 + (t / 60).toInt())
+            "D43F" -> word(7_400.0)
+            "D536" -> word(12_600.0)
+            "D52F" -> word((41 + t / 60) * 10.24)
+            "D519" -> word((312 + t / 60) * 16)
+            "D525" -> word(486 * 16.0)
+            "D530" -> word(112_000 / 16.0)
+            "D513" -> "%02X".format(4_300 / 50)
+            else -> null
+        }
+        return if (data == null) "7F2231" else "62$did$data"
     }
 
     /** Telaio finto (WMI di Geely, anno 2025 = "S"), in tre frame CAN come un adattatore vero. */
@@ -235,6 +262,10 @@ class SimulatorTransport : ObdTransport {
         @Volatile
         var restVolts = 12.4
         private const val STARTUP_S = 25.0
+
+        /** L'auto finta e' una PSA diesel e da' anche i dati di [Psa] (--ez psa true). */
+        @Volatile
+        var psa = false
 
         /** Auto ferma al minimo (DebugObdActivity --ez parked true): per provare la cancellazione. */
         @Volatile

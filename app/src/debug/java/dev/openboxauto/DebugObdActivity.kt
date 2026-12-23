@@ -26,6 +26,7 @@ import dev.openboxauto.obd.SimulatorTransport
  *                                diesel, multi, mixed, clone, can29, kline, iso (obd/SimulatedDiag.kt); riparte il collegamento
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez start true                auto finta a motore spento che si avvia dopo 25 s (storico della batteria); riparte il collegamento
+ * --ez psa true                  auto finta PSA diesel, coi dati propri di obd/Psa.kt; riparte il collegamento
  * --es rest 12.1                 tensione a riposo dell'auto finta
  * --ei battery_days 40           riempie lo storico del simulatore con giorni finti, gli ultimi in calo
  * --ez history true              apre la batteria nel tempo
@@ -70,6 +71,7 @@ class DebugObdActivity : Activity() {
             dev.openboxauto.car.SurfaceRenderer.current?.onClick(x, y)
         }
         if (i.hasExtra("start")) SimulatorTransport.startup = i.getBooleanExtra("start", false)
+        if (i.hasExtra("psa")) SimulatorTransport.psa = i.getBooleanExtra("psa", false)
         i.getStringExtra("rest")?.toDoubleOrNull()?.let { SimulatorTransport.restVolts = it }
         if (i.hasExtra("battery_days")) seedBattery(i.getIntExtra("battery_days", 40))
         if (i.hasExtra("mil")) SimulatorTransport.milOn = i.getBooleanExtra("mil", false)
@@ -135,7 +137,7 @@ class DebugObdActivity : Activity() {
             "none" -> ObdPrefs.setSource(this, ObdSource.NONE, "")
             else -> if (i.getStringExtra("source")?.startsWith("wifi:") == true) {
                 ObdPrefs.setSource(this, ObdSource.parse(i.getStringExtra("source")), "Wi-Fi")
-            } else if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag") || i.hasExtra("start")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
+            } else if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag") || i.hasExtra("start") || i.hasExtra("psa")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
         }
         if (i.getBooleanExtra("settings", false)) startActivity(android.content.Intent(this, ObdSettingsActivity::class.java))
         if (i.getBooleanExtra("dash", false)) startActivity(android.content.Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java))

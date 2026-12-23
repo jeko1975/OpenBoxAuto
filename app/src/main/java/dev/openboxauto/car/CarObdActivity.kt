@@ -278,6 +278,7 @@ open class CarObdActivity : Activity() {
                 addView(v)
             })
         }
+        if (dev.openboxauto.obd.Psa.PIDS.any { it.pid in sup }) box.addView(label(getString(R.string.psa_note), ObdUi.OFF, 12f))
     }
 
     private fun fillFaults(box: LinearLayout, s: Obd.State) {

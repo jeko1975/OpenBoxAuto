@@ -8,6 +8,9 @@ import java.util.Locale
 /**
  * Valori che la scheda OBD sa leggere: PID standard del mode 01 (SAE J1979), sola lettura.
  * [decode] riceve i byte di dati della risposta (dopo "41 <pid>").
+ *
+ * Con [did] il valore non e' standard: e' un dato PSA ([Psa]) letto col servizio 22, e [pid] e' solo
+ * il suo numero nell'app (preferenze, registrazioni), in una zona che il mode 01 non usa.
  */
 enum class ObdPid(
     val pid: Int,
@@ -18,6 +21,10 @@ enum class ObdPid(
     /** Cifre decimali da mostrare. */
     val decimals: Int,
     val decode: (IntArray) -> Double,
+    /** Identificativo del servizio 22 ([Psa]); 0 = PID standard. */
+    val did: Int = 0,
+    /** Fuori da qui il valore PSA non e' credibile e non si mostra. */
+    val plausible: ClosedFloatingPointRange<Double>? = null,
 ) {
     SPEED(0x0D, R.string.obd_pid_speed, R.string.obd_unit_kmh, 1, 0, { it[0].toDouble() }),
     RPM(0x0C, R.string.obd_pid_rpm, R.string.obd_unit_rpm, 2, 0, { (it[0] * 256 + it[1]) / 4.0 }),
@@ -38,7 +45,19 @@ enum class ObdPid(
     // Per i tasti K.I.T.T. ([dev.openboxauto.car.KittPanel]): temperatura del catalizzatore (bancata 1) e
     // pressione dell'aria fuori, che tolta al collettore da' la pressione del turbo.
     CATALYST(0x3C, R.string.obd_pid_catalyst, R.string.obd_unit_celsius, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }),
-    BARO(0x33, R.string.obd_diag_baro, R.string.obd_unit_kpa, 1, 0, { it[0].toDouble() });
+    BARO(0x33, R.string.obd_diag_baro, R.string.obd_unit_kpa, 1, 0, { it[0].toDouble() }),
+    // Dati PSA ([Psa]). I numeri 0xD0-0xDA restano nelle registrazioni: non vanno riusati per altro.
+    PSA_CHARGE(0xD0, R.string.psa_charge, R.string.obd_unit_percent, 2, 0, { Psa.unsigned(it) / 16.0 }, 0xD467, 1.0..100.0),
+    PSA_CURRENT(0xD1, R.string.psa_current, R.string.psa_unit_ampere, 4, 1, { Psa.signed(it) / 1024.0 }, 0xD497, -1500.0..500.0),
+    PSA_BATTERY_TEMP(0xD2, R.string.psa_battery_temp, R.string.obd_unit_celsius, 2, 0, { Psa.signed(it) / 2.0 }, 0xD496, -40.0..100.0),
+    PSA_ODOMETER(0xD3, R.string.psa_odometer, R.string.psa_unit_km, 3, 0, { Psa.unsigned(it).toDouble() }, 0xD49C, 1.0..2_000_000.0),
+    PSA_OIL_SINCE(0xD4, R.string.psa_oil_since, R.string.psa_unit_km, 2, 0, { Psa.unsigned(it).toDouble() }, 0xD43F, 0.0..60_000.0),
+    PSA_OIL_NEXT(0xD5, R.string.psa_oil_next, R.string.psa_unit_km, 2, 0, { Psa.unsigned(it).toDouble() }, 0xD536, 0.0..60_000.0),
+    PSA_SOOT(0xD6, R.string.psa_soot, R.string.obd_unit_percent, 2, 0, { Psa.unsigned(it) / 10.24 }, 0xD52F, 0.0..400.0),
+    PSA_REGEN_SINCE(0xD7, R.string.psa_regen_since, R.string.psa_unit_km, 2, 0, { Psa.unsigned(it) / 16.0 }, 0xD519, 0.0..4095.0),
+    PSA_REGEN_AVERAGE(0xD8, R.string.psa_regen_average, R.string.psa_unit_km, 2, 0, { Psa.unsigned(it) / 16.0 }, 0xD525, 0.0..4095.0),
+    PSA_FILTER_LEFT(0xD9, R.string.psa_filter_left, R.string.psa_unit_km, 2, 0, { Psa.signed(it) * 16.0 }, 0xD530, -100_000.0..500_000.0),
+    PSA_ADBLUE(0xDA, R.string.psa_adblue, R.string.psa_unit_km, 1, 0, { it[0] * 50.0 }, 0xD513, 0.0..12_700.0);
 
     val label: String get() = tr(labelRes)
     val unit: String get() = tr(unitRes)

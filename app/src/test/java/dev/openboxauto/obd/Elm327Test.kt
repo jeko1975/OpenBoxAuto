@@ -174,9 +174,11 @@ class Elm327Test {
         assertEquals(setOf("01", "06", "09"), two.map { it.take(2) }.toSet())
         assertEquals(listOf("0902"), two.filter { it.startsWith("09") })
         val three = (0..0xFFFFFF).asSequence().map { "%06X".format(it) }
-            .filter { it.startsWith("02") || it[5] == '0' }.filter { Elm327.ReadOnly.allowed(it) }.toList()
-        assertEquals(256, three.size)
-        assertTrue(three.all { it.startsWith("02") && it.endsWith("00") })
+            .filter { it.startsWith("02") || it.startsWith("22") || it[5] == '0' }.filter { Elm327.ReadOnly.allowed(it) }.toList()
+        val (freeze, psa) = three.partition { it.startsWith("02") }
+        assertEquals(256, freeze.size)
+        assertTrue(freeze.all { it.endsWith("00") })
+        assertEquals(Psa.REQUESTS, psa.toSet()) // del servizio 22 solo i dati PSA elencati
     }
 
     /** Quello che scrive, comanda o riprogramma non arriva al filo, comunque sia scritto. */
@@ -184,7 +186,7 @@ class Elm327Test {
         val w = Wire { listOf("OK\r\r>") }
         val e = Elm327(w)
         for (cmd in listOf("04", " 0 4 ", "08", "0801", "10 03", "11 01", "14FFFFFF", "27 01", "2E F1 90 00", "2F 01", "31 01 FF 00",
-            "34", "36", "3B 01", "3D", "3E 00", "85 02", "ATSH 7E0", "atsh7e0", "ATPP 0C SV 23", "ATMA", "ATCRA 7E8", "ATSP6", "ATCV 1240", "ATRV\r04",
+            "34", "36", "3B 01", "3D", "3E 00", "85 02", "ATSH 7E0", "atsh7e0", "ATSH6A9", "ATSH752", "ATCRA652", "22F190", "22D4", "22D46700", "2ED467", "ATPP 0C SV 23", "ATMA", "ATCRA 7E8", "ATSP6", "ATCV 1240", "ATRV\r04",
             "ATH1\r04", "010C\r04", "010C\n04", "010C;04", "010C\u000004", "", " ", "\r", "0", "01", "010", "010CFF", "0202", "020C01", "03 04")) {
             assertThrows(cmd, IllegalArgumentException::class.java) { e.send(cmd, 100) }
         }

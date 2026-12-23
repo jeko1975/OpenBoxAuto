@@ -71,6 +71,8 @@ object ObdVehicle {
             "Han", "Tang", "Seal 6", "Song", "Qin", "Yuan Plus"),
         "mg" to listOf("MG3", "MG4", "MG5", "MG HS", "MG ZS", "MG ZS EV", "MG Marvel R", "MG Cyberster", "MG S5", "MG4 XPower"),
         "polestar" to listOf("Polestar 2", "Polestar 3", "Polestar 4"),
+        "opel" to listOf("Adam", "Agila", "Ampera", "Antara", "Astra", "Cascada", "Combo", "Corsa", "Crossland", "Crossland X",
+            "Frontera", "Grandland", "Grandland X", "Insignia", "Karl", "Meriva", "Mokka", "Mokka X", "Movano", "Vivaro", "Zafira", "Zafira Life"),
         "leapmotor" to listOf("T03", "C10", "B10", "C11", "C16"),
         "omoda" to listOf("Omoda 5", "Omoda E5", "Omoda 9"),
         "jaecoo" to listOf("Jaecoo 5", "Jaecoo 7"),
@@ -158,7 +160,7 @@ object Vin {
         "WBA" to "BMW", "WBS" to "BMW", "WBY" to "BMW", "WMW" to "Mini", "WDB" to "Mercedes-Benz",
         "WDD" to "Mercedes-Benz", "WDC" to "Mercedes-Benz", "W1K" to "Mercedes-Benz", "W1N" to "Mercedes-Benz",
         "W1V" to "Mercedes-Benz", "WME" to "Smart", "WP0" to "Porsche", "WP1" to "Porsche", "W0L" to "Opel",
-        "W0V" to "Opel", "WF0" to "Ford", "XP7" to "Tesla",
+        "W0V" to "Opel", "VXK" to "Opel", "WF0" to "Ford", "XP7" to "Tesla",
         // Francia, Spagna, Italia
         "VF1" to "Renault", "VF3" to "Peugeot", "VF7" to "Citroën", "VR3" to "Peugeot", "VR7" to "Citroën",
         "VR1" to "DS", "VSS" to "Seat", "VSK" to "Nissan", "VNK" to "Toyota", "ZFA" to "Fiat", "ZAR" to "Alfa Romeo",
@@ -194,7 +196,7 @@ object Vin {
             'S' -> if (b in 'A'..'M') "GB" else null
             'T' -> when (b) { in 'A'..'H' -> "CH"; in 'J'..'P' -> "CZ"; in 'R'..'V' -> "HU"; else -> null }
             'U' -> when (b) { 'U' -> "RO"; '5' -> "SK"; '6' -> "SK"; else -> null }
-            'V' -> when (b) { in 'A'..'E' -> "AT"; in 'F'..'R' -> "FR"; in 'S'..'W' -> "ES"; else -> null }
+            'V' -> when (b) { in 'A'..'E' -> "AT"; in 'F'..'R', 'X' -> "FR"; in 'S'..'W' -> "ES"; else -> null }
             'W' -> "DE"
             'X' -> when (b) { 'P' -> "DE"; in 'L'..'R' -> "NL"; else -> null }
             'Y' -> when (b) { in 'A'..'E' -> "BE"; in 'F'..'K' -> "FI"; in 'S'..'W' -> "SE"; else -> null }

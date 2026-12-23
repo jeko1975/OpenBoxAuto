@@ -1772,6 +1772,29 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
 
           <img src="docs/screenshots/trip-log.png" alt="Diario dei viaggi sul telefono: mese, filtro, totali di distanza, guida, carburante e costo, elenco dei viaggi" width="237">
     - **0.24.0** (in corso, dopo la 0.23.0):
+      - **Dati PSA** (`obd/Psa.kt`; Peugeot, Citroën, DS e Opel su piattaforma PSA, come Crossland X):
+        carica, corrente e temperatura della batteria, chilometri totali, dal cambio olio e al
+        prossimo; sui diesel fuliggine nel filtro, km dalla rigenerazione e media, vita residua del filtro,
+        autonomia AdBlue. Stanno fra i valori OBD: scheda, dettagli, registrazioni.
+        - **Come**: servizio 22 (UDS) alla centralina motore, richieste a 6A8 e risposte da 688, sui pin
+          6 e 14 che ogni ELM327 ha. Sola lettura, senza aprire sessioni: `ReadOnly` ammette solo gli
+          identificativi elencati, e `Elm327.exchange` non lascia andare a 6A8 nient'altro (nemmeno il
+          mode 04). Alla fine si torna a 7DF; se l'adattatore non lo conferma si rifa' il collegamento e
+          con quell'adattatore non si riprova. Carrozzeria, ABS e airbag stanno sui pin 3 e 8: con
+          un ELM327 comune non si leggono.
+        - **Quando**: marca del gruppo nel garage (o dal telaio) e CAN a 11 bit e 500 kbit/s. Una prova per
+          collegamento, poi tre valori ogni 2 s, cosi' la velocita' non aspetta.
+        - **Controllo**: liquido (D40A) o giri (D400) devono tornare con quelli standard, se no non
+          si mostra niente. Un valore impossibile o tutto FF non si mostra.
+        - **Fonti**: OBDb (208, 2008, 308, 3008; CC BY-SA 4.0) e CarScannerPSAConfigs (VD56, DCM71,
+          MD1CS003): presi solo i dati con la stessa formula dappertutto. Temperatura e pressione dell'olio,
+          rigenerazione in corso, marcia e additivo cambiano formula o codici: per ora solo
+          grezzi nel registro («OBD: dati PSA: ...»), da cui si completano dopo il primo viaggio.
+        - **Cerina**: l'app non azzera il contatore dell'additivo dopo il rabbocco. E' una procedura che
+          scrive nelle centraline (additivo e motore), da fare con Diagbox.
+        - Modelli Opel nella scelta del garage; telaio VXK riconosciuto come Opel.
+        - Prova: `DebugObdActivity --es source sim --ez psa true`. Provato il 23/12 col simulatore sul Realme
+          e coi test (`PsaTest`). **Non provato su un'auto**: da fare sulla Crossland X del 2017.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -27,7 +27,7 @@ class FreezePid(
         private fun trim(it: IntArray) = (it[0] - 128) * 100.0 / 128
 
         /** Prima i valori che si vedono anche dal vivo, poi quelli utili solo a capire un guasto. */
-        val ALL: List<FreezePid> = ObdPid.entries.map { p -> FreezePid(p.pid, p.labelRes, { p.unit }, p.bytes, p.decimals, p.decode) } + listOf(
+        val ALL: List<FreezePid> = ObdPid.entries.filter { it.did == 0 }.map { p -> FreezePid(p.pid, p.labelRes, { p.unit }, p.bytes, p.decimals, p.decode) } + listOf(
             FreezePid(0x06, R.string.obd_diag_stft1, { "%" }, 1, 1, ::trim),
             FreezePid(0x07, R.string.obd_diag_ltft1, { "%" }, 1, 1, ::trim),
             FreezePid(0x08, R.string.obd_diag_stft2, { "%" }, 1, 1, ::trim),

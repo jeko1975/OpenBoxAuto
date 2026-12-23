@@ -70,6 +70,13 @@ object ObdCardStyle {
         ObdPid.MAF -> 0f to 150f
         ObdPid.FUEL_RATE -> 0f to 30f
         ObdPid.LAMBDA -> 0.5f to 2f
+        ObdPid.PSA_CURRENT -> -100f to 100f
+        ObdPid.PSA_BATTERY_TEMP -> -20f to 80f
+        ObdPid.PSA_ODOMETER -> 0f to 300_000f
+        ObdPid.PSA_OIL_SINCE, ObdPid.PSA_OIL_NEXT -> 0f to 30_000f
+        ObdPid.PSA_REGEN_SINCE, ObdPid.PSA_REGEN_AVERAGE -> 0f to 1000f
+        ObdPid.PSA_FILTER_LEFT -> 0f to 200_000f
+        ObdPid.PSA_ADBLUE -> 0f to 12_000f
         else -> 0f to 100f
     }
 

@@ -133,6 +133,11 @@ object Obd {
     /** Anelli di valori da leggere nel tempo che avanza ([readSpare]); vuoto = nessuna registrazione. */
     @Volatile var spare: List<List<ObdPid>> = emptyList()
     private var spareRound = 0
+    /** Dati PSA: valori lenti, pochi alla volta, cosi' la velocita' non aspetta. */
+    private const val PSA_STEP_MS = 2000L
+    private const val PSA_PER_STEP = 3
+    /** Adattatore ([ObdSource.key]) che dopo le letture PSA non torna a quelle standard: con lui non si riprova. */
+    private var psaRefusedBy = ""
 
     fun addListener(l: () -> Unit) = synchronized(listeners) { listeners += l }
     fun removeListener(l: () -> Unit) = synchronized(listeners) { listeners -= l }
@@ -305,8 +310,10 @@ object Obd {
                 readVin(context, elm, source)
                 val fuelType = if (ObdPid.FUEL_TYPE in supported) try { elm.readByte(ObdPid.FUEL_TYPE) } catch (e: java.io.IOException) { null } else null
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
-                var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported,
-                    fuelType = fuelType, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key)
+                val psa = probePsa(context, elm, source, supported)
+                val psaAt0 = SystemClock.elapsedRealtime()
+                var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported + psa.keys,
+                    values = psa, readAt = psa.mapValues { psaAt0 }, fuelType = fuelType, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key)
                 // Prima di dire «collegato»: da li' in poi una richiesta vale per questo collegamento.
                 clearRequested = false
                 diagRequested = false
@@ -317,6 +324,8 @@ object Obd {
                 var round = 0
                 var watchRound = 0
                 var watchAt = 0L
+                var psaAt = psaAt0 + PSA_STEP_MS
+                var psaRound = 0
                 var faultsAt = SystemClock.elapsedRealtime() + WATCH_STEP_MS // prima i valori della scheda
                 var allFaultsAt = 0L
                 while (alive(gen) && ObdPrefs.source(context).key == sourceKey) {
@@ -354,7 +363,7 @@ object Obd {
                     val values = s.values.toMutableMap()
                     val readAt = s.readAt.toMutableMap()
                     for (p in wanted) {
-                        if (p.pid !in supported || !alive(gen)) continue
+                        if (p.did != 0 || p.pid !in supported || !alive(gen)) continue
                         if (fast && !slowRound && p !in ObdPid.FAST && p.pid in values) continue
                         val v = elm.read(p)
                         if (v == null) values.remove(p.pid) else {
@@ -362,6 +371,16 @@ object Obd {
                             readAt[p.pid] = SystemClock.elapsedRealtime()
                         }
                         if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
+                    }
+                    if (psa.isNotEmpty() && t0 >= psaAt && alive(gen)) {
+                        psaAt = t0 + PSA_STEP_MS
+                        // La registrazione li vuole tutti, come gli altri valori lenti.
+                        val list = Psa.PIDS.filter { it.pid in psa && (it in wanted || spare.isNotEmpty()) }
+                        if (list.isNotEmpty()) {
+                            val some = List(minOf(PSA_PER_STEP, list.size)) { list[(psaRound + it) % list.size] }
+                            psaRound += some.size
+                            readPsa(elm, source, some, values, readAt)
+                        }
                     }
                     // Tensione dall'adattatore se l'auto non la da', con lo stesso passo del PID 42.
                     val av = if (ObdPid.VOLTAGE in wanted && ObdPid.VOLTAGE.pid !in supported && (!fast || slowRound)) elm.adapterVolts() else null
@@ -401,6 +420,56 @@ object Obd {
     }
 
     /**
+     * Dati propri delle auto PSA ([Psa]): chiesti una volta per collegamento, solo se la marca e' del
+     * gruppo. Restituisce i valori letti; vuoto se la centralina non risponde o se i suoi numeri non
+     * tornano con quelli standard. Nel registro i byte come arrivano, per le centraline mai viste.
+     */
+    private fun probePsa(context: android.content.Context, elm: Elm327, source: ObdSource, supported: Set<Int>): Map<Int, Double> {
+        val make = if (source.kind == ObdSource.Kind.SIMULATOR) (if (SimulatorTransport.psa) "Opel" else "") else ObdVehicle.effectiveMake(context)
+        if (!Psa.applies(make, elm.protocol) || psaRefusedBy == source.key) return emptyMap()
+        val raw = linkedMapOf<Int, IntArray>()
+        var verified = false
+        val done = withPsa(elm, source) {
+            fun ask(did: Int) { elm.psaRead(did)?.let { raw[did] = it } }
+            ask(Psa.DID_COOLANT)
+            ask(Psa.DID_RPM)
+            if (raw.isNotEmpty()) (Psa.PIDS.map { it.did } + Psa.LOG_ONLY).forEach { ask(it) }
+        }
+        if (!done) {
+            Diag.log("OBD: dati PSA: l'adattatore non sa cambiare indirizzo")
+            return emptyMap()
+        }
+        if (raw.isNotEmpty()) verified = Psa.verified(
+            if (ObdPid.COOLANT.pid in supported) elm.read(ObdPid.COOLANT) else null,
+            if (ObdPid.RPM.pid in supported) elm.read(ObdPid.RPM) else null, raw[Psa.DID_COOLANT], raw[Psa.DID_RPM])
+        Diag.log("OBD: dati PSA: " + (if (raw.isEmpty()) "la centralina motore non risponde al 6A8"
+            else (if (verified) "confermati" else "non confermati dai valori standard, non mostrati") + "; " +
+                raw.entries.joinToString(" ") { (did, b) -> "%04X=".format(did) + b.joinToString("") { "%02X".format(it) } }))
+        if (!verified) return emptyMap()
+        return Psa.PIDS.mapNotNull { p -> raw[p.did]?.let { Psa.decode(p, it) }?.let { p.pid to it } }.toMap()
+    }
+
+    private fun readPsa(elm: Elm327, source: ObdSource, pids: List<ObdPid>, values: MutableMap<Int, Double>, readAt: MutableMap<Int, Long>) {
+        withPsa(elm, source) {
+            for (p in pids) {
+                val v = elm.psaRead(p.did)?.let { Psa.decode(p, it) }
+                if (v == null) values.remove(p.pid) else {
+                    values[p.pid] = v
+                    readAt[p.pid] = SystemClock.elapsedRealtime()
+                }
+            }
+        }
+    }
+
+    /** Letture PSA; false se l'adattatore non le sa fare. Se poi non torna alle richieste standard, con lui basta. */
+    private fun withPsa(elm: Elm327, source: ObdSource, block: () -> Unit): Boolean = try {
+        elm.psa(block) != null
+    } catch (e: Elm327.AdapterStateException) {
+        psaRefusedBy = source.key
+        throw e
+    }
+
+    /**
      * Valori in piu' per la registrazione ([ObdRecorder]): uno per anello di [spare], a turno, e solo
      * nel tempo che avanza prima del giro dopo. Se l'adattatore e' lento non si leggono: velocita' e
      * scheda vengono prima. Col cruscotto a tutto schermo non servono, si legge gia' tutto.
@@ -408,7 +477,7 @@ object Obd {
     private fun readSpare(gen: Int, elm: Elm327, supported: Set<Int>, t0: Long, values: MutableMap<Int, Double>, readAt: MutableMap<Int, Long>) {
         val round = spareRound++
         for (ring in spare) {
-            val pids = ring.filter { it.pid in supported }
+            val pids = ring.filter { it.did == 0 && it.pid in supported }
             if (pids.isEmpty()) continue
             val p = pids[round % pids.size]
             if ((readAt[p.pid] ?: 0L) >= t0) continue // appena letto per la scheda

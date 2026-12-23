@@ -9,7 +9,8 @@ import java.io.IOException
  * SOLA LETTURA: ogni comando passa da [ReadOnly.check], che lascia passare solo i comandi AT
  * di impostazione dell'adattatore elencati e le richieste che leggono: "01xx" (dati correnti),
  * "02xx00" (dati salvati al momento del guasto), "03", "07" e "0A" (codici memorizzati, in attesa
- * e permanenti), "06xx" (esito dei test interni) e "0902" (numero di telaio). Nessun altro mode
+ * e permanenti), "06xx" (esito dei test interni), "0902" (numero di telaio) e i pochi "22xxxx"
+ * elencati in [Psa] (dati delle auto PSA, solo dentro [psa]). Nessun altro mode
  * puo' partire con [send]: il 04 (cancella i codici e azzera i controlli) sta solo in
  * [clearDtcs], quelli che scrivono nella centralina o comandano attuatori non sono nel codice.
  */
@@ -59,6 +60,7 @@ class Elm327(private val transport: ObdTransport) {
 
     /** Valore di un PID della scheda; null se l'auto non lo da' in questo momento. */
     fun read(pid: ObdPid): Double? {
+        require(pid.did == 0) { "${pid.name} si legge con psa()" }
         val bytes = mode01(pid.pid, 2000).firstOrNull { it.size >= pid.bytes } ?: return null
         return pid.decode(bytes)
     }
@@ -71,7 +73,7 @@ class Elm327(private val transport: ObdTransport) {
 
     /** Tensione misurata dall'adattatore sulla presa OBD (ATRV, "12.4V"); null se non la da'. */
     fun adapterVolts(): Double? {
-        if (voltsRefused || headers) return null
+        if (voltsRefused || headers || psaAddress) return null
         val v = try {
             send("ATRV", 1000).firstNotNullOfOrNull { VOLTS.matchEntire(it)?.groupValues?.get(1)?.toDoubleOrNull() }
         } catch (e: IOException) { null }
@@ -134,8 +136,47 @@ class Elm327(private val transport: ObdTransport) {
         throw AdapterStateException()
     }
 
-    /** L'adattatore non conferma ATH0: non si sa piu' come risponde, serve ripartire da capo. */
-    class AdapterStateException : Exception("l'adattatore non conferma ATH0")
+    /** L'adattatore non conferma un'impostazione: non si sa piu' come risponde, serve ripartire da capo. */
+    class AdapterStateException(message: String = "l'adattatore non conferma ATH0") : Exception(message)
+
+    // ---- dati PSA (sola lettura) ----
+
+    /** Le richieste vanno (o forse vanno) alla centralina motore PSA e non a tutte: [exchange] fa passare solo quelle. */
+    private var psaAddress = false
+
+    /**
+     * Tratto di letture PSA: le richieste vanno a 6A8 e si ascolta solo 688. Alla fine si torna sempre
+     * alle richieste standard, anche con un errore; se l'adattatore non lo conferma si lancia
+     * [AdapterStateException] e [Obd] rifa' il collegamento. Null se l'adattatore non sa farlo.
+     */
+    fun <T> psa(block: () -> T): T? {
+        check(!headers) { "letture PSA con le intestazioni accese" }
+        psaAddress = true // da subito: se la risposta si perde l'indirizzo potrebbe essere cambiato
+        try {
+            if (!PSA_ON.all { "OK" in send(it, 2000) }) return null
+            return block()
+        } finally {
+            psaOff()
+        }
+    }
+
+    private fun psaOff() {
+        fun ok(cmd: String) = try { "OK" in send(cmd, 2000) } catch (e: IOException) { false }
+        // Due tentativi, come headersOff. Filtro di ricezione automatico: ATAR, o ATCRA per chi non lo conosce.
+        repeat(2) {
+            if (ok("ATSH7DF") && (ok("ATAR") || ok("ATCRA"))) { psaAddress = false; return }
+        }
+        throw AdapterStateException("l'adattatore non torna alle richieste standard")
+    }
+
+    /** Byte di un dato PSA, solo dentro [psa]; null se la centralina non lo da'. */
+    fun psaRead(did: Int): IntArray? {
+        val prefix = "62%04X".format(did)
+        val lines = send(Psa.request(did), 2000)
+        if (lines.any { it.startsWith("UNABLETOCONNECT") }) throw NoCarException()
+        return lines.firstOrNull { it.startsWith(prefix) && it.length > prefix.length && it.length % 2 == 0 && HEX.matches(it) }
+            ?.let { hexBytes(it.substring(prefix.length)).toIntArray() }
+    }
 
     private val headerKind: HeaderKind get() = when (protocol.lastOrNull()) {
         '7', '9' -> HeaderKind.CAN29
@@ -299,6 +340,9 @@ class Elm327(private val transport: ObdTransport) {
     }
 
     private fun exchange(cmd: String, timeoutMs: Long): List<String> {
+        // Una richiesta standard (o la cancellazione) non va mai alla sola centralina PSA, e viceversa.
+        val bare = cmd.replace(" ", "").uppercase()
+        check(bare.startsWith("AT") || bare.startsWith("22") == psaAddress) { "$cmd all'indirizzo sbagliato" }
         val input = transport.input
         val output = transport.output
         // Avanzi di una risposta precedente (arrivata dopo un timeout) farebbero confusione.
@@ -341,10 +385,12 @@ class Elm327(private val transport: ObdTransport) {
      * ATH1 e' ammesso anche se non e' una lettura dell'auto: cambia solo come l'adattatore stampa
      * le risposte (aggiunge chi ha risposto), non arriva all'auto e si usa solo in [diagnosis].
      * ATRV legge la tensione sulla presa OBD senza chiedere niente all'auto. I
-     * comandi AT si elencano uno per uno, mai con un'espressione: ATSH e simili restano fuori.
+     * comandi AT si elencano uno per uno, mai con un'espressione: di ATSH e ATCRA ci sono solo gli
+     * indirizzi della centralina motore PSA e il ritorno a quello standard ([psa]).
      */
     object ReadOnly {
-        private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATRV")
+        private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATRV",
+            "ATSH6A8", "ATCRA688", "ATSH7DF", "ATAR", "ATCRA")
         /** Mode 09 solo per il numero di telaio: legge e basta. */
         private const val VIN_REQUEST = "0902"
         private val MODE01 = Regex("01[0-9A-F]{2}")
@@ -357,7 +403,7 @@ class Elm327(private val transport: ObdTransport) {
 
         fun allowed(cmd: String): Boolean {
             val c = cmd.replace(" ", "").uppercase()
-            return c in AT || c in CODES || c == VIN_REQUEST ||
+            return c in AT || c in CODES || c == VIN_REQUEST || c in Psa.REQUESTS ||
                 MODE01.matches(c) || MODE02.matches(c) || MODE06.matches(c)
         }
 
@@ -368,6 +414,7 @@ class Elm327(private val transport: ObdTransport) {
 
     companion object {
         private const val CLEAR_DTCS = "04"
+        private val PSA_ON = listOf("ATSH6A8", "ATCRA688")
         const val MODE_STORED = 0x03
         const val MODE_PENDING = 0x07
         const val MODE_PERMANENT = 0x0A

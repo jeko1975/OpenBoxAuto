@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dati propri delle auto PSA (obd/Psa.kt). -->
+<resources>
+    <string name="psa_unit_ampere" translatable="false">A</string>
+    <string name="psa_unit_km" translatable="false">km</string>
+    <string name="psa_charge">Battery charge</string>
+    <string name="psa_current">Battery current</string>
+    <string name="psa_battery_temp">Battery temperature</string>
+    <string name="psa_odometer">Odometer</string>
+    <string name="psa_oil_since">Since oil change</string>
+    <string name="psa_oil_next">To next oil change</string>
+    <string name="psa_soot">Particulate filter soot</string>
+    <string name="psa_regen_since">Since filter regeneration</string>
+    <string name="psa_regen_average">Average between regenerations</string>
+    <string name="psa_filter_left">Filter life left</string>
+    <string name="psa_adblue">AdBlue range</string>
+    <string name="psa_note">Battery, odometer, oil, filter and AdBlue come from the PSA engine computer. They are not checked on every model: compare them with the instrument cluster.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dati propri delle auto PSA (obd/Psa.kt). -->
+<resources>
+    <string name="psa_charge">Charge de la batterie</string>
+    <string name="psa_current">Courant de la batterie</string>
+    <string name="psa_battery_temp">Température de la batterie</string>
+    <string name="psa_odometer">Kilométrage total</string>
+    <string name="psa_oil_since">Depuis la vidange</string>
+    <string name="psa_oil_next">Avant la prochaine vidange</string>
+    <string name="psa_soot">Suie dans le filtre</string>
+    <string name="psa_regen_since">Depuis la régénération du filtre</string>
+    <string name="psa_regen_average">Moyenne entre régénérations</string>
+    <string name="psa_filter_left">Durée de vie restante du filtre</string>
+    <string name="psa_adblue">Autonomie AdBlue</string>
+    <string name="psa_note">Batterie, kilométrage, huile, filtre et AdBlue viennent du calculateur moteur PSA. Ils ne sont pas vérifiés sur chaque modèle : comparez-les au tableau de bord.</string>
+</resources>

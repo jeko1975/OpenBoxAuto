@@ -151,7 +151,8 @@ object ObdUi {
             ObdPid.entries.filter { it.pid in sup }.forEach { p ->
                 row(p.label, "${valueText(s, p)} ${p.unit}")
             }
-            val missing = ObdPid.entries.filter { it.pid !in sup }
+            if (Psa.PIDS.any { it.pid in sup }) box.addView(text(tr(R.string.psa_note), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })
+            val missing = ObdPid.entries.filter { it.did == 0 && it.pid !in sup } // quelli PSA si dicono solo se ci sono
             if (missing.isNotEmpty()) box.addView(text(tr(R.string.obd_unsupported,
                 missing.joinToString(", ") { it.label }), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })
         }
@@ -178,10 +179,11 @@ object ObdUi {
 
     /** Da 2 a 4 valori per la scheda, nell'ordine dell'elenco. */
     fun chooseValues(a: Activity, onSaved: () -> Unit) {
-        val all = ObdPid.entries
         val current = ObdPrefs.values(a)
-        val checked = BooleanArray(all.size) { all[it] in current }
         val sup = Obd.state.supported
+        // I dati PSA solo se quest'auto li da' (o se sono gia' scelti).
+        val all = ObdPid.entries.filter { it.did == 0 || it in current || sup?.contains(it.pid) == true }
+        val checked = BooleanArray(all.size) { all[it] in current }
         val labels = all.map { p ->
             if (sup != null && p.pid !in sup) "${p.label} (${tr(R.string.obd_not_supported_short)})" else p.label
         }
