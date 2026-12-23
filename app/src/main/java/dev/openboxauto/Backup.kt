@@ -70,7 +70,7 @@ object Backup {
      */
     private val STATE_KEYS = mapOf(
         LauncherPrefs.PREFS to setOf(
-            "car_is_night", "car_bg_ver", // giorno/notte riferito dall'auto, versione dello sfondo
+            "car_is_night", "car_night_now", "car_bg_ver", // giorno/notte riferito dall'auto e in vigore, versione dello sfondo
             DrivingPrefs.KEY_SIM_KMH, "drive_sim_route", DrivingPrefs.KEY_SIM_MILES, // simulazioni di debug
             "trip_last", // ultimo viaggio (Trip)
             "update_check_last", // ora dell'ultimo controllo degli aggiornamenti

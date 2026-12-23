@@ -80,6 +80,7 @@ open class CarObdActivity : Activity() {
         root.addView(details, FrameLayout.LayoutParams(-1, -1))
         root.addView(dots, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         setContentView(root)
+        if (!phone) CarTheme.applyNight(root) // tema notte del cruscotto, anche qui
         // Sul telefono, come la dashboard: schermo sempre acceso mentre e' aperto.
         if (phone) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob ->

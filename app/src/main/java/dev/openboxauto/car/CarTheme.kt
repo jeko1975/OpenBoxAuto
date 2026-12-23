@@ -6,11 +6,16 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.animation.ValueAnimator
 import android.media.ExifInterface
 import android.net.Uri
 import android.view.View
@@ -105,31 +110,192 @@ object CarTheme {
         prefs(context).edit().putInt(KEY_ACCENT, color).apply()
     }
 
-    // ---- notte ----
+    // ---- giorno e notte ----
 
-    /** Interruttore sul telefono "Sfondo scuro di notte" (acceso di serie). */
+    /**
+     * Scelta "Giorno/notte" sul telefono: [MODE_CAR] segue l'auto (fari, sensore o impostazione
+     * di Android Auto), [MODE_SUN] l'alba e il tramonto calcolati dalla posizione, poi sempre
+     * giorno o sempre notte.
+     */
+    private const val KEY_DAY_NIGHT = "car_day_night"
+    const val MODE_CAR = "car"
+    const val MODE_SUN = "sun"
+    const val MODE_DAY = "day"
+    const val MODE_NIGHT = "night"
+    val modes = listOf(MODE_CAR, MODE_SUN, MODE_DAY, MODE_NIGHT)
+
+    /** Prima versione: interruttore "Sfondo scuro di notte". Spento vuol dire sempre giorno. */
     private const val KEY_NIGHT_DIM = "car_night_dim"
     /** Stato giorno/notte riferito dall'auto (scritto dalla sessione di Android Auto). */
     private const val KEY_CAR_NIGHT = "car_is_night"
-    /** Velo in piu' di notte: nero all'70% sopra lo sfondo scelto. */
-    private const val NIGHT_VEIL = 0xB3000000.toInt()
+    /** Notte in vigore ora, secondo la scelta: e' la chiave che le schermate ascoltano. */
+    private const val KEY_NIGHT_NOW = "car_night_now"
+    /** Velo in piu' di notte sopra sfondi colorati e immagini: nero al 50% (c'e' anche il filtro). */
+    private const val NIGHT_VEIL_ALPHA = 0x80
+    /** Durata del passaggio fra giorno e notte. */
+    private const val NIGHT_FADE_MS = 2500L
+    /** Ogni quanto si ricontrolla il sole con la scelta "alba/tramonto". */
+    private const val SUN_CHECK_MS = 60_000L
 
-    fun nightDim(context: Context) = prefs(context).getBoolean(KEY_NIGHT_DIM, true)
-
-    fun setNightDim(context: Context, on: Boolean) {
-        prefs(context).edit().putBoolean(KEY_NIGHT_DIM, on).apply()
+    fun dayNightMode(context: Context): String {
+        val p = prefs(context)
+        p.getString(KEY_DAY_NIGHT, null)?.let { if (it in modes) return it }
+        return if (p.getBoolean(KEY_NIGHT_DIM, true)) MODE_CAR else MODE_DAY
     }
+
+    fun setDayNightMode(context: Context, mode: String) {
+        if (mode !in modes) return
+        prefs(context).edit().putString(KEY_DAY_NIGHT, mode).apply()
+        Diag.log("Giorno/notte dell'auto: $mode")
+        refreshNight(context)
+    }
+
+    fun modeLabel(mode: String): String = tr(when (mode) {
+        MODE_SUN -> R.string.car_daynight_sun
+        MODE_DAY -> R.string.car_daynight_day
+        MODE_NIGHT -> R.string.car_daynight_night
+        else -> R.string.car_daynight_auto
+    })
 
     fun carNight(context: Context) = prefs(context).getBoolean(KEY_CAR_NIGHT, false)
 
     fun setCarNight(context: Context, night: Boolean) {
-        if (carNight(context) == night) return
-        prefs(context).edit().putBoolean(KEY_CAR_NIGHT, night).apply()
-        Diag.log("Auto: ${if (night) "notte" else "giorno"}")
+        if (carNight(context) != night) {
+            prefs(context).edit().putBoolean(KEY_CAR_NIGHT, night).apply()
+            Diag.log("Auto: ${if (night) "notte" else "giorno"}")
+        }
+        refreshNight(context)
     }
 
-    /** Sfondo da scurire ora: l'auto dice notte e l'interruttore e' acceso. */
-    fun dimmed(context: Context) = nightDim(context) && carNight(context)
+    /** Ultima posizione nota del telefono, per il sole; null senza permesso o senza fix. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun lastLocation(context: Context): android.location.Location? {
+        val granted = context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) return null
+        val lm = context.getSystemService(android.location.LocationManager::class.java) ?: return null
+        return lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+    }
+
+    /** Notte secondo la scelta. Alba/tramonto senza posizione: segue l'auto. */
+    private fun computeNight(context: Context): Boolean = when (dayNightMode(context)) {
+        MODE_DAY -> false
+        MODE_NIGHT -> true
+        MODE_SUN -> lastLocation(context)?.let { SunPosition.isNight(it.latitude, it.longitude) } ?: carNight(context)
+        else -> carNight(context)
+    }
+
+    /** Ricalcola la notte in vigore e la scrive se cambia: le schermate se ne accorgono da sole. */
+    fun refreshNight(context: Context) {
+        val night = computeNight(context)
+        val p = prefs(context)
+        if (p.contains(KEY_NIGHT_NOW) && p.getBoolean(KEY_NIGHT_NOW, false) == night) return
+        p.edit().putBoolean(KEY_NIGHT_NOW, night).apply()
+        Diag.log("Cruscotto: tema ${if (night) "notte" else "giorno"} (${dayNightMode(context)})")
+    }
+
+    /** Tema notte in vigore ora sull'auto. */
+    fun dimmed(context: Context): Boolean {
+        val p = prefs(context)
+        return if (p.contains(KEY_NIGHT_NOW)) p.getBoolean(KEY_NIGHT_NOW, false) else computeNight(context)
+    }
+
+    /**
+     * Variante notte dei colori: un po' meno saturi, piu' bassi e piu' caldi. Il bianco pieno
+     * diventa un grigio caldo (circa 190/180/155): si legge ma non abbaglia.
+     */
+    private val NIGHT_MATRIX = ColorMatrix().apply {
+        setSaturation(0.75f)
+        postConcat(ColorMatrix(floatArrayOf(
+            0.74f, 0f, 0f, 0f, 0f,
+            0f, 0.70f, 0f, 0f, 0f,
+            0f, 0f, 0.60f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        )))
+    }
+
+    /** Filtro della notte a [level] (0 = giorno, 1 = notte piena); null di giorno. */
+    fun nightFilter(level: Float): ColorMatrixColorFilter? {
+        if (level <= 0.001f) return null
+        val n = NIGHT_MATRIX.array
+        val m = FloatArray(20) { i ->
+            val id = if (i % 6 == 0) 1f else 0f // identita' 4x5: 1 sulla diagonale
+            id + (n[i] - id) * level.coerceAtMost(1f)
+        }
+        return ColorMatrixColorFilter(m)
+    }
+
+    /** Filtro della notte in vigore ora (dock disegnato a parte, anteprime). */
+    fun nightFilter(context: Context): ColorMatrixColorFilter? = if (dimmed(context)) nightFilter(1f) else null
+
+    /**
+     * Tema notte su una schermata dell'auto: un filtro di colore su tutta la vista [view]
+     * (strato hardware, solo mentre serve) e, se c'e', il velo [veil] sullo sfondo. Il passaggio
+     * dura [NIGHT_FADE_MS] e non ricrea nulla: cambiano solo i colori del disegno. Con la scelta
+     * "alba/tramonto" ricontrolla il sole ogni minuto finche' la vista e' attaccata.
+     */
+    fun applyNight(view: View, veil: ColorDrawable? = null) {
+        val paint = Paint()
+        var level = -1f
+        var anim: ValueAnimator? = null
+        fun paintLevel(l: Float) {
+            level = l
+            veil?.alpha = (NIGHT_VEIL_ALPHA * l).toInt()
+            val filter = nightFilter(l)
+            if (filter == null) {
+                if (view.layerType != View.LAYER_TYPE_NONE) view.setLayerType(View.LAYER_TYPE_NONE, null)
+                return
+            }
+            paint.colorFilter = filter
+            if (view.layerType != View.LAYER_TYPE_HARDWARE) view.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
+            else view.setLayerPaint(paint)
+        }
+        fun sync(animate: Boolean) {
+            val target = if (dimmed(view.context)) 1f else 0f
+            if (anim == null && level == target) return
+            anim?.cancel()
+            anim = null
+            if (!animate || level < 0f) { paintLevel(target); return }
+            anim = ValueAnimator.ofFloat(level, target).apply {
+                duration = (NIGHT_FADE_MS * kotlin.math.abs(target - level)).toLong().coerceAtLeast(1L)
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                addUpdateListener { paintLevel(it.animatedValue as Float) }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(a: android.animation.Animator) { if (anim === a) anim = null }
+                })
+                start()
+            }
+        }
+        val ticker = object : Runnable {
+            override fun run() {
+                refreshNight(view.context)
+                view.postDelayed(this, SUN_CHECK_MS)
+            }
+        }
+        // Le SharedPreferences tengono gli ascoltatori con riferimenti deboli: lo tiene la vista.
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_NIGHT_NOW) view.post { sync(true) }
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                prefs(v.context).registerOnSharedPreferenceChangeListener(listener)
+                v.removeCallbacks(ticker)
+                ticker.run()
+                sync(level >= 0f) // cambiata mentre era nascosta: passaggio morbido anche ora
+            }
+            override fun onViewDetachedFromWindow(v: View) {
+                prefs(v.context).unregisterOnSharedPreferenceChangeListener(listener)
+                v.removeCallbacks(ticker)
+                anim?.cancel()
+                anim = null
+            }
+        })
+        if (view.isAttachedToWindow) {
+            prefs(view.context).registerOnSharedPreferenceChangeListener(listener)
+            ticker.run()
+        }
+        sync(false)
+    }
 
     /** Colore del titolo di una scheda: il suo, oppure l'accento unico se scelto. */
     fun titleColor(context: Context, perCard: Int): Int = accent(context).takeIf { it != 0 } ?: perCard
@@ -214,7 +380,7 @@ object CarTheme {
     fun gradient(g: Gradient) = GradientDrawable(GradientDrawable.Orientation.TL_BR, g.colors)
 
     /** Preferenze che cambiano l'aspetto dello sfondo (scelta, nuova immagine, velo notturno). */
-    fun isBackgroundKey(key: String?) = key == KEY_BG || key == KEY_BG_VER || key == KEY_NIGHT_DIM || key == KEY_CAR_NIGHT
+    fun isBackgroundKey(key: String?) = key == KEY_BG || key == KEY_BG_VER || key == KEY_NIGHT_NOW
 
     /** Riduzione dello sfondo delle bande rispetto allo schermo: la sfocatura la nasconde. */
     private const val BACKDROP_SCALE = 8
@@ -244,7 +410,14 @@ object CarTheme {
             boxBlur(bmp, BACKDROP_BLUR)
         }
         canvas.drawColor(BACKDROP_VEIL)
-        if (dimmed(context)) canvas.drawColor(NIGHT_VEIL)
+        if (dimmed(context)) {
+            // Come le schermate: velo e colori della notte.
+            canvas.drawColor(NIGHT_VEIL_ALPHA shl 24)
+            val night = bmp.copy(Bitmap.Config.ARGB_8888, true)
+            Canvas(night).apply { drawColor(0, android.graphics.PorterDuff.Mode.CLEAR) }
+                .drawBitmap(bmp, 0f, 0f, Paint().apply { colorFilter = nightFilter(1f) })
+            return night
+        }
         return bmp
     }
 
@@ -293,17 +466,17 @@ object CarTheme {
      */
     fun applyBackground(view: View, phone: Boolean = false) {
         val original = view.background
+        // Di notte (solo sull'auto) un velo scuro in piu' sopra sfondi colorati e immagini:
+        // l'opacita' la muove [applyNight], insieme ai colori.
+        val veil = if (phone) null else ColorDrawable(0xFF000000.toInt()).apply { alpha = 0 }
         fun refresh() {
             val bg = drawable(view.context)
-            // Di notte (solo sull'auto) un velo scuro in piu' sopra sfondi colorati e immagini.
-            view.background = if (bg != null && !phone && dimmed(view.context))
-                android.graphics.drawable.LayerDrawable(arrayOf(bg, android.graphics.drawable.ColorDrawable(NIGHT_VEIL)))
-            else bg ?: original
+            view.background = if (bg != null && veil != null) LayerDrawable(arrayOf(bg, veil)) else bg ?: original
         }
         // Le SharedPreferences tengono gli ascoltatori con riferimenti deboli: lo tiene la vista.
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
-                KEY_BG, KEY_BG_VER, KEY_NIGHT_DIM, KEY_CAR_NIGHT -> view.post { refresh() }
+                KEY_BG, KEY_BG_VER -> view.post { refresh() }
                 // I titoli si colorano quando si costruiscono le schede: si ricrea il cruscotto.
                 KEY_ACCENT -> (view.context as? CarDashboardActivity)?.let { a -> view.post { a.recreate() } }
             }
@@ -319,6 +492,7 @@ object CarTheme {
         })
         if (view.isAttachedToWindow) prefs(view.context).registerOnSharedPreferenceChangeListener(listener)
         refresh()
+        if (!phone) applyNight(view, veil)
     }
 
     // ---- immagine ----

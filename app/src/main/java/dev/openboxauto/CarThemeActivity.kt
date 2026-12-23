@@ -167,18 +167,37 @@ class CarThemeActivity : ComponentActivity() {
         grid(swatches, 4, LinearLayout.LayoutParams.WRAP_CONTENT)
         root.addView(hint(getString(R.string.car_theme_accent_note)))
 
-        // ---- notte ----
+        // ---- giorno e notte ----
         root.addView(heading(getString(R.string.car_theme_night_heading)))
         val night = PhoneUi.section(this, "")
-        PhoneUi.switchRow(night, R.drawable.ic_moon, PhoneUi.LAVENDER, getString(R.string.car_theme_night_dim),
-            getString(R.string.car_theme_night_dim_off),
-            CarTheme.nightDim(this),
-            subtitleOn = getString(R.string.car_theme_night_dim_on),
-        ) { CarTheme.setNightDim(this, it) }
+        PhoneUi.row(night, R.drawable.ic_moon, PhoneUi.LAVENDER, getString(R.string.car_daynight_title), dayNightLabel()) {
+            chooseDayNight()
+        }
         root.addView(night, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = PhoneUi.dp(this@CarThemeActivity, 4)
         })
-        root.addView(hint(getString(if (CarTheme.carNight(this)) R.string.car_theme_car_says_night else R.string.car_theme_car_says_day)))
+        root.addView(hint(getString(R.string.car_daynight_note)))
+    }
+
+    /** "Automatico (auto) · ora notte". */
+    private fun dayNightLabel(): String {
+        CarTheme.refreshNight(this)
+        val now = getString(if (CarTheme.dimmed(this)) R.string.car_daynight_now_night else R.string.car_daynight_now_day)
+        return "${CarTheme.modeLabel(CarTheme.dayNightMode(this))} · $now"
+    }
+
+    private fun chooseDayNight() {
+        val modes = CarTheme.modes
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.car_daynight_title))
+            .setSingleChoiceItems(modes.map { CarTheme.modeLabel(it) }.toTypedArray(),
+                modes.indexOf(CarTheme.dayNightMode(this)).coerceAtLeast(0)) { d, which ->
+                CarTheme.setDayNightMode(this, modes[which])
+                d.dismiss()
+                build()
+            }
+            .setNegativeButton(getString(R.string.car_theme_cancel), null)
+            .show()
     }
 
     /** L'app Foto del telefono; se non c'e', il selettore dei file. */

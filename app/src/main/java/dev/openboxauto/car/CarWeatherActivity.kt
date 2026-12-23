@@ -111,6 +111,7 @@ open class CarWeatherActivity : Activity() {
         root.setBackgroundColor(CarTheme.DEFAULT_COLOR)
         sky = SkyView(this)
         setContentView(root)
+        CarTheme.applyNight(root) // tema notte del cruscotto, anche qui
         // Misura cambiata (schermo diviso, zoom): si ricostruisce alla nuova misura.
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob ->
             if (r - l != or_ - ol || b - t != ob - ot) root.post { render() }

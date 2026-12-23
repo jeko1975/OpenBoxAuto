@@ -57,6 +57,12 @@ class NavRail(
     private val handler = Handler(Looper.getMainLooper())
     private val autoClose = Runnable { setOpen(false) }
 
+    /** Giorno/notte cambiato: si ridisegna coi colori nuovi (riferimento forte: le preferenze lo tengono debole). */
+    private val nightListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (CarTheme.isBackgroundKey(key)) handler.post { render() }
+    }
+    init { dev.openboxauto.LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(nightListener) }
+
     private var width = 0
     private var height = 0
     private var dpi = 160
@@ -201,7 +207,11 @@ class NavRail(
             open -> drawRail(c, w)
             else -> drawTab(c, w)
         }
-        onRender(bmp, width - w)
+        // Tema notte del cruscotto: stessi colori attenuati delle schermate.
+        val out = CarTheme.nightFilter(context)?.let { f ->
+            Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(bmp, 0f, 0f, Paint().apply { colorFilter = f }) }
+        } ?: bmp
+        onRender(out, width - w)
     }
 
     /** Pulsanti dei comandi, uguali nella linguetta e nel dock. */
@@ -340,6 +350,7 @@ class NavRail(
 
     fun release() {
         handler.removeCallbacks(autoClose)
+        dev.openboxauto.LauncherPrefs.prefs(context).unregisterOnSharedPreferenceChangeListener(nightListener)
     }
 
     companion object {
