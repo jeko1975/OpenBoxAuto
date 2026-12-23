@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-23 — Targa e telaio nel file di backup (commit 70ce2d4)
+- **Sintomo**: il file salvato da «Backup» conteneva targa e numero di telaio delle auto del
+  garage, anche se la documentazione del codice diceva che restano sul telefono.
+- **Causa**: il garage sta in un JSON nelle preferenze (`garage_cars`), che `Backup.kt` copiava
+  intero; anche la vecchia chiave `obd_vin` entrava nel file.
+- **Correzione**: l'esportazione toglie `plate` e `vin` da ogni auto e salta `obd_vin`;
+  importando restano quelli che il telefono ha gia' per la stessa auto. I file salvati con la
+  0.21.0 o prima li contengono ancora: non vanno condivisi. Provato sul Pixel 7: un'auto nel
+  garage, nel file senza targa ne' telaio.
+
 ## 2026-12-22 — Nessuna tastiera nei campi di testo sull'auto (commit 67df4cc)
 - **Sintomo**: sul cruscotto dell'auto, toccando un campo (indirizzi di Casa e Lavoro dalle
   Destinazioni) il cursore compariva ma nessuna tastiera.
