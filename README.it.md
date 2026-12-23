@@ -1400,6 +1400,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         riquadro ora si rimisura la griglia (o le pagine), non il suo contenitore: vedi
         `bug_risolti.md`. Provato il 23/12 sul Pixel 7 col DHU: quattro riavvii di fila con
         quattro schede; con 14 schede, 3 righe fisse e a pagine come prima.
+        - Provati anche, una volta ciascuno, schermo diviso e barra di modifica, a scorrimento e a
+          pagine: diviso 5:5, 7:3 e 3:7, modifica accesa e spenta a schermo intero e nel riquadro
+          sinistro, riavvio del servizio a schermo diviso, ritorno a schermo intero; a pagine
+          anche 14 schede a 5:5 (prime due pagine). Righe sempre intere.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
