@@ -34,6 +34,10 @@ import dev.openboxauto.tr
  * stanno dopo gli autovelox e prima dei messaggi, e mentre si naviga vanno in basso: in alto c'e' la
  * prossima manovra. La distanza si aggiorna ([move]); passata la postazione la striscia va via.
  *
+ * Un messaggio puo' avere dei pulsanti ([buttonsFor]: Leggi, Rispondi) e al suo posto puo' starci il
+ * pannello della risposta ([panel], [MessageVoice]), che resta finche' non lo si toglie: i messaggi nuovi
+ * aspettano, avvisi e autovelox gli passano davanti e poi torna.
+ *
  * In movimento ([moving]) niente testo: solo app e mittente. Prende solo i tocchi dentro la
  * striscia; tutto il resto va ai riquadri. Lavora in pixel della superficie dell'auto.
  */
@@ -69,6 +73,41 @@ class MessageBanner(
     var fuelDetail: String? = null
         set(v) { field = v; refresh() }
 
+    /** Pulsante di un messaggio o del pannello, disegnato e toccato da [BannerButtons]. */
+    class Button(val id: String, val label: String, val icon: Int = 0, val primary: Boolean = false)
+
+    /** Pannello della risposta: a chi, cosa fare adesso e i pulsanti. */
+    class Panel(val pkg: String, val title: String, val detail: () -> String, val buttons: List<Button>)
+
+    /** Pulsanti del messaggio mostrato (nessuno = la striscia di sempre). */
+    var buttonsFor: (MessageAlerts.Message) -> List<Button> = { emptyList() }
+    /** Pulsante toccato: l'id e il messaggio, null se era del pannello. */
+    var onButton: (String, MessageAlerts.Message?) -> Unit = { _, _ -> }
+
+    var panel: Panel? = null
+        set(v) {
+            if (field == null && v == null) return
+            field = v
+            when {
+                alert != null || cam != null -> Unit // si vede quando finiscono
+                v != null -> { handler.removeCallbacks(autoHide); message = null; render() }
+                else -> later()
+            }
+        }
+
+    /** Il messaggio mostrato resta fermo (si sta leggendo) finche' [hold] e' vero, poi ancora un po'. */
+    var hold = false
+        set(v) {
+            if (field == v) return
+            field = v
+            if (message == null) return
+            handler.removeCallbacks(autoHide)
+            if (!v) handler.postDelayed(autoHide, SHOW_BUTTONS_MS)
+            render()
+        }
+
+    private val drawer = BannerButtons(context)
+
     private fun px(dp: Float) = dp * scale
 
     /** Nuova superficie dell'auto; [reserve]: pixel a destra occupati dal dock. */
@@ -98,15 +137,15 @@ class MessageBanner(
     }
 
     /** Cosa si vede adesso (per i test). */
-    internal val shown: Any? get() = alert ?: cam ?: message
+    internal val shown: Any? get() = alert ?: cam ?: panel ?: message
 
     fun show(msg: MessageAlerts.Message) {
-        if (alert != null || cam != null) {
+        if (alert != null || cam != null || panel != null || (hold && message != null)) {
             laterMessage = msg
             return
         }
         message = msg
-        display(SHOW_MS)
+        display(if (buttonsFor(msg).isEmpty()) SHOW_MS else SHOW_BUTTONS_MS)
     }
 
     /**
@@ -169,26 +208,33 @@ class MessageBanner(
     internal fun next() {
         handler.removeCallbacks(autoHide)
         if (message == null && alert == null && cam == null) return
+        if (alert == null && cam == null && hold) return // si sta ancora leggendo
         message = null
         alert = null
         cam = null
         if (alerts.firstOrNull()?.kind?.car == true) return show(alerts.removeFirst())
         laterCam?.let { laterCam = null; return show(it) }
         alerts.removeFirstOrNull()?.let { return show(it) }
+        later()
+    }
+
+    /** Dopo avvisi e autovelox: il pannello della risposta, se no il messaggio in attesa, se no niente. */
+    private fun later() {
+        if (panel != null) return render()
         laterMessage?.let { laterMessage = null; return show(it) }
         onRender(null, 0, 0)
     }
 
     /** Auto partita o fermata, o lingua cambiata: si ridisegna se c'e' un avviso. */
     fun refresh() {
-        if (message != null || alert != null || cam != null) render()
+        if (message != null || alert != null || cam != null || panel != null) render()
     }
 
     /** Tocco sullo schermo dell'auto: true se era sulla striscia (non va alle app). */
     fun onClick(x: Float, y: Float): Boolean {
         val msg = message
         val obd = alert
-        if (msg == null && obd == null && cam == null) return false
+        if (msg == null && obd == null && cam == null && panel == null) return false
         // Un po' di margine: in auto si tocca al volo.
         val m = px(6f)
         if (x < rect.left - m || x > rect.right + m || y < rect.top - m || y > rect.bottom + m) return false
@@ -196,11 +242,21 @@ class MessageBanner(
             next()
             return true
         }
+        if (obd == null) {
+            val id = drawer.hit(x - rect.left, y - rect.top)
+            if (id != null) {
+                Diag.log("Striscia del messaggio: $id")
+                onButton(id, msg)
+                return true
+            }
+            if (msg == null) return true // il resto del pannello non fa niente
+        }
         if (msg != null) Diag.log("Avviso del messaggio toccato: apro ${msg.pkg}")
         else {
             Diag.log("Avviso OBD toccato (${obd?.kind})")
             if (obd?.kind?.car == true) alerts.removeAll { it.kind.car } // il cruscotto li mostra tutti
         }
+        hold = false
         next()
         if (msg != null) onOpen(msg.pkg) else if (obd != null) onOpenObd(obd)
         return true
@@ -214,6 +270,8 @@ class MessageBanner(
         laterMessage = null
         cam = null
         laterCam = null
+        panel = null
+        hold = false
     }
 
     // ---- disegno ----
@@ -239,7 +297,8 @@ class MessageBanner(
         val msg = message
         val obd = alert
         val cam = cam
-        if (msg == null && obd == null && cam == null) return
+        val panel = panel.takeIf { obd == null && cam == null }
+        if (msg == null && obd == null && cam == null && panel == null) return
         if (width == 0 || height == 0) return
         val v = visible
         val left = (v?.left ?: 0).coerceIn(0, width - 1)
@@ -248,8 +307,12 @@ class MessageBanner(
         val area = right - left
         // Larga quanto basta, centrata sulle app: lascia liberi gli angoli (pulsante di Android
         // Auto in alto a destra, linguetta sul bordo).
-        val w = minOf(px(440f), area - px(32f)).toInt().coerceAtLeast(1)
-        val h = px(if (msg == null) 70f else 58f).toInt()
+        val buttons = panel?.buttons ?: if (msg != null && obd == null && cam == null) buttonsFor(msg) else emptyList()
+        val w = minOf(px(if (buttons.isEmpty()) 440f else 560f), area - px(32f)).toInt().coerceAtLeast(1)
+        // Pulsanti accanto al testo se ci sta un nome, se no in una fila sotto; quelli del pannello sempre sotto.
+        val beside = panel == null && buttons.isNotEmpty() && w - px(58f) - buttons.size * px(BESIDE_DP) >= px(130f)
+        val line = px(if (msg == null && panel == null) 70f else if (buttons.isEmpty()) 58f else 64f).toInt()
+        val h = line + if (buttons.isEmpty() || beside) 0 else px(56f).toInt()
         val x = left + (area - w) / 2
         // Navigando la manovra sta in alto: un avviso di viaggio non la copre, va in basso.
         val low = obd != null && !obd.kind.car && (NavInfo.current != null || NavInfo.wazeOpen)
@@ -258,8 +321,17 @@ class MessageBanner(
 
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        if (obd != null) drawObd(c, obd, w.toFloat(), h.toFloat())
-        else if (cam != null) drawCam(c, cam, w.toFloat(), h.toFloat()) else if (msg != null) drawMessage(c, msg, w, h)
+        drawer.clear()
+        if (panel != null || buttons.isNotEmpty()) {
+            box(c, w, h)
+            val textW = if (beside) w - (buttons.size * px(BESIDE_DP)).toInt() else w
+            if (panel != null) drawText(c, panel.pkg, panel.title, panel.detail(), null, textW, line)
+            else if (msg != null) drawMessage(c, msg, textW, line)
+            val area = if (beside) RectF(textW.toFloat(), 0f, w - px(6f), h.toFloat())
+                else RectF(px(8f), line.toFloat() - px(2f), w - px(8f), h - px(6f))
+            drawer.draw(c, area, buttons, scale, beside)
+        } else if (obd != null) drawObd(c, obd, w.toFloat(), h.toFloat())
+        else if (cam != null) drawCam(c, cam, w.toFloat(), h.toFloat()) else if (msg != null) { box(c, w, h); drawMessage(c, msg, w, h) }
         onRender(bmp, x, y)
     }
 
@@ -325,22 +397,34 @@ class MessageBanner(
         big.color = 0xFFFFFFFF.toInt()
     }
 
-    private fun drawMessage(c: Canvas, msg: MessageAlerts.Message, w: Int, h: Int) {
+    /** Fondo della striscia dei messaggi, col filo azzurro in basso: e' un avviso, non una parte dell'app. */
+    private fun box(c: Canvas, w: Int, h: Int) {
         accent.color = 0xFF3D8BFF.toInt()
         border.color = 0x33FFFFFF
         val r = px(14f)
         c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, bg)
         border.strokeWidth = px(1f)
         c.drawRoundRect(RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), r, r, border)
+        c.drawRoundRect(RectF(w * 0.35f, h - px(3f), w * 0.65f, h - px(1f)), px(1f), px(1f), accent)
+    }
 
+    private fun drawMessage(c: Canvas, msg: MessageAlerts.Message, w: Int, h: Int) {
         val pm = context.packageManager
         val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(msg.pkg, 0)).toString() }
             .getOrDefault(msg.pkg)
+        // In movimento: solo app e mittente, nessuna parola del messaggio.
+        if (moving()) drawText(c, msg.pkg, msg.sender, tr(R.string.msg_banner_driving, label), null, w, h)
+        else drawText(c, msg.pkg, msg.sender, msg.text.ifEmpty { tr(R.string.msg_banner_new) }, label, w, h)
+    }
+
+    /** Icona dell'app [pkg], una riga in grassetto, una sotto; [label] piccolo a destra della prima. */
+    private fun drawText(c: Canvas, pkg: String, name: String, detail: String, label: String?, w: Int, h: Int) {
+        val pm = context.packageManager
         // Icona dell'app a sinistra.
         val icon = px(34f).toInt()
         val pad = px(12f)
         // App non installata (o icona illeggibile): la nuvoletta dei messaggi.
-        val appIcon = runCatching { pm.getApplicationIcon(msg.pkg) }.getOrNull()
+        val appIcon = runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
             ?: context.getDrawable(R.drawable.ic_message)?.mutate()?.apply { setTint(0xFF3D8BFF.toInt()) }
         appIcon?.let { d ->
             val iy = (h - icon) / 2
@@ -354,23 +438,15 @@ class MessageBanner(
         title.textSize = px(15f)
         body.textSize = px(13f)
         small.textSize = px(11f)
-        val driving = moving()
         val line1Y = h / 2f - px(4f)
         val line2Y = h / 2f + px(15f)
-        if (driving) {
-            // In movimento: solo app e mittente, nessuna parola del messaggio.
-            c.drawText(ellipsize(msg.sender, title, room), tx, line1Y, title)
-            c.drawText(ellipsize(tr(R.string.msg_banner_driving, label), body, room), tx, line2Y, body)
-        } else {
+        if (label == null) c.drawText(ellipsize(name, title, room), tx, line1Y, title) else {
             val appW = small.measureText(label).coerceAtMost(room * 0.35f)
             val appLabel = ellipsize(label, small, appW)
-            c.drawText(ellipsize(msg.sender, title, room - small.measureText(appLabel) - px(10f)), tx, line1Y, title)
+            c.drawText(ellipsize(name, title, room - small.measureText(appLabel) - px(10f)), tx, line1Y, title)
             c.drawText(appLabel, w - pad - small.measureText(appLabel), line1Y, small)
-            val text = msg.text.ifEmpty { tr(R.string.msg_banner_new) }
-            c.drawText(ellipsize(text, body, room), tx, line2Y, body)
         }
-        // Filo azzurro in basso: si vede che e' un avviso e non una parte dell'app.
-        c.drawRoundRect(RectF(w * 0.35f, h - px(3f), w * 0.65f, h - px(1f)), px(1f), px(1f), accent)
+        c.drawText(ellipsize(detail, body, room), tx, line2Y, body)
     }
 
     private fun ellipsize(s: String, paint: TextPaint, room: Float): String =
@@ -379,6 +455,10 @@ class MessageBanner(
     companion object {
         /** Quanto resta l'avviso: abbastanza per leggerlo con un'occhiata, poi sparisce. */
         const val SHOW_MS = 7_000L
+        /** Con Leggi e Rispondi serve il tempo di decidere. */
+        const val SHOW_BUTTONS_MS = 12_000L
+        /** Larghezza di un pulsante accanto al testo. */
+        private const val BESIDE_DP = 76f
         const val SHOW_ALERT_MS = 9_000L
         const val SHOW_CAM_MS = 12_000L
         const val SHOW_SEVERE_MS = 14_000L

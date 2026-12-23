@@ -22,7 +22,10 @@ class MediaListener : NotificationListenerService() {
         runCatching { NavInfo.rescan(activeNotifications) }.onFailure { Diag.error("lettura notifiche", it) }
     }
 
-    override fun onListenerDisconnected() = NavInfo.clear()
+    override fun onListenerDisconnected() {
+        NavInfo.clear()
+        MessageAlerts.forget() // senza notifiche non si sa piu' a chi si risponde
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         NavInfo.onPosted(sbn)

@@ -92,5 +92,8 @@
             android:exported="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <receiver
+            android:name=".DebugReplyReceiver"
+            android:exported="false" />
     </application>
 </manifest>

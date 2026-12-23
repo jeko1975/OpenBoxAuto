@@ -269,10 +269,16 @@ class SurfaceRenderer(
         if (c != null) c.setBanner(bitmap, x, y) else bitmap?.recycle()
     }
 
+    /** Leggi e Rispondi sulla striscia dei messaggi. */
+    private val messageVoice = MessageVoice(carContext, banner) { motion.moving }
+
     /** Messaggio nuovo: la striscia compare solo con le app vere (compositore pronto). */
     private val messageListener: (dev.openboxauto.MessageAlerts.Message) -> Unit = { msg ->
         // In inseguimento (K.I.T.T.) tacciono i messaggi; gli avvisi dei guasti no.
-        if (compositor != null && !KittPanel.pursuitShown) banner.show(msg)
+        if (!KittPanel.pursuitShown) {
+            if (compositor != null) banner.show(msg)
+            messageVoice.onMessage(msg)
+        }
     }
 
     /**
@@ -281,6 +287,7 @@ class SurfaceRenderer(
      */
     private val obdAlertListener: (dev.openboxauto.obd.ObdAlert) -> Unit = { a ->
         if (a.kind == dev.openboxauto.obd.ObdAlertKind.FUEL) findFuelStop()
+        if (a.kind.severe) messageVoice.quiet() // un guasto grave: niente messaggi, una risposta a meta' non parte
         if (onScreen) banner.show(a) else {
             obdWaiting.removeAll { it.second.kind == a.kind }
             obdWaiting += android.os.SystemClock.elapsedRealtime() to a
@@ -378,6 +385,7 @@ class SurfaceRenderer(
         dev.openboxauto.MessageAlerts.removeListener(messageListener)
         dev.openboxauto.obd.ObdAlerts.removeListener(obdAlertListener)
         dev.openboxauto.cams.SpeedCams.removeListener(camListener)
+        messageVoice.release()
         banner.release()
         guardActive = false
         mainHandler.removeCallbacks(guardTick)
@@ -747,7 +755,10 @@ class SurfaceRenderer(
     })
 
     /** Microfono di OpenBoxAuto: comando vocale, o l'assistente AI se non e' un comando. */
-    fun listen() = voice.listen()
+    fun listen() {
+        messageVoice.quiet() // un microfono solo: una risposta a meta' si chiude senza inviare
+        voice.listen()
+    }
 
     /** Comando gia' trascritto (prove senza voce: DebugVoiceActivity). */
     fun handleText(text: String) = voice.handle(listOf(text))

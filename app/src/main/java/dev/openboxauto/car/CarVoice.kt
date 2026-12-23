@@ -59,6 +59,12 @@ object CarVoice {
     /** Una frase in corso o una conversazione aperta: i suoni che possono aspettare aspettino. */
     val busy: Boolean get() = queue.speaking || queue.dialogue != null
 
+    /** Navigatore, assistente o telefonata in corso adesso. */
+    fun othersTalking(context: Context): Boolean {
+        app = context.applicationContext
+        return Speaker.busy()
+    }
+
     // ---- conversazione (risposta dettata), solo dal thread principale ----
 
     fun beginDialogue(context: Context, onPreempted: () -> Unit): VoiceQueue.Dialogue? {
@@ -70,19 +76,14 @@ object CarVoice {
         queue.say(text, VoiceLevel.MESSAGE, dialogue = d, onEnd = onEnd)
     }
 
+    /** Smette la frase della conversazione, che resta aperta. */
+    fun hushIn(d: VoiceQueue.Dialogue) = queue.hush(d)
+
     fun endDialogue(d: VoiceQueue.Dialogue) = queue.endDialogue(d)
 
-    /** Navigatore, assistente o telefonata in corso adesso. */
-    fun othersTalking(context: Context): Boolean {
-        app = context.applicationContext
-        return Speaker.busy()
-    }
-
-    /** Fine della sessione dell'auto: silenzio. */
-    fun release() = onMain {
-        queue.clear()
-        Speaker.shutdown()
-    }
+    /** Telefonata (anche via app) in corso o che squilla. */
+    fun inCall(context: Context): Boolean =
+        (context.getSystemService(AudioManager::class.java)?.mode ?: AudioManager.MODE_NORMAL) > AudioManager.MODE_NORMAL
 
     private fun onMain(run: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) run() else main.post { run() }
@@ -119,7 +120,7 @@ object CarVoice {
         /** Dopo le nostre stesse frasi il lettore resta attivo un attimo: la fila riprova da sola. */
         override fun busy(): Boolean {
             val a = audio ?: return false
-            if (a.mode != AudioManager.MODE_NORMAL) return true
+            if (a.mode > AudioManager.MODE_NORMAL) return true
             return runCatching { a.activePlaybackConfigurations.any { it.audioAttributes.usage in TALKING } }.getOrDefault(false)
         }
 
@@ -148,7 +149,13 @@ object CarVoice {
             if (!ready) return // parte da onInit
             val params = Bundle()
             val ok = runCatching { t.speak(text.orEmpty(), TextToSpeech.QUEUE_FLUSH, params, "obx$mine") }.getOrDefault(TextToSpeech.ERROR)
-            if (ok != TextToSpeech.SUCCESS) end(mine, false)
+            if (ok != TextToSpeech.SUCCESS) {
+                // Il motore si e' chiuso (aggiornato, fermato dal sistema): la prossima frase lo riapre.
+                runCatching { t.shutdown() }
+                tts = null
+                ready = false
+                end(mine, false)
+            }
         }
 
         private fun onInit(status: Int) {
@@ -239,7 +246,7 @@ object CarVoice {
             focus = null
         }
 
-        fun shutdown() {
+        private fun shutdown() {
             if (done != null || inDialogue) return
             main.removeCallbacks(sleep)
             dropFocus()

@@ -299,6 +299,12 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   Signal...), a strip at the top of the car screen shows the app, the sender and the first words
   for a few seconds; tap it to open the app. While driving it shows only app and sender. It can
   be switched off, and you choose which apps alert.
+- **Read and reply by voice.** The strip has a **Read** button that reads the message aloud and, when the app's
+  notification allows it, a **Reply** button: dictate, or tap one of three ready replies you can edit.
+  OpenBoxAuto reads the reply back and sends it only after a clear "yes" or a tap on Send; silence, errors
+  or anything not understood send nothing. Optional: read messages on arrival, or say only who is writing.
+  It waits for the navigator and stays quiet during calls. Dictation uses the phone's speech recognition (usually
+  Google's), which may use the Internet. Names and texts are never saved.
 - **Steering-wheel buttons for other apps (optional, off by default).** Android Auto sends the
   wheel's media buttons only to its own media apps. When this is on, OpenBoxAuto shows up as a
   media source with the title of whatever plays in a pane (YouTube, a browser, a radio app) and

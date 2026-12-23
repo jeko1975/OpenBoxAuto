@@ -109,14 +109,20 @@ class VoiceQueue(
         return d
     }
 
-    fun endDialogue(d: Dialogue) {
+    /** Zittisce le frasi della conversazione [d] senza chiuderla. */
+    fun hush(d: Dialogue) {
         if (dialogue !== d) return
-        dialogue = null
         val mine = waiting.filter { it.dialogue === d } + listOfNotNull(current?.takeIf { it.dialogue === d })
         if (current?.dialogue === d) halt()
         waiting.removeAll(mine)
-        out.dialogue(false)
         mine.forEach { it.onEnd(VoiceEnd.CANCELLED) }
+    }
+
+    fun endDialogue(d: Dialogue) {
+        if (dialogue !== d) return
+        hush(d)
+        dialogue = null
+        out.dialogue(false)
         pump()
     }
 
@@ -130,14 +136,6 @@ class VoiceQueue(
             requeue(c)
         }
         pump()
-    }
-
-    fun clear() {
-        val all = waiting + listOfNotNull(current)
-        if (current != null) halt()
-        waiting.clear()
-        dialogue?.let { dialogue = null; out.dialogue(false) }
-        all.forEach { it.onEnd(VoiceEnd.CANCELLED) }
     }
 
     private fun halt() {

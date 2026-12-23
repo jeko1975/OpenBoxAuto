@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private var dockRow: PhoneUi.Row? = null
     private var serviceRow: PhoneUi.Row? = null
     private var autoStartRow: PhoneUi.Row? = null
+    private var msgVoiceRow: PhoneUi.Row? = null
     private var garageRow: PhoneUi.Row? = null
     private var tripLogRow: PhoneUi.Row? = null
     private var crashRow: PhoneUi.Row? = null
@@ -310,6 +311,9 @@ class MainActivity : ComponentActivity() {
         lateinit var msgAppsRow: PhoneUi.Row
         msgAppsRow = PhoneUi.row(car, R.drawable.ic_apps, PhoneUi.BLUE, getString(R.string.msg_apps_title),
             messageAppsLabel()) { chooseMessageApps(msgAppsRow) }
+        // Leggi e Rispondi sulla striscia (MessageVoiceActivity).
+        msgVoiceRow = PhoneUi.row(car, R.drawable.ic_mic, PhoneUi.BLUE, getString(R.string.msgv_title),
+            MessageVoicePrefs.describe(this)) { startActivity(Intent(this, MessageVoiceActivity::class.java)) }
         // Tasti del volante per YouTube, browser e altre app che non sono media di Android Auto.
         PhoneUi.switchRow(car, R.drawable.ic_music, PhoneUi.GREEN, getString(R.string.media_relay_title),
             getString(R.string.media_relay_off), MediaRelay.enabled(this),
@@ -828,6 +832,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (UpdateCheck.due(this)) checkUpdates(manual = false)
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)
+        msgVoiceRow?.subtitle?.text = MessageVoicePrefs.describe(this)
         garageRow?.subtitle?.text = GarageUi.mainSubtitle(this)
         tripLogRow?.subtitle?.text = TripLogUi.mainSubtitle(this)
         crashRow?.let { dev.openboxauto.crash.CrashUi.updateRow(this, it) }

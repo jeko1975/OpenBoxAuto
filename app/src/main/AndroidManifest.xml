@@ -212,6 +212,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Messaggi letti e risposta a voce. -->
+        <activity
+            android:name=".MessageVoiceActivity"
+            android:exported="false" />
+
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service
             android:name=".GarageReminderJob"
