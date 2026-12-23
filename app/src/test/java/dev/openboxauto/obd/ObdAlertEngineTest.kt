@@ -175,6 +175,12 @@ class ObdAlertEngineTest {
         assertEquals(setOf("P0420"), m.onRead(emptyList(), null, null).first.seen)
     }
 
+    @Test fun `spia accesa su un auto che non da i codici`() {
+        val (m, a) = ObdFaultMemory().onRead(emptyList(), true, 1)
+        assertEquals(ObdAlertKind.MIL, a?.kind)
+        assertNull(m.onRead(emptyList(), true, 1).second)
+    }
+
     @Test fun `spia accesa senza codici nuovi`() {
         val m = ObdFaultMemory(setOf("P0420"), false)
         val (m1, a) = m.onRead(listOf("P0420"), true, 1)

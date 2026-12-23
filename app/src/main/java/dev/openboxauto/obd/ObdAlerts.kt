@@ -144,7 +144,8 @@ object ObdAlerts {
     }
 
     private fun faults(context: Context, car: String, s: Obd.State): ObdAlert? {
-        val codes = s.dtcs ?: return null
+        // Auto che non da' i codici (niente mode 03) ma dice la spia: si avvisa almeno di quella.
+        val codes = s.dtcs ?: if (s.mil != null) emptyList() else return null
         val now = listOf(car, codes, s.mil, s.dtcCount)
         if (now == lastFaults) return null
         lastFaults = now
