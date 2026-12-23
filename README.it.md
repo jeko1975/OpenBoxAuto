@@ -1935,9 +1935,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           - Intanto si fermano sfondi animati, cielo e icone del meteo, e K.I.T.T. va piu' piano; dopo due minuti di
             telefono raffreddato riprendono da dove erano. Le preferenze salvate non cambiano mai.
           - La risoluzione dei riquadri non si tocca: ridimensionerebbe i display con le app aperte.
-        - Prove: `IceRuleTest`, `HeatRuleTest`, `AlertQueueTest`; `DebugDriveAlertsActivity` finge la sessione dell'auto. Il 23/12 sul
-          Realme e, con la striscia, sul Pixel 7 col DHU: dall'auto (simulatore), dal meteo, con la navigazione. **Da
-          provare in auto**: il sensore vero, la voce nelle casse, una telefonata.
+        - **Pausa** (`drive/BreakRule.kt`): un promemoria dopo due ore di guida (da una a quattro), e di nuovo solo dopo
+          altrettante. E' un conto a tempo e lo dice: non rileva la stanchezza.
+          - Conta il tempo in movimento di `MotionMonitor`, come la scheda Viaggio. Una sosta di almeno 15 minuti azzera; semafori
+            e soste brevi no, anche staccando il telefono: il conto si salva (`drive_break_state`, fuori dal backup).
+        - Prove: `IceRuleTest`, `HeatRuleTest`, `BreakRuleTest`, `AlertQueueTest`; `DebugDriveAlertsActivity` finge la sessione dell'auto. Il 23/12 sul
+          Realme e, con la striscia, sul Pixel 7 col DHU: ghiaccio dall'auto (simulatore), dal meteo, con la navigazione;
+          telefono caldo con `cmd thermalservice override-status 2` e `3` (sfondo fermo, poi di nuovo in moto due minuti
+          dopo `reset`); la pausa a due ore. **Da provare in auto**: il sensore vero, la voce nelle casse, una
+          telefonata, il caldo vero, due ore di guida con le soste.
       - **Registro delle chiusure improvvise** (`crash/`, `CrashLogActivity.kt`, `service/ShellCrash.kt`,
         `strings_crash.xml`; telefono → Diagnosi → «Chiusure improvvise»): quando l'app o il servizio si chiudono da
         soli resta un testo da leggere, condividere o cancellare. Alla riapertura un avviso in cima alla schermata

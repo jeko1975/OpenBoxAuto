@@ -18,4 +18,10 @@
     <string name="drive_alert_heat_detail">Animations stopped until it cools down</string>
     <string name="drive_alert_hotter_detail">It is slowing down: keep it out of the sun</string>
     <string name="drive_alert_heat_on">A notice when it starts to slow down; meanwhile animations stop, then come back on their own</string>
+    <string name="drive_alert_break">Time for a break?</string>
+    <string name="drive_alert_break_detail">Driving time since the last long stop</string>
+    <string name="drive_alert_break_say">You have been driving for %1$s. Time for a break?</string>
+    <string name="drive_alert_break_set">Break reminder</string>
+    <string name="drive_alert_break_on">A reminder based on time only; a stop of at least 15 minutes starts it again</string>
+    <string name="drive_alert_break_after">After how much driving</string>
 </resources>

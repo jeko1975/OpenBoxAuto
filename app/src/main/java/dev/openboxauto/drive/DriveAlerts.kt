@@ -3,6 +3,9 @@ package dev.openboxauto.drive
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Handler
@@ -10,6 +13,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.StringRes
+import dev.openboxauto.BuildConfig
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
@@ -23,10 +27,11 @@ import dev.openboxauto.obd.ObdAlertKind
 import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.tr
+import java.util.Locale
 
 /**
- * Avvisi di viaggio che non sono guasti dell'auto: possibile ghiaccio ([IceRule]) e telefono caldo
- * ([HeatRule], che intanto ferma le animazioni con [AnimationSaver]). Usano la striscia
+ * Avvisi di viaggio che non sono guasti dell'auto: possibile ghiaccio ([IceRule]), telefono caldo
+ * ([HeatRule], che intanto ferma le animazioni con [AnimationSaver]) e pausa ([BreakRule]). Usano la striscia
  * degli avvisi OBD ([ObdAlerts.post]) ma vengono dopo i guasti e dopo gli autovelox, aspettano la fine di
  * una telefonata e non coprono la voce del navigatore. Si fanno sentire con la voce dell'app
  * ([CarVoice]) o con un rintocco ([How]).
@@ -41,10 +46,19 @@ object DriveAlerts {
     private const val KEY_ICE_ON = "drive_alert_ice_on"
     private const val KEY_ICE = "drive_alert_ice"
     private const val KEY_HEAT_ON = "drive_alert_heat_on"
+    private const val KEY_BREAK_ON = "drive_alert_break_on"
+    private const val KEY_BREAK = "drive_alert_break_min"
+    /** Stato, non impostazione: fuori dal backup e senza il prefisso. */
+    const val KEY_BREAK_STATE = "drive_break_state"
     private const val KEY_SOUND = "drive_alert_sound"
 
     const val ICE_DEFAULT = 3.0
     val ICE_CHOICES = listOf(0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
+
+    const val BREAK_DEFAULT = 120
+    /** Minuti di guida. */
+    val BREAK_CHOICES = listOf(60, 90, 120, 150, 180, 240)
+    private const val SAVE_MS = 60_000L
 
     private const val TICK_MS = 5_000L
     /** Sessione ripresa entro questo tempo: stesso viaggio, il ghiaccio gia' detto non si ripete. */
@@ -70,6 +84,11 @@ object DriveAlerts {
     fun heatOn(context: Context) = prefs(context).getBoolean(KEY_HEAT_ON, true)
     fun setHeat(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_HEAT_ON, on).apply()
 
+    fun breakOn(context: Context) = prefs(context).getBoolean(KEY_BREAK_ON, true)
+    fun setBreak(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_BREAK_ON, on).apply()
+    fun breakMinutes(context: Context): Int = prefs(context).getInt(KEY_BREAK, BREAK_DEFAULT).coerceAtLeast(1)
+    fun setBreakMinutes(context: Context, minutes: Int) = prefs(context).edit().putInt(KEY_BREAK, minutes).apply()
+
     /** Come si fanno sentire, oltre alla striscia. */
     enum class How(val key: String, @StringRes val label: Int) {
         VOICE("voice", R.string.drive_alert_how_voice),
@@ -94,6 +113,8 @@ object DriveAlerts {
     private var lastTick = 0L
     private var ice: IceRule? = null
     private var heat = HeatRule()
+    private var pause = BreakRule()
+    private var pauseSavedAt = 0L
     private val queue = AlertQueue()
 
     private val tick = object : Runnable {
@@ -109,14 +130,19 @@ object DriveAlerts {
         this.moving = moving
         startedAt = SystemClock.elapsedRealtime()
         if (startedAt - lastTick > SAME_TRIP_MS) ice = null
+        pause = BreakRule(BreakRule.State.decode(prefs(context).getString(KEY_BREAK_STATE, null)))
         main.removeCallbacks(tick)
         main.postDelayed(tick, TICK_MS)
     }
+
+    private fun savePause(context: Context) =
+        prefs(context).edit().putString(KEY_BREAK_STATE, pause.state.encode()).apply()
 
     fun stop() {
         main.removeCallbacks(tick)
         main.removeCallbacks(chime)
         queue.clear()
+        app?.let(::savePause)
         heat = HeatRule()
         AnimationSaver.on = false
         app = null
@@ -143,6 +169,16 @@ object DriveAlerts {
         if (AnimationSaver.on != heat.saving) {
             AnimationSaver.on = heat.saving
             Diag.log("Telefono ${if (heat.saving) "caldo: animazioni ferme" else "raffreddato: animazioni come prima"}")
+        }
+
+        val on = breakOn(context)
+        val before = pause.state
+        pause.onTick(System.currentTimeMillis(), moving(), if (on) breakMinutes(context) * 60_000L else null)?.let { queue.add(now, it) }
+        if (!on) queue.remove(ObdAlertKind.BREAK)
+        // Android puo' chiudere l'app senza avvisare: al massimo si perde un minuto.
+        if (pause.state != before && (now - pauseSavedAt >= SAVE_MS || pause.state.toldMs != before.toldMs)) {
+            pauseSavedAt = now
+            savePause(context)
         }
 
         val due = queue.due(now, inCall(context))
@@ -211,22 +247,47 @@ object DriveAlerts {
     fun title(a: ObdAlert): String = tr(when (a.kind) {
         ObdAlertKind.PHONE_HOT -> R.string.drive_alert_heat
         ObdAlertKind.PHONE_HOTTER -> R.string.drive_alert_hotter
+        ObdAlertKind.BREAK -> R.string.drive_alert_break
         else -> R.string.drive_alert_ice
     })
 
     fun detail(a: ObdAlert): String = tr(when {
         a.kind == ObdAlertKind.PHONE_HOT -> R.string.drive_alert_heat_detail
         a.kind == ObdAlertKind.PHONE_HOTTER -> R.string.drive_alert_hotter_detail
+        a.kind == ObdAlertKind.BREAK -> R.string.drive_alert_break_detail
         a.source == TempSource.CAR -> R.string.drive_alert_ice_car
         else -> R.string.drive_alert_ice_weather
     })
 
-    fun value(a: ObdAlert): String = a.value?.let { "${ObdPid.AMBIENT.format(it)} ${ObdPid.AMBIENT.unit}" }.orEmpty()
+    fun value(a: ObdAlert): String = if (a.kind == ObdAlertKind.BREAK) {
+        val min = a.value?.toInt() ?: 0
+        if (min % 60 == 0) "${min / 60} h" else tr(R.string.trip_hm, min / 60, min % 60)
+    } else a.value?.let { "${ObdPid.AMBIENT.format(it)} ${ObdPid.AMBIENT.unit}" }.orEmpty()
 
     /** La frase detta a voce. */
-    private fun spoken(a: ObdAlert): String =
-        if (a.kind != ObdAlertKind.ICE) "${title(a)}. ${detail(a)}."
-        else tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_say_car else R.string.drive_alert_ice_say_weather, value(a))
+    private fun spoken(a: ObdAlert): String = when (a.kind) {
+        ObdAlertKind.ICE -> tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_say_car else R.string.drive_alert_ice_say_weather, value(a))
+        ObdAlertKind.BREAK -> tr(R.string.drive_alert_break_say, duration(a.value?.toInt() ?: 0))
+        else -> "${title(a)}. ${detail(a)}."
+    }
 
-    fun icon(a: ObdAlert): Int = if (a.kind == ObdAlertKind.ICE) R.drawable.ic_snow else R.drawable.ic_phone_hot
+    /** "2 ore", "1 ora e 30 minuti", nella lingua dell'app. */
+    fun duration(minutes: Int): String = MeasureFormat.getInstance(Locale.getDefault(), MeasureFormat.FormatWidth.WIDE).formatMeasures(
+        *listOfNotNull(
+            Measure(minutes / 60, MeasureUnit.HOUR).takeIf { minutes >= 60 },
+            Measure(minutes % 60, MeasureUnit.MINUTE).takeIf { minutes % 60 != 0 || minutes < 60 },
+        ).toTypedArray())
+
+    fun icon(a: ObdAlert): Int = when (a.kind) {
+        ObdAlertKind.ICE -> R.drawable.ic_snow
+        ObdAlertKind.BREAK -> R.drawable.ic_break
+        else -> R.drawable.ic_phone_hot
+    }
+
+    // ---- prove (solo build di debug, DebugDriveAlertsActivity) ----
+
+    /** Come se si guidasse gia' da [minutes] senza una sosta lunga. */
+    fun testDriven(minutes: Int) {
+        if (BuildConfig.DEBUG) pause = BreakRule(BreakRule.State(minutes * 60_000L, System.currentTimeMillis()))
+    }
 }

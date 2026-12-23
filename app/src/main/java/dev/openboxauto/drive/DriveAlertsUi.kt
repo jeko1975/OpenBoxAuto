@@ -21,6 +21,10 @@ class DriveAlertsUi(private val a: Activity) {
         }
         PhoneUi.switchRow(card, R.drawable.ic_phone_hot, PhoneUi.CORAL, a.getString(R.string.drive_alert_heat), off,
             DriveAlerts.heatOn(a), subtitleOn = a.getString(R.string.drive_alert_heat_on)) { DriveAlerts.setHeat(a, it) }
+        PhoneUi.switchRow(card, R.drawable.ic_break, PhoneUi.GREEN, a.getString(R.string.drive_alert_break_set), off,
+            DriveAlerts.breakOn(a), subtitleOn = a.getString(R.string.drive_alert_break_on)) { DriveAlerts.setBreak(a, it) }
+        choiceRow(card, R.drawable.ic_clock, R.string.drive_alert_break_after, DriveAlerts.BREAK_CHOICES, DriveAlerts.BREAK_DEFAULT,
+            { DriveAlerts.breakMinutes(a) }, DriveAlerts::duration) { DriveAlerts.setBreakMinutes(a, it) }
         choiceRow(card, R.drawable.ic_music, R.string.drive_alert_how, DriveAlerts.How.entries, null,
             { DriveAlerts.how(a) }, { a.getString(it.label) }) { DriveAlerts.setHow(a, it) }
         PhoneUi.addSection(page, card)

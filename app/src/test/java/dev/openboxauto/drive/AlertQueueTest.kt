@@ -47,6 +47,20 @@ class AlertQueueTest {
         }
     }
 
+    @Test fun `i tre avvisi di viaggio insieme, prima il ghiaccio e dopo i guasti`() {
+        val hotPhone = ObdAlert(ObdAlertKind.PHONE_HOT)
+        val rest = ObdAlert(ObdAlertKind.BREAK, 120.0)
+        for (a in listOf(rest, hotPhone, ice)) queue.add(0, a)
+        val due = queue.due(1_000, inCall = false)
+        assertEquals(ice, due.first())
+        due.forEach(banner::show)
+        banner.show(fuel)
+        assertSame(fuel, banner.shown)
+        val seen = generateSequence { (banner.shown as ObdAlert?)?.also { banner.next() } }.toList()
+        assertEquals(setOf(fuel, ice, hotPhone, rest), seen.toSet())
+        assertEquals(fuel, seen.first())
+    }
+
     @Test fun `un codice guasto non aspetta l'avviso di viaggio`() {
         banner.show(ice)
         banner.show(code)

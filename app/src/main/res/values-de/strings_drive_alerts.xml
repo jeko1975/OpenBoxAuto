@@ -18,4 +18,10 @@
     <string name="drive_alert_heat_detail">Animationen pausieren, bis es abkühlt</string>
     <string name="drive_alert_hotter_detail">Es wird langsamer: aus der Sonne nehmen</string>
     <string name="drive_alert_heat_on">Ein Hinweis, wenn es langsamer wird; Animationen pausieren so lange und kommen von selbst zurück</string>
+    <string name="drive_alert_break">Zeit für eine Pause?</string>
+    <string name="drive_alert_break_detail">Fahrzeit seit dem letzten längeren Halt</string>
+    <string name="drive_alert_break_say">Fahrzeit bisher: %1$s. Zeit für eine Pause?</string>
+    <string name="drive_alert_break_set">Pausenerinnerung</string>
+    <string name="drive_alert_break_on">Eine reine Zeiterinnerung; ein Halt von mindestens 15 Minuten setzt sie zurück</string>
+    <string name="drive_alert_break_after">Nach welcher Fahrzeit</string>
 </resources>

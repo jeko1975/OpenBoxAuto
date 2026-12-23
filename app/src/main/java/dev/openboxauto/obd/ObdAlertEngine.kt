@@ -25,7 +25,9 @@ enum class ObdAlertKind(val severe: Boolean, val car: Boolean = true) {
     ICE(false, car = false),
     /** Telefono che comincia a rallentare per il caldo, e se peggiora. */
     PHONE_HOT(false, car = false),
-    PHONE_HOTTER(false, car = false);
+    PHONE_HOTTER(false, car = false),
+    /** Promemoria della pausa. */
+    BREAK(false, car = false);
 
     /** Chi passa davanti sulla striscia: guasti gravi, poi il resto dell'auto, poi gli avvisi di viaggio. */
     val rank: Int get() = if (severe) 4 else if (car) 3 else if (this == ICE) 2 else 1

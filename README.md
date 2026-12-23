@@ -243,7 +243,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   plays at once and the strip shows when you come back. Tested with the simulator, not yet in a car.
 - **Trip alerts.** On the same strip, after engine faults and speed cameras: *possible ice* when the
   outside temperature is 3 °C or less (adjustable), from the car's sensor or, if it has none, from
-  recent weather, and the strip says which. Spoken, with a chime or silent; they wait for the
+  recent weather, and the strip says which; *hot phone* when Android starts slowing it down (animated
+  backgrounds pause until it cools, your settings stay as they are); and a *break reminder* after two
+  hours of driving, reset by a stop of at least 15 minutes. It is a timer, it does not detect
+  tiredness. Each has its own switch. Spoken, with a chime or silent; they wait for the
   navigation voice and for the end of a phone call. No OBD adapter needed. Not yet tested in a car.
 - **OBD diagnosis.** On the second page of the OBD dashboard, with the car stopped: stored, pending
   and permanent codes, the values saved when the fault occurred (freeze frame), which emissions

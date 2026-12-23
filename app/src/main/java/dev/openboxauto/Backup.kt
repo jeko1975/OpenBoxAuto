@@ -84,6 +84,7 @@ object Backup {
             "car_is_night", "car_night_now", "car_bg_ver", // giorno/notte riferito dall'auto e in vigore, versione dello sfondo
             DrivingPrefs.KEY_SIM_KMH, "drive_sim_route", DrivingPrefs.KEY_SIM_MILES, // simulazioni di debug
             "trip_last", // ultimo viaggio (Trip)
+            dev.openboxauto.drive.DriveAlerts.KEY_BREAK_STATE, // tempo di guida dall'ultima sosta
             "fuel_trip", "fuel_avg", // viaggio dei consumi e media dei viaggi lunghi (FuelTrip)
             dev.openboxauto.obd.FuelPrices.KEY_DATA, dev.openboxauto.obd.FuelPrices.KEY_NEXT, // prezzi MIMIT scaricati
             dev.openboxauto.cams.SpeedCams.KEY_NEXT, dev.openboxauto.cams.SpeedCams.KEY_SEEN_ISO, // autovelox: scaricamento e paese della rete

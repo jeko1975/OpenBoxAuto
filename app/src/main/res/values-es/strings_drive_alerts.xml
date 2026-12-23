@@ -18,4 +18,10 @@
     <string name="drive_alert_heat_detail">Animaciones paradas hasta que se enfríe</string>
     <string name="drive_alert_hotter_detail">Va más lento: mantenlo lejos del sol</string>
     <string name="drive_alert_heat_on">Un aviso cuando empieza a ir más lento; las animaciones se paran y luego vuelven solas</string>
+    <string name="drive_alert_break">¿Una pausa?</string>
+    <string name="drive_alert_break_detail">Tiempo al volante desde la última parada larga</string>
+    <string name="drive_alert_break_say">Llevas %1$s conduciendo. ¿Una pausa?</string>
+    <string name="drive_alert_break_set">Recordatorio de pausa</string>
+    <string name="drive_alert_break_on">Un recordatorio por tiempo; una parada de al menos 15 minutos lo pone a cero</string>
+    <string name="drive_alert_break_after">Después de cuánta conducción</string>
 </resources>

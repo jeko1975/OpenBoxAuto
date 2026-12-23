@@ -18,4 +18,10 @@
     <string name="drive_alert_heat_detail">Animations arrêtées le temps qu\'il refroidisse</string>
     <string name="drive_alert_hotter_detail">Il ralentit : gardez-le à l\'abri du soleil</string>
     <string name="drive_alert_heat_on">Une alerte quand il commence à ralentir ; les animations s\'arrêtent puis reviennent toutes seules</string>
+    <string name="drive_alert_break">Une pause ?</string>
+    <string name="drive_alert_break_detail">Temps de conduite depuis le dernier long arrêt</string>
+    <string name="drive_alert_break_say">Vous conduisez depuis %1$s. Une pause ?</string>
+    <string name="drive_alert_break_set">Rappel de pause</string>
+    <string name="drive_alert_break_on">Un simple rappel horaire ; un arrêt d\'au moins 15 minutes remet le compteur à zéro</string>
+    <string name="drive_alert_break_after">Après combien de conduite</string>
 </resources>

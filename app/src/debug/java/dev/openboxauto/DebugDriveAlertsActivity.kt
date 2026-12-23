@@ -12,7 +12,10 @@ import dev.openboxauto.obd.Obd
  * adb shell am start -n dev.openboxauto/.DebugDriveAlertsActivity --ez session true --ez moving true
  * --ez session true|false   finge una sessione dell'auto; collega l'adattatore scelto (DebugObdActivity)
  * --ez moving true|false    l'auto finta si muove
+ * --ei driven_min 119       come se si guidasse da 119 minuti senza una sosta lunga (dopo session)
  *
+ * Telefono caldo: cmd thermalservice override-status 2 (3 = peggio), alla fine cmd thermalservice reset;
+ * dumpsys battery set temp 460, alla fine dumpsys battery reset.
  * Temperatura: DebugObdActivity --es source sim --es force "46=2" (dall'auto), oppure --es pids "05,0C,0D"
  * (auto senza il sensore) e DebugWeatherActivity --ei code 71 --ef temp 1 (dal meteo).
  */
@@ -29,6 +32,7 @@ class DebugDriveAlertsActivity : Activity() {
                 Obd.release(TAG)
             }
         }
+        if (intent.hasExtra("driven_min")) DriveAlerts.testDriven(intent.getIntExtra("driven_min", 0))
         Diag.log("Avvisi di viaggio di prova: auto finta ${if (moving) "in movimento" else "ferma"}")
         finish()
     }
