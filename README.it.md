@@ -1835,7 +1835,7 @@ L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
 ## Pubblicare (GitHub Actions)
 
 - **Debug**: ogni push su main avvia «Build debug» (`.github/workflows/build.yml`, JDK 21,
-  Android SDK e Gradle 8.11.1 preparati dal runner, niente `E:\Android`). I push che toccano
+  Android SDK e Gradle 8.14.9 preparati dal runner, niente `E:\Android`). I push che toccano
   solo file `.md` o `docs/` non la avviano, e una build in corso non viene annullata dal push
   successivo: prima con le spinte ravvicinate risultavano build annullate con la X rossa. L'APK sta negli
   artefatti dell'esecuzione (Actions → l'esecuzione → Artifacts), o:

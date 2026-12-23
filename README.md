@@ -361,7 +361,7 @@ Standard Android/Gradle project (Kotlin, Car App Library 1.4).
 ```
 
 `build.ps1` keeps the SDK, Gradle cache and debug key on `E:\Android`; adapt the paths at the
-top of the script, or run `gradle assembleDebug` (Gradle 8.11.1, JDK 17+) with your own SDK. The
+top of the script, or run `gradle assembleDebug` (Gradle 8.14.9, JDK 17+) with your own SDK. The
 APK ends up in `app\build\outputs\apk\debug\app-debug.apk`.
 
 GitHub Actions builds a debug APK on every push to `main` that changes more than documentation
