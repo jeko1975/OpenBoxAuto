@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-23 — «Nessuna release disponibile» anche senza rete (commit 5cbf344)
+- **Sintomo**: accendendo «Cerca aggiornamenti» senza internet la riga diceva che su GitHub non
+  c'erano release. Nella stessa pagina «Apri la dashboard» citava un'icona che non esiste piu'.
+- **Causa**: `UpdateCheck` dava lo stesso esito per ogni controllo fallito, e il testo era quello di
+  quando il repository era privato.
+- **Correzione**: il messaggio resta solo per il 404 di GitHub (`Unavailable.noRelease`); negli altri
+  casi `update_failed`. Testi nelle cinque lingue. Compilato, non guardato su un telefono.
+
 ## 2026-12-23 — Cinque difetti trovati scrivendo i test (commit 429778b)
 Trovati dai test sul PC, non segnalati da nessuno; non riprovati sui telefoni.
 - **Consumo zero mostrato come «0,0 km/l»**: in rilascio, con l'auto che dichiara il consumo (PID
