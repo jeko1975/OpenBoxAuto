@@ -15,9 +15,9 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.animation.ValueAnimator
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.SystemClock
 import android.view.View
 import androidx.annotation.StringRes
 import dev.openboxauto.Diag
@@ -237,7 +237,7 @@ object CarTheme {
     fun applyNight(view: View, veil: ColorDrawable? = null) {
         val paint = Paint()
         var level = -1f
-        var anim: ValueAnimator? = null
+        var fade: Runnable? = null
         fun paintLevel(l: Float) {
             level = l
             veil?.alpha = (NIGHT_VEIL_ALPHA * l).toInt()
@@ -252,19 +252,22 @@ object CarTheme {
         }
         fun sync(animate: Boolean) {
             val target = if (dimmed(view.context)) 1f else 0f
-            if (anim == null && level == target) return
-            anim?.cancel()
-            anim = null
+            if (fade == null && level == target) return
+            fade?.let { view.removeCallbacks(it) }
+            fade = null
             if (!animate || level < 0f) { paintLevel(target); return }
-            anim = ValueAnimator.ofFloat(level, target).apply {
-                duration = (NIGHT_FADE_MS * kotlin.math.abs(target - level)).toLong().coerceAtLeast(1L)
-                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-                addUpdateListener { paintLevel(it.animatedValue as Float) }
-                addListener(object : android.animation.AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(a: android.animation.Animator) { if (anim === a) anim = null }
-                })
-                start()
-            }
+            // Orologio proprio e non un ValueAnimator: con le animazioni di Android spente
+            // il salto di luce sarebbe netto, ed e' proprio cio' che abbaglia.
+            val from = level
+            val start = SystemClock.uptimeMillis()
+            val length = (NIGHT_FADE_MS * kotlin.math.abs(target - from)).coerceAtLeast(1f)
+            fade = object : Runnable {
+                override fun run() {
+                    val t = ((SystemClock.uptimeMillis() - start) / length).coerceIn(0f, 1f)
+                    paintLevel(from + (target - from) * t * t * (3 - 2 * t))
+                    if (t < 1f) view.postOnAnimation(this) else fade = null
+                }
+            }.also { view.postOnAnimation(it) }
         }
         val ticker = object : Runnable {
             override fun run() {
@@ -286,8 +289,8 @@ object CarTheme {
             override fun onViewDetachedFromWindow(v: View) {
                 prefs(v.context).unregisterOnSharedPreferenceChangeListener(listener)
                 v.removeCallbacks(ticker)
-                anim?.cancel()
-                anim = null
+                fade?.let { v.removeCallbacks(it) }
+                fade = null
             }
         })
         if (view.isAttachedToWindow) {

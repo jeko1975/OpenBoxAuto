@@ -44,6 +44,10 @@ schede con dati personali.
 
 ![Le nove misure della scheda Preferiti sul cruscotto dell'auto](docs/screenshots/favorites-sizes.png)
 
+I venticinque sfondi dell'auto disegnati dall'app (gli ultimi cinque si muovono):
+
+![I venticinque sfondi disegnati: paesaggi, cielo e spazio, citta' e strada, astratti e animati](docs/screenshots/backgrounds.jpg)
+
 La scelta dello stile di una scheda con le anteprime animate (tachimetro, riquadri grandi, dati
 inventati):
 
@@ -214,9 +218,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - **Stato del telefono, sfondi e temi**: scheda "Stato" (`car/StatusCard.kt`: Wi-Fi e rete,
       Bluetooth, rete attiva, GPS, RAM e spazio, aggiornata ogni 3 s, solo permessi normali).
       "Sfondo e tema dell'auto" (`CarThemeActivity.kt`, `car/CarTheme.kt`): colore predefinito,
-      sei sfumature scure, cinque paesaggi e cinque astratti colorati disegnati nel codice
-      (`car/CarScenes.kt`: niente immagini da scaricare ne' licenze), oppure "Le tue
-      immagini": una raccolta di foto prese dalla galleria, da qualsiasi cartella (anche piu'
+      sei sfumature scure, gli sfondi disegnati nel codice (dalla 0.22.0 venticinque, per
+      categoria; `car/CarScenes.kt`: niente immagini da scaricare ne' licenze), oppure "Le tue
+      foto": una raccolta di foto prese dalla galleria, da qualsiasi cartella (anche piu'
       insieme) o dallo sfondo del telefono (chiede il permesso sulla memoria), copiate
       nell'app e scurite; si tolgono tenendole premute. E colore dei titoli per scheda o
       accento unico. Nella griglia delle app
@@ -275,7 +279,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - Tocco sulla scheda Agenda: apre il calendario. Saluto della dashboard del telefono che
       si rimpicciolisce invece di troncarsi; le spiegazioni degli interruttori seguono lo stato
       (`PhoneUi.switchRow(subtitleOn = ...)`).
-    - **Sfondo scuro di notte** ("Sfondo e tema" → "Di notte", acceso di serie): la sessione
+    - **Sfondo scuro di notte** (dalla 0.22.0 sostituito da «Giorno/notte»): la sessione
       di Android Auto scrive giorno/notte dell'auto (`CarContext.isDarkMode`, all'avvio e a
       ogni cambio) e cruscotto e griglia mettono un velo nero al 70% sopra sfondi colorati e
       immagini. La dashboard del telefono non cambia. Prova in debug:
@@ -1299,6 +1303,41 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Provato il 23/12 sul Pixel 7 col DHU e Spotify, in riproduzione e in pausa: riquadri,
           pagine, scorrimento, play e pausa, pulsanti sullo schermo. La pressione lunga e' provata
           solo col tasto simulato: resta da vedere come la manda un'auto vera.
+      - **Giorno e notte automatici** («Sfondo e tema dell'auto» → «Giorno/notte»,
+        `CarTheme.applyNight`): «Automatico (auto)», «Automatico (alba/tramonto)», «Sempre giorno»,
+        «Sempre notte». Prende il posto dell'interruttore «Sfondo scuro di notte», che scuriva solo
+        lo sfondo (chi l'aveva spento si ritrova «Sempre giorno»).
+        - Di notte **un filtro di colore su tutta la schermata**: colori meno saturi, piu' bassi e
+          piu' caldi, il bianco pieno diventa 189/178/153; sopra sfondi e immagini anche un velo
+          nero al 50%. Vale per cruscotto, griglia delle app, meteo, cruscotto OBD, dock.
+        - Il passaggio dura 2,5 s e **non ricrea il cruscotto**: cambia solo il colore dello strato
+          (sfuma anche con le animazioni di Android spente).
+        - «Auto» e' `CarContext.isDarkMode` (fari, sensore o impostazione di Android Auto: decide
+          l'auto). «Alba/tramonto» calcola l'altezza del sole dall'ultima posizione nota
+          (`car/SunPosition.kt`, senza rete), ogni minuto; senza posizione segue l'auto.
+        - **Le app nei riquadri non si scuriscono**: Maps e gli altri navigatori hanno gia' il loro
+          tema notte, e scurirli due volte li renderebbe illeggibili.
+        - Prova (build di debug): `am start -n dev.openboxauto/.DebugThemeActivity --es daynight
+          car|sun|day|night`, oppure `--ez carnight true|false` per fingere il segnale dell'auto.
+      - **Sfondi rifatti e divisi in categorie**: 25 disegnati nel codice, sempre senza immagini da
+        scaricare. Paesaggi (7), Cielo e spazio (3), Citta' e strada (3), Astratti (7), Animati (5);
+        in piu' «Le tue foto», ora la prima categoria, e le sfumature. I dieci di prima sono
+        ridisegnati e tengono il loro id; «Prisma» (l'arcobaleno) e' diventato «Cristalli».
+        - `car/SceneKit.kt` gli attrezzi (rumore frattale, terreni illuminati, nuvole, acqua,
+          riflessi), `car/SceneArt.kt` i fermi, `car/LiveScenes.kt` gli animati, `car/CarScenes.kt`
+          l'elenco. Si preparano su un thread a parte; intanto si vede il colore dello sfondo.
+        - **Animati** (aurora, mare di luna, lucciole, colori vivi, nastri di luce): 20 fotogrammi al
+          secondo, lenti e senza lampi; fermi se la schermata non si vede, anche quando
+          Android Auto mostra un'altra app (`CarScenes.carShown`). Si muovono anche con le animazioni
+          di Android spente. Sfocati ai lati delle app in verticale restano fermi.
+        - Lato massimo di un disegno 1920 px, poi si allarga: sullo schermo da 15,4" della Geely e
+          coi riquadri a risoluzione tripla a piena misura servirebbero anche 30 MB.
+        - Provato il 23/12 sul Pixel 7 col DHU (800x400): `daynight` dalla console, passaggio in
+          circa 2,3 s nei due versi; cruscotto, griglia, meteo, OBD e dock di notte; le quattro
+          scelte. Gli animati costano fino a una decina di punti di un core in piu' di uno sfondo
+          fermo; con un'altra app davanti i disegni passano da 82 a 5 in 5 s. Sul PC: formati
+          1920x1080, meta' schermo e verticale, pagina del telefono. Non ancora provati: in auto,
+          l'alba e il tramonto dal vivo, la pagina del telefono sul Pixel (era bloccato).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

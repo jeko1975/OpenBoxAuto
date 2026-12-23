@@ -47,6 +47,10 @@ show personal data.
 
 ![The nine sizes of the Favorites card on the car dashboard](docs/screenshots/favorites-sizes.png)
 
+The 25 car backgrounds drawn by the app (the last five move):
+
+![The 25 drawn backgrounds: landscapes, sky and space, city and road, abstract and animated](docs/screenshots/backgrounds.jpg)
+
 Choosing a card style with animated previews (speedometer, Large panes, made-up data):
 
 ![Grid of the ten speedometer styles, each drawn as a small animated card, the chosen one framed in blue](docs/screenshots/style-previews.png)
@@ -172,8 +176,14 @@ like navigation prompts, so Android Auto sends them to the car speakers.
   While this is on, Android Auto's media card shows OpenBoxAuto with the current track instead of
   the app that is playing. Needs notification access.
 - **Driving safety.** Video apps are hidden while the car is moving (can be changed).
-- **Themes and night mode.** Car backgrounds and scenes, following the car's day/night mode.
+- **Backgrounds.** 25 drawn backgrounds in five categories (landscapes, sky and space, city and
+  road, abstract, animated), plus gradients and your own photos from the gallery, any folder or
+  the phone wallpaper. The five animated ones move slowly and stop when they are not visible.
   Portrait-only apps get the blurred background instead of black bars.
+- **Automatic day and night.** At night the car screens fade to softer, warmer colours with no
+  full whites. It follows the car (headlights, light sensor or the Android Auto setting) or
+  sunrise and sunset at your location, or stays always day or always night. Apps in the panes
+  keep their own night theme.
 - **Phone screen profiles.** While connected, the phone can switch off its panel, show its own
   dashboard or open an app of your choice.
 - **No helper apps.** The privileged part (virtual displays, touches) runs in OpenBoxAuto's own

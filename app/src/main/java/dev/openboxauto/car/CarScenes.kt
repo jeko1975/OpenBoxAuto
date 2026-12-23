@@ -1,6 +1,5 @@
 package dev.openboxauto.car
 
-import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
@@ -12,6 +11,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.LruCache
+import android.view.Display
+import android.view.View
 import androidx.annotation.StringRes
 import dev.openboxauto.Diag
 import dev.openboxauto.R
@@ -28,6 +29,12 @@ import java.util.concurrent.Executors
  * ricche chiedono qualche decimo di secondo), e poi si copia: intanto si vede il suo colore.
  */
 object CarScenes {
+    /**
+     * L'auto sta mostrando OpenBoxAuto. I display dei riquadri restano accesi anche quando
+     * Android Auto mostra un'altra app: senza saperlo gli sfondi animati lavorerebbero a vuoto.
+     */
+    @Volatile var carShown = true
+
 
     /** [id] e' quello salvato ("s:<id>"); il nome mostrato viene dalle risorse. */
     class Scene internal constructor(
@@ -94,10 +101,11 @@ object CarScenes {
 
     fun drawable(id: String): Drawable? = all.firstOrNull { it.id == id }?.let { if (it.animated) LiveDrawable(it) else StillDrawable(it) }
 
-    /** Istante mostrato dove l'animazione non serve (bande sfocate, animazioni spente). */
+    /** Istante mostrato dove l'animazione non serve (bande sfocate, disegni su bitmap). */
     private const val STILL_AT = 14f
     /** Pausa fra due fotogrammi: il movimento e' lento, 20 al secondo bastano e il telefono scalda meno. */
     private const val FRAME_MS = 50L
+    private const val HIDDEN_MS = 500L
 
     /**
      * Lato lungo massimo di un disegno: gli schermi grandi (15 pollici, 2560x1440) e i riquadri a
@@ -174,14 +182,28 @@ object CarScenes {
 
     /**
      * Sfondo animato. Ogni disegno prenota il successivo: se la schermata non si vede non si
-     * disegna, e quindi si ferma da sola. Con le animazioni di Android spente resta fermo.
+     * disegna, e quindi si ferma da sola; sui display dell'auto aspetta anche che [carShown] torni
+     * vero, guardando due volte al secondo senza ridisegnare. Si muove anche con le animazioni di Android spente: chi
+     * lo sceglie lo vuole animato, e per lo schermo fermo ci sono tutti gli altri.
      */
     private class LiveDrawable(scene: Scene) : Base(scene) {
         private var frame: LiveScenes.Frame? = null
         private var made = 0L
         private val madeFor = Rect()
         private val start = SystemClock.uptimeMillis() - (STILL_AT * 1000).toLong()
-        private val next = Runnable { invalidateSelf() }
+        private val next: Runnable = object : Runnable {
+            override fun run() {
+                if (carShown || !onCarDisplay()) invalidateSelf()
+                else scheduleSelf(this, SystemClock.uptimeMillis() + HIDDEN_MS)
+            }
+        }
+
+        private fun onCarDisplay(): Boolean {
+            var c: Drawable.Callback? = callback
+            while (c is Drawable) c = c.callback // dentro lo strato col velo della notte
+            val display = (c as? View)?.display ?: return false
+            return display.displayId != Display.DEFAULT_DISPLAY
+        }
 
         override fun draw(canvas: Canvas) {
             val b = bounds
@@ -197,14 +219,14 @@ object CarScenes {
                 prepare({ pw, ph -> scene.live!!(pw.toFloat(), ph.toFloat()) }) { frame = it; made = key; madeFor.set(0, 0, w, h) }
             }
             val f = frame ?: return canvas.drawRect(b, Paint().apply { color = scene.tint.toInt() })
-            val moving = ValueAnimator.areAnimatorsEnabled()
             canvas.save()
             canvas.clipRect(b)
             canvas.translate(b.left.toFloat(), b.top.toFloat())
             if (b.width() != madeFor.width() || b.height() != madeFor.height()) canvas.scale(b.width().toFloat() / madeFor.width(), b.height().toFloat() / madeFor.height())
-            f.draw(canvas, if (moving) (SystemClock.uptimeMillis() - start) / 1000f else STILL_AT)
+            f.draw(canvas, (SystemClock.uptimeMillis() - start) / 1000f)
             canvas.restore()
-            if (moving) { unscheduleSelf(next); scheduleSelf(next, SystemClock.uptimeMillis() + FRAME_MS) }
+            unscheduleSelf(next)
+            scheduleSelf(next, SystemClock.uptimeMillis() + FRAME_MS)
         }
 
         override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
