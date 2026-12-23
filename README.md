@@ -165,6 +165,12 @@ like navigation prompts, so Android Auto sends them to the car speakers.
   media source with the title of whatever plays in a pane (YouTube, a browser, a radio app) and
   passes play, pause, next and previous on to it. Next/previous only work if that app supports
   them (YouTube ignores them for a single video).
+- **Steering-wheel next/previous for panes and pages (optional, off by default).** In split
+  screen they switch the active pane, in full screen the dashboard page; hold one to open or
+  close split screen. Over a full-screen app, or when the dashboard fits on one page, they still
+  change track, and play, pause and Android Auto's on-screen buttons always control the music.
+  While this is on, Android Auto's media card shows OpenBoxAuto with the current track instead of
+  the app that is playing. Needs notification access.
 - **Driving safety.** Video apps are hidden while the car is moving (can be changed).
 - **Themes and night mode.** Car backgrounds and scenes, following the car's day/night mode.
   Portrait-only apps get the blurred background instead of black bars.

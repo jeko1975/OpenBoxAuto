@@ -6,4 +6,9 @@
     <string name="media_relay_on">Activado: la app que suena en un panel (YouTube, navegador…) pasa a ser la fuente «OpenBoxAuto»</string>
     <string name="media_relay_idle">Ninguna app reproduciendo en el teléfono</string>
     <string name="media_relay_no_access">Permite el acceso a las notificaciones para ver qué suena</string>
+    <!-- Tasti avanti/indietro del volante per riquadri e schede (WheelKeys). -->
+    <string name="wheel_panes_title">Siguiente/anterior del volante para los paneles</string>
+    <string name="wheel_panes_off">Desactivado: las teclas siguiente y anterior del volante cambian de canción</string>
+    <string name="wheel_panes_on">Activado: cambian el panel activo en pantalla dividida o la página de las tarjetas; mantenidas, abren o cierran la pantalla dividida. Reproducir y pausa siguen controlando la música</string>
+    <string name="wheel_panes_no_access">Necesita el acceso a las notificaciones: sin él, las teclas siguen con la música</string>
 </resources>

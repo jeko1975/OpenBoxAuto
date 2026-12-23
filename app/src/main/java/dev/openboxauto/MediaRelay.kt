@@ -38,6 +38,10 @@ import android.view.KeyEvent
 object MediaRelay {
 
     private const val KEY = "media_relay"
+    private const val CLAIM_DELAY_MS = 200L
+    private const val PULSE_MS = 500L
+    private const val CLAIM_WINDOW_MS = 30_000L
+    private const val MAX_CLAIMS = 5
     private const val AUTO_META = "com.google.android.gms.car.application"
 
     fun enabled(context: Context): Boolean = LauncherPrefs.prefs(context).getBoolean(KEY, false)
@@ -51,11 +55,25 @@ object MediaRelay {
             PackageManager.DONT_KILL_APP,
         )
         Diag.log("Tasti del volante per le altre app: ${if (on) "accesi" else "spenti"}")
-        if (on) acquire(context, "impostazione") else {
+        settingChanged(context)
+    }
+
+    /**
+     * Cambiato un interruttore (questo o [WheelKeys]): la sessione si apre se ne resta acceso
+     * almeno uno, si chiude se sono spenti tutti e due.
+     */
+    fun settingChanged(context: Context) = onMain {
+        // Per i riquadri serve l'auto collegata; la sorgente per le altre app si apre comunque.
+        if (enabled(context) || WheelKeys.active(context)) {
+            acquire(context, "impostazione")
+            relay?.refresh()
+        } else {
             holders.clear()
             stopNow()
         }
     }
+
+    private fun needed(context: Context) = enabled(context) || WheelKeys.enabled(context)
 
     // ---- ciclo di vita: la sessione vive finche' qualcuno la tiene (auto collegata o servizio legato) ----
 
@@ -67,7 +85,7 @@ object MediaRelay {
     fun token(): MediaSession.Token? = relay?.session?.sessionToken
 
     fun acquire(context: Context, who: String) = onMain {
-        if (!enabled(context)) return@onMain
+        if (!needed(context)) return@onMain
         holders += who
         if (relay == null) relay = runCatching { Relay(context.applicationContext) }
             .onFailure { Diag.error("tasti del volante", it) }.getOrNull()
@@ -87,6 +105,15 @@ object MediaRelay {
         relay = null
     }
 
+    /** Comandi della nostra sessione, come li usa Android Auto (prove di debug). */
+    fun controller(): MediaController? = relay?.session?.controller
+
+    /**
+     * OpenBoxAuto e' (di nuovo) sullo schermo dell'auto: i tasti possono andare ai riquadri
+     * ([WheelKeys]). Se intanto si e' aperta un'app musicale, Android Auto li manda a quella.
+     */
+    fun onScreen() = onMain { relay?.reclaim() }
+
     /** Elementi della schermata Musica di Android Auto: le app che suonano, toccabili. */
     fun children(): List<MediaBrowser.MediaItem> = relay?.items().orEmpty()
 
@@ -104,6 +131,7 @@ object MediaRelay {
         private var target: MediaController? = null
 
         private val listener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
+            first = list?.firstOrNull()?.packageName == ctx.packageName
             update(list.orEmpty())
         }
 
@@ -133,15 +161,21 @@ object MediaRelay {
                     @Suppress("DEPRECATION")
                     val key = mediaButtonIntent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
                         ?: return false
-                    val t = target ?: return false
                     if (key.action == KeyEvent.ACTION_DOWN) {
-                        Diag.log("Volante: tasto ${KeyEvent.keyCodeToString(key.keyCode)} → ${t.packageName}")
+                        Diag.log("Volante: tasto ${KeyEvent.keyCodeToString(key.keyCode)}" +
+                            (if (key.repeatCount > 0) " (ripetizione ${key.repeatCount})" else "") +
+                            " → ${target?.packageName ?: "nessuna app"}")
                     }
+                    // Avanti/indietro per riquadri e schede (WheelKeys), se accesi e l'auto c'e'.
+                    if (WheelKeys.onKey(ctx, key) { next -> send(if (next) "avanti" else "indietro") { skip(it, next) } }) return true
+                    val t = target ?: return false
                     return t.dispatchMediaButtonEvent(key)
                 }
                 override fun onPlay() = send("play") { it.transportControls.play() }
                 override fun onPause() = send("pausa") { it.transportControls.pause() }
                 override fun onStop() = send("stop") { it.transportControls.stop() }
+                // Dai pulsanti sullo schermo di Android Auto o a voce: sempre alla musica. Quelli
+                // del volante arrivano come tasti (onMediaButtonEvent).
                 override fun onSkipToNext() = send("avanti") { skip(it, true) }
                 override fun onSkipToPrevious() = send("indietro") { skip(it, false) }
                 override fun onSeekTo(pos: Long) = send("posizione") { it.transportControls.seekTo(pos) }
@@ -168,6 +202,8 @@ object MediaRelay {
         }
 
         fun close() {
+            main.removeCallbacks(claim)
+            main.removeCallbacks(endPulse)
             runCatching { msm.removeOnActiveSessionsChangedListener(listener) }
             target?.unregisterCallback(targetCallback)
             watched.forEach { it.unregisterCallback(othersCallback) }
@@ -175,6 +211,14 @@ object MediaRelay {
             session.isActive = false
             session.release()
             Diag.log("Tasti del volante: sessione chiusa")
+        }
+
+        fun refresh() = update(currentSessions())
+
+        /** Come [refresh], e se c'e' un'app di musica ci si rimette davanti in ogni caso. */
+        fun reclaim() {
+            first = false
+            refresh()
         }
 
         private fun currentSessions(): List<MediaController> =
@@ -189,7 +233,11 @@ object MediaRelay {
         }
 
         private fun update(all: List<MediaController>) {
-            val mine = all.filter { it.packageName != ctx.packageName && !isCarMediaApp(it.packageName) }
+            // Coi tasti per i riquadri (WheelKeys) si copiano anche le app media di Android Auto
+            // (Spotify...): solo la sorgente che Android Auto crede in riproduzione riceve i tasti.
+            val wheel = WheelKeys.active(ctx)
+            val mine = all.filter { it.packageName != ctx.packageName &&
+                (wheel || (enabled(ctx) && !isCarMediaApp(it.packageName))) }
             if (mine.map { it.sessionToken } != sessions.map { it.sessionToken }) {
                 watched.forEach { it.unregisterCallback(othersCallback) }
                 watched.clear()
@@ -200,6 +248,57 @@ object MediaRelay {
             val playing = mine.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             val keep = target?.let { t -> mine.firstOrNull { it.sessionToken == t.sessionToken } }
             setTarget(playing ?: keep ?: mine.firstOrNull())
+            if (wheel && !first && target != null) claimLater()
+        }
+
+        // ---- primi fra le app in riproduzione (WheelKeys) ----
+
+        /**
+         * Fra piu' app in riproduzione Android Auto prende la prima dell'elenco delle sessioni
+         * attive (GH.MediaNowPlayingApp). Android mette in cima l'ultima passata da ferma a in
+         * riproduzione, ma rimanda l'elenco solo quando una sessione si attiva o si disattiva:
+         * per farsi vedere primi servono tutte e due le cose. Da li' in poi si resta primi, anche
+         * se l'altra app si ferma e riparte, fino al prossimo elenco ([first] dice com'era l'ultimo).
+         */
+        private var first = false
+        private val claims = ArrayDeque<Long>()
+        private val claim = Runnable { claimNow() }
+
+        /**
+         * Con la musica ferma ci si dichiara in riproduzione per un attimo: Android Auto resta
+         * sull'ultima app che ha visto suonare. Senza, salendo in auto col brano in pausa il
+         * primo tasto andava a Spotify, che cambiava brano e ripartiva.
+         */
+        private var pulseUntil = 0L
+        private val endPulse = Runnable { mirror() }
+
+        private fun claimLater(delay: Long = CLAIM_DELAY_MS) {
+            main.removeCallbacks(claim)
+            main.postDelayed(claim, delay)
+        }
+
+        private fun claimNow() {
+            val t = target ?: return
+            if (first || !WheelKeys.active(ctx)) return
+            val now = SystemClock.elapsedRealtime()
+            while (claims.isNotEmpty() && now - claims.first() > CLAIM_WINDOW_MS) claims.removeFirst()
+            if (claims.size >= MAX_CLAIMS) {
+                // Un'app che torna in cima di continuo: non la si rincorre, si riprova piu' tardi.
+                Diag.log("Volante: ${t.packageName} resta davanti, riprovo fra un po'")
+                return claimLater(CLAIM_WINDOW_MS)
+            }
+            claims.addLast(now)
+            Diag.log("Volante: sorgente «OpenBoxAuto» davanti a ${t.packageName}")
+            session.isActive = false
+            session.setPlaybackState(PlaybackState.Builder()
+                .setState(PlaybackState.STATE_PAUSED, t.playbackState?.position ?: 0, 0f).build())
+            if (t.playbackState?.state != PlaybackState.STATE_PLAYING) {
+                pulseUntil = now + PULSE_MS
+                main.removeCallbacks(endPulse)
+                main.postDelayed(endPulse, PULSE_MS + 20)
+            }
+            mirror()
+            session.isActive = true
         }
 
         private fun setTarget(c: MediaController?) {
@@ -221,9 +320,14 @@ object MediaRelay {
             val base = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_STOP or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
                 PlaybackState.ACTION_PLAY_FROM_MEDIA_ID
-            val extra = (s?.actions ?: 0L) and (PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND)
+            // Con lo spostamento dichiarato Android Auto mostra i pulsanti «10 secondi» al posto del
+            // brano precedente e successivo: lo si copia solo da chi non sa cambiare brano.
+            val actions = s?.actions ?: 0L
+            val extra = if (actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) 0L else actions and
+                (PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND)
             val state = when {
                 t == null -> PlaybackState.STATE_NONE
+                SystemClock.elapsedRealtime() < pulseUntil -> PlaybackState.STATE_PLAYING
                 s == null -> PlaybackState.STATE_PAUSED
                 else -> s.state
             }

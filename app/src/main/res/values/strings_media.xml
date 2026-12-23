@@ -6,4 +6,9 @@
     <string name="media_relay_on">On: the app playing in a pane (YouTube, browser…) becomes the «OpenBoxAuto» source</string>
     <string name="media_relay_idle">No app is playing on the phone</string>
     <string name="media_relay_no_access">Allow notification access to see what is playing</string>
+    <!-- Tasti avanti/indietro del volante per riquadri e schede (WheelKeys). -->
+    <string name="wheel_panes_title">Steering-wheel next/previous for panes</string>
+    <string name="wheel_panes_off">Off: the next and previous keys on the steering wheel change track</string>
+    <string name="wheel_panes_on">On: they switch the active pane in split screen, or the dashboard page; hold one to open or close split screen. Play and pause still control the music</string>
+    <string name="wheel_panes_no_access">Needs notification access: without it the keys stay with the music</string>
 </resources>

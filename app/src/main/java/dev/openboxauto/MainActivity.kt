@@ -302,6 +302,13 @@ class MainActivity : ComponentActivity() {
         PhoneUi.switchRow(car, R.drawable.ic_music, PhoneUi.GREEN, getString(R.string.media_relay_title),
             getString(R.string.media_relay_off), MediaRelay.enabled(this),
             subtitleOn = getString(R.string.media_relay_on)) { MediaRelay.setEnabled(this, it) }
+        // Avanti/indietro del volante per riquadri e schede (WheelKeys). Senza l'accesso alle
+        // notifiche play e pausa non si potrebbero girare alla musica: i tasti restano com'erano.
+        PhoneUi.switchRow(car, R.drawable.ic_fullscreen, PhoneUi.GREEN, getString(R.string.wheel_panes_title),
+            getString(R.string.wheel_panes_off), WheelKeys.enabled(this),
+            subtitleOn = getString(if (MediaListener.isEnabled(this)) R.string.wheel_panes_on else R.string.wheel_panes_no_access)) {
+            WheelKeys.setEnabled(this, it)
+        }
         PhoneUi.addSection(page, car)
 
         // ---- telefono ----

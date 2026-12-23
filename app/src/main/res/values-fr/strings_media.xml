@@ -6,4 +6,9 @@
     <string name="media_relay_on">Activé : l\'appli qui joue dans un panneau (YouTube, navigateur…) devient la source «OpenBoxAuto»</string>
     <string name="media_relay_idle">Aucune appli en lecture sur le téléphone</string>
     <string name="media_relay_no_access">Autorisez l\'accès aux notifications pour voir ce qui est joué</string>
+    <!-- Tasti avanti/indietro del volante per riquadri e schede (WheelKeys). -->
+    <string name="wheel_panes_title">Suivant/précédent du volant pour les volets</string>
+    <string name="wheel_panes_off">Désactivé : les touches suivant et précédent du volant changent de morceau</string>
+    <string name="wheel_panes_on">Activé : elles changent le volet actif en écran partagé ou la page du tableau de bord ; maintenues, elles ouvrent ou ferment l\'écran partagé. Lecture et pause restent à la musique</string>
+    <string name="wheel_panes_no_access">Nécessite l\'accès aux notifications : sans lui, les touches restent à la musique</string>
 </resources>

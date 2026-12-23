@@ -6,4 +6,9 @@
     <string name="media_relay_on">An: die App, die in einem Bereich spielt (YouTube, Browser…), wird zur Quelle «OpenBoxAuto»</string>
     <string name="media_relay_idle">Auf dem Telefon spielt keine App</string>
     <string name="media_relay_no_access">Benachrichtigungszugriff erlauben, um zu sehen, was spielt</string>
+    <!-- Tasti avanti/indietro del volante per riquadri e schede (WheelKeys). -->
+    <string name="wheel_panes_title">Lenkrad Vor/Zurück für die Bereiche</string>
+    <string name="wheel_panes_off">Aus: die Lenkradtasten Vor und Zurück wechseln den Titel</string>
+    <string name="wheel_panes_on">An: sie wechseln den aktiven Bereich im geteilten Bildschirm oder die Seite des Dashboards; gedrückt gehalten öffnen oder schließen sie den geteilten Bildschirm. Wiedergabe und Pause steuern weiter die Musik</string>
+    <string name="wheel_panes_no_access">Benötigt den Benachrichtigungszugriff: ohne ihn bleiben die Tasten bei der Musik</string>
 </resources>

@@ -331,6 +331,7 @@ class SurfaceRenderer(
         touch.cancel()
         releaseTestPage()
         container = surfaceContainer
+        dev.openboxauto.MediaRelay.onScreen() // tasti del volante per i riquadri (WheelKeys)
         width = surfaceContainer.width
         height = surfaceContainer.height
         anchorY = height / 2f
@@ -402,6 +403,9 @@ class SurfaceRenderer(
     val isSplit: Boolean get() = compositor?.split == true
     val canSplit: Boolean get() = compositor != null
 
+    /** OpenBoxAuto e' sullo schermo dell'auto (non la griglia di Android Auto o un'altra app). */
+    val onScreen: Boolean get() = container != null && compositor != null
+
     fun toggleSplit() {
         val c = compositor ?: return
         val on = !c.split
@@ -412,6 +416,25 @@ class SurfaceRenderer(
         dev.openboxauto.AutoStartPrefs.recordSplit(carContext, c.split)
         onSplitChanged?.invoke()
         rail.refresh()
+    }
+
+    /**
+     * Tasti avanti/indietro del volante ([dev.openboxauto.WheelKeys]): nello schermo diviso
+     * cambiano il riquadro attivo, a schermo intero la pagina del cruscotto. False = niente da
+     * cambiare (un'app a schermo intero): il tasto va alla musica.
+     */
+    fun wheelStep(next: Boolean): Boolean {
+        val c = compositor ?: return false
+        if (c.split) {
+            c.focusedPane = 1 - c.focusedPane
+            c.flashFocus()
+            Diag.log("Volante: riquadro ${if (c.focusedPane == 0) "sinistro" else "destro"}")
+            paneListener() // App/Widget e Modifica seguono il riquadro attivo
+            return true
+        }
+        if (focusedShown() != CarPaneState.Shown.WIDGETS) return false
+        val dash = CarPaneState.dashboard(c.displayId(c.focusedPane)) ?: return false
+        return dash.wheelPage(next)
     }
 
     /**

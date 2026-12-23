@@ -1269,6 +1269,36 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           automatico, da cui spariscono le app non installate (elencate nel riepilogo). Sul Realme
           anche selettore, casella e «Condividi»; la scelta del file da importare nel selettore no
           (ignora i tocchi di adb). Cruscotto sull'auto non guardato, solo la dashboard del telefono.
+      - **Avanti e indietro del volante per riquadri e pagine** (`WheelKeys.kt`, `MediaRelay.kt`;
+        telefono, sezione auto, spento di base). Nello schermo diviso cambiano il riquadro attivo
+        (una cornice chiara lo segna per poco piu' di un secondo),
+        a schermo intero la pagina del cruscotto (nello scorrimento una schermata di righe), in
+        tondo; tenuti premuti 0,6 s aprono o chiudono lo schermo diviso. Con un'app a schermo
+        intero, col cruscotto che sta tutto in una schermata o con un'altra app di Android Auto
+        davanti, cambiano brano come prima. Play,
+        pausa e i pulsanti sullo schermo di Android Auto comandano sempre la musica. Serve
+        l'accesso alle notifiche.
+        - I tasti non passano dalla Car App Library: Android Auto li manda come tasti
+          (`dispatchMediaButtonEvent`) alla prima app in riproduzione del suo elenco di sessioni.
+          OpenBoxAuto quindi copia la musica che suona, anche Spotify, e si mette prima: passa da
+          pausa a riproduzione (sale in cima) e disattiva e riattiva la sessione (Android rimanda
+          l'elenco solo allora). Al massimo 5 volte in 30 s. A musica ferma si dichiara in
+          riproduzione per mezzo secondo: senza, salendo in auto col brano in pausa il primo
+          tasto andava a Spotify e lo faceva ripartire. Non serve essere la sessione dei
+          tasti media di Android: Android Auto non la guarda.
+        - Da sapere: finche' e' acceso la scheda musica di Android Auto mostra OpenBoxAuto, col
+          brano e «artista · Spotify», al posto dell'app che suona.
+          Si rimette prima anche ogni volta che OpenBoxAuto torna sullo schermo: aprendo Spotify
+          in Android Auto i tasti passano a Spotify.
+        - Spostamento e avanti/indietro veloce non si copiano dalle app che sanno cambiare brano:
+          con quelli Android Auto mostra «±10 secondi» al posto di brano precedente e successivo.
+        - Registro: «Volante: sorgente «OpenBoxAuto» davanti a ...», «Volante: riquadro destro»,
+          «Volante: pagina 2 di 2», «Volante: pressione lunga». Prove: `keycode media_next` nella
+          console del DHU; la pressione lunga, che la console non ha, con
+          `DebugWheelActivity --es key next --ei hold 900`.
+        - Provato il 23/12 sul Pixel 7 col DHU e Spotify, in riproduzione e in pausa: riquadri,
+          pagine, scorrimento, play e pausa, pulsanti sullo schermo. La pressione lunga e' provata
+          solo col tasto simulato: resta da vedere come la manda un'auto vera.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -51,8 +51,9 @@ class MediaListener : NotificationListenerService() {
         fun activeController(context: Context): MediaController? {
             if (!isEnabled(context)) return null
             val msm = context.getSystemService(MediaSessionManager::class.java) ?: return null
+            // Senza la nostra (MediaRelay): copia un'altra app, che e' quella da mostrare.
             val sessions = runCatching { msm.getActiveSessions(component(context)) }.getOrNull()
-                ?: return null
+                ?.filter { it.packageName != context.packageName } ?: return null
             val pref = MusicApp.get(context)
             val playing = sessions.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             return playing.firstOrNull { it.packageName == pref } ?: playing.firstOrNull()

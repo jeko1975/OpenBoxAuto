@@ -6,4 +6,9 @@
     <string name="media_relay_on">Acceso: l\'app che suona in un riquadro (YouTube, browser…) diventa la sorgente «OpenBoxAuto»</string>
     <string name="media_relay_idle">Nessuna app in riproduzione sul telefono</string>
     <string name="media_relay_no_access">Consenti l\'accesso alle notifiche per vedere cosa suona</string>
+    <!-- Tasti avanti/indietro del volante per riquadri e schede (WheelKeys). -->
+    <string name="wheel_panes_title">Avanti/indietro del volante per i riquadri</string>
+    <string name="wheel_panes_off">Spento: i tasti avanti e indietro del volante cambiano brano</string>
+    <string name="wheel_panes_on">Acceso: cambiano il riquadro attivo nello schermo diviso o la pagina del cruscotto; tenuti premuti aprono o chiudono lo schermo diviso. Play e pausa restano alla musica</string>
+    <string name="wheel_panes_no_access">Serve l\'accesso alle notifiche: senza, i tasti restano alla musica</string>
 </resources>

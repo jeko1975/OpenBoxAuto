@@ -177,6 +177,40 @@ open class CarDashboardActivity : Activity() {
     /** Per la linguetta (CarPaneState): il cruscotto e' in modifica. */
     val isEditing: Boolean get() = editMode
 
+    /**
+     * Tasti avanti/indietro del volante (WheelKeys): pagina successiva o precedente, in giro
+     * (dopo l'ultima la prima). Nello scorrimento una schermata di righe, dal fondo si torna in
+     * cima. False = una sola pagina e niente da scorrere.
+     */
+    fun wheelPage(next: Boolean): Boolean {
+        val p = pager
+        if (p != null) {
+            val n = p.pageCount
+            if (n <= 1) return false
+            val to = ((p.page + if (next) 1 else -1) + n) % n
+            p.setPage(to)
+            pagerPage = to
+            Diag.log("Volante: pagina ${to + 1} di $n")
+            return true
+        }
+        val sv = scrollView ?: return false
+        val max = ((sv.getChildAt(0)?.height ?: 0) - (sv.height - sv.paddingTop - sv.paddingBottom)).coerceAtLeast(0)
+        if (max == 0) return false
+        // A righe intere, come il lancio di RowSnapScrollView.
+        val grid = carGrid?.takeIf { it.visibleRows > 0 }
+        val rs = grid?.rowStep ?: (sv.height * 3 / 4).coerceAtLeast(1)
+        val rows = grid?.visibleRows ?: 1
+        val to = when {
+            next && sv.scrollY >= max -> 0
+            next -> ((sv.scrollY / rs + rows) * rs).coerceAtMost(max)
+            sv.scrollY <= 0 -> max
+            else -> (((sv.scrollY + rs - 1) / rs - rows) * rs).coerceAtLeast(0)
+        }
+        sv.smoothScrollTo(0, to)
+        Diag.log("Volante: cruscotto a ${to * 100 / max}%")
+        return true
+    }
+
     /** Modifica accesa/spenta, dalla linguetta o da «Fine». */
     fun toggleEdit() {
         editMode = !editMode

@@ -15,6 +15,7 @@ import android.opengl.GLES20
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.view.Surface
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
@@ -159,6 +160,16 @@ class Compositor(context: Context, private val listener: Listener) {
         private set
     @Volatile var focusedPane = 0
         set(value) { field = value; requestDraw() }
+    /** Fino a quando (uptimeMillis) il riquadro attivo ha la cornice, vedi [flashFocus]. */
+    @Volatile private var flashUntil = 0L
+
+    /** Cornice chiara per un attimo sul riquadro attivo: cambiato dal volante, senza un tocco che dica quale. */
+    fun flashFocus() {
+        flashUntil = SystemClock.uptimeMillis() + FLASH_MS
+        requestDraw()
+        handler.postDelayed({ requestDraw() }, FLASH_MS + 20)
+    }
+
     @Volatile var dividerActive = false
         set(value) { field = value; requestDraw() }
     /** Quota del riquadro di sinistra nello schermo diviso (0.5 = 5:5, 0.7 = 7:3). */
@@ -703,6 +714,13 @@ class Compositor(context: Context, private val listener: Listener) {
             val fx = if (focusedPane == 0) 0 else dividerX + BAR / 2
             val fw = panes[focusedPane.coerceIn(0, 1)].width
             fill(fx, surfaceHeight - 3, fw, 3, ACTIVE)
+            if (SystemClock.uptimeMillis() < flashUntil) {
+                val px = maxOf(FLASH_PX, surfaceHeight / 80)
+                fill(fx, 0, fw, px, FLASH)
+                fill(fx, surfaceHeight - px, fw, px, FLASH)
+                fill(fx, 0, px, surfaceHeight, FLASH)
+                fill(fx + fw - px, 0, px, surfaceHeight, FLASH)
+            }
             GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
         }
         if (bannerOn && bannerTex != 0) drawTexture(bannerTex, bannerX, bannerY, bannerW, bannerH)
@@ -863,6 +881,9 @@ class Compositor(context: Context, private val listener: Listener) {
         private const val BAR_COLOR = 0x2A2F36
         private const val HANDLE = 0x9AA4B0
         private const val ACTIVE = 0x3D8BFF
+        private const val FLASH = 0xFFFFFF
+        private const val FLASH_PX = 5
+        private const val FLASH_MS = 1_200L
         private const val COVER = 0x0B0E12
 
         /** Rapporti fissi dello schermo diviso, nell'ordine del pulsante: 5:5, 7:3, 3:7. */
