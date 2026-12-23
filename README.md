@@ -11,7 +11,7 @@ Your phone, connected to the car with Android Auto, shows real phone apps on the
 side by side if you want, next to a dashboard of widgets. The phone's own screen stays
 independent.
 
-> **Status: early, private preview (0.20.0).** Developed and tested on a Realme X2 Pro (Android 11,
+> **Status: early, private preview (0.21.0).** Developed and tested on a Realme X2 Pro (Android 11,
 > ColorOS) with a Geely Starray and Google's Desktop Head Unit emulator, and tested on a
 > Pixel 7 (Android 17) with the Desktop Head Unit: dashboard, app grid, split screen, touches,
 > Google Maps, Waze, Instagram and Google Weather in landscape. Other phones and Android
@@ -78,7 +78,8 @@ like navigation prompts, so Android Auto sends them to the car speakers.
   favourite apps, destinations and navigation, plus real Android widgets. Vertical scrolling
   or pages, with the rows and columns you choose; in large cells the cards scale up as a whole.
   Configure, reorder, remove and add cards from the phone (drag and drop) or directly from
-  the car. The same cards open on the phone too (its own dashboard, with its own icon):
+  the car. The same cards open on the phone too (its own dashboard: from the app, or from the «Dashboard» shortcut that appears when you
+  hold the app icon, which can be dragged to the Home screen):
   while it is in front the screen stays on and the phone does not lock.
 - **Favorites card sizes.** One cell, two or three cells side by side or stacked, or a bar
   along the left, right, top or bottom edge of the dashboard (as tall or as wide as the
@@ -257,7 +258,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 ## Known limitations
 
 - **No DRM video without root.** Without root the service runs as the shell user: apps that
-  protect their window (Netflix, Prime Video, Disney+) show black.
+  protect their window (Netflix, Prime Video, Disney+) show black: the menus appear, the
+  video turns black as soon as it starts (seen in a real car too).
 - **The service needs Wi-Fi to start.** Android only runs Wireless debugging while the phone is
   on a Wi-Fi network, turns it off at every restart and when the phone leaves Wi-Fi. The
   service itself survives that, but after a restart it can only start again once the phone

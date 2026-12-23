@@ -11,8 +11,8 @@ android {
         applicationId = "dev.openboxauto"
         minSdk = 29
         targetSdk = 34
-        versionCode = 26
-        versionName = "0.20.0"
+        versionCode = 27
+        versionName = "0.21.0"
     }
 
     buildFeatures {

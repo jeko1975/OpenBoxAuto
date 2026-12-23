@@ -90,7 +90,8 @@ Lo stile K.I.T.T. del cruscotto OBD: scanner, voce a barre e tasti luminosi che 
 
 Senza root il servizio gira come **uid shell** (avviato dall'app con il Debug wireless; fino al
 0.18 con Shizuku), come AnyAuto: le app normali vanno
-sull'auto, ma quelle con DRM (Netflix, Prime, Disney+) risultano nere. Solo con il root il
+sull'auto, ma quelle con DRM (Netflix, Prime, Disney+) risultano nere: i menu si vedono, il
+video diventa nero appena parte (visto anche in auto il 23/12/2026). Solo con il root il
 servizio puo' girare come **uid system** e creare display **secure**, la condizione perche' le app
 che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due modalita'.
 
@@ -1119,7 +1120,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Garage**: le auto con targa, marca, modello, telaio e scadenze (bollo, assicurazione,
         revisione, tagliando), con promemoria sul telefono a 30, 7 e 1 giorno.
       - **Cruscotto dell'auto**: righe intere, niente schede tagliate in fondo.
-    - **0.21.0** (in corso, dopo la 0.20.0):
+    - **0.21.0** (23/12/2026; app sull'auto col telefono bloccato, tastiera sull'auto, misure dei
+      Preferiti, anteprime animate degli stili, K.I.T.T.; OBD e K.I.T.T. provati in auto):
+      - **Tastiera sullo schermo dell'auto** (67df4cc): nei campi di testo delle app nei
+        riquadri compare la tastiera sull'auto, anche col telefono bloccato.
+      - **Nuovi stili**: Velocita' (cartello, sportivo, neon, retro', quadrante auto) e scheda
+        OBD (classico, quadranti, barre, digitale, spie).
+      - **Collegamento «Dashboard»** al posto della seconda icona «OpenBox Dashboard», che
+        sembrava un doppione dell'app: compare tenendo premuta l'icona di OpenBoxAuto.
+      - **Streaming**: provato in auto, Netflix e simili restano neri appena parte il video
+        (DRM, serve il root: vedi sopra).
       - **Misure della scheda Preferiti** (`car/FavoritesSize.kt`): 1x (come prima, 4 app),
         2x e 3x orizzontali (celle affiancate, 8 e 12 app), 2x e 3x verticali (celle una sopra
         l'altra, una riga di 4 app per cella), barra verticale a sinistra o a destra (alta quanto
@@ -1237,6 +1247,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Dashboard del telefono sempre accesa**: finche' e' in primo piano lo schermo non si
         spegne e il telefono non si blocca (`FLAG_KEEP_SCREEN_ON`); uscendo dalla dashboard o
         col tasto di accensione torna tutto normale.
+    - **0.22.0** (in corso, dopo la 0.21.0):
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
