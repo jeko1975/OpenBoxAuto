@@ -2,7 +2,6 @@
 <!-- Scheda OBD: descrizioni dei codici di errore generici (SAE J2012 / ISO 15031-6), scritte qui. -->
 <resources>
     <string name="obd_dtc_misfire_cyl">Mancate accensioni nel cilindro %d</string>
-    <string name="obd_dtc_injector_cyl">Iniettore del cilindro %d: circuito</string>
     <string name="obd_dtc_o2">Sonda lambda, banco %1$d sensore %2$d</string>
     <string name="obd_dtc_cat_fuel">Dosaggio di aria e carburante</string>
     <string name="obd_dtc_cat_injector">Iniezione e alimentazione</string>

@@ -1827,6 +1827,19 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           centralina motore PSA: P1435; P1435-13/2F» (codice, tipo di guasto, stato).
         - Prova: `DebugObdActivity --es source sim --ez psa true --ez dtc false --es psacodes P1435`. Provato il
           23/12 col simulatore sul Realme e coi test (`PsaTest`). **Non provato su un'auto**.
+      - **Descrizioni di quasi tutti i codici** (`obd/DtcTable.kt`, tabella in `resources/dev/openboxauto/obd/dtc.txt`,
+        testi in `strings_obd_dtc_parts.xml`, cinque lingue). Dicono componente e tipo di guasto, mai la causa.
+        - **Standard, per tutte le auto**: 8.543 codici P0, P2, P34 e oltre, U0 e U3, da Wal33D/dtc-database (MIT). Su circa
+          2.000 il riscontro con fabiovila/OBDIICodes non ha dato disaccordi veri. Per esempio P0131: «Sonda lambda,
+          banco 1, sensore 1, segnale troppo basso». Restano prima i 60 testi scritti a mano (P0420...); 39 codici
+          senza un componente chiaro tengono la descrizione della famiglia.
+        - **PSA**: altri 1.056 codici oltre ai 269 della 0.24.0, dalle centraline motore di arduino-psa-diag; per altri 805
+          vale la descrizione standard. In 158 i motori non concordano: si dicono tutti i componenti, «dipende dal
+          motore». 29 non classificabili. Della centralina diesel EDC17C60 manca un codice solo su 433.
+        - I P1 e U1 delle **altre marche** (Geely compresa) restano «del costruttore»: niente elenco pubblico affidabile.
+        - Scartato mytrile (MIT): sbagliava anche il P0420. Classificazione fatta per parole chiave e controllata a
+          campione: un singolo codice puo' essere impreciso.
+        - Prove: `DtcTableTest`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

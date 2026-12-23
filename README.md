@@ -195,7 +195,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   test) and 2-4 values on the phone; it
   connects while the car is connected, for the speed, and otherwise only while the card is on
   screen.
-  Generic trouble codes come with a short description in 5 languages; a tap searches a code
+  Generic trouble codes come with a short description in 5 languages (after 0.24.0, about 8,500 codes: the part,
+  the kind of fault and, where the code says so, cylinder, bank and sensor); a tap searches a code
   online with the car's make and model. The VIN is read (read-only) and decoded offline.
   A tap opens a full-screen OBD dashboard (in the car in its pane; on the phone dashboard in
   landscape, also without Android Auto or an adapter) with animated gauges and warning lights in
@@ -209,8 +210,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   Read-only, over a normal ELM327 adapter, when the car's make is one of these (chosen in the garage or
   read from the VIN). They are shown only if the same computer's coolant temperature or engine speed matches
   the standard reading. The other computers (body, ABS, airbag) are on pins a normal ELM327 does
-  not reach. Tested with the simulator, not yet in a car. On these cars 269 more trouble codes name the part
-  involved, so the filter additive (Eolys), AdBlue and the particulate filter are told apart. After 0.24.0 the
+  not reach. Tested with the simulator, not yet in a car. On these cars about 1,300 more trouble codes name the part
+  involved (269 in 0.24.0; when engines differ, the app lists each possible part), so the filter additive (Eolys), AdBlue and the particulate filter are told apart. After 0.24.0 the
   app also asks the engine computer for its own fault list, because the standard reading may leave out maker
   codes such as P1435.
 - **Share the OBD log.** The car's raw answers stay in a log on the phone (512 KB at most); a button in the OBD
@@ -445,7 +446,10 @@ SPAKE2, no code copied),
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
 [Open-Meteo](https://open-meteo.com/). PSA data identifiers from [OBDb](https://github.com/OBDb)
 (CC BY-SA 4.0), cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
-[arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+[arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Standard trouble codes from
+[dtc-database](https://github.com/Wal33D/dtc-database), checked against
+[OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,
+[notice](app/src/main/resources/dev/openboxauto/obd/NOTICE-dtc.txt)). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). On Android 11 the pairing uses
 [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0) to read the
 TLS keying material from the system's Conscrypt: that call only became public in Android 12.

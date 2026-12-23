@@ -146,7 +146,7 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
                 if (many && c.ecu.isNotEmpty()) addView(label(tr(R.string.obd_diag_ecu, c.ecu), ObdUi.OFF, 12f))
                 onCode?.let { tap -> isClickable = true; isFocusable = true; setOnClickListener { tap(c.code) } }
             })
-            if (psa && list.codes.any { it.code in PsaDtc.TEXTS }) line(tr(R.string.psa_dtc_note), ObdUi.OFF, 12f, top = 2f)
+            if (psa && list.codes.any { it.code in PsaDtc.TEXTS || it.code in DtcTable.psa }) line(tr(R.string.psa_dtc_note), ObdUi.OFF, 12f, top = 2f)
             if (list.partial) line(tr(R.string.obd_diag_partial), ObdUi.BAD, 13f)
         }
     }

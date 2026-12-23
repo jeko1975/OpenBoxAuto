@@ -6,10 +6,10 @@ import dev.openboxauto.tr
 /**
  * Significato dei codici di errore. I generici (P0xxx, P2xxx, U0xxx...) sono standard (SAE
  * J2012 / ISO 15031-6) e valgono per tutte le auto: per i piu' comuni c'e' una descrizione
- * scritta qui nelle 5 lingue, per cilindri e sonde lambda uno schema, per gli altri la
- * famiglia. Quelli del costruttore (P1xxx, U1xxx, B1xxx...) cambiano da marca a marca e non
+ * scritta qui nelle 5 lingue, per gli altri componente e tipo di guasto di [DtcTable], per i pochi
+ * rimasti la famiglia. Quelli del costruttore (P1xxx, U1xxx, B1xxx...) cambiano da marca a marca e non
  * c'e' un elenco pubblico completo: si dice che lo sono e si cercano in rete con la marca. Per le
- * auto PSA ci sono i componenti di [PsaDtc].
+ * auto PSA ci sono i componenti di [PsaDtc] e [DtcTable.psa].
  */
 object ObdDtcInfo {
 
@@ -28,21 +28,10 @@ object ObdDtcInfo {
     fun describe(code: String, psa: Boolean = false): String? {
         if (code.length != 5) return null
         if (psa) PsaDtc.TEXTS[code]?.let { return if (it == R.string.psa_dtc_coil) tr(it, PsaDtc.cylinder(code)) else tr(it) }
+        if (psa) DtcTable.describePsa(code)?.let { return it }
         if (!isGeneric(code)) return tr(R.string.obd_dtc_maker, family(code))
         SPECIFIC[code]?.let { return tr(it) }
-        val n = code.substring(1).toIntOrNull(16)
-        if (code[0] == 'P' && n != null) {
-            // P0301-P0312: mancate accensioni nel cilindro; P0201-P0212: iniettore del cilindro.
-            val cyl = code.substring(3).toIntOrNull()?.takeIf { it in 1..12 }
-            if (cyl != null && n in 0x0301..0x0312) return tr(R.string.obd_dtc_misfire_cyl, cyl)
-            if (cyl != null && n in 0x0201..0x0212) return tr(R.string.obd_dtc_injector_cyl, cyl)
-            // P0130-P0167: sonde lambda, sei codici per sensore, tre sensori per banco.
-            val dec = code.substring(1).toIntOrNull()
-            if (dec != null && dec in 130..167 && dec !in 148..149) {
-                val i = if (dec >= 150) dec - 150 + 18 else dec - 130
-                if (i in 0..35) return tr(R.string.obd_dtc_o2, i / 18 + 1, (i % 18) / 6 + 1)
-            }
-        }
+        DtcTable.describe(code)?.let { return it }
         return tr(R.string.obd_dtc_generic, family(code))
     }
 

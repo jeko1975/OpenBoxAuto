@@ -2,7 +2,6 @@
 <!-- Scheda OBD: descrizioni dei codici di errore generici (SAE J2012 / ISO 15031-6), scritte qui. -->
 <resources>
     <string name="obd_dtc_misfire_cyl">Fehlzündung Zylinder %d</string>
-    <string name="obd_dtc_injector_cyl">Einspritzventil Zylinder %d: Stromkreis</string>
     <string name="obd_dtc_o2">Lambdasonde, Bank %1$d Sensor %2$d</string>
     <string name="obd_dtc_cat_fuel">Luft- und Kraftstoffzumessung</string>
     <string name="obd_dtc_cat_injector">Einspritzung und Kraftstoffversorgung</string>

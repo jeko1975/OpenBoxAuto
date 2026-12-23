@@ -2,7 +2,6 @@
 <!-- Scheda OBD: descrizioni dei codici di errore generici (SAE J2012 / ISO 15031-6), scritte qui. -->
 <resources>
     <string name="obd_dtc_misfire_cyl">Fallo de encendido en el cilindro %d</string>
-    <string name="obd_dtc_injector_cyl">Inyector del cilindro %d: circuito</string>
     <string name="obd_dtc_o2">Sonda lambda, banco %1$d sensor %2$d</string>
     <string name="obd_dtc_cat_fuel">Dosificación de aire y combustible</string>
     <string name="obd_dtc_cat_injector">Inyección y alimentación</string>
