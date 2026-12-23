@@ -58,6 +58,9 @@ enum class ObdPid(
         /** PID 01: spia del motore (MIL) e numero di codici memorizzati; non e' un valore della scheda. */
         const val MONITOR_STATUS = 0x01
 
+        /** PID 41: controlli sulle emissioni in questo viaggio. */
+        const val MONITOR_TRIP = 0x41
+
         /** PID 51: tipo di carburante (codice SAE J1979, letto una volta per collegamento). */
         const val FUEL_TYPE = 0x51
     }

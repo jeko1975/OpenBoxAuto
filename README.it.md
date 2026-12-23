@@ -30,7 +30,7 @@ Dal Desktop Head Unit di Google (800x480), telefono in italiano; dati personali 
 | **Cruscotto OBD, classico** | **Cruscotto OBD, digitale** |
 | ![Cruscotto OBD a tutto schermo con contagiri e tachimetro](docs/screenshots/obd-dashboard.png) | ![Cruscotto OBD digitale](docs/screenshots/obd-digital.png) |
 | **Valori, codici di errore e funzioni OBD** | |
-| ![Valori OBD, codici spiegati e pulsante per cancellarli](docs/screenshots/obd-codes.png) | |
+| ![Valori OBD e codici spiegati: memorizzati, in attesa, permanenti](docs/screenshots/obd-codes.png) | |
 
 Le schermate OBD usano il simulatore ELM327 integrato. Sul telefono:
 
@@ -1444,6 +1444,48 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           spegnimento di un avviso, codici gia' visti dopo un riavvio, Spotify di Android Auto
           davanti, il rosso che passa davanti all'ambra, la sola spia. Non ancora in auto, ne' con
           un adattatore vero.
+      - **Diagnosi OBD completa** (`obd/ObdDiag.kt` dati e decodificatori, `obd/ObdDiagInfo.kt`
+        nomi, `obd/ObdDiagView.kt` pagina, `strings_obd_diag.xml`): nella seconda pagina del
+        cruscotto OBD e in «Valori e codici di errore» sul telefono. Standard SAE J1979:
+        - codici **memorizzati** (mode 03), **in attesa** (07) e **permanenti** (0A);
+        - **dati salvati al momento del guasto** (mode 02, frame 00) col codice che li ha causati;
+        - **controlli sulle emissioni** completati o no, dalla cancellazione (PID 01) e nel viaggio
+          (PID 41), diversi fra benzina e diesel. «Completato» vuol dire eseguito, non superato, e la
+          pagina non promette niente sulla revisione;
+        - **test interni** (mode 06, solo CAN), col pulsante perche' e' la lettura piu' lunga:
+          valore, limiti ed esito; fuori limite in cima. Prove e unita' del costruttore restano col
+          loro numero. Valore e limiti tutti a zero = prova non ancora eseguita.
+        - «Lettura non prevista» (`Outcome.UNSUPPORTED`: rifiuto 7F, o silenzio su CAN) e' diverso da
+          «Nessun codice»; fuori dal CAN il silenzio e' ambiguo e lo si dice (`NO_ANSWER`).
+        - **Sola lettura**: `Elm327.ReadOnly` ammette in piu' solo `02xx00`, `07`, `0A`, `06xx` e `ATH1`. Il
+          mode 04 resta solo in `clearDtcs()`; il suo avviso ora dice che si azzerano anche i
+          controlli e i dati del guasto, e che i permanenti restano.
+        - Si legge solo aprendo la pagina ad auto ferma (`Obd.requestDiagnosis()`), non col
+          cruscotto; fra una richiesta e l'altra, ogni 400 ms, si rileggono velocita' e giri. In
+          marcia (da 5 km/h) solo spia e codici memorizzati.
+        - **Chi ha risposto**: solo durante la diagnosi l'adattatore stampa le intestazioni (`ATH1`,
+          aggiunto alla lista chiusa: cambia come l'adattatore scrive le risposte, non arriva
+          all'auto; `ATSH` e simili restano fuori). Senza, i frame di due centraline con risposte
+          lunghe si intreccerebbero senza poterli separare. `Elm327.diagnosis` torna ad `ATH0` in un
+          finally anche con un errore, e se l'adattatore non lo conferma si rifa' il collegamento;
+          velocita' e giri in mezzo passano da `Elm327.plain`, che le spegne prima. La centralina
+          si scrive solo se ne rispondono piu' d'una. Coi cloni che rifiutano `ATH1` si legge
+          senza: le risposte che non si possono separare sono «non riuscite», mai codici sbagliati.
+        - `Obd.State.diag` (`Diagnosis`) e' solo dati, riusabile per un futuro rapporto.
+        - Test unitari: `app/src/test/.../ObdDiagTest.kt`.
+        - Prove senza auto: `DebugObdActivity --es source sim --ez parked true --es diag
+          faults|clean|unsupported|diesel|multi|mixed|clone|can29|kline|iso` (`obd/SimulatedDiag.kt`).
+        - Provato il 23/12 col simulatore sul Pixel 7 bloccato e il DHU: guasti, auto senza le
+          letture nuove, due centraline, diesel, clone senza `ATH1`, CAN a 29 bit e K-line; test
+          interni ed elenco intero; cancellazione con le due conferme (il permanente resta, i
+          controlli ripartono da capo); in marcia restano spia e codici; schermo diviso, finestra
+          «Valori e codici di errore», tedesco. Diagnosi in circa 2 s, test interni in 1,4 s: tempi
+          del simulatore, non di un'auto. Gli altri casi (`clean`, `mixed`, `iso`) solo nei test
+          unitari. Non ancora provata su un'auto.
+        - **Da guardare sull'auto vera**, ad auto ferma e quadro acceso: quali parti dicono «non
+          prevista»; se i controlli corrispondono a un altro lettore; quante prove danno i test
+          interni e in quanto tempo (nel registro «OBD: diagnosi in … ms» e «OBD: test interni in
+          … ms»); se le lancette restano fluide mentre legge. Non serve cancellare niente.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

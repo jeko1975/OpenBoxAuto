@@ -24,7 +24,7 @@
     <string name="obd_dtc_clear">Cancella i codici di errore</string>
     <string name="obd_dtc_clear_hint">Solo ad auto ferma, con il motore spento o al minimo. Prima i codici vengono salvati nel registro.</string>
     <string name="obd_dtc_clear_title">Cancellare i codici di errore?</string>
-    <string name="obd_dtc_clear_msg">La spia si spegne, ma l\'auto azzera anche i suoi test delle emissioni: finché non hai guidato qualche giorno la revisione può non passare. Se il guasto c\'è ancora, il codice torna. Cancellare non ripara nulla.</string>
+    <string name="obd_dtc_clear_msg">La spia si spegne, ma si azzerano anche i controlli sulle emissioni e i dati salvati al momento del guasto: i controlli ripartono da capo e si completano solo guidando, spesso in qualche giorno. Nel frattempo la revisione può non passare. I codici permanenti restano. Se il guasto c\'è ancora, il codice torna. Cancellare non ripara nulla.</string>
     <string name="obd_dtc_clear_confirm_title">Li cancello adesso?</string>
     <string name="obd_dtc_clear_confirm_msg">Codici: %1$s. Non si può annullare.</string>
     <string name="obd_dtc_clear_go">Cancella</string>

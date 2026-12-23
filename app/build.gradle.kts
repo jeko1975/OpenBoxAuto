@@ -49,6 +49,9 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // Test unitari sul PC (gradle testDebugUnitTest): le classi di Android rispondono coi valori di base.
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {

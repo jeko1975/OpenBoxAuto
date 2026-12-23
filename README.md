@@ -33,7 +33,7 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 | **OBD dashboard, classic** | **OBD dashboard, digital** |
 | ![Full-screen OBD dashboard with rev counter and speedometer](docs/screenshots/obd-dashboard.png) | ![Digital OBD dashboard](docs/screenshots/obd-digital.png) |
 | **OBD values, trouble codes and functions** | |
-| ![OBD values, explained trouble codes and clear-codes button](docs/screenshots/obd-codes.png) | |
+| ![OBD values and explained trouble codes: stored, pending, permanent](docs/screenshots/obd-codes.png) | |
 
 The OBD screens use the built-in ELM327 simulator. On the phone:
 
@@ -155,6 +155,13 @@ like navigation prompts, so Android Auto sends them to the car speakers.
   gauges use the same limits for their colours. It shows the value the car reports, not a
   diagnosis. A tap opens the OBD dashboard. If another Android Auto app is in front, the chime
   plays at once and the strip shows when you come back. Tested with the simulator, not yet in a car.
+- **OBD diagnosis.** On the second page of the OBD dashboard, with the car stopped: stored, pending
+  and permanent codes, the values saved when the fault occurred (freeze frame), which emissions
+  checks are done (petrol and diesel), and the control unit's self-tests with value, limits and
+  result (mode 06, CAN only). "This car does not offer this reading" is kept apart from "no
+  codes", and manufacturer-specific tests are shown by number, without guessing. All read-only;
+  it does not tell whether a roadworthiness test will be passed. While driving, only the engine
+  light and the stored codes are shown.
 - **Fuel card.** From the same OBD adapter: consumption now and trip average (l/100 km, km/l or
   mpg), fuel used, range and trip cost, in three styles (numbers, live bar, trip chart). It uses
   the fuel rate if the car gives it, otherwise the air flow, otherwise manifold pressure, RPM and
@@ -321,8 +328,10 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 - The navigation template requires an Android Auto action strip: it appears on tap at the top
   right and hides by itself.
 - The OBD card supports classic Bluetooth (SPP) and Bluetooth LE ELM327 adapters, not Wi-Fi
-  ones yet; it has been tested with the built-in simulator, not yet with a real adapter.
-- The fuel card's figures are estimates, tested with the built-in simulator only. On a diesel that
+  ones yet. The OBD card and the K.I.T.T. dashboard have been used in a real car with a Bluetooth
+  LE adapter; the full diagnosis (pending and permanent codes, saved fault data, emissions checks,
+  self-tests) has been tested with the built-in simulator only.
+- The fuel card's figures are estimates, tested with the built-in simulator only, not yet in a car. On a diesel that
   gives neither the fuel rate nor lambda, consumption from the air flow reads higher than real.
 - **Android 17:** if OpenBoxAuto's process is killed while it is projecting (force stop, an
   APK update, a crash), Android Auto hands the restarted app the same car surface, still

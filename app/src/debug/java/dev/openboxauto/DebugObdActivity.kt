@@ -21,6 +21,8 @@ import dev.openboxauto.obd.SimulatorTransport
  * --ez mil true|false            spia motore, a prescindere dai codici
  * --es tap "400,60"              tocco sullo schermo dell'auto (pixel), come se lo mandasse Android Auto
  * --ez dtc false                 auto finta senza codici di errore e con la spia spenta
+ * --es diag <nome>              come risponde l'auto finta alla diagnosi: faults, clean, unsupported,
+ *                                diesel, multi, mixed, clone, can29, kline, iso (obd/SimulatedDiag.kt); riparte il collegamento
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
  * --ez settings true             apre la configurazione OBD (non e' esportata)
  * --ez garage true               apre il garage (non e' esportato)
@@ -57,6 +59,10 @@ class DebugObdActivity : Activity() {
         }
         if (i.hasExtra("mil")) SimulatorTransport.milOn = i.getBooleanExtra("mil", false)
         if (i.hasExtra("dtc")) SimulatorTransport.withDtcs = i.getBooleanExtra("dtc", true)
+        i.getStringExtra("diag")?.let { name ->
+            dev.openboxauto.obd.SimScenario.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                ?.let { SimulatorTransport.scenario = it } ?: Diag.log("OBD di prova: diagnosi \"$name\" sconosciuta")
+        }
         i.getStringExtra("values")?.let { list ->
             ObdPrefs.setValues(this, list.split(",").mapNotNull { ObdPid.ofHex(it) })
         }
@@ -97,7 +103,7 @@ class DebugObdActivity : Activity() {
         when (i.getStringExtra("source")) {
             "sim" -> ObdPrefs.setSource(this, ObdSource(ObdSource.Kind.SIMULATOR), "")
             "none" -> ObdPrefs.setSource(this, ObdSource.NONE, "")
-            else -> if (i.hasExtra("pids") || i.hasExtra("dtc")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
+            else -> if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
         }
         if (i.getBooleanExtra("settings", false)) startActivity(android.content.Intent(this, ObdSettingsActivity::class.java))
         if (i.getBooleanExtra("garage", false)) startActivity(android.content.Intent(this, GarageActivity::class.java))

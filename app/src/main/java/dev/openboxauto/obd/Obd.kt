@@ -51,7 +51,7 @@ object Obd {
         val mil: Boolean? = null,
         /** Tipo di carburante dichiarato dall'auto (PID 51, codice SAE), null se non lo da'. */
         val fuelType: Int? = null,
-        /** Codici memorizzati (mode 03), null se non letti. */
+        /** Codici memorizzati (mode 03), null se non letti o se l'auto non li da' (il motivo in [diag]). */
         val dtcs: List<String>? = null,
         val dtcReading: Boolean = false,
         val dtcFailed: Boolean = false,
@@ -62,6 +62,11 @@ object Obd {
         val readAt: Map<Int, Long> = emptyMap(),
         /** Quanti codici dichiara la centralina (PID 01), null se non letto. */
         val dtcCount: Int? = null,
+        /** Diagnosi completa ([requestDiagnosis]), null se non chiesta; si riempie una parte alla volta. */
+        val diag: Diagnosis? = null,
+        val diagReading: Boolean = false,
+        /** In corso la lettura dei test interni (mode 06), la piu' lunga. */
+        val testsReading: Boolean = false,
     )
 
     /**
@@ -91,6 +96,8 @@ object Obd {
     /** Ogni tanto i codici si rileggono comunque: spia e numero possono non cambiare (un codice al
      *  posto di un altro, o di una centralina diversa da quella che risponde al PID 01). */
     private const val FAULTS_ALL_MS = 5 * 60_000L
+    /** Durante la diagnosi: ogni quanto rileggere velocita' e giri. */
+    private const val BREATHE_MS = 400L
 
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableListOf<() -> Unit>()
@@ -111,6 +118,8 @@ object Obd {
     @Volatile private var transport: ObdTransport? = null
     @Volatile private var dtcRequested = false
     @Volatile private var clearRequested = false
+    @Volatile private var diagRequested = false
+    @Volatile private var testsRequested = false
     @Volatile private var sourceKey = ""
 
     fun addListener(l: () -> Unit) = synchronized(listeners) { listeners += l }
@@ -169,6 +178,19 @@ object Obd {
     fun requestDtcs() {
         dtcRequested = true
         publish(state.copy(dtcReading = true, dtcFailed = false))
+        synchronized(lock) { lock.notifyAll() }
+    }
+
+    /**
+     * Legge la diagnosi al prossimo giro: codici in attesa e permanenti, dati salvati al momento
+     * del guasto, controlli sulle emissioni; con [tests] solo i test interni (mode 06, molte
+     * richieste). Tutto in sola lettura e solo a richiesta: sono letture lente, quindi fra una
+     * richiesta e l'altra si continuano a leggere velocita' e giri.
+     */
+    fun requestDiagnosis(tests: Boolean = false) {
+        if (state.status != Status.CONNECTED) return
+        if (tests) testsRequested = true else diagRequested = true
+        publish(if (tests) state.copy(testsReading = true) else state.copy(diagReading = true))
         synchronized(lock) { lock.notifyAll() }
     }
 
@@ -262,10 +284,13 @@ object Obd {
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
                 var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported,
                     fuelType = fuelType)
+                // Prima di dire «collegato»: da li' in poi una richiesta vale per questo collegamento.
+                clearRequested = false
+                diagRequested = false
+                testsRequested = false
                 publish(gen, s)
                 backoff = 2000L
                 if (wantsAll) dtcRequested = true
-                clearRequested = false
                 var round = 0
                 var watchRound = 0
                 var watchAt = 0L
@@ -280,6 +305,10 @@ object Obd {
                     if (dtcRequested) {
                         dtcRequested = false
                         s = readDtcs(elm, s)
+                        publish(gen, s)
+                    }
+                    if (diagRequested || testsRequested) {
+                        s = readDiagnosis(gen, elm, s)
                         publish(gen, s)
                     }
                     val watch = watch
@@ -379,6 +408,10 @@ object Obd {
             false
         }
         Diag.log(if (ok) "OBD: codici cancellati" else "OBD: l'auto non ha accettato la cancellazione")
+        // I controlli sulle emissioni sono ripartiti da zero: chi li mostrava li rivuole aggiornati.
+        val again = state.diag?.sinceClear != null
+        if (again) diagRequested = true
+        publish(state.copy(diag = null, diagReading = again))
         return readDtcs(elm, state).copy(clear = if (ok) Clear.DONE else Clear.FAILED)
     }
 
@@ -393,15 +426,95 @@ object Obd {
     private fun readDtcs(elm: Elm327, s: State): State = try {
         val status = if (s.supported?.contains(ObdPid.MONITOR_STATUS) == true) elm.monitorStatus() else null
         val mil = status?.first
-        val codes = elm.readDtcs()
-        Diag.log("OBD: codici di errore ${if (codes.isEmpty()) "nessuno" else codes.joinToString(" ")}, spia ${mil ?: "?"}")
-        state.copy(mil = mil, dtcCount = status?.second, dtcs = codes, dtcReading = false, dtcFailed = false)
+        val stored = elm.diagnosis { elm.codes(Elm327.MODE_STORED) }
+        // Fuori dal CAN il silenzio puo' voler dire «nessun codice»: vale se lo dice anche il PID 01.
+        val codes = when {
+            // Una centralina dice «nessuno» e un'altra non si legge: non si puo' dire che non ce ne sono.
+            stored.outcome == Outcome.OK && stored.partial && stored.codes.isEmpty() -> null
+            stored.outcome == Outcome.OK -> stored.codes.map { it.code }.distinct()
+            stored.outcome == Outcome.NO_ANSWER && status?.second == 0 -> emptyList()
+            else -> null
+        }
+        Diag.log("OBD: codici di errore ${codes?.joinToString(" ")?.ifEmpty { "nessuno" } ?: "non letti (${stored.outcome})"}, spia ${mil ?: "?"}")
+        state.copy(mil = mil, dtcCount = status?.second, dtcs = codes, dtcReading = false, dtcFailed = stored.outcome == Outcome.FAILED,
+            diag = (state.diag ?: Diagnosis()).copy(stored = stored))
     } catch (e: Elm327.NoCarException) {
         throw e
     } catch (e: java.io.IOException) {
         Diag.log("OBD: lettura dei codici non riuscita: ${e.message}")
         state.copy(dtcReading = false, dtcFailed = true)
     }
+
+    /**
+     * Diagnosi chiesta con [requestDiagnosis], una parte alla volta: ognuna si pubblica appena
+     * letta, e una che non riesce non ferma le altre. Fra una richiesta e l'altra, ogni
+     * [BREATHE_MS], si leggono velocita' e giri: servono alle lancette e al movimento. Tutto su
+     * questo thread, l'unico che parla con l'adattatore: con le intestazioni accese
+     * ([Elm327.diagnosis]) non passa nessun'altra lettura, e quelle qui in mezzo le spengono prima.
+     */
+    private fun readDiagnosis(gen: Int, elm: Elm327, s: State): State {
+        val supported = s.supported.orEmpty()
+        val t0 = SystemClock.elapsedRealtime()
+        var last = t0
+        val breathe = {
+            if (!alive(gen)) throw InterruptedException()
+            if (SystemClock.elapsedRealtime() - last >= BREATHE_MS) {
+                val values = state.values.toMutableMap()
+                val readAt = state.readAt.toMutableMap()
+                elm.plain {
+                    for (p in listOf(ObdPid.SPEED, ObdPid.RPM)) {
+                        if (p.pid !in supported) continue
+                        val v = elm.read(p)
+                        if (v == null) values.remove(p.pid) else {
+                            values[p.pid] = v
+                            readAt[p.pid] = SystemClock.elapsedRealtime()
+                        }
+                        if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
+                    }
+                }
+                publish(gen, state.copy(values = values, readAt = readAt))
+                last = SystemClock.elapsedRealtime()
+            }
+        }
+        fun <T> step(name: String, failed: T, read: () -> T, put: Diagnosis.(T) -> Diagnosis): T {
+            breathe()
+            val r = try { elm.diagnosis(read) } catch (e: Elm327.NoCarException) { throw e } catch (e: java.io.IOException) {
+                Diag.log("OBD: diagnosi, $name: ${e.message}")
+                failed
+            }
+            publish(gen, state.copy(diag = (state.diag ?: Diagnosis()).put(r)))
+            return r
+        }
+        if (diagRequested) {
+            diagRequested = false
+            val none = CodeList(Outcome.FAILED)
+            val pending = step("codici in attesa", none, { elm.codes(Elm327.MODE_PENDING) }) { copy(pending = it) }
+            val permanent = step("codici permanenti", none, { elm.codes(Elm327.MODE_PERMANENT) }) { copy(permanent = it) }
+            val freeze = step("dati del guasto", FreezeFrames(Outcome.FAILED), { elm.freezeFrames(FreezePid.PIDS, breathe) }) { copy(freeze = it) }
+            fun readiness(pid: Int, diesel: Boolean?) =
+                if (pid in supported) elm.readiness(pid, diesel) else ReadinessList(Outcome.UNSUPPORTED)
+            val clear = step("controlli", ReadinessList(Outcome.FAILED), { readiness(ObdPid.MONITOR_STATUS, null) }) { copy(sinceClear = it) }
+            val diesel = clear.ecus.firstOrNull { it.done.isNotEmpty() }?.diesel
+            val trip = step("controlli del viaggio", ReadinessList(Outcome.FAILED), { readiness(ObdPid.MONITOR_TRIP, diesel) }) { copy(thisTrip = it) }
+            Diag.log("OBD: diagnosi in ${SystemClock.elapsedRealtime() - t0} ms: in attesa ${text(pending)}, permanenti ${text(permanent)}, " +
+                "dati del guasto ${freeze.outcome} ${freeze.frames.joinToString(" ") { "${it.code} (${it.values.size} valori)" }}, " +
+                "controlli ${clear.outcome} ${clear.ecus.joinToString(" | ") { e -> "${if (e.diesel) "diesel" else "benzina"} ${e.done.count { it.value }}/${e.done.size}" }}, " +
+                "nel viaggio ${trip.outcome}")
+            publish(gen, state.copy(diagReading = false))
+        }
+        if (testsRequested) {
+            testsRequested = false
+            val t1 = SystemClock.elapsedRealtime()
+            val tests = step("test interni", SelfTests(Outcome.FAILED), { elm.selfTests(breathe) }) { copy(tests = it) }
+            Diag.log("OBD: test interni in ${SystemClock.elapsedRealtime() - t1} ms: ${tests.outcome}, ${tests.tests.size} prove, " +
+                "${tests.tests.count { it.result == SelfTest.Result.FAILED }} fuori limite" + if (tests.partial) ", incompleti" else "")
+            publish(gen, state.copy(testsReading = false))
+        }
+        return state
+    }
+
+    private fun text(c: CodeList): String =
+        if (c.outcome == Outcome.OK) c.codes.joinToString(" ") { it.code }.ifEmpty { "nessuno" } else c.outcome.name
 
     /** Dal thread [gen]: niente se nel frattempo e' stato fermato (o ne e' partito un altro). */
     private fun publish(gen: Int, s: State) {

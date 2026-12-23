@@ -24,7 +24,7 @@
     <string name="obd_dtc_clear">Borrar los códigos de avería</string>
     <string name="obd_dtc_clear_hint">Solo con el coche parado y el motor apagado o al ralentí. Antes los códigos se guardan en el registro.</string>
     <string name="obd_dtc_clear_title">¿Borrar los códigos de avería?</string>
-    <string name="obd_dtc_clear_msg">El testigo se apaga, pero el coche también reinicia sus autodiagnósticos de emisiones: hasta que hayas conducido unos días la ITV puede no pasar. Si la avería sigue, el código vuelve. Borrar no repara nada.</string>
+    <string name="obd_dtc_clear_msg">El testigo se apaga, pero también se reinician los controles de emisiones y los datos guardados en el momento de la avería: los controles empiezan de cero y solo se completan conduciendo, a menudo en unos días. Mientras tanto la ITV puede no pasar. Los códigos permanentes se quedan. Si la avería sigue, el código vuelve. Borrar no repara nada.</string>
     <string name="obd_dtc_clear_confirm_title">¿Los borro ahora?</string>
     <string name="obd_dtc_clear_confirm_msg">Códigos: %1$s. No se puede deshacer.</string>
     <string name="obd_dtc_clear_go">Borrar</string>

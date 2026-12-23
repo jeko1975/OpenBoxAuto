@@ -24,7 +24,7 @@
     <string name="obd_dtc_clear">Effacer les codes défaut</string>
     <string name="obd_dtc_clear_hint">Uniquement à l\'arrêt, moteur coupé ou au ralenti. Les codes sont d\'abord enregistrés dans le journal.</string>
     <string name="obd_dtc_clear_title">Effacer les codes défaut ?</string>
-    <string name="obd_dtc_clear_msg">Le voyant s\'éteint, mais la voiture remet aussi à zéro ses autotests antipollution : tant que vous n\'avez pas roulé quelques jours, le contrôle technique peut échouer. Si le défaut est toujours là, le code revient. Effacer ne répare rien.</string>
+    <string name="obd_dtc_clear_msg">Le voyant s\'éteint, mais les contrôles antipollution et les données enregistrées au moment du défaut sont aussi remis à zéro : les contrôles recommencent et ne se terminent qu\'en roulant, souvent en quelques jours. D\'ici là, le contrôle technique peut échouer. Les codes permanents restent. Si le défaut est toujours là, le code revient. Effacer ne répare rien.</string>
     <string name="obd_dtc_clear_confirm_title">Les effacer maintenant ?</string>
     <string name="obd_dtc_clear_confirm_msg">Codes : %1$s. Impossible d\'annuler.</string>
     <string name="obd_dtc_clear_go">Effacer</string>

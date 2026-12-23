@@ -24,7 +24,7 @@
     <string name="obd_dtc_clear">Fehlercodes löschen</string>
     <string name="obd_dtc_clear_hint">Nur bei stehendem Auto und Motor aus oder im Leerlauf. Die Codes werden vorher im Protokoll gespeichert.</string>
     <string name="obd_dtc_clear_title">Fehlercodes löschen?</string>
-    <string name="obd_dtc_clear_msg">Die Warnleuchte geht aus, aber das Auto setzt auch seine Abgas-Selbsttests zurück: bis du einige Tage gefahren bist, kann die Hauptuntersuchung scheitern. Ist der Fehler noch da, kommt der Code wieder. Löschen repariert nichts.</string>
+    <string name="obd_dtc_clear_msg">Die Warnleuchte geht aus, aber auch die Abgasprüfungen und die zum Fehler gespeicherten Daten werden zurückgesetzt: die Prüfungen beginnen von vorn und werden nur beim Fahren fertig, oft erst nach einigen Tagen. Bis dahin kann die Hauptuntersuchung scheitern. Permanente Codes bleiben. Ist der Fehler noch da, kommt der Code wieder. Löschen repariert nichts.</string>
     <string name="obd_dtc_clear_confirm_title">Jetzt löschen?</string>
     <string name="obd_dtc_clear_confirm_msg">Codes: %1$s. Das lässt sich nicht rückgängig machen.</string>
     <string name="obd_dtc_clear_go">Löschen</string>

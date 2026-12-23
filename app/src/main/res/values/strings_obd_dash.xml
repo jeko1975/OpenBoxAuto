@@ -24,7 +24,7 @@
     <string name="obd_dtc_clear">Clear trouble codes</string>
     <string name="obd_dtc_clear_hint">Only with the car stopped and the engine off or idling. The codes are saved in the log first.</string>
     <string name="obd_dtc_clear_title">Clear the trouble codes?</string>
-    <string name="obd_dtc_clear_msg">The engine light goes off, but the car also resets its emissions self-tests: until you have driven for a few days the roadworthiness test may fail. If the fault is still there, the code comes back. Clearing does not repair anything.</string>
+    <string name="obd_dtc_clear_msg">The engine light goes off, but the emissions checks and the data saved when the fault occurred are reset too: the checks start over and are only completed by driving, often over a few days. Until then the roadworthiness test may fail. Permanent codes stay. If the fault is still there, the code comes back. Clearing does not repair anything.</string>
     <string name="obd_dtc_clear_confirm_title">Clear them now?</string>
     <string name="obd_dtc_clear_confirm_msg">Codes: %1$s. This cannot be undone.</string>
     <string name="obd_dtc_clear_go">Clear</string>

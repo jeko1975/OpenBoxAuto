@@ -52,8 +52,9 @@ object ObdUi {
     // ---- dettagli ----
 
     /**
-     * Dettagli (tocco sulla scheda): tutti i valori supportati, spia del motore e codici di
-     * errore memorizzati. Solo lettura: i codici si cancellano solo dal cruscotto sull'auto.
+     * Dettagli (tocco sulla scheda): tutti i valori supportati e la diagnosi ([ObdDiagView]:
+     * spia, codici, dati del guasto, controlli, test interni). Solo lettura: i codici si
+     * cancellano solo dal cruscotto OBD.
      */
     fun showDetails(a: Activity) {
         val d = a.resources.displayMetrics.density
@@ -63,7 +64,30 @@ object ObdUi {
             setPadding(dp(24), dp(4), dp(24), dp(8))
         }
         val tag = "dettagli@${System.identityHashCode(box)}"
-        val update = { fillDetails(a, box) }
+        val values = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        val faults = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(values)
+        box.addView(faults)
+        box.addView(TextView(a).apply {
+            setText(R.string.obd_read_only)
+            setTextColor(OFF)
+            textSize = 12f
+            setPadding(0, dp(12), 0, 0)
+        })
+        val diag = ObdDiagView(a) { searchCode(a, it) }
+        var shown = ""
+        fun update() {
+            val s = Obd.state
+            fillDetails(a, values)
+            diag.track(s, visible = true)
+            // Le anomalie solo se cambiano: ci sono pulsanti e codici da toccare.
+            val key = diag.key(s)
+            if (key == shown) return
+            shown = key
+            faults.removeAllViews()
+            diag.fill(faults, tr(R.string.obd_details_dtcs), s) { update() }
+        }
+        val listener: () -> Unit = { update() }
         val dialog = AlertDialog.Builder(a)
             .setTitle(R.string.obd_details_title)
             .setView(ScrollView(a).apply { addView(box) })
@@ -74,14 +98,14 @@ object ObdUi {
             // Il pulsante "Rileggi" non chiude la finestra.
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 Diag.log("OBD: rilettura dei codici richiesta")
-                Obd.requestDtcs()
+                diag.reread()
             }
         }
         dialog.setOnDismissListener {
-            Obd.removeListener(update)
+            Obd.removeListener(listener)
             Obd.release(tag)
         }
-        Obd.addListener(update)
+        Obd.addListener(listener)
         Obd.acquire(tag, all = true)
         if (Obd.state.status == Obd.Status.CONNECTED) Obd.requestDtcs()
         update()
@@ -131,33 +155,6 @@ object ObdUi {
                 missing.joinToString(", ") { it.label }), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })
         }
 
-        heading(tr(R.string.obd_details_dtcs))
-        s.mil?.let {
-            row(tr(R.string.obd_mil), tr(if (it) R.string.obd_mil_on else R.string.obd_mil_off), if (it) WAIT else OK)
-        }
-        val codes = s.dtcs
-        when {
-            s.dtcReading && s.status == Obd.Status.CONNECTED -> box.addView(text(tr(R.string.obd_dtc_reading), OFF, 14f))
-            s.status != Obd.Status.CONNECTED && codes == null -> box.addView(text(tr(R.string.obd_dtc_wait), OFF, 14f))
-            s.dtcFailed -> box.addView(text(tr(R.string.obd_dtc_failed), BAD, 14f))
-            codes == null -> box.addView(text(tr(R.string.obd_dtc_wait), OFF, 14f))
-            codes.isEmpty() -> box.addView(text(tr(R.string.obd_dtc_none), OK, 15f))
-            else -> {
-                codes.forEach { c ->
-                    box.addView(LinearLayout(a).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(0, dp(4), 0, dp(4))
-                        isClickable = true
-                        isFocusable = true
-                        setOnClickListener { searchCode(a, c) }
-                        addView(text(c, WAIT, 18f, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) })
-                        ObdDtcInfo.describe(c)?.let { addView(text(it, Color.WHITE, 13f)) }
-                    })
-                }
-                box.addView(text(tr(R.string.obd_dtc_tap), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })
-            }
-        }
-        box.addView(text(tr(R.string.obd_read_only), OFF, 12f).apply { setPadding(0, dp(12), 0, 0) })
     }
 
     /**

@@ -21,7 +21,7 @@ import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdDashStyle
-import dev.openboxauto.obd.ObdDtcInfo
+import dev.openboxauto.obd.ObdDiagView
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.ObdUi
 import dev.openboxauto.obd.ObdVehicle
@@ -34,7 +34,8 @@ import kotlin.math.roundToInt
  * Due pagine, scorrendo in orizzontale:
  * 1. il cruscotto ([ObdClusterView]) con lancette, spie e valori, nello stile scelto (nello
  *    stile K.I.T.T. i tasti finti si premono);
- * 2. tutti i valori, le anomalie del motore (spia e codici con la descrizione) e le funzioni:
+ * 2. tutti i valori, le anomalie del motore ([ObdDiagView]: codici, dati del guasto, controlli sulle
+ *    emissioni, test interni; in marcia solo spia e codici) e le funzioni:
  *    rileggere i codici, cancellarli (solo ad auto ferma e motore spento o al minimo, con doppia
  *    conferma; li ricontrolla anche [Obd] prima di mandare il mode 04), scegliere lo stile.
  *
@@ -160,6 +161,8 @@ open class CarObdActivity : Activity() {
         cluster.animate().translationX(if (p == 1) -w else 0f).setDuration(220).start()
         details.animate().translationX(if (p == 1) 0f else w).setDuration(220).start()
         drawDots()
+        // Ogni volta che si apre: la diagnosi si legge solo qui, non col cruscotto.
+        if (p == 1 && !diag.moving && !Obd.state.diagReading) Obd.requestDiagnosis()
     }
 
     private fun drawDots() {
@@ -184,6 +187,7 @@ open class CarObdActivity : Activity() {
             else -> ObdUi.status(s).first
         }
         cluster.update(s, msg)
+        diag.track(s, visible = page == 1)
         fillDetails(s)
         drawDots()
     }
@@ -193,9 +197,12 @@ open class CarObdActivity : Activity() {
     /** Cosa c'e' nella seconda pagina: si ricostruisce solo se cambia, se no si aggiornano i valori. */
     private var detailsKey = ""
     private val valueViews = mutableMapOf<ObdPid, TextView>()
+    private val diag by lazy { ObdDiagView(this) }
+    /** Colonne che scorrono: rifatta la pagina, restano dov'erano. */
+    private val scrolls = mutableListOf<ScrollView>()
 
     private fun fillDetails(s: Obd.State) {
-        val key = listOf(s.status, s.supported, s.dtcs, s.mil, s.dtcReading, s.dtcFailed, s.clear,
+        val key = listOf(diag.key(s), s.supported, s.clear,
             ObdDashStyle.get(this), root.width, root.height).joinToString("|")
         if (key == detailsKey) {
             for ((p, tv) in valueViews) tv.text = "${ObdUi.valueText(s, p)} ${p.unit}"
@@ -203,6 +210,8 @@ open class CarObdActivity : Activity() {
         }
         detailsKey = key
         valueViews.clear()
+        val kept = scrolls.map { it.scrollY }
+        scrolls.clear()
         details.removeAllViews()
         val wide = root.width > root.height * 1.25f
         val left = column()
@@ -211,16 +220,18 @@ open class CarObdActivity : Activity() {
         fillFaults(right, s)
         if (wide) {
             val row = LinearLayout(this).apply { setPadding(px(10f), px(6f), px(10f), px(22f)) }
-            row.addView(ScrollView(this).apply { addView(left) }, LinearLayout.LayoutParams(0, -1, 1f))
-            row.addView(ScrollView(this).apply { addView(right) }, LinearLayout.LayoutParams(0, -1, 1.15f))
+            row.addView(ScrollView(this).apply { addView(left); scrolls += this }, LinearLayout.LayoutParams(0, -1, 1f))
+            row.addView(ScrollView(this).apply { addView(right); scrolls += this }, LinearLayout.LayoutParams(0, -1, 1.3f))
             details.addView(row, FrameLayout.LayoutParams(-1, -1))
         } else {
             val both = column().apply { addView(left); addView(right) }
             details.addView(ScrollView(this).apply {
                 setPadding(px(6f), px(6f), px(6f), px(22f))
                 addView(both)
+                scrolls += this
             }, FrameLayout.LayoutParams(-1, -1))
         }
+        if (kept.size == scrolls.size) scrolls.forEachIndexed { i, v -> if (kept[i] > 0) v.post { v.scrollTo(0, kept[i]) } }
     }
 
     private fun column() = LinearLayout(this).apply {
@@ -263,34 +274,16 @@ open class CarObdActivity : Activity() {
     }
 
     private fun fillFaults(box: LinearLayout, s: Obd.State) {
-        heading(box, getString(R.string.obd_dash_faults))
-        s.mil?.let {
-            box.addView(label("${getString(R.string.obd_mil)}: ${getString(if (it) R.string.obd_mil_on else R.string.obd_mil_off)}",
-                if (it) ObdUi.WAIT else ObdUi.OK, 16f))
-        }
-        val codes = s.dtcs
         val connected = s.status == Obd.Status.CONNECTED
-        when {
-            s.dtcReading && connected -> box.addView(label(getString(R.string.obd_dtc_reading), ObdUi.OFF, 15f))
-            !connected && codes == null -> box.addView(label(getString(R.string.obd_dtc_wait), ObdUi.OFF, 15f))
-            s.dtcFailed -> box.addView(label(getString(R.string.obd_dtc_failed), ObdUi.BAD, 15f))
-            codes == null -> box.addView(label(getString(R.string.obd_dtc_wait), ObdUi.OFF, 15f))
-            codes.isEmpty() -> box.addView(label(getString(R.string.obd_dtc_none), ObdUi.OK, 16f))
-            else -> codes.forEach { c ->
-                box.addView(label(c, ObdUi.WAIT, 20f, true).apply {
-                    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                    setPadding(0, px(6f), 0, 0)
-                })
-                ObdDtcInfo.describe(c)?.let { box.addView(label(it, Color.WHITE, 14f)) }
-            }
-        }
+        diag.scale = scale
+        diag.fill(box, getString(R.string.obd_dash_faults), s) { detailsKey = ""; refresh() }
 
         heading(box, getString(R.string.obd_dash_functions))
         if (connected) box.addView(button(getString(R.string.obd_dtc_reread), 0xFF2A3340.toInt()) {
             Diag.log("Cruscotto OBD: rilettura dei codici")
-            Obd.requestDtcs()
+            diag.reread()
         })
-        if (connected && (!codes.isNullOrEmpty() || s.mil == true)) {
+        if (connected && !diag.moving && (!s.dtcs.isNullOrEmpty() || s.mil == true)) {
             box.addView(button(getString(R.string.obd_dtc_clear), 0xFF5A2621.toInt()) { askClear() })
             box.addView(label(getString(R.string.obd_dtc_clear_hint), ObdUi.OFF, 12f).apply { setPadding(0, px(2f), 0, px(4f)) })
         }
