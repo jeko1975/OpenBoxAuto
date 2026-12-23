@@ -12,12 +12,12 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
 /**
- * Dati OBD conservati nel tempo: storico della batteria ([BatteryHistory]) e registrazioni
- * ([ObdRecorder]). [Obd] passa qui ogni stato pubblicato: si mette solo in coda, conti e scritture
+ * Dati OBD conservati nel tempo: storico della batteria ([BatteryHistory]), dei guasti ([FaultHistory]) e
+ * registrazioni ([ObdRecorder]). [Obd] passa qui ogni stato pubblicato: si mette solo in coda, conti e scritture
  * li fa un thread suo, cosi' la lettura dell'adattatore e le lancette non aspettano il disco.
  *
  * I dati del simulatore stanno in una cartella a parte ([SIM]) e non si mescolano mai con quelli
- * dell'auto vera. Restano sul telefono e non entrano nel backup.
+ * dell'auto vera. Restano sul telefono; nel backup entra solo lo storico dei guasti, con la sua casella.
  */
 object ObdHistory {
     const val SIM = "sim"

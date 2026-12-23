@@ -75,7 +75,7 @@ object ObdUi {
             textSize = 12f
             setPadding(0, dp(12), 0, 0)
         })
-        val diag = ObdDiagView(a) { searchCode(a, it) }
+        val diag = ObdDiagView(a, onHistory = { dev.openboxauto.FaultHistoryActivity.open(a) }) { searchCode(a, it) }
         var shown = ""
         fun update() {
             val s = Obd.state
@@ -163,8 +163,8 @@ object ObdUi {
      * Cerca il codice in rete con marca e modello (i codici del costruttore cambiano da marca a
      * marca). Il telaio non va nella ricerca.
      */
-    private fun searchCode(a: Activity, code: String) {
-        val query = listOf(code, ObdVehicle.effectiveMake(a), ObdVehicle.model(a)).filter { it.isNotEmpty() }.joinToString(" ")
+    fun searchCode(a: Activity, code: String, car: dev.openboxauto.Garage.Car? = dev.openboxauto.Garage.current(a)) {
+        val query = listOf(code, car?.effectiveMake.orEmpty(), car?.model.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
         Diag.log("OBD: ricerca in rete del codice $code")
         val web = android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
             .putExtra(android.app.SearchManager.QUERY, query)

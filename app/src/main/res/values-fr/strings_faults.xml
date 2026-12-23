@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Storico dei guasti OBD (obd/FaultHistory.kt, FaultHistoryActivity.kt). -->
+<resources>
+    <string name="fh_title">Historique des défauts</string>
+    <string name="fh_row">Quand chaque code est apparu, s\'il est revenu et quand il a été effacé</string>
+    <string name="fh_empty">Aucun défaut dans l\'historique. Les codes s\'ajoutent tout seuls quand l\'app les lit dans la voiture.</string>
+    <string name="fh_none_seen">Aucun défaut vu jusqu\'ici. Dernière lecture complète des codes mémorisés : %1$s</string>
+    <string name="fh_read_at">Dernière lecture complète des codes mémorisés : %1$s</string>
+    <string name="fh_active">Présents à la dernière lecture</string>
+    <string name="fh_past">Plus présents, ou à revérifier</string>
+    <string name="fh_first_new">Apparu le %1$s</string>
+    <string name="fh_first_seen">Vu pour la première fois le %1$s</string>
+    <string name="fh_before">La lecture complète précédente, du %1$s, ne l\'avait pas</string>
+    <string name="fh_seen_note">Il n\'y avait pas de lecture complète antérieure pour comparer : le défaut peut être plus ancien</string>
+    <string name="fh_still_note">Vu à la première lecture après l\'effacement : soit il n\'a pas été effacé, soit il est revenu aussitôt</string>
+    <string name="fh_last">Vu pour la dernière fois</string>
+    <string name="fh_gone_on">Absent le %1$s</string>
+    <string name="fh_after_back">Effacé le %1$s, revenu le %2$s</string>
+    <string name="fh_after_still">Effacé le %1$s, encore présent à la lecture suivante</string>
+    <string name="fh_after_none">Effacé le %1$s, pas revenu depuis</string>
+    <string name="fh_after_unknown">Effacé le %1$s, pas encore relu</string>
+    <string name="fh_kind_stored">Mémorisé</string>
+    <string name="fh_kind_pending">En attente</string>
+    <string name="fh_kind_permanent">Permanent</string>
+    <string name="fh_is_present">Présent</string>
+    <string name="fh_is_absent">Absent</string>
+    <string name="fh_is_cleared">Effacé, à relire</string>
+    <string name="fh_state_at">%1$s · lecture du %2$s</string>
+    <string name="fh_status">Où il en est</string>
+    <string name="fh_timeline">Au fil du temps</string>
+    <string name="fh_ev_seen">Vu pour la première fois</string>
+    <string name="fh_ev_new">Apparu</string>
+    <string name="fh_ev_gone">N\'était plus là</string>
+    <string name="fh_ev_cleared">Effacé depuis l\'app</string>
+    <string name="fh_ev_still">Encore là après l\'effacement</string>
+    <string name="fh_ev_back">Réapparu</string>
+    <string name="fh_km_about">environ %1$s</string>
+    <string name="fh_freeze_read">Valeurs lues le %1$s</string>
+    <string name="fh_search">Chercher le code sur le web</string>
+    <string name="fh_how">Comment le lire</string>
+    <string name="fh_how_text">Les dates sont celles des lectures de l\'app, pas du défaut : l\'app ne sait que ce qu\'elle lit quand elle est connectée.\n\n« Apparu » veut dire qu\'une lecture complète antérieure n\'avait pas le code. « Vu pour la première fois » veut dire que cette lecture n\'existait pas : il peut être plus ancien.\n\nUn code n\'est considéré comme disparu qu\'après une lecture complète et réussie du même type, à laquelle a répondu le calculateur qui l\'avait donné. Une lecture échouée ou incomplète n\'enlève rien.\n\nL\'historique contient des codes, des dates et des valeurs du moteur, ni le numéro de châssis ni la plaque. Il reste sur ce téléphone et n\'entre dans le fichier de sauvegarde que si vous laissez sa case cochée.</string>
+    <string name="fh_keep_on">À chaque lecture des codes, pour chaque voiture du garage</string>
+    <string name="fh_keep_off">Désactivé : les nouvelles lectures ne s\'ajoutent pas</string>
+    <string name="fh_clear_ask">Supprimer tout l\'historique des défauts de cette voiture ? Il ne pourra pas être récupéré. Les codes dans la voiture ne sont pas touchés.</string>
+    <string name="fh_backup_include">Historique des défauts des voitures</string>
+    <string name="fh_backup_count">Voitures avec un historique des défauts : %1$d</string>
+    <string name="fh_backup_added">L\'historique des défauts est fusionné avec celui de ce téléphone.</string>
+    <plurals name="fh_returns">
+        <item quantity="one">Réapparu %d fois</item>
+        <item quantity="many">Réapparu %d fois</item>
+        <item quantity="other">Réapparu %d fois</item>
+    </plurals>
+</resources>

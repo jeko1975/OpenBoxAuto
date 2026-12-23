@@ -25,8 +25,11 @@ data class Reply(val messages: List<EcuMessage>, val outcome: Outcome, val garbl
 
 data class EcuCode(val code: String, val ecu: String)
 
-/** Codici di un tipo (memorizzati, in attesa, permanenti). [partial] = qualche risposta non era leggibile. */
-data class CodeList(val outcome: Outcome, val codes: List<EcuCode> = emptyList(), val partial: Boolean = false)
+/**
+ * Codici di un tipo (memorizzati, in attesa, permanenti). [partial] = qualche risposta non era leggibile;
+ * [ecus] = chi ha risposto, anche senza codici ("" se non si sa, vuoto se nessuno lo dice).
+ */
+data class CodeList(val outcome: Outcome, val codes: List<EcuCode> = emptyList(), val partial: Boolean = false, val ecus: Set<String> = emptySet())
 
 /**
  * Codici letti col servizio 19 ([Psa.FAULTS]). [detail] per il registro: "P1435-13/2F" (codice, tipo di guasto,
@@ -328,7 +331,7 @@ object DiagDecoder {
             }
             for (i in 0 until data.size / 2) Dtc.decode(data[i * 2], data[i * 2 + 1])?.let { out += EcuCode(it, m.ecu) }
         }
-        return CodeList(Outcome.OK, out.distinct(), reply.garbled || short)
+        return CodeList(Outcome.OK, out.distinct(), reply.garbled || short, reply.messages.map { it.ecu }.toSet())
     }
 
     const val UDS_WAIT = "7F1978"

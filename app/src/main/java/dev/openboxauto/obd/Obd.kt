@@ -140,6 +140,8 @@ object Obd {
     private const val PSA_LOG_MS = 5 * 60_000L
     /** Adattatore ([ObdSource.key]) che dopo le letture PSA non torna a quelle standard: con lui non si riprova. */
     private var psaRefusedBy = ""
+    /** Auto riconosciuta dal telaio in questo collegamento: cambiare auto nel garage non le da' i guasti di questa. */
+    private var linkCar = ""
 
     fun addListener(l: () -> Unit) = synchronized(listeners) { listeners += l }
     fun removeListener(l: () -> Unit) = synchronized(listeners) { listeners -= l }
@@ -309,6 +311,8 @@ object Obd {
                 }
                 Diag.log("OBD: collegato a $name (${elm.version}, protocollo ${elm.protocol}), PID: " +
                     supported.filter { ObdPid.of(it) != null }.joinToString(" ") { "%02X".format(it) })
+                linkCar = ""
+                FaultHistory.onLink()
                 readVin(context, elm, source)
                 val fuelType = if (ObdPid.FUEL_TYPE in supported) try { elm.readByte(ObdPid.FUEL_TYPE) } catch (e: java.io.IOException) { null } else null
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
@@ -548,6 +552,7 @@ object Obd {
             Diag.log("OBD: telaio letto: costruttore ${d?.make ?: vin.take(3)}, paese ${d?.country ?: "?"}, anno ${d?.year ?: "?"}")
         }
         dev.openboxauto.Garage.onVinRead(context, vin, source)
+        if (source.kind != ObdSource.Kind.SIMULATOR) linkCar = dev.openboxauto.Garage.current(context)?.id.orEmpty()
     }
 
     /**
@@ -572,6 +577,7 @@ object Obd {
             false
         }
         Diag.log(if (ok) "OBD: codici cancellati" else "OBD: l'auto non ha accettato la cancellazione")
+        if (ok) history { c, car, sim -> FaultHistory.onClear(c, car, sim) }
         // I controlli sulle emissioni sono ripartiti da zero: chi li mostrava li rivuole aggiornati.
         val again = state.diag?.sinceClear != null
         if (again) diagRequested = true
@@ -599,6 +605,12 @@ object Obd {
             stored.outcome == Outcome.OK -> stored.codes.map { it.code }.distinct()
             stored.outcome == Outcome.NO_ANSWER && status?.second == 0 -> emptyList()
             else -> null
+        }
+        // Lo storico vuole le letture come sono andate, non i codici tenuti da quella prima.
+        val silent = stored.outcome == Outcome.NO_ANSWER && status?.second == 0
+        history { c, car, sim ->
+            FaultHistory.onRead(c, car, sim, listOfNotNull(FaultKind.STORED to if (silent) CodeList(Outcome.OK) else stored,
+                maker?.let { FaultKind.MAKER to it }).toMap(), status?.second)
         }
         // Una lettura PSA andata male non fa sparire i codici di prima: tornerebbero come nuovi, con un altro avviso.
         val known = (if (maker?.outcome == Outcome.FAILED) state.diag?.maker else maker)?.codes.orEmpty().map { it.code }
@@ -669,6 +681,10 @@ object Obd {
                 "dati del guasto ${freeze.outcome} ${freeze.frames.joinToString(" ") { "${it.code} (${it.values.size} valori)" }}, " +
                 "controlli ${clear.outcome} ${clear.ecus.joinToString(" | ") { e -> "${if (e.diesel) "diesel" else "benzina"} ${e.done.count { it.value }}/${e.done.size}" }}, " +
                 "nel viaggio ${trip.outcome}")
+            history { c, car, sim ->
+                FaultHistory.onRead(c, car, sim, mapOf(FaultKind.PENDING to pending, FaultKind.PERMANENT to permanent))
+                FaultHistory.onDiagnosis(c, car, sim, freeze, clear, trip)
+            }
             publish(gen, state.copy(diagReading = false))
         }
         if (testsRequested) {
@@ -680,6 +696,14 @@ object Obd {
             publish(gen, state.copy(testsReading = false))
         }
         return state
+    }
+
+    /** Storico dei guasti dell'auto collegata; il simulatore ha il suo. */
+    private fun history(block: (android.content.Context, String, Boolean) -> Unit) {
+        val context = OpenBoxApp.instance
+        val sim = sourceKey == ObdSource(ObdSource.Kind.SIMULATOR).key
+        val car = linkCar.takeIf { !sim && it.isNotEmpty() && dev.openboxauto.Garage.get(context, it) != null } ?: ObdHistory.carKey(context, sim)
+        block(context, car, sim)
     }
 
     private fun text(c: CodeList): String =

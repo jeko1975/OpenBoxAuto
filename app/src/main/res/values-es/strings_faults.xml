@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Storico dei guasti OBD (obd/FaultHistory.kt, FaultHistoryActivity.kt). -->
+<resources>
+    <string name="fh_title">Historial de averías</string>
+    <string name="fh_row">Cuándo apareció cada código, si volvió y cuándo se borró</string>
+    <string name="fh_empty">No hay averías en el historial. Los códigos se añaden solos cuando la app los lee del coche.</string>
+    <string name="fh_none_seen">Ninguna avería vista hasta ahora. Última lectura completa de los códigos memorizados: %1$s</string>
+    <string name="fh_read_at">Última lectura completa de los códigos memorizados: %1$s</string>
+    <string name="fh_active">Presentes en la última lectura</string>
+    <string name="fh_past">Ya no presentes, o por comprobar</string>
+    <string name="fh_first_new">Apareció el %1$s</string>
+    <string name="fh_first_seen">Visto por primera vez el %1$s</string>
+    <string name="fh_before">La lectura completa anterior, del %1$s, no lo tenía</string>
+    <string name="fh_seen_note">Antes no había una lectura completa con la que compararlo: la avería puede ser más antigua</string>
+    <string name="fh_still_note">Visto en la primera lectura tras el borrado: o no se borró, o volvió enseguida</string>
+    <string name="fh_last">Visto por última vez</string>
+    <string name="fh_gone_on">El %1$s ya no estaba</string>
+    <string name="fh_after_back">Borrado el %1$s, volvió el %2$s</string>
+    <string name="fh_after_still">Borrado el %1$s, seguía ahí en la lectura siguiente</string>
+    <string name="fh_after_none">Borrado el %1$s, no ha vuelto desde entonces</string>
+    <string name="fh_after_unknown">Borrado el %1$s, aún sin releer</string>
+    <string name="fh_kind_stored">Memorizado</string>
+    <string name="fh_kind_pending">Pendiente</string>
+    <string name="fh_kind_permanent">Permanente</string>
+    <string name="fh_is_present">Presente</string>
+    <string name="fh_is_absent">Ausente</string>
+    <string name="fh_is_cleared">Borrado, por releer</string>
+    <string name="fh_state_at">%1$s · lectura del %2$s</string>
+    <string name="fh_status">Cómo está ahora</string>
+    <string name="fh_timeline">En el tiempo</string>
+    <string name="fh_ev_seen">Visto por primera vez</string>
+    <string name="fh_ev_new">Apareció</string>
+    <string name="fh_ev_gone">Ya no estaba</string>
+    <string name="fh_ev_cleared">Borrado desde la app</string>
+    <string name="fh_ev_still">Sigue ahí tras el borrado</string>
+    <string name="fh_ev_back">Volvió a aparecer</string>
+    <string name="fh_km_about">unos %1$s</string>
+    <string name="fh_freeze_read">Valores leídos el %1$s</string>
+    <string name="fh_search">Buscar el código en la red</string>
+    <string name="fh_how">Cómo se lee</string>
+    <string name="fh_how_text">Las fechas son las de las lecturas de la app, no las de la avería: la app solo sabe lo que lee mientras está conectada.\n\n«Apareció» quiere decir que una lectura completa anterior no tenía el código. «Visto por primera vez» quiere decir que esa lectura no existía, así que puede ser más antiguo.\n\nUn código solo se da por desaparecido tras una lectura completa y correcta del mismo tipo, a la que respondió la centralita que lo había dado. Una lectura fallida o incompleta no quita nada.\n\nEl historial contiene códigos, fechas y valores del motor, no el bastidor ni la matrícula. Se queda en este teléfono y entra en la copia de seguridad solo si dejas marcada su casilla.</string>
+    <string name="fh_keep_on">En cada lectura de los códigos, para cada coche del garaje</string>
+    <string name="fh_keep_off">Desactivado: las lecturas nuevas no se añaden</string>
+    <string name="fh_clear_ask">¿Borrar todo el historial de averías de este coche? No se puede recuperar. Los códigos del coche no se tocan.</string>
+    <string name="fh_backup_include">Historial de averías de los coches</string>
+    <string name="fh_backup_count">Coches con historial de averías: %1$d</string>
+    <string name="fh_backup_added">El historial de averías se une al de este teléfono.</string>
+    <plurals name="fh_returns">
+        <item quantity="one">Volvió a aparecer %d vez</item>
+        <item quantity="many">Volvió a aparecer %d veces</item>
+        <item quantity="other">Volvió a aparecer %d veces</item>
+    </plurals>
+</resources>

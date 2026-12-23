@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Storico dei guasti OBD (obd/FaultHistory.kt, FaultHistoryActivity.kt). -->
+<resources>
+    <string name="fh_title">Fehlerverlauf</string>
+    <string name="fh_row">Wann jeder Code aufgetreten ist, ob er wiederkam und wann er gelöscht wurde</string>
+    <string name="fh_empty">Keine Fehler im Verlauf. Codes kommen von selbst dazu, wenn die App sie aus dem Auto liest.</string>
+    <string name="fh_none_seen">Bisher kein Fehler gesehen. Letzte vollständige Lesung der gespeicherten Codes: %1$s</string>
+    <string name="fh_read_at">Letzte vollständige Lesung der gespeicherten Codes: %1$s</string>
+    <string name="fh_active">Bei der letzten Lesung vorhanden</string>
+    <string name="fh_past">Nicht mehr vorhanden oder noch zu prüfen</string>
+    <string name="fh_first_new">Aufgetreten am %1$s</string>
+    <string name="fh_first_seen">Erstmals gesehen am %1$s</string>
+    <string name="fh_before">Die vollständige Lesung davor, am %1$s, enthielt ihn nicht</string>
+    <string name="fh_seen_note">Davor gab es keine vollständige Lesung zum Vergleich: der Fehler kann älter sein</string>
+    <string name="fh_still_note">Bei der ersten Lesung nach dem Löschen gesehen: entweder nicht gelöscht oder sofort wieder da</string>
+    <string name="fh_last">Zuletzt gesehen</string>
+    <string name="fh_gone_on">Am %1$s nicht mehr da</string>
+    <string name="fh_after_back">Gelöscht am %1$s, wieder da am %2$s</string>
+    <string name="fh_after_still">Gelöscht am %1$s, bei der nächsten Lesung noch da</string>
+    <string name="fh_after_none">Gelöscht am %1$s, seitdem nicht wieder da</string>
+    <string name="fh_after_unknown">Gelöscht am %1$s, noch nicht erneut gelesen</string>
+    <string name="fh_kind_stored">Gespeichert</string>
+    <string name="fh_kind_pending">Ausstehend</string>
+    <string name="fh_kind_permanent">Permanent</string>
+    <string name="fh_is_present">Vorhanden</string>
+    <string name="fh_is_absent">Nicht vorhanden</string>
+    <string name="fh_is_cleared">Gelöscht, noch erneut zu lesen</string>
+    <string name="fh_state_at">%1$s · Lesung vom %2$s</string>
+    <string name="fh_status">Aktueller Stand</string>
+    <string name="fh_timeline">Im Lauf der Zeit</string>
+    <string name="fh_ev_seen">Erstmals gesehen</string>
+    <string name="fh_ev_new">Aufgetreten</string>
+    <string name="fh_ev_gone">Nicht mehr da</string>
+    <string name="fh_ev_cleared">Mit der App gelöscht</string>
+    <string name="fh_ev_still">Nach dem Löschen noch da</string>
+    <string name="fh_ev_back">Wieder aufgetreten</string>
+    <string name="fh_km_about">etwa %1$s</string>
+    <string name="fh_freeze_read">Werte gelesen am %1$s</string>
+    <string name="fh_search">Code im Internet suchen</string>
+    <string name="fh_how">So liest man ihn</string>
+    <string name="fh_how_text">Die Daten sind die der Lesungen der App, nicht des Fehlers: die App weiß nur, was sie liest, solange sie verbunden ist.\n\n„Aufgetreten“ heißt, dass eine frühere vollständige Lesung den Code nicht enthielt. „Erstmals gesehen“ heißt, dass es keine solche Lesung gab: er kann älter sein.\n\nEin Code gilt erst als verschwunden, wenn eine vollständige, erfolgreiche Lesung derselben Art vorliegt, auf die das Steuergerät geantwortet hat, von dem er kam. Eine fehlgeschlagene oder unvollständige Lesung entfernt nichts.\n\nDer Verlauf enthält Codes, Daten und Motorwerte, weder Fahrgestellnummer noch Kennzeichen. Er bleibt auf diesem Telefon und kommt nur in die Sicherungsdatei, wenn das Kästchen gesetzt bleibt.</string>
+    <string name="fh_keep_on">Bei jeder Lesung der Codes, für jedes Auto in der Garage</string>
+    <string name="fh_keep_off">Aus: neue Lesungen werden nicht hinzugefügt</string>
+    <string name="fh_clear_ask">Den ganzen Fehlerverlauf dieses Autos löschen? Er lässt sich nicht wiederherstellen. Die Codes im Auto bleiben unberührt.</string>
+    <string name="fh_backup_include">Fehlerverlauf der Autos</string>
+    <string name="fh_backup_count">Autos mit Fehlerverlauf: %1$d</string>
+    <string name="fh_backup_added">Der Fehlerverlauf wird mit dem auf diesem Telefon zusammengeführt.</string>
+    <plurals name="fh_returns">
+        <item quantity="one">%d-mal wieder aufgetreten</item>
+        <item quantity="other">%d-mal wieder aufgetreten</item>
+    </plurals>
+</resources>

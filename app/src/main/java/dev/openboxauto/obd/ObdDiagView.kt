@@ -17,9 +17,9 @@ import dev.openboxauto.trn
  * Pagina delle anomalie: spia, codici per tipo, dati salvati al momento del guasto, controlli
  * sulle emissioni e test interni. La stessa nel cruscotto OBD (auto e telefono) e nei dettagli
  * sul telefono; in marcia solo spia e codici. [scale] moltiplica misure e testi; [onCode] =
- * tocco su un codice (sul telefono lo cerca in rete).
+ * tocco su un codice (sul telefono lo cerca in rete); [onHistory] = apre lo storico dei guasti (solo sul telefono).
  */
-class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit)? = null) {
+class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? = null, private val onCode: ((String) -> Unit)? = null) {
 
     var scale = 1f
     /** L'auto si muove: con isteresi, per non cambiare pagina a ogni semaforo. */
@@ -32,7 +32,8 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
     private fun by(ecu: String) = if (many && ecu.isNotEmpty()) " · " + tr(R.string.obd_diag_ecu, ecu) else ""
     /** Cosa si vede: se non cambia non serve ricostruire. */
     fun key(s: Obd.State): String =
-        listOf(s.status, s.mil, s.dtcs, s.dtcReading, s.dtcFailed, s.diag, s.diagReading, s.testsReading, moving, allTests).joinToString("|")
+        listOf(s.status, s.mil, s.dtcs, s.dtcReading, s.dtcFailed, s.diag, s.diagReading, s.testsReading, moving, allTests,
+            FaultText.briefKey(FaultHistory.live)).joinToString("|")
 
     /**
      * Da chiamare a ogni aggiornamento: tiene il conto del movimento e, con la pagina aperta e
@@ -112,6 +113,7 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
         val above = d.stored.codes.map { it.code }.toSet()
         val maker = d.maker?.let { l -> l.copy(codes = l.codes.filter { it.code !in above }) }
         if (maker != null) codes(R.string.obd_diag_maker, R.string.obd_diag_maker_hint, maker, s.dtcReading)
+        if (onHistory != null && !moving) button(tr(R.string.fh_title)) { onHistory.invoke() }
         if (moving) {
             line(tr(R.string.obd_diag_moving), ObdUi.OFF, 13f, top = 10f)
             return@with
@@ -143,6 +145,7 @@ class ObdDiagView(private val a: Activity, private val onCode: ((String) -> Unit
                     typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                 })
                 ObdDtcInfo.describe(c.code, psa)?.let { addView(label(it, Color.WHITE, 14f)) }
+                FaultHistory.live?.faults?.get(c.code)?.let { addView(label(FaultText.brief(it), ObdUi.OFF, 13f)) }
                 if (many && c.ecu.isNotEmpty()) addView(label(tr(R.string.obd_diag_ecu, c.ecu), ObdUi.OFF, 12f))
                 onCode?.let { tap -> isClickable = true; isFocusable = true; setOnClickListener { tap(c.code) } }
             })

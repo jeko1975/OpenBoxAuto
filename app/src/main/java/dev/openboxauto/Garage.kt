@@ -134,6 +134,7 @@ object Garage {
         save(context, list, if (current == id) list.firstOrNull()?.id.orEmpty() else null)
         dev.openboxauto.obd.BatteryHistory.clear(context, id, sim = false)
         CarKm.clear(context, id)
+        dev.openboxauto.obd.FaultHistory.clear(context, id, sim = false)
         Diag.log("Garage: auto tolta, ne restano ${list.size}")
     }
 

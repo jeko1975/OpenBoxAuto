@@ -107,10 +107,13 @@ class ObdSettingsActivity : Activity() {
         }
         PhoneUi.addSection(page, card)
 
-        // ---- storico: batteria e registrazioni ----
+        // ---- storico: batteria, guasti e registrazioni ----
         val history = PhoneUi.section(this, getString(R.string.hist_section))
         PhoneUi.row(history, R.drawable.ic_battery, PhoneUi.GREEN, getString(R.string.bat_title), getString(R.string.bat_row)) {
             startActivity(Intent(this, BatteryHistoryActivity::class.java))
+        }
+        PhoneUi.row(history, R.drawable.ic_obd, PhoneUi.AMBER, getString(R.string.fh_title), getString(R.string.fh_row)) {
+            FaultHistoryActivity.open(this)
         }
         PhoneUi.row(history, R.drawable.ic_list, PhoneUi.CORAL, getString(R.string.rec_title), getString(R.string.rec_row)) {
             startActivity(Intent(this, ObdRecordingsActivity::class.java))

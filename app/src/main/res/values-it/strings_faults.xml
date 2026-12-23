@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Storico dei guasti OBD (obd/FaultHistory.kt, FaultHistoryActivity.kt). -->
+<resources>
+    <string name="fh_title">Storico dei guasti</string>
+    <string name="fh_row">Quando è comparso ogni codice, se è tornato e quando è stato cancellato</string>
+    <string name="fh_empty">Nessun guasto nello storico. I codici si aggiungono da soli quando l\'app li legge dall\'auto.</string>
+    <string name="fh_none_seen">Nessun guasto visto finora. Ultima lettura completa dei codici memorizzati: %1$s</string>
+    <string name="fh_read_at">Ultima lettura completa dei codici memorizzati: %1$s</string>
+    <string name="fh_active">Presenti all\'ultima lettura</string>
+    <string name="fh_past">Non più presenti, o da ricontrollare</string>
+    <string name="fh_first_new">Comparso il %1$s</string>
+    <string name="fh_first_seen">Visto la prima volta il %1$s</string>
+    <string name="fh_before">La lettura completa di prima, del %1$s, non l\'aveva</string>
+    <string name="fh_seen_note">Prima non c\'era una lettura completa con cui confrontarlo: il guasto può essere più vecchio</string>
+    <string name="fh_still_note">Visto alla prima lettura dopo la cancellazione: o non si è cancellato, o è tornato subito</string>
+    <string name="fh_last">Visto l\'ultima volta</string>
+    <string name="fh_gone_on">Il %1$s non c\'era più</string>
+    <string name="fh_after_back">Cancellato il %1$s, tornato il %2$s</string>
+    <string name="fh_after_still">Cancellato il %1$s, alla lettura dopo c\'era ancora</string>
+    <string name="fh_after_none">Cancellato il %1$s, da allora non è tornato</string>
+    <string name="fh_after_unknown">Cancellato il %1$s, non ancora riletto</string>
+    <string name="fh_kind_stored">Memorizzato</string>
+    <string name="fh_kind_pending">In attesa</string>
+    <string name="fh_kind_permanent">Permanente</string>
+    <string name="fh_is_present">Presente</string>
+    <string name="fh_is_absent">Assente</string>
+    <string name="fh_is_cleared">Cancellato, da rileggere</string>
+    <string name="fh_state_at">%1$s · lettura del %2$s</string>
+    <string name="fh_status">Com\'è adesso</string>
+    <string name="fh_timeline">Nel tempo</string>
+    <string name="fh_ev_seen">Visto la prima volta</string>
+    <string name="fh_ev_new">Comparso</string>
+    <string name="fh_ev_gone">Non c\'era più</string>
+    <string name="fh_ev_cleared">Cancellato dall\'app</string>
+    <string name="fh_ev_still">Ancora presente dopo la cancellazione</string>
+    <string name="fh_ev_back">Ricomparso</string>
+    <string name="fh_km_about">circa %1$s</string>
+    <string name="fh_freeze_read">Valori letti il %1$s</string>
+    <string name="fh_search">Cerca il codice in rete</string>
+    <string name="fh_how">Come si legge</string>
+    <string name="fh_how_text">Le date sono quelle delle letture dell\'app, non del guasto: l\'app sa solo quello che legge quando è collegata.\n\n«Comparso» vuol dire che una lettura completa di prima non aveva il codice. «Visto la prima volta» vuol dire che quella lettura non c\'era, quindi può essere più vecchio.\n\nUn codice si dà per sparito solo dopo una lettura completa e riuscita dello stesso tipo, a cui ha risposto la centralina che lo aveva dato. Una lettura fallita o incompleta non toglie niente.\n\nLo storico contiene codici, date e valori del motore, non il telaio né la targa. Resta su questo telefono ed entra nel file di backup solo se lasci la sua casella.</string>
+    <string name="fh_keep_on">A ogni lettura dei codici, per ogni auto del garage</string>
+    <string name="fh_keep_off">Spento: le letture nuove non si aggiungono</string>
+    <string name="fh_clear_ask">Cancellare tutto lo storico dei guasti di quest\'auto? Non si può recuperare. I codici nell\'auto non si toccano.</string>
+    <string name="fh_backup_include">Storico dei guasti delle auto</string>
+    <string name="fh_backup_count">Auto con lo storico dei guasti: %1$d</string>
+    <string name="fh_backup_added">Lo storico dei guasti si unisce a quello di questo telefono.</string>
+    <plurals name="fh_returns">
+        <item quantity="one">Ricomparso %d volta</item>
+        <item quantity="many">Ricomparso %d volte</item>
+        <item quantity="other">Ricomparso %d volte</item>
+    </plurals>
+</resources>

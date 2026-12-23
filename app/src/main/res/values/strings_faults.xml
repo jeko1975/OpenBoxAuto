@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OBD fault history (obd/FaultHistory.kt, FaultHistoryActivity.kt). -->
+<resources>
+    <string name="fh_title">Fault history</string>
+    <string name="fh_row">When each code appeared, whether it came back and when it was cleared</string>
+    <string name="fh_empty">No faults in the history. Codes are added by themselves when the app reads them from the car.</string>
+    <string name="fh_none_seen">No fault seen so far. Last full reading of the stored codes: %1$s</string>
+    <string name="fh_read_at">Last full reading of the stored codes: %1$s</string>
+    <string name="fh_active">Present at the last reading</string>
+    <string name="fh_past">No longer present, or to be checked</string>
+    <string name="fh_first_new">Appeared on %1$s</string>
+    <string name="fh_first_seen">First seen on %1$s</string>
+    <string name="fh_before">The previous full reading, on %1$s, did not have it</string>
+    <string name="fh_seen_note">There was no earlier full reading to compare with: the fault may be older</string>
+    <string name="fh_still_note">Seen at the first reading after clearing: either it was not cleared, or it came back at once</string>
+    <string name="fh_last">Last seen</string>
+    <string name="fh_gone_on">No longer there on %1$s</string>
+    <string name="fh_after_back">Cleared on %1$s, back on %2$s</string>
+    <string name="fh_after_still">Cleared on %1$s, still there at the next reading</string>
+    <string name="fh_after_none">Cleared on %1$s, not back since</string>
+    <string name="fh_after_unknown">Cleared on %1$s, not read again yet</string>
+    <string name="fh_kind_stored">Stored</string>
+    <string name="fh_kind_pending">Pending</string>
+    <string name="fh_kind_permanent">Permanent</string>
+    <string name="fh_is_present">Present</string>
+    <string name="fh_is_absent">Absent</string>
+    <string name="fh_is_cleared">Cleared, to be read again</string>
+    <string name="fh_state_at">%1$s · reading of %2$s</string>
+    <string name="fh_status">How it stands</string>
+    <string name="fh_timeline">Over time</string>
+    <string name="fh_ev_seen">First seen</string>
+    <string name="fh_ev_new">Appeared</string>
+    <string name="fh_ev_gone">No longer there</string>
+    <string name="fh_ev_cleared">Cleared from the app</string>
+    <string name="fh_ev_still">Still there after clearing</string>
+    <string name="fh_ev_back">Came back</string>
+    <string name="fh_km_about">about %1$s</string>
+    <string name="fh_freeze_read">Values read on %1$s</string>
+    <string name="fh_search">Search the code on the web</string>
+    <string name="fh_how">How to read it</string>
+    <string name="fh_how_text">Dates are those of the app\'s readings, not of the fault: the app only knows what it reads while it is connected.\n\n\"Appeared\" means an earlier full reading did not have the code. \"First seen\" means there was no such reading, so it may be older.\n\nA code counts as gone only after a full, successful reading of the same type, answered by the computer that had given it. A failed or incomplete reading removes nothing.\n\nThe history holds codes, dates and engine values, not the VIN or the number plate. It stays on this phone and goes into the backup file only if you tick it.</string>
+    <string name="fh_keep_on">At every reading of the codes, for each car in the garage</string>
+    <string name="fh_keep_off">Off: new readings are not added</string>
+    <string name="fh_clear_ask">Delete this car\'s whole fault history? It cannot be recovered. The codes in the car are not touched.</string>
+    <string name="fh_backup_include">Fault history of the cars</string>
+    <string name="fh_backup_count">Cars with a fault history: %1$d</string>
+    <string name="fh_backup_added">The fault history is merged with the one on this phone.</string>
+    <plurals name="fh_returns">
+        <item quantity="one">Came back %d time</item>
+        <item quantity="other">Came back %d times</item>
+    </plurals>
+</resources>

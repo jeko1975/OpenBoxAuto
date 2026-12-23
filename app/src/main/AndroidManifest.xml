@@ -160,6 +160,9 @@
             android:name=".BatteryHistoryActivity"
             android:exported="false" />
         <activity
+            android:name=".FaultHistoryActivity"
+            android:exported="false" />
+        <activity
             android:name=".ObdRecordingsActivity"
             android:exported="false" />
         <activity

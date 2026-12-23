@@ -204,7 +204,9 @@ open class CarObdActivity : Activity() {
     /** Cosa c'e' nella seconda pagina: si ricostruisce solo se cambia, se no si aggiornano i valori. */
     private var detailsKey = ""
     private val valueViews = mutableMapOf<ObdPid, TextView>()
-    private val diag by lazy { ObdDiagView(this) }
+    private val diag by lazy { ObdDiagView(this, onHistory) }
+    /** Lo storico dei guasti e' una pagina del telefono: sull'auto sotto i codici c'e' il riassunto. */
+    protected open val onHistory: (() -> Unit)? = null
     /** Colonne che scorrono: rifatta la pagina, restano dov'erano. */
     private val scrolls = mutableListOf<ScrollView>()
 
@@ -375,4 +377,6 @@ class CarObdActivity2 : CarObdActivity()
  * Cruscotto OBD aperto dalla dashboard del telefono, nel suo task: si vede anche con il telefono
  * non collegato ad Android Auto; Indietro torna alla dashboard.
  */
-class PhoneObdActivity : CarObdActivity()
+class PhoneObdActivity : CarObdActivity() {
+    override val onHistory = { dev.openboxauto.FaultHistoryActivity.open(this) }
+}

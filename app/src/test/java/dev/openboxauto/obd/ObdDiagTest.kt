@@ -64,13 +64,15 @@ class ObdDiagTest {
     /** Con le intestazioni si sa chi risponde: CAN a 11 e 29 bit, KWP2000 e ISO 9141. */
     @Test fun intestazioni() {
         fun stored(s: SimScenario) = elm(s).let { e -> e.diagnosis { e.codes(3) } }
-        assertEquals(CodeList(Outcome.OK, listOf(EcuCode("P0133", "7E8"), EcuCode("P0420", "7E8"))), stored(SimScenario.FAULTS))
+        assertEquals(CodeList(Outcome.OK, listOf(EcuCode("P0133", "7E8"), EcuCode("P0420", "7E8")), ecus = setOf("7E8")), stored(SimScenario.FAULTS))
+        // Chi risponde senza codici si sa lo stesso: serve allo storico dei guasti.
+        assertEquals(setOf("7E8", "7E9"), elm(SimScenario.MULTI).let { e -> e.diagnosis { e.codes(7) } }.ecus)
         val multi = stored(SimScenario.MULTI).codes.groupBy({ it.ecu }, { it.code })
         assertEquals(mapOf("7E8" to listOf("P0133", "P0420", "P0171", "P1456"), "7E9" to listOf("P0700")), multi)
         val can29 = stored(SimScenario.CAN29).codes.groupBy({ it.ecu }, { it.code })
         assertEquals(mapOf("10" to listOf("P0133", "P0420", "P0171", "P1456"), "18" to listOf("P0700")), can29)
         for (s in listOf(SimScenario.KLINE, SimScenario.ISO)) {
-            assertEquals(s.name, CodeList(Outcome.OK, listOf(EcuCode("P0133", "10"), EcuCode("P0420", "10"))), stored(s))
+            assertEquals(s.name, CodeList(Outcome.OK, listOf(EcuCode("P0133", "10"), EcuCode("P0420", "10")), ecus = setOf("10")), stored(s))
         }
     }
 
@@ -164,9 +166,9 @@ class ObdDiagTest {
     }
 
     @Test fun nessunCodiceNonENonSupportato() {
-        for (mode in listOf(3, 7, 0x0A)) assertEquals(CodeList(Outcome.OK), elm(SimScenario.CLEAN).codes(mode))
+        for (mode in listOf(3, 7, 0x0A)) assertEquals(CodeList(Outcome.OK, ecus = setOf("")), elm(SimScenario.CLEAN).codes(mode))
         val e = elm(SimScenario.UNSUPPORTED)
-        assertEquals(CodeList(Outcome.OK), e.codes(3))
+        assertEquals(CodeList(Outcome.OK, ecus = setOf("")), e.codes(3))
         assertEquals(Outcome.UNSUPPORTED, e.codes(7).outcome) // rifiuto 7F 07 11
         assertEquals(Outcome.UNSUPPORTED, e.codes(0x0A).outcome) // NO DATA su CAN
         assertEquals(Outcome.UNSUPPORTED, e.freezeFrames(setOf(5)).outcome)

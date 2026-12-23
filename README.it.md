@@ -1879,6 +1879,23 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - I chilometri scritti per un intervento di oggi valgono anche come lettura dell'auto.
         - Prove: `UpkeepTest`; sul Realme a mano e col simulatore, anche in miglia. **Da provare in auto**: la notifica
           a fine viaggio e i dati veri delle PSA.
+        - Prove: `CarKmTest`, `Elm327Test`. **Non provato su un'auto**: ne' il dato PSA ne' il PID A6.
+      - **Storico dei guasti** (`obd/FaultLog.kt`, `obd/FaultHistory.kt`, `obd/FaultText.kt`, `FaultHistoryActivity.kt`,
+        `strings_faults.xml`): per ogni auto del garage e ogni codice la prima e l'ultima volta visto, quante volte e'
+        ricomparso, il tipo (memorizzato, in attesa, permanente, centralina PSA), i chilometri se si sanno, quando l'app
+        l'ha cancellato e se e' tornato. Si apre dalla pagina delle anomalie, dal garage e dalle impostazioni OBD;
+        sotto ogni codice, anche sull'auto, una riga lo riassume.
+        - **Assente solo se verificato**: una lettura fallita, incompleta o non prevista non toglie niente. Serve una
+          lettura completa dello stesso tipo, a cui ha risposto la centralina che aveva dato il codice, e che non ne ha
+          meno di quanti ne dichiara il PID 01.
+        - **«Comparso il...»** solo se una lettura completa di prima non l'aveva; se no «visto la prima volta il...».
+          Le date sono delle letture, non del guasto.
+        - Dopo la cancellazione distingue «c'era ancora alla lettura dopo» da «tornato il...».
+        - Chilometri da `CarKm`; se non li ha letti l'auto nelle ultime 12 ore si scrive «circa».
+        - Un file per auto in `obd_history/auto/faults/`, senza targa ne' telaio; nel backup (voce `faults.json`, si puo'
+          togliere) e al ripristino si unisce a quello del telefono. Il simulatore ha il suo, fuori dal backup.
+          Acceso di base, si spegne dalla pagina; si cancella con conferma, e togliendo l'auto dal garage.
+        - Prove: `FaultLogTest`, `FaultHistoryTest` (anche il backup). **Non provato su un'auto**.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

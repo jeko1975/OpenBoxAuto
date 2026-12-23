@@ -237,6 +237,11 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   codes", and manufacturer-specific tests are shown by number, without guessing. All read-only;
   it does not tell whether a roadworthiness test will be passed. While driving, only the engine
   light and the stored codes are shown.
+- **Fault history.** For each car and each trouble code: when the app first and last saw it, whether it came back,
+  its kind (stored, pending, permanent, PSA computer), the mileage if known, and what happened after the app
+  cleared it. A failed or incomplete reading never counts as "fault gone", and the dates are those of the
+  readings, not of the fault. Kept on the phone and in the backup, without plate or VIN. Tested with the
+  simulator, not yet in a car.
 - **Battery over time.** For each car, the resting and charging voltage at every start, day by day,
   with a cautious note when the resting voltage keeps falling (not a diagnosis). The resting voltage
   can only be read if the phone connects before the engine starts; the true minimum while cranking

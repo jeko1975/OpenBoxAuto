@@ -106,6 +106,9 @@ class GarageCarActivity : Activity() {
         PhoneUi.row(sec, R.drawable.ic_battery, PhoneUi.GREEN, getString(R.string.bat_title), getString(R.string.bat_row)) {
             startActivity(Intent(this, BatteryHistoryActivity::class.java).putExtra(BatteryHistoryActivity.EXTRA_CAR, c.id))
         }
+        PhoneUi.row(sec, R.drawable.ic_obd, PhoneUi.AMBER, getString(R.string.fh_title), getString(R.string.fh_row)) {
+            FaultHistoryActivity.open(this, c.id)
+        }
         PhoneUi.addSection(page, sec)
 
         // ---- consumi ----
