@@ -11,7 +11,7 @@ Your phone, connected to the car with Android Auto, shows real phone apps on the
 side by side if you want, next to a dashboard of widgets. The phone's own screen stays
 independent.
 
-> **Status: early, private preview (0.21.0).** Developed and tested on a Realme X2 Pro (Android 11,
+> **Status: early, private preview (0.22.0).** Developed and tested on a Realme X2 Pro (Android 11,
 > ColorOS) with a Geely Starray and Google's Desktop Head Unit emulator, and tested on a
 > Pixel 7 (Android 17) with the Desktop Head Unit: dashboard, app grid, split screen, touches,
 > Google Maps, Waze, Instagram and Google Weather in landscape. Other phones and Android

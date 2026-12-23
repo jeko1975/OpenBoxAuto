@@ -1252,7 +1252,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Dashboard del telefono sempre accesa**: finche' e' in primo piano lo schermo non si
         spegne e il telefono non si blocca (`FLAG_KEEP_SCREEN_ON`); uscendo dalla dashboard o
         col tasto di accensione torna tutto normale.
-    - **0.22.0** (in corso, dopo la 0.21.0):
+    - **0.22.0** (23/12/2026; avvisi e diagnosi OBD, scheda Consumi, tasti veri di K.I.T.T.,
+      giorno e notte, sfondi nuovi, tasti del volante, copia della configurazione; provata col
+      simulatore OBD e il DHU, le novita' non ancora in auto):
       - **Copia della configurazione da un telefono all'altro** (`Backup.kt`, `BackupUi.kt`): il
         backup che c'era gia' diventa «Esporta configurazione» e «Importa configurazione».
         - **Targa e telaio** delle auto del garage non entrano piu' nel file (prima si');
@@ -1519,6 +1521,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           la scelta di P1.
         - **Non provato**: su un'auto vera; AUTO CRUISE con Maps che ha la posizione; come si
           sentono le frasi della voce (dalle prove si vede solo la riga in basso).
+    - **0.23.0** (in corso, dopo la 0.22.0):
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
