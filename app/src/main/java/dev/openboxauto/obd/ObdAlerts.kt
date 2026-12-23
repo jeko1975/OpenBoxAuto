@@ -10,6 +10,7 @@ import dev.openboxauto.Garage
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
 import dev.openboxauto.car.KittSfx
+import dev.openboxauto.drive.DriveAlerts
 import dev.openboxauto.tr
 
 /**
@@ -88,6 +89,7 @@ object ObdAlerts {
         ObdAlertKind.VOLT_HIGH -> on(context, Setting.VOLT_HIGH)
         ObdAlertKind.FUEL -> on(context, Setting.FUEL)
         ObdAlertKind.DTC, ObdAlertKind.MIL -> faultsOn(context)
+        else -> false // gli avvisi di viaggio non nascono qui (DriveAlerts)
     }
 
     /**
@@ -100,7 +102,8 @@ object ObdAlerts {
         val volts = setOf(ObdPid.RPM, ObdPid.VOLTAGE)
             .takeIf { on(context, Setting.VOLT_OFF) || on(context, Setting.VOLT_ON) || on(context, Setting.VOLT_HIGH) ||
                 BatteryHistory.enabled(context) }
-        val fuel = setOf(ObdPid.FUEL).takeIf { on(context, Setting.FUEL) }
+        // La temperatura esterna, per il ghiaccio, nello stesso turno del carburante.
+        val fuel = ((if (on(context, Setting.FUEL)) setOf(ObdPid.FUEL) else emptySet()) + DriveAlerts.pids(context)).takeIf { it.isNotEmpty() }
         val steps = listOfNotNull(coolant, volts, coolant, fuel)
         val faults = faultsOn(context)
         return if (steps.isEmpty() && !faults) null else Obd.Watch(steps, faults)
@@ -143,11 +146,14 @@ object ObdAlerts {
         if (alerts.isEmpty()) return
         lastAlertAt = now
         // Il piu' grave per primo.
-        for (a in alerts.sortedByDescending { it.kind.severe }) {
-            Diag.log("Avviso OBD: ${title(a)} ${value(a)} (${detail(a)})")
-            listeners.toList().forEach { l -> runCatching { l(a) }.onFailure { Diag.error("avviso OBD", it) } }
-        }
+        alerts.sortedByDescending { it.kind.severe }.forEach(::post)
         if (soundOn(context)) play(context, alerts.any { it.kind.severe })
+    }
+
+    /** Manda un avviso alla striscia, senza suono. */
+    fun post(a: ObdAlert) {
+        Diag.log("Avviso ${if (a.kind.car) "OBD" else "di viaggio"}: ${title(a)} ${value(a)} (${detail(a)})")
+        listeners.toList().forEach { l -> runCatching { l(a) }.onFailure { Diag.error("avviso OBD", it) } }
     }
 
     private fun faults(context: Context, car: String, s: Obd.State): ObdAlert? {
@@ -166,17 +172,17 @@ object ObdAlerts {
 
     // ---- testi della striscia ----
 
-    fun title(a: ObdAlert): String = tr(when (a.kind) {
+    fun title(a: ObdAlert): String = if (!a.kind.car) DriveAlerts.title(a) else tr(when (a.kind) {
         ObdAlertKind.COOLANT -> R.string.obd_alert_coolant
         ObdAlertKind.VOLT_LOW_OFF, ObdAlertKind.VOLT_LOW_ON -> R.string.obd_alert_volt_low
         ObdAlertKind.VOLT_HIGH -> R.string.obd_alert_volt_high
         ObdAlertKind.FUEL -> R.string.obd_alert_fuel
         ObdAlertKind.DTC -> R.string.obd_alert_dtc
-        ObdAlertKind.MIL -> R.string.obd_alert_mil
+        else -> R.string.obd_alert_mil
     })
 
     /** Seconda riga, piccola: in che condizione. */
-    fun detail(a: ObdAlert): String = tr(when (a.kind) {
+    fun detail(a: ObdAlert): String = if (!a.kind.car) DriveAlerts.detail(a) else tr(when (a.kind) {
         ObdAlertKind.VOLT_LOW_OFF -> R.string.obd_alert_engine_off
         ObdAlertKind.VOLT_LOW_ON, ObdAlertKind.VOLT_HIGH -> R.string.obd_alert_battery
         ObdAlertKind.DTC -> if (a.mil) R.string.obd_alert_mil else R.string.obd_alert_tap
@@ -185,12 +191,13 @@ object ObdAlerts {
 
     /** Il valore in grande: "113 °C", "11,6 V", "P0420 +1"; vuoto per la spia. */
     fun value(a: ObdAlert): String {
+        if (!a.kind.car) return DriveAlerts.value(a)
         val pid = when (a.kind) {
             ObdAlertKind.COOLANT -> ObdPid.COOLANT
             ObdAlertKind.VOLT_LOW_OFF, ObdAlertKind.VOLT_LOW_ON, ObdAlertKind.VOLT_HIGH -> ObdPid.VOLTAGE
             ObdAlertKind.FUEL -> ObdPid.FUEL
             ObdAlertKind.DTC -> return a.codes.first() + if (a.codes.size > 1) " +${a.codes.size - 1}" else ""
-            ObdAlertKind.MIL -> return ""
+            else -> return ""
         }
         return a.value?.let { "${pid.format(it)} ${pid.unit}" }.orEmpty()
     }
@@ -200,12 +207,16 @@ object ObdAlerts {
         ObdAlertKind.VOLT_LOW_OFF, ObdAlertKind.VOLT_LOW_ON, ObdAlertKind.VOLT_HIGH -> R.drawable.ic_battery
         ObdAlertKind.FUEL -> R.drawable.ic_fuel
         ObdAlertKind.DTC, ObdAlertKind.MIL -> R.drawable.ic_obd
+        else -> DriveAlerts.icon(a)
     }
 
     // ---- suono ----
 
     private var sfx: KittSfx? = null
     private val sfxOff = Runnable { sfx?.release(); sfx = null }
+
+    /** Il rintocco degli avvisi non gravi, per chi decide da se' quando suonare ([DriveAlerts]). */
+    fun playNotice(context: Context) = play(context, severe = false)
 
     /** Un rintocco nelle casse dell'auto, come la voce di un navigatore ([KittSfx]). */
     private fun play(context: Context, severe: Boolean) {

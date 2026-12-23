@@ -1,0 +1,45 @@
+package dev.openboxauto.drive
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.widget.LinearLayout
+import dev.openboxauto.PhoneUi
+import dev.openboxauto.R
+import dev.openboxauto.obd.ObdPid
+
+/** Sezione «Avvisi di viaggio» della configurazione ([DriveAlerts]). */
+class DriveAlertsUi(private val a: Activity) {
+
+    fun addSection(page: LinearLayout) {
+        val card = PhoneUi.section(a, a.getString(R.string.drive_alert_section))
+        val off = a.getString(R.string.obd_alert_off)
+        PhoneUi.switchRow(card, R.drawable.ic_snow, PhoneUi.BLUE, a.getString(R.string.drive_alert_ice), off,
+            DriveAlerts.iceOn(a), subtitleOn = a.getString(R.string.drive_alert_ice_on)) { DriveAlerts.setIce(a, it) }
+        choiceRow(card, R.drawable.ic_thermo, R.string.drive_alert_ice_limit, DriveAlerts.ICE_CHOICES, DriveAlerts.ICE_DEFAULT,
+            { DriveAlerts.iceLimit(a) }, { a.getString(R.string.obd_alert_below, "${ObdPid.AMBIENT.format(it)} ${ObdPid.AMBIENT.unit}") }) {
+            DriveAlerts.setIceLimit(a, it)
+        }
+        choiceRow(card, R.drawable.ic_music, R.string.drive_alert_how, DriveAlerts.How.entries, null,
+            { DriveAlerts.how(a) }, { a.getString(it.label) }) { DriveAlerts.setHow(a, it) }
+        PhoneUi.addSection(page, card)
+    }
+
+    /** Riga con un valore da scegliere fra [choices]; se quello salvato non c'e' (un altro backup) si aggiunge. */
+    private fun <T : Comparable<T>> choiceRow(card: LinearLayout, icon: Int, title: Int, choices: List<T>, default: T?,
+                                              current: () -> T, label: (T) -> String, set: (T) -> Unit) {
+        lateinit var row: PhoneUi.Row
+        row = PhoneUi.row(card, icon, PhoneUi.GREY, a.getString(title), label(current())) {
+            val values = (choices + current()).distinct().sorted()
+            val items = values.map { label(it) + if (it == default) " · " + a.getString(R.string.obd_alert_default) else "" }
+            AlertDialog.Builder(a)
+                .setTitle(title)
+                .setSingleChoiceItems(items.toTypedArray(), values.indexOf(current())) { d, which ->
+                    d.dismiss()
+                    set(values[which])
+                    row.subtitle.text = label(values[which])
+                }
+                .setNegativeButton(R.string.obd_cancel, null)
+                .show()
+        }
+    }
+}

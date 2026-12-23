@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi di viaggio (drive/DriveAlerts.kt, drive/DriveAlertsUi.kt). -->
+<resources>
+    <string name="drive_alert_section">Trip alerts</string>
+    <string name="drive_alert_ice">Possible ice</string>
+    <string name="drive_alert_ice_on">Outside temperature near freezing, from the car or, if missing, from recent weather</string>
+    <string name="drive_alert_ice_limit">Temperature threshold</string>
+    <string name="drive_alert_ice_car">Outside temperature from the car</string>
+    <string name="drive_alert_ice_weather">Outside temperature from the weather</string>
+    <string name="drive_alert_how">How they alert</string>
+    <string name="drive_alert_how_voice">Voice</string>
+    <string name="drive_alert_how_chime">A chime</string>
+    <string name="drive_alert_how_off">Only the strip</string>
+    <string name="drive_alert_ice_say_car">Possible ice. Outside: %1$s.</string>
+    <string name="drive_alert_ice_say_weather">Possible ice. According to the weather: %1$s.</string>
+</resources>

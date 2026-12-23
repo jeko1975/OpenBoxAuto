@@ -1913,6 +1913,25 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Prove: `ReportTest`, coi testi veri nelle cinque lingue; il 23/12 sul Realme col simulatore, PDF guardato
           pagina per pagina in italiano, condivisione e anteprima di stampa aperte. **Non provato** coi dati di un'auto
           vera, ne' stampato su carta.
+    - **0.27.0** (in corso, dopo la 0.26.0):
+      - **Avvisi di viaggio** (`drive/`, `strings_drive_alerts.xml`; sezione propria nella configurazione, accesi di
+        base): avvisi che non sono guasti, sulla stessa striscia degli avvisi OBD. Funzionano anche senza adattatore.
+        - **Precedenza** (`ObdAlertKind.rank`): prima i guasti dell'auto, poi gli autovelox, poi questi, poi i messaggi.
+        - **Navigatore e telefonate**: mentre si naviga la striscia va in basso, perche' in alto c'e' la manovra; durante
+          una telefonata (anche che squilla) l'avviso aspetta, e dopo 5 minuti non esce piu'.
+        - **Come avvisano**: a voce (di base, con `CarVoice`), con un rintocco, o solo con la striscia. Aspettano che il
+          navigatore finisca di parlare; se non finisce resta la striscia.
+        - **Possibile ghiaccio** (`drive/IceRule.kt`): temperatura esterna a 3 °C o meno (soglia da 0 a 5). Vale il
+          sensore dell'auto (PID 46, letto nel turno del carburante); se non c'e', il meteo che la scheda ha gia' scaricato,
+          se ha meno di mezz'ora. La striscia dice quale dei due, e «possibile»: il ghiaccio non lo vede nessuno.
+          - Servono tre letture in mezzo minuto. Dopo, tace finche' non risale di 2 °C per tre minuti di marcia: da
+            fermi il sensore vicino al motore segna piu' del vero, e quella non e' una risalita.
+          - Il meteo si aggiorna solo quando si vede il cruscotto: con un'altra app davanti per piu' di mezz'ora, e
+            senza il sensore dell'auto, l'avviso tace.
+          - In °C come tutta l'app, che non ha i Fahrenheit.
+        - Prove: `IceRuleTest`, `AlertQueueTest`; `DebugDriveAlertsActivity` finge la sessione dell'auto. Il 23/12 sul
+          Realme e, con la striscia, sul Pixel 7 col DHU: dall'auto (simulatore), dal meteo, con la navigazione. **Da
+          provare in auto**: il sensore vero, la voce nelle casse, una telefonata.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

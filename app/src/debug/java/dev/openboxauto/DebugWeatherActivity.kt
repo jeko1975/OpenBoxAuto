@@ -16,6 +16,7 @@ import dev.openboxauto.car.CarWeatherActivity
  * --ei display <id>   display preciso (altrimenti quello del cruscotto del riquadro)
  * --ei code <WMO>     finge quel tempo (61 pioggia, 71 neve, 95 temporale, 45 nebbia, 0 sereno)
  * --ez night true     finge la notte (con --ei code)
+ * --ef temp 2         finge quella temperatura nella scheda (con --ei code): avviso del ghiaccio «dal meteo»
  */
 class DebugWeatherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,7 +24,8 @@ class DebugWeatherActivity : Activity() {
         val pane = intent.getIntExtra("pane", 0).coerceIn(0, 1)
         val displayId = intent.getIntExtra("display", -1).takeIf { it >= 0 } ?: findDisplay(pane)
         if (intent.hasExtra("code")) {
-            Weather.overrideForTest(intent.getIntExtra("code", 0), !intent.getBooleanExtra("night", false))
+            Weather.overrideForTest(intent.getIntExtra("code", 0), !intent.getBooleanExtra("night", false),
+                if (intent.hasExtra("temp")) intent.getFloatExtra("temp", 0f).toDouble() else null)
             Diag.log("Meteo di prova: tempo finto ${intent.getIntExtra("code", 0)}")
         }
         val service = ServiceBridge.service

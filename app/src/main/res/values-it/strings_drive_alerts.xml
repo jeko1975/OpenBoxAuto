@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi di viaggio (drive/DriveAlerts.kt, drive/DriveAlertsUi.kt). -->
+<resources>
+    <string name="drive_alert_section">Avvisi di viaggio</string>
+    <string name="drive_alert_ice">Possibile ghiaccio</string>
+    <string name="drive_alert_ice_on">Temperatura esterna vicina allo zero, dall\'auto o, se manca, dal meteo recente</string>
+    <string name="drive_alert_ice_limit">Soglia della temperatura</string>
+    <string name="drive_alert_ice_car">Temperatura esterna dall\'auto</string>
+    <string name="drive_alert_ice_weather">Temperatura esterna dal meteo</string>
+    <string name="drive_alert_how">Come avvisano</string>
+    <string name="drive_alert_how_voice">A voce</string>
+    <string name="drive_alert_how_chime">Con un rintocco</string>
+    <string name="drive_alert_how_off">Solo la striscia</string>
+    <string name="drive_alert_ice_say_car">Possibile ghiaccio. Fuori: %1$s.</string>
+    <string name="drive_alert_ice_say_weather">Possibile ghiaccio. Secondo il meteo: %1$s.</string>
+</resources>

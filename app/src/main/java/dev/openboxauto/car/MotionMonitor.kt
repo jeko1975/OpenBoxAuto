@@ -18,6 +18,7 @@ import dev.openboxauto.Garage
 import dev.openboxauto.Trip
 import dev.openboxauto.TripLog
 import dev.openboxauto.WidgetPrefs
+import dev.openboxauto.drive.DriveAlerts
 import dev.openboxauto.obd.BatteryHistory
 import dev.openboxauto.cams.SpeedCams
 import dev.openboxauto.obd.FuelCalc
@@ -73,6 +74,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         if (key == TripLog.KEY_ON || key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED || key == Garage.KEY_CARS) refreshPids()
         if (key == BatteryHistory.KEY_ON) refreshPids()
         if (key?.startsWith(ObdAlerts.KEY_PREFIX) == true) { ObdAlerts.settingsChanged(); refreshPids() }
+        if (key?.startsWith(DriveAlerts.KEY_PREFIX) == true) refreshPids()
     }
 
     /** Ogni lettura dell'OBD (sul thread principale): movimento, viaggio e consumi. */
@@ -130,6 +132,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         running = true
         Trip.start(context)
         SpeedCams.start(context)
+        DriveAlerts.start(context) { moving }
         FuelTrip.onSessionStart(context)
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
         syncObd()
@@ -157,6 +160,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         ObdRecorder.onSessionStop()
         Trip.stop(context)
         SpeedCams.stop(context)
+        DriveAlerts.stop()
         FuelTrip.onSessionStop(context)
     }
 

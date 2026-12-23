@@ -326,6 +326,11 @@ class SurfaceRenderer(
 
     /** Tocco su un avviso OBD: verso il distributore scritto sulla striscia, se no il cruscotto OBD. */
     private fun openAlert(a: dev.openboxauto.obd.ObdAlert) {
+        if (!a.kind.car) return when {
+            a.source == dev.openboxauto.drive.TempSource.WEATHER -> showOnFocused { CarWeatherActivity.component(it) }
+            a.source == dev.openboxauto.drive.TempSource.CAR -> openObd()
+            else -> Unit // niente da aprire: il tocco toglie la striscia
+        }
         val stop = fuelStop.takeIf { a.kind == dev.openboxauto.obd.ObdAlertKind.FUEL } ?: return openObd()
         val id = compositor?.let { it.displayId(it.focusedPane) } ?: return
         val service = ServiceBridge.service ?: return

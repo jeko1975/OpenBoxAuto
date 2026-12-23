@@ -12,6 +12,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import dev.openboxauto.Diag
 import dev.openboxauto.MessageAlerts
+import dev.openboxauto.NavInfo
 import dev.openboxauto.R
 import dev.openboxauto.cams.CamAhead
 import dev.openboxauto.cams.SpeedCams
@@ -29,7 +30,9 @@ import dev.openboxauto.tr
  * un avviso dell'auto, aspetta che finisca; un avviso dell'auto passa davanti al messaggio.
  *
  * Gli autovelox ([CamAhead]) stanno in mezzo: davanti ai messaggi, dietro agli avvisi dell'auto, che
- * li interrompono subito. La distanza si aggiorna ([move]); passata la postazione la striscia va via.
+ * li interrompono subito. Gli avvisi di viaggio ([dev.openboxauto.drive.DriveAlerts]: ghiaccio...)
+ * stanno dopo gli autovelox e prima dei messaggi, e mentre si naviga vanno in basso: in alto c'e' la
+ * prossima manovra. La distanza si aggiorna ([move]); passata la postazione la striscia va via.
  *
  * In movimento ([moving]) niente testo: solo app e mittente. Prende solo i tocchi dentro la
  * striscia; tutto il resto va ai riquadri. Lavora in pixel della superficie dell'auto.
@@ -112,12 +115,10 @@ class MessageBanner(
      */
     fun show(a: ObdAlert) {
         val shown = alert
-        if (shown != null && a.kind.severe && !shown.kind.severe) alerts.addFirst(shown)
-        else if (shown != null) {
-            alerts.removeAll { it.kind == a.kind }
-            val at = if (a.kind.severe) alerts.indexOfFirst { !it.kind.severe }.takeIf { it >= 0 } ?: alerts.size else alerts.size
-            alerts.add(at, a)
-            return
+        if (shown == null && cam != null && !a.kind.car) return enqueue(a) // l'autovelox si avvicina: prima lui
+        if (shown != null) {
+            if (!a.kind.car || a.kind.rank <= shown.kind.rank) return enqueue(a)
+            alerts.addFirst(shown)
         }
         message?.let { laterMessage = it }
         message = null
@@ -127,11 +128,21 @@ class MessageBanner(
         display(if (a.kind.severe) SHOW_SEVERE_MS else SHOW_ALERT_MS)
     }
 
-    /** Autovelox vicino: aspetta un avviso OBD, passa davanti a un messaggio. */
+    private fun enqueue(a: ObdAlert) {
+        alerts.removeAll { it.kind == a.kind }
+        alerts.add(alerts.indexOfFirst { it.kind.rank < a.kind.rank }.takeIf { it >= 0 } ?: alerts.size, a)
+    }
+
+    /** Autovelox vicino: aspetta un avviso dell'auto, passa davanti a un avviso di viaggio e a un messaggio. */
     fun show(a: CamAhead) {
-        if (alert != null) {
-            laterCam = a
-            return
+        val shown = alert
+        if (shown != null) {
+            if (shown.kind.car) {
+                laterCam = a
+                return
+            }
+            alerts.addFirst(shown)
+            alert = null
         }
         message?.let { laterMessage = it }
         message = null
@@ -161,8 +172,9 @@ class MessageBanner(
         message = null
         alert = null
         cam = null
-        alerts.removeFirstOrNull()?.let { return show(it) }
+        if (alerts.firstOrNull()?.kind?.car == true) return show(alerts.removeFirst())
         laterCam?.let { laterCam = null; return show(it) }
+        alerts.removeFirstOrNull()?.let { return show(it) }
         laterMessage?.let { laterMessage = null; return show(it) }
         onRender(null, 0, 0)
     }
@@ -187,7 +199,7 @@ class MessageBanner(
         if (msg != null) Diag.log("Avviso del messaggio toccato: apro ${msg.pkg}")
         else {
             Diag.log("Avviso OBD toccato (${obd?.kind})")
-            alerts.clear() // il cruscotto li mostra tutti
+            if (obd?.kind?.car == true) alerts.removeAll { it.kind.car } // il cruscotto li mostra tutti
         }
         next()
         if (msg != null) onOpen(msg.pkg) else if (obd != null) onOpenObd(obd)
@@ -239,7 +251,9 @@ class MessageBanner(
         val w = minOf(px(440f), area - px(32f)).toInt().coerceAtLeast(1)
         val h = px(if (msg == null) 70f else 58f).toInt()
         val x = left + (area - w) / 2
-        val y = top + px(8f).toInt()
+        // Navigando la manovra sta in alto: un avviso di viaggio non la copre, va in basso.
+        val low = obd != null && !obd.kind.car && (NavInfo.current != null || NavInfo.wazeOpen)
+        val y = if (low) ((v?.bottom ?: height).coerceIn(top + 1, height) - h - px(8f)).toInt().coerceAtLeast(top) else top + px(8f).toInt()
         rect = RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat())
 
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

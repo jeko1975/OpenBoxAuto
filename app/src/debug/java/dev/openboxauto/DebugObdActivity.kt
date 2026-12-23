@@ -16,7 +16,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --ez card true                 accende la scheda OBD su auto e telefono (false la spegne)
  * --es values "0D,0C,05,42"      valori della scheda (PID esadecimali, da 2 a 4)
  * --es pids "0C,0D,05"           PID che l'auto finta dice di avere (i mancanti spariscono)
- * --es force "05=113,42=11.5"    avvisi alla guida: valori fissi di liquido (05), tensione (42),
+ * --es force "05=113,42=11.5"    avvisi: valori fissi di liquido (05), aria esterna (46), tensione (42),
  *                                carburante (2F) e giri (0C); "" li toglie. Vale subito, senza ricollegarsi
  * --es codes "P0300,P0420"       codici memorizzati dell'auto finta (al massimo due, "" nessuno)
  * --ez mil true|false            spia motore, a prescindere dai codici

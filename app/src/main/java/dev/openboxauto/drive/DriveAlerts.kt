@@ -1,0 +1,187 @@
+package dev.openboxauto.drive
+
+import android.content.Context
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import androidx.annotation.StringRes
+import dev.openboxauto.Diag
+import dev.openboxauto.LauncherPrefs
+import dev.openboxauto.R
+import dev.openboxauto.Weather
+import dev.openboxauto.car.CarVoice
+import dev.openboxauto.car.VoiceEnd
+import dev.openboxauto.obd.Obd
+import dev.openboxauto.obd.ObdAlert
+import dev.openboxauto.obd.ObdAlertKind
+import dev.openboxauto.obd.ObdAlerts
+import dev.openboxauto.obd.ObdPid
+import dev.openboxauto.tr
+
+/**
+ * Avvisi di viaggio che non sono guasti dell'auto: possibile ghiaccio ([IceRule]). Usano la striscia
+ * degli avvisi OBD ([ObdAlerts.post]) ma vengono dopo i guasti e dopo gli autovelox, aspettano la fine di
+ * una telefonata e non coprono la voce del navigatore. Si fanno sentire con la voce dell'app
+ * ([CarVoice]) o con un rintocco ([How]).
+ *
+ * Vive con la sessione dell'auto: lo accende e lo spegne [dev.openboxauto.car.MotionMonitor], che sa se
+ * l'auto si muove. Funziona anche senza adattatore OBD. Tutto sul thread principale.
+ */
+object DriveAlerts {
+
+    /** Inizio di tutte le impostazioni di questi avvisi. */
+    const val KEY_PREFIX = "drive_alert_"
+    private const val KEY_ICE_ON = "drive_alert_ice_on"
+    private const val KEY_ICE = "drive_alert_ice"
+    private const val KEY_SOUND = "drive_alert_sound"
+
+    const val ICE_DEFAULT = 3.0
+    val ICE_CHOICES = listOf(0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
+
+    private const val TICK_MS = 5_000L
+    /** Sessione ripresa entro questo tempo: stesso viaggio, il ghiaccio gia' detto non si ripete. */
+    private const val SAME_TRIP_MS = 30 * 60_000L
+    /** Quanto si aspetta che l'adattatore si colleghi e dica se l'auto ha il sensore, prima di usare il meteo. */
+    private const val WAIT_CAR_MS = 90_000L
+    /** Un guasto ha appena suonato: due rintocchi insieme non si capiscono. */
+    private const val AFTER_FAULT_MS = 10_000L
+    /** Passata la striscia da un po', la frase non serve piu'. */
+    private const val VOICE_WAIT_MS = 30_000L
+    private const val SOUND_RETRY_MS = 2_000L
+    private const val SOUND_TRIES = 6
+
+    private fun prefs(context: Context) = LauncherPrefs.prefs(context)
+
+    // ---- impostazioni ----
+
+    fun iceOn(context: Context) = prefs(context).getBoolean(KEY_ICE_ON, true)
+    fun setIce(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_ICE_ON, on).apply()
+    fun iceLimit(context: Context): Double = prefs(context).getFloat(KEY_ICE, ICE_DEFAULT.toFloat()).toDouble()
+    fun setIceLimit(context: Context, celsius: Double) = prefs(context).edit().putFloat(KEY_ICE, celsius.toFloat()).apply()
+
+    /** Come si fanno sentire, oltre alla striscia. */
+    enum class How(val key: String, @StringRes val label: Int) {
+        VOICE("voice", R.string.drive_alert_how_voice),
+        CHIME("chime", R.string.drive_alert_how_chime),
+        SILENT("off", R.string.drive_alert_how_off),
+    }
+
+    /** Finche' non si sceglie: a voce, o niente se il suono degli avvisi OBD e' spento. */
+    fun how(context: Context): How = prefs(context).getString(KEY_SOUND, null).let { k -> How.entries.firstOrNull { it.key == k } }
+        ?: if (ObdAlerts.soundOn(context)) How.VOICE else How.SILENT
+    fun setHow(context: Context, how: How) = prefs(context).edit().putString(KEY_SOUND, how.key).apply()
+
+    /** Valori dell'auto da leggere ogni tanto, insieme a quelli degli avvisi OBD. */
+    fun pids(context: Context): Set<ObdPid> = if (iceOn(context)) setOf(ObdPid.AMBIENT) else emptySet()
+
+    // ---- sessione dell'auto ----
+
+    private val main = Handler(Looper.getMainLooper())
+    private var app: Context? = null
+    private var moving: () -> Boolean = { false }
+    private var startedAt = 0L
+    private var lastTick = 0L
+    private var ice: IceRule? = null
+    private val queue = AlertQueue()
+
+    private val tick = object : Runnable {
+        override fun run() {
+            val c = app ?: return
+            runCatching { onTick(c, SystemClock.elapsedRealtime()) }.onFailure { Diag.error("avvisi di viaggio", it) }
+            main.postDelayed(this, TICK_MS)
+        }
+    }
+
+    fun start(context: Context, moving: () -> Boolean) {
+        app = context.applicationContext
+        this.moving = moving
+        startedAt = SystemClock.elapsedRealtime()
+        if (startedAt - lastTick > SAME_TRIP_MS) ice = null
+        main.removeCallbacks(tick)
+        main.postDelayed(tick, TICK_MS)
+    }
+
+    fun stop() {
+        main.removeCallbacks(tick)
+        main.removeCallbacks(chime)
+        queue.clear()
+        app = null
+        moving = { false }
+    }
+
+    private fun onTick(context: Context, now: Long) {
+        lastTick = now
+        if (iceOn(context)) {
+            val rule = ice?.takeIf { it.limit == iceLimit(context) } ?: IceRule(iceLimit(context)).also { ice = it }
+            rule.onTick(now, carTemperature(), waitingCar(context, now), weather(now), moving())?.let { queue.add(now, it) }
+        } else queue.remove(ObdAlertKind.ICE)
+
+        val due = queue.due(now, inCall(context))
+        if (due.isEmpty()) return
+        due.forEach(ObdAlerts::post)
+        when (how(context)) {
+            How.VOICE -> CarVoice.say(context, due.joinToString(" ", transform = ::spoken), waitMs = VOICE_WAIT_MS) {
+                if (it == VoiceEnd.FAILED) startChime() // telefono senza sintesi vocale
+            }
+            How.CHIME -> startChime()
+            How.SILENT -> Unit
+        }
+    }
+
+    private fun startChime() {
+        soundTries = 0
+        main.removeCallbacks(chime)
+        chime.run()
+    }
+
+    private fun carTemperature(): IceRule.Reading? {
+        val s = Obd.state
+        if (s.status != Obd.Status.CONNECTED) return null
+        return IceRule.Reading(s.values[ObdPid.AMBIENT.pid] ?: return null, s.readAt[ObdPid.AMBIENT.pid] ?: return null)
+    }
+
+    private fun waitingCar(context: Context, now: Long): Boolean =
+        now - startedAt < WAIT_CAR_MS && Obd.configured(context) &&
+            Obd.state.supported?.contains(ObdPid.AMBIENT.pid) != false
+
+    /** Il meteo gia' in memoria: qui non si scarica niente. L'ora e' quella dello scaricamento. */
+    private fun weather(now: Long): IceRule.Reading? = Weather.cached()?.let {
+        IceRule.Reading(it.temperature, now - (System.currentTimeMillis() - it.time))
+    }
+
+    // ---- telefonate, navigatore e suono ----
+
+    /** Telefonata che squilla o in corso, anche di WhatsApp e simili: si capisce dall'audio, senza permessi. */
+    private fun inCall(context: Context): Boolean = when (context.getSystemService(AudioManager::class.java)?.mode) {
+        null, AudioManager.MODE_NORMAL, AudioManager.MODE_INVALID, AudioManager.MODE_CURRENT -> false
+        else -> true
+    }
+
+    private var soundTries = 0
+    /** Il rintocco aspetta che il navigatore finisca la frase; se non finisce, resta solo la striscia. */
+    private val chime = object : Runnable {
+        override fun run() {
+            val c = app ?: return
+            if (inCall(c) || SystemClock.elapsedRealtime() - ObdAlerts.lastAlertAt < AFTER_FAULT_MS) return
+            if (!CarVoice.busy && !CarVoice.othersTalking(c)) ObdAlerts.playNotice(c)
+            else if (++soundTries < SOUND_TRIES) main.postDelayed(this, SOUND_RETRY_MS)
+            else Diag.log("Avviso di viaggio senza suono: parla il navigatore")
+        }
+    }
+
+    // ---- testi della striscia ----
+
+    fun title(a: ObdAlert): String = tr(R.string.drive_alert_ice)
+
+    fun detail(a: ObdAlert): String =
+        tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_car else R.string.drive_alert_ice_weather)
+
+    fun value(a: ObdAlert): String = a.value?.let { "${ObdPid.AMBIENT.format(it)} ${ObdPid.AMBIENT.unit}" }.orEmpty()
+
+    /** La frase detta a voce. */
+    private fun spoken(a: ObdAlert): String =
+        tr(if (a.source == TempSource.CAR) R.string.drive_alert_ice_say_car else R.string.drive_alert_ice_say_weather, value(a))
+
+    fun icon(a: ObdAlert): Int = R.drawable.ic_snow
+}

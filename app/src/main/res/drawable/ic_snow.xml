@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fiocco di neve, disegno proprio: avviso di possibile ghiaccio. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,2.5V21.5M3.8,7.25L20.2,16.75M3.8,16.75L20.2,7.25M9.5,4.2L12,6.7L14.5,4.2M9.5,19.8L12,17.3L14.5,19.8M4,10.6L7.4,9.35L6.5,5.9M20,13.4L16.6,14.65L17.5,18.1M4,13.4L7.4,14.65L6.5,18.1M20,10.6L16.6,9.35L17.5,5.9" />
+</vector>

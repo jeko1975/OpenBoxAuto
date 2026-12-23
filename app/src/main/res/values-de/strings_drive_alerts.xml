@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi di viaggio (drive/DriveAlerts.kt, drive/DriveAlertsUi.kt). -->
+<resources>
+    <string name="drive_alert_section">Fahrthinweise</string>
+    <string name="drive_alert_ice">Glätte möglich</string>
+    <string name="drive_alert_ice_on">Außentemperatur nahe null, vom Auto oder, falls nicht vorhanden, vom aktuellen Wetter</string>
+    <string name="drive_alert_ice_limit">Temperaturschwelle</string>
+    <string name="drive_alert_ice_car">Außentemperatur vom Auto</string>
+    <string name="drive_alert_ice_weather">Außentemperatur vom Wetterdienst</string>
+    <string name="drive_alert_how">Art des Hinweises</string>
+    <string name="drive_alert_how_voice">Sprachansage</string>
+    <string name="drive_alert_how_chime">Ein Gong</string>
+    <string name="drive_alert_how_off">Nur der Streifen</string>
+    <string name="drive_alert_ice_say_car">Glätte möglich. Draußen: %1$s.</string>
+    <string name="drive_alert_ice_say_weather">Glätte möglich. Laut Wetterdienst: %1$s.</string>
+</resources>

@@ -234,7 +234,7 @@ class SimulatorTransport : ObdTransport {
 
     /** Un valore forzato nei byte della risposta (il contrario di [ObdPid.decode]). */
     private fun encode(pid: Int, v: Double): String? = when (pid) {
-        0x05 -> "%02X".format((v + 40).toInt().coerceIn(0, 255))
+        0x05, 0x46 -> "%02X".format((v + 40).toInt().coerceIn(0, 255))
         0x2F -> "%02X".format(Math.round(v * 255 / 100).toInt().coerceIn(0, 255))
         0x42 -> Math.round(v * 1000).toInt().coerceIn(0, 65535).let { "%02X%02X".format(it / 256, it % 256) }
         0x0C -> (v * 4).toInt().coerceIn(0, 65535).let { "%02X%02X".format(it / 256, it % 256) }

@@ -153,9 +153,10 @@ object Weather {
      * memoria (schermata e scheda del cruscotto), per vedere sfondi e icone senza aspettare la
      * pioggia. Il prossimo aggiornamento vero lo sostituisce.
      */
-    fun overrideForTest(code: Int, isDay: Boolean) {
+    fun overrideForTest(code: Int, isDay: Boolean, temperature: Double? = null) {
         forecastCache = forecastCache?.let { it.copy(current = it.current.copy(code = code, isDay = isDay)) }
         cache = cache?.copy(code = code, isDay = isDay) // anche la scheda del cruscotto
+        if (temperature != null) cache = cache?.copy(temperature = temperature) // per l'avviso del ghiaccio
     }
 
     /**

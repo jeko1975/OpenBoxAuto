@@ -5,8 +5,11 @@ package dev.openboxauto.obd
  * Android, cosi' si prova con i test unitari (ObdAlertEngineTest); lo usa [ObdAlerts].
  */
 
-/** Cosa e' successo. [severe]: rosso, da guardare subito; se no ambra, come i colori del cruscotto. */
-enum class ObdAlertKind(val severe: Boolean) {
+/**
+ * Cosa e' successo. [severe]: rosso, da guardare subito; se no ambra, come i colori del cruscotto.
+ * [car]: lo dice l'auto; gli altri sono gli avvisi di viaggio ([dev.openboxauto.drive.DriveAlerts]).
+ */
+enum class ObdAlertKind(val severe: Boolean, val car: Boolean = true) {
     COOLANT(true),
     /** Tensione bassa a motore spento (o giri non noti). */
     VOLT_LOW_OFF(true),
@@ -18,6 +21,11 @@ enum class ObdAlertKind(val severe: Boolean) {
     DTC(false),
     /** Spia motore appena accesa, senza codici nuovi. */
     MIL(false),
+    /** Possibile ghiaccio: temperatura esterna bassa. */
+    ICE(false, car = false);
+
+    /** Chi passa davanti sulla striscia: guasti gravi, poi il resto dell'auto, poi gli avvisi di viaggio. */
+    val rank: Int get() = if (severe) 3 else if (car) 2 else 1
 }
 
 /** Avviso da mostrare: [value] il valore letto, [codes] i codici nuovi, [mil] la spia. */
@@ -26,6 +34,8 @@ data class ObdAlert(
     val value: Double? = null,
     val codes: List<String> = emptyList(),
     val mil: Boolean = false,
+    /** Solo per [ObdAlertKind.ICE]: da dove viene la temperatura. */
+    val source: dev.openboxauto.drive.TempSource? = null,
 )
 
 /**
@@ -79,13 +89,14 @@ data class ObdLimits(
  * Un avviso solo: scatta quando il valore resta oltre soglia per [holdMs] e per almeno
  * [minSamples] letture; poi tace finche' il valore non e' rientrato davvero (oltre il margine, per
  * [holdMs]). Fra due avvisi passano comunque [quietMs]; con [repeatMs] > 0 lo ricorda ogni tanto
- * se il valore resta oltre. Un buco fra le letture piu' lungo di [GAP_MS] fa ripartire l'attesa.
+ * se il valore resta oltre. Il rientro puo' volere un'attesa diversa, [clearMs]. Un buco fra le letture piu' lungo di [GAP_MS] fa ripartire l'attesa.
  */
 class ObdAlertGate(
     private val holdMs: Long,
     private val quietMs: Long,
     private val repeatMs: Long = 0,
     private val minSamples: Int = 3,
+    private val clearMs: Long = holdMs,
 ) {
     private var armed = true
     private var since = -1L
@@ -98,12 +109,12 @@ class ObdAlertGate(
         if (at <= last) return false // la stessa lettura, ripubblicata
         if (last >= 0 && at - last > GAP_MS) restart()
         last = at
-        // Armato si aspetta che superi la soglia, scattato che rientri: la stessa attesa.
+        // Armato si aspetta che superi la soglia, scattato che rientri.
         if (if (armed) over else clear) {
             if (since < 0) since = at
             samples++
         } else restart()
-        val held = since >= 0 && at - since >= holdMs && samples >= minSamples
+        val held = since >= 0 && at - since >= (if (armed) holdMs else clearMs) && samples >= minSamples
         val quiet = firedAt < 0 || at - firedAt >= quietMs
         if (armed) {
             if (!held || !quiet) return false

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avvisi di viaggio (drive/DriveAlerts.kt, drive/DriveAlertsUi.kt). -->
+<resources>
+    <string name="drive_alert_section">Alertes de trajet</string>
+    <string name="drive_alert_ice">Verglas possible</string>
+    <string name="drive_alert_ice_on">Température extérieure proche de zéro, donnée par la voiture ou, à défaut, par la météo récente</string>
+    <string name="drive_alert_ice_limit">Seuil de température</string>
+    <string name="drive_alert_ice_car">Température extérieure de la voiture</string>
+    <string name="drive_alert_ice_weather">Température extérieure de la météo</string>
+    <string name="drive_alert_how">Mode d\'alerte</string>
+    <string name="drive_alert_how_voice">Voix</string>
+    <string name="drive_alert_how_chime">Un carillon</string>
+    <string name="drive_alert_how_off">Bandeau seul</string>
+    <string name="drive_alert_ice_say_car">Verglas possible. Dehors : %1$s.</string>
+    <string name="drive_alert_ice_say_weather">Verglas possible. Selon la météo : %1$s.</string>
+</resources>
