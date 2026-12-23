@@ -46,7 +46,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0 e della 0.25.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0 e della 0.26.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -1847,7 +1847,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Scartato mytrile (MIT): sbagliava anche il P0420. Classificazione fatta per parole chiave e controllata a
           campione: un singolo codice puo' essere impreciso.
         - Prove: `DtcTableTest`.
-    - **0.26.0** (in corso, dopo la 0.25.0):
+    - **0.26.0** (23/12/2026; storico dei guasti, rapporto PDF per il meccanico, manutenzione a chilometri; provata
+      col simulatore OBD, le novita' non ancora in auto):
       - **Chilometri dell'auto** (`CarKm.kt`, `CarKmUi.kt`, `strings_upkeep.xml`): una funzione sola,
         `CarKm.current(context)` (auto in uso) o `CarKm.of(context, id)`, con valore, data e provenienza;
         `CarKm.text` li scrive nella lingua e nell'unita' dell'app. Si vedono e si scrivono nella pagina

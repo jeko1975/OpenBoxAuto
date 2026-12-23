@@ -24,7 +24,7 @@ body:
     attributes:
       label: OpenBoxAuto version
       description: At the top of the app on the phone. / In alto nell'app sul telefono.
-      placeholder: 0.25.0
+      placeholder: 0.26.0
     validations:
       required: true
   - type: input
