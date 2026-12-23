@@ -1631,6 +1631,52 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           rete a consumo.
 
           <img src="docs/screenshots/fuel-stations.png" alt="Scheda Distributori: cinque distributori con prezzo, insegna, self o servito, giorno del prezzo e distanza in linea d'aria" width="237">
+      - **Batteria dell'auto nel tempo** (`obd/BatteryTracker.kt`, `obd/BatteryHistory.kt`,
+        `BatteryHistoryActivity`; accesa di base, si apre dalla configurazione OBD e da ogni auto del
+        garage). A ogni accensione conserva la tensione, con un grafico giorno per giorno, la tendenza
+        e l'elenco delle accensioni. Cosa si riesce a cogliere davvero:
+        - **A riposo**: solo se il telefono si collega all'adattatore prima dell'avviamento. Vale una
+          lettura a motore fermo seguita da un'altra a zero giri (se no potrebbe essere gia' il
+          motorino), dopo almeno 4 ore dall'ultima volta che l'app ha visto il motore acceso. Start
+          e stop, soste brevi e ibride che caricano gia' a motore spento (da 13,2 V) non contano.
+        - **All'avviamento**: il calo dura meno di un secondo e si legge circa una volta al secondo,
+          quindi la minima vera **non si puo' misurare**. Se una lettura ci cade dentro si vede fra le
+          accensioni come «vista», con l'avvertenza; non entra nel grafico ne' nella tendenza.
+        - **In carica**: valore di mezzo a motore acceso, da 30 secondi dopo l'accensione.
+        - Fonte: PID 42 (centralina) o, se l'auto non lo da', `ATRV` (tensione sulla presa OBD, a passi
+          di 0,1 V), che si legge anche a ogni collegamento e col quadro spento. Mai mescolate nella
+          stessa linea. `ATRV` e' entrato nell'elenco dei comandi ammessi: legge e basta.
+        - Tendenza prudente: «scende da N giorni» con almeno 5 giorni misurati in una settimana o piu',
+          quasi tutti in discesa e un calo di almeno 0,15 V; dice anche cos'altro la abbassa.
+        - Prima dell'avviamento giri e tensione si leggono a ogni giro, poi col passo degli avvisi.
+      - **Registrazioni OBD** (`obd/ObdRecorder.kt`, `obd/ObdRecFile.kt`, `ObdRecordingsActivity`):
+        a mano o a ogni viaggio (spenta di base), i valori letti con il loro orario.
+        - Scrive cio' che si legge gia'; gli altri valori si chiedono a turno solo nel tempo che avanza
+          in ogni giro, e mai col cruscotto a lancette aperto. Conti e scritture su un thread a parte.
+        - File compatto (circa 4 byte per valore, 50-100 KB all'ora), leggibile anche se l'app viene
+          chiusa a meta'. Limite di spazio a scelta (100 MB): oltre, si cancellano le piu' vecchie non
+          segnate «da tenere»; la regola e' scritta nella schermata.
+        - Grafico scorrevole con fino a quattro valori sovrapposti, ognuno nella sua scala; i codici
+          guasto comparsi sono righe verticali. CSV per Excel italiano (punto e virgola, virgola
+          decimale). Nel file ci sono solo orario, valori e codici.
+        - **0-100** calcolato a registrazione finita, solo se c'e', con l'errore: velocita' arrotondata
+          a 1 km/h e letta circa ogni secondo vogliono dire 1-2 secondi in piu' o in meno; col
+          cruscotto a lancette aperto le letture sono piu' fitte e l'errore cala.
+        - Lo storico resta sul telefono, fuori dal file della configurazione. I dati del simulatore
+          stanno in una cartella a parte (`obd_history/sim`) e non toccano quelli dell'auto vera.
+        - Prove (build di debug), `DebugObdActivity`: `--ez start true` auto finta che si avvia dopo 25 s,
+          `--ei battery_days 40`, `--ez history true`, `--ez recordings true`, `--es rec start|stop`,
+          `--ez rec_last true`.
+        - Provato il 2026-12-23 col simulatore sul Realme X2 Pro: avviamento (12,20 V a riposo, una
+          lettura a 9,60 V col motorino), 40 giorni finti con l'avviso del calo, registrazione avviata e
+          fermata, grafico con quattro valori e cursore, codice comparso a meta' (segnato dopo 26 s),
+          0-100, «da tenere», CSV salvato e controllato, scheda dell'auto.
+          Sul Pixel 7 con il DHU: registrazione partita da sola con la sessione, tensione a riposo e in
+          carica, cruscotto a lancette aperto durante la registrazione (circa 3 letture al secondo, il
+          tempo che serve ai valori chiesti), file ancora leggibile dopo la chiusura forzata dell'app.
+          Con le lancette aperte la lettura durante il motorino non c'e' stata: resta «non misurata».
+          NON provato: l'auto vera (tensioni, avviamento, 0-100, consumo di spazio), lo zoom con due
+          dita e lo scorrimento del grafico, la pulizia automatica a limite raggiunto (solo test unitari).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

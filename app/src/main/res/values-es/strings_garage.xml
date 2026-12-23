@@ -30,7 +30,7 @@
     <string name="garage_clear">Quitar</string>
     <string name="garage_save">Guardar</string>
     <string name="garage_remove">Quitar del garaje</string>
-    <string name="garage_remove_confirm">¿Quitar «%s» del garaje? Se borran su matrícula, VIN y vencimientos.</string>
+    <string name="garage_remove_confirm">¿Quitar «%s» del garaje? Se borran su matrícula, VIN, vencimientos y el historial de la batería.</string>
     <string name="garage_vin_invalid">Un VIN tiene 17 letras y cifras (sin I, O ni Q)</string>
     <string name="garage_vin_hint">Lo lee el adaptador OBD o se copia del permiso de circulación</string>
     <string name="garage_due_today">%s, vence hoy</string>

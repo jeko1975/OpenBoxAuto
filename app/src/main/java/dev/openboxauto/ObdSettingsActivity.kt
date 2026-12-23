@@ -106,6 +106,16 @@ class ObdSettingsActivity : Activity() {
         }
         PhoneUi.addSection(page, card)
 
+        // ---- storico: batteria e registrazioni ----
+        val history = PhoneUi.section(this, getString(R.string.hist_section))
+        PhoneUi.row(history, R.drawable.ic_battery, PhoneUi.GREEN, getString(R.string.bat_title), getString(R.string.bat_row)) {
+            startActivity(Intent(this, BatteryHistoryActivity::class.java))
+        }
+        PhoneUi.row(history, R.drawable.ic_list, PhoneUi.CORAL, getString(R.string.rec_title), getString(R.string.rec_row)) {
+            startActivity(Intent(this, ObdRecordingsActivity::class.java))
+        }
+        PhoneUi.addSection(page, history)
+
         // ---- avvisi alla guida ----
         val alerts = PhoneUi.section(this, getString(R.string.obd_alert_section))
         for (s in ObdAlerts.Setting.entries) {

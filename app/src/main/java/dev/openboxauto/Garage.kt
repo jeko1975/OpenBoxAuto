@@ -128,6 +128,7 @@ object Garage {
         val list = cars(context).filter { it.id != id }
         val current = prefs(context).getString(KEY_CURRENT, null)
         save(context, list, if (current == id) list.firstOrNull()?.id.orEmpty() else null)
+        dev.openboxauto.obd.BatteryHistory.clear(context, id, sim = false)
         Diag.log("Garage: auto tolta, ne restano ${list.size}")
     }
 

@@ -205,6 +205,14 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   codes", and manufacturer-specific tests are shown by number, without guessing. All read-only;
   it does not tell whether a roadworthiness test will be passed. While driving, only the engine
   light and the stored codes are shown.
+- **Battery over time.** For each car, the resting and charging voltage at every start, day by day,
+  with a cautious note when the resting voltage keeps falling (not a diagnosis). The resting voltage
+  can only be read if the phone connects before the engine starts; the true minimum while cranking
+  cannot be measured at about one reading per second, so it is never shown as such.
+- **OBD recordings.** Started by hand or on every trip: values with their time, a scrolling chart with
+  up to four values, new trouble codes on the timeline, CSV export and a 0-100 km/h time with its
+  error, worked out afterwards. The oldest recordings are deleted at a size limit unless marked
+  "keep". Tested with the simulator, not yet in a car.
 - **Fuel card.** From the same OBD adapter: consumption now and trip average (l/100 km, km/l or
   mpg), fuel used, range and trip cost, in three styles (numbers, live bar, trip chart). It uses
   the fuel rate if the car gives it, otherwise the air flow, otherwise manifold pressure, RPM and

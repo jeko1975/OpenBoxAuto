@@ -30,7 +30,7 @@
     <string name="garage_clear">Entfernen</string>
     <string name="garage_save">Speichern</string>
     <string name="garage_remove">Aus der Garage entfernen</string>
-    <string name="garage_remove_confirm">„%s“ aus der Garage entfernen? Kennzeichen, VIN und Fristen werden gelöscht.</string>
+    <string name="garage_remove_confirm">„%s“ aus der Garage entfernen? Kennzeichen, VIN, Fristen und Batterieverlauf werden gelöscht.</string>
     <string name="garage_vin_invalid">Eine VIN hat 17 Buchstaben und Ziffern (ohne I, O und Q)</string>
     <string name="garage_vin_hint">Liest der OBD-Adapter, oder aus dem Fahrzeugschein abschreiben</string>
     <string name="garage_due_today">%s, heute fällig</string>

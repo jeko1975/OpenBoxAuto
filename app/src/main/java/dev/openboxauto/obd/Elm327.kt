@@ -66,6 +66,19 @@ class Elm327(private val transport: ObdTransport) {
     /** Primo byte di dati di un PID del mode 01 (codici come il tipo di carburante); null se non risponde. */
     fun readByte(pid: Int): Int? = mode01(pid, 2000).firstOrNull { it.isNotEmpty() }?.get(0)
 
+    /** L'adattatore non sa dire la tensione (alcuni cloni), o non ha risposto: non si riprova. */
+    private var voltsRefused = false
+
+    /** Tensione misurata dall'adattatore sulla presa OBD (ATRV, "12.4V"); null se non la da'. */
+    fun adapterVolts(): Double? {
+        if (voltsRefused || headers) return null
+        val v = try {
+            send("ATRV", 1000).firstNotNullOfOrNull { VOLTS.matchEntire(it)?.groupValues?.get(1)?.toDoubleOrNull() }
+        } catch (e: IOException) { null }
+        if (v == null) voltsRefused = true
+        return v
+    }
+
     /** PID 01: spia motore accesa e numero di codici memorizzati, di tutte le centraline; null se non risponde. */
     fun monitorStatus(): Pair<Boolean, Int>? {
         val a = mode01(ObdPid.MONITOR_STATUS, 2000).mapNotNull { it.firstOrNull() }.ifEmpty { return null }
@@ -326,11 +339,12 @@ class Elm327(private val transport: ObdTransport) {
      * inviato. Il mode 04 parte solo da [clearDtcs].
      *
      * ATH1 e' ammesso anche se non e' una lettura dell'auto: cambia solo come l'adattatore stampa
-     * le risposte (aggiunge chi ha risposto), non arriva all'auto e si usa solo in [diagnosis]. I
+     * le risposte (aggiunge chi ha risposto), non arriva all'auto e si usa solo in [diagnosis].
+     * ATRV legge la tensione sulla presa OBD senza chiedere niente all'auto. I
      * comandi AT si elencano uno per uno, mai con un'espressione: ATSH e simili restano fuori.
      */
     object ReadOnly {
-        private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN")
+        private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATRV")
         /** Mode 09 solo per il numero di telaio: legge e basta. */
         private const val VIN_REQUEST = "0902"
         private val MODE01 = Regex("01[0-9A-F]{2}")
@@ -360,6 +374,7 @@ class Elm327(private val transport: ObdTransport) {
         private val HEX = Regex("[0-9A-F]+")
         /** "SEARCHING...", "BUSINIT:...OK", "BUSINIT:ERROR" in cima a una riga. */
         private val SERVICE = Regex("^(SEARCHING\\.*|BUSINIT:?\\.*(OK|ERROR)?)")
+        private val VOLTS = Regex("([0-9]{1,2}\\.[0-9]{1,2})V?")
         /** 17 caratteri, senza I, O e Q (esclusi dallo standard per non confonderli con 1 e 0). */
         private val VIN = Regex("[A-HJ-NPR-Z0-9]{17}")
         private val HEX_OR_FRAME = Regex("([0-9A-F]:)?[0-9A-F]+")

@@ -92,12 +92,14 @@ object ObdAlerts {
 
     /**
      * Cosa leggere per gli avvisi accesi, a turno: il liquido una volta su due (4 s), il resto
-     * ogni 8. I giri insieme alla tensione, per sapere se il motore gira. Null = tutto spento.
+     * ogni 8. I giri insieme alla tensione, per sapere se il motore gira. Servono anche allo
+     * storico della batteria ([BatteryHistory]). Null = tutto spento.
      */
     fun watch(context: Context): Obd.Watch? {
         val coolant = setOf(ObdPid.COOLANT).takeIf { on(context, Setting.COOLANT) }
         val volts = setOf(ObdPid.RPM, ObdPid.VOLTAGE)
-            .takeIf { on(context, Setting.VOLT_OFF) || on(context, Setting.VOLT_ON) || on(context, Setting.VOLT_HIGH) }
+            .takeIf { on(context, Setting.VOLT_OFF) || on(context, Setting.VOLT_ON) || on(context, Setting.VOLT_HIGH) ||
+                BatteryHistory.enabled(context) }
         val fuel = setOf(ObdPid.FUEL).takeIf { on(context, Setting.FUEL) }
         val steps = listOfNotNull(coolant, volts, coolant, fuel)
         val faults = faultsOn(context)

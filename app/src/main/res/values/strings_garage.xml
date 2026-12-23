@@ -30,7 +30,7 @@
     <string name="garage_clear">Remove</string>
     <string name="garage_save">Save</string>
     <string name="garage_remove">Remove from the garage</string>
-    <string name="garage_remove_confirm">Remove “%s” from the garage? Its number plate, VIN and due dates are deleted.</string>
+    <string name="garage_remove_confirm">Remove “%s” from the garage? Its number plate, VIN, due dates and battery history are deleted.</string>
     <string name="garage_vin_invalid">A VIN has 17 letters and digits (no I, O or Q)</string>
     <string name="garage_vin_hint">Read by the OBD adapter or copied from the registration document</string>
     <string name="garage_due_today">%s, due today</string>

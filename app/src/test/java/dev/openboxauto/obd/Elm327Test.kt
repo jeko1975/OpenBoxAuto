@@ -184,13 +184,24 @@ class Elm327Test {
         val w = Wire { listOf("OK\r\r>") }
         val e = Elm327(w)
         for (cmd in listOf("04", " 0 4 ", "08", "0801", "10 03", "11 01", "14FFFFFF", "27 01", "2E F1 90 00", "2F 01", "31 01 FF 00",
-            "34", "36", "3B 01", "3D", "3E 00", "85 02", "ATSH 7E0", "atsh7e0", "ATPP 0C SV 23", "ATMA", "ATCRA 7E8", "ATSP6", "ATRV",
+            "34", "36", "3B 01", "3D", "3E 00", "85 02", "ATSH 7E0", "atsh7e0", "ATPP 0C SV 23", "ATMA", "ATCRA 7E8", "ATSP6", "ATCV 1240", "ATRV\r04",
             "ATH1\r04", "010C\r04", "010C\n04", "010C;04", "010C\u000004", "", " ", "\r", "0", "01", "010", "010CFF", "0202", "020C01", "03 04")) {
             assertThrows(cmd, IllegalArgumentException::class.java) { e.send(cmd, 100) }
         }
         assertEquals(emptyList<String>(), w.sent)
         e.send("01 0c", 100)
         assertEquals(1, w.sent.size)
+    }
+
+    /** Tensione dell'adattatore (ATRV): legge e basta; se non la sa dire non si richiede piu'. */
+    @Test fun tensioneAdattatore() {
+        assertEquals(12.4, saying("12.4V").adapterVolts()!!, 0.0)
+        assertEquals(14.1, saying("ATRV\r14.1 V").adapterVolts()!!, 0.0)
+        val w = Wire { listOf("?\r\r>") }
+        val e = Elm327(w)
+        assertNull(e.adapterVolts())
+        assertNull(e.adapterVolts())
+        assertEquals(listOf("ATRV"), w.sent)
     }
 
     /** La cancellazione dei codici ha la sua strada e crede solo alla conferma dell'auto. */

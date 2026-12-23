@@ -25,6 +25,12 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es diag <nome>              come risponde l'auto finta alla diagnosi: faults, clean, unsupported,
  *                                diesel, multi, mixed, clone, can29, kline, iso (obd/SimulatedDiag.kt); riparte il collegamento
  * --ez parked true               auto finta ferma al minimo (prova della cancellazione dei codici)
+ * --ez start true                auto finta a motore spento che si avvia dopo 25 s (storico della batteria); riparte il collegamento
+ * --es rest 12.1                 tensione a riposo dell'auto finta
+ * --ei battery_days 40           riempie lo storico del simulatore con giorni finti, gli ultimi in calo
+ * --ez history true              apre la batteria nel tempo
+ * --ez recordings true           apre le registrazioni OBD; --es rec start|stop le avvia e le ferma
+ * --ez rec_last true             apre l'ultima registrazione
  * --ez settings true             apre la configurazione OBD (non e' esportata)
  * --ez dash true                 apre il cruscotto a tutto schermo del telefono (non e' esportato)
  * --ez garage true               apre il garage (non e' esportato)
@@ -63,6 +69,9 @@ class DebugObdActivity : Activity() {
         i.getStringExtra("tap")?.split(",")?.mapNotNull { it.trim().toFloatOrNull() }?.takeIf { it.size == 2 }?.let { (x, y) ->
             dev.openboxauto.car.SurfaceRenderer.current?.onClick(x, y)
         }
+        if (i.hasExtra("start")) SimulatorTransport.startup = i.getBooleanExtra("start", false)
+        i.getStringExtra("rest")?.toDoubleOrNull()?.let { SimulatorTransport.restVolts = it }
+        if (i.hasExtra("battery_days")) seedBattery(i.getIntExtra("battery_days", 40))
         if (i.hasExtra("mil")) SimulatorTransport.milOn = i.getBooleanExtra("mil", false)
         if (i.hasExtra("dtc")) SimulatorTransport.withDtcs = i.getBooleanExtra("dtc", true)
         i.getStringExtra("diag")?.let { name ->
@@ -126,11 +135,45 @@ class DebugObdActivity : Activity() {
             "none" -> ObdPrefs.setSource(this, ObdSource.NONE, "")
             else -> if (i.getStringExtra("source")?.startsWith("wifi:") == true) {
                 ObdPrefs.setSource(this, ObdSource.parse(i.getStringExtra("source")), "Wi-Fi")
-            } else if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
+            } else if (i.hasExtra("pids") || i.hasExtra("dtc") || i.hasExtra("diag") || i.hasExtra("start")) dev.openboxauto.obd.Obd.sourceChanged() // riparte col nuovo simulatore
         }
         if (i.getBooleanExtra("settings", false)) startActivity(android.content.Intent(this, ObdSettingsActivity::class.java))
         if (i.getBooleanExtra("dash", false)) startActivity(android.content.Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java))
         if (i.getBooleanExtra("garage", false)) startActivity(android.content.Intent(this, GarageActivity::class.java))
+        if (i.getBooleanExtra("history", false)) startActivity(android.content.Intent(this, BatteryHistoryActivity::class.java))
+        when (i.getStringExtra("rec")) {
+            "start" -> dev.openboxauto.obd.ObdRecorder.start(this, manual = true)
+            "stop" -> dev.openboxauto.obd.ObdRecorder.stop()
+        }
+        if (i.getBooleanExtra("recordings", false)) startActivity(android.content.Intent(this, ObdRecordingsActivity::class.java))
+        if (i.getBooleanExtra("rec_last", false)) openLastRecording()
         finish()
+    }
+
+    /** Un'accensione al giorno (qualche giorno manca), stabile e poi in calo nell'ultimo terzo. */
+    private fun seedBattery(days: Int) {
+        val hour = 3_600_000L
+        val today = java.time.LocalDate.now().atTime(8, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val list = (days downTo 1).filter { it % 6 != 2 }.map { d ->
+            val at = today - d * 24 * hour
+            val down = (days / 3 - d).coerceAtLeast(0) * 0.025
+            val wave = 0.03 * Math.sin(d * 1.7)
+            dev.openboxauto.obd.Ignition(at, at + hour / 2, at + 9000, at + hour / 2, 14 * 60 + d % 50, false, mapOf(
+                dev.openboxauto.obd.VoltSource.ECU to dev.openboxauto.obd.VoltStats(
+                    rest = (12.58 - down + wave).takeIf { d % 5 != 0 }, restN = 4, low = 10.4.takeIf { d % 9 == 0 }, charge = 14.2 + 2 * wave, chargeN = 200)))
+        }
+        dev.openboxauto.obd.BatteryHistory.seedSimulator(this, list)
+        Diag.log("Batteria di prova: ${list.size} accensioni finte nello storico del simulatore")
+    }
+
+    private fun openLastRecording() {
+        val app = applicationContext
+        val sim = dev.openboxauto.obd.ObdHistory.simulated(app)
+        dev.openboxauto.obd.ObdRecorder.list(app, sim) { list ->
+            val e = list.firstOrNull { !it.open } ?: return@list
+            app.startActivity(android.content.Intent(app, ObdRecordingActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(ObdRecordingActivity.EXTRA_NAME, e.name).putExtra(ObdRecordingActivity.EXTRA_SIM, sim)
+                .putExtra(ObdRecordingActivity.EXTRA_KEEP, e.keep))
+        }
     }
 }

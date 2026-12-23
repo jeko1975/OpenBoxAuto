@@ -155,6 +155,18 @@
             android:name=".GarageCarActivity"
             android:exported="false" />
 
+        <!-- Storico della batteria e registrazioni OBD (obd/ObdHistory.kt). -->
+        <activity
+            android:name=".BatteryHistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ObdRecordingsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ObdRecordingActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false" />
+
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service
             android:name=".GarageReminderJob"

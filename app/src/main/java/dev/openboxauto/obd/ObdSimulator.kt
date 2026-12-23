@@ -20,7 +20,7 @@ import kotlin.math.sin
  * solo se lo si chiede con --es pids. Due codici
  * memorizzati, spia accesa; il mode 04 li cancella fino al prossimo collegamento.
  * Con [forced], [codes] e [milOn] si provano gli avvisi alla guida ([ObdAlerts]). Con [supported],
- * [withDtcs] e [scenario] (DebugObdActivity) si provano auto che danno meno dati o rispondono in
+ * [startup] comincia a motore spento e poi lo avvia, per lo storico della batteria. Con [withDtcs] e [scenario] (DebugObdActivity) si provano auto che danno meno dati o rispondono in
  * un altro modo; le risposte su codici, spia e controlli stanno in [SimulatedDiag].
  */
 class SimulatorTransport : ObdTransport {
@@ -86,6 +86,7 @@ class SimulatorTransport : ObdTransport {
             cmd == "ATDPN" -> reply(prefix + diag.protocol)
             cmd == "ATH1" && diag.refusesHeaders -> reply("$prefix?")
             cmd == "ATH1" || cmd == "ATH0" -> { headers = cmd == "ATH1"; reply("${prefix}OK") }
+            cmd == "ATRV" -> reply("$prefix%.1fV".format(java.util.Locale.ROOT, volts(rpmNow()) - 0.1))
             cmd.startsWith("AT") -> reply("${prefix}OK")
             cmd in listOf("03", "07", "0A") || cmd.startsWith("02") || cmd.startsWith("06") ->
                 reply(prefix + diag.answer(cmd).joinToString("\r") { if (it.contains(' ')) it else fmt(it) }, 60)
@@ -120,7 +121,9 @@ class SimulatorTransport : ObdTransport {
         if (pid == 0x00 || pid == 0x20 || pid == 0x40) return bitmap(pid)
         if (pid !in supported) return null
         forced[pid]?.let { return encode(pid, it) }
-        val t = (SystemClock.elapsedRealtime() - start) / 1000.0
+        val all = (SystemClock.elapsedRealtime() - start) / 1000.0
+        if (startup && all < STARTUP_S) return beforeStart(pid, all)
+        val t = if (startup) all - STARTUP_S else all
         // Giro di 105 s: 15 s fermi al minimo (per provare la cancellazione dei codici),
         // poi 0 -> 110 km/h -> 0 in 90 s.
         val tc = t % 105
@@ -136,7 +139,7 @@ class SimulatorTransport : ObdTransport {
         // medio ~20 g/s, cioe' ~6 l/100 km di benzina; il consumo dichiarato (5E) ne deriva.
         val maf = if (rpm <= 0) 0.0 else 2.3 + speed * 0.10 + (if (speed < 1) 0.0 else load * 0.18)
         val rate = maf / 14.7 / 745 * 3600
-        val volts = if (rpm > 0) 14.1 + 0.15 * sin(t / 7) else 12.4
+        val volts = volts(rpm)
         return when (pid) {
             0x0D -> "%02X".format(speed.toInt())
             0x0C -> (rpm * 4).toInt().let { "%02X%02X".format(it / 256, it % 256) }
@@ -157,6 +160,28 @@ class SimulatorTransport : ObdTransport {
             0x51 -> if (scenario == SimScenario.DIESEL) "04" else "01" // gasolio o benzina
             else -> null
         }
+    }
+
+    /** Con [startup]: quadro acceso a motore fermo, un secondo e mezzo di motorino, poi il motore parte. */
+    private fun rpmNow(): Double {
+        val all = (SystemClock.elapsedRealtime() - start) / 1000.0
+        return if (!startup || all >= STARTUP_S) 780.0 else if (all < STARTUP_S - 1.5) 0.0 else 210.0
+    }
+
+    private fun volts(rpm: Double): Double {
+        val t = (SystemClock.elapsedRealtime() - start) / 1000.0
+        return if (rpm >= 400) 14.1 + 0.15 * sin(t / 7) else if (rpm > 0) restVolts - 2.6 else restVolts
+    }
+
+    private fun beforeStart(pid: Int, all: Double): String? = when (pid) {
+        0x0D, 0x04, 0x11, 0x10, 0x5E -> if (pid == 0x10 || pid == 0x5E) "0000" else "00"
+        0x0C -> (rpmNow() * 4).toInt().let { "%02X%02X".format(it / 256, it % 256) }
+        0x42 -> (volts(rpmNow()) * 1000).toInt().let { "%02X%02X".format(it / 256, it % 256) }
+        0x05, 0x5C, 0x0F, 0x46 -> "%02X".format(12 + 40)
+        0x2F -> "%02X".format(62 * 255 / 100)
+        0x0B, 0x33 -> "64"
+        0x51 -> if (scenario == SimScenario.DIESEL) "04" else "01"
+        else -> null
     }
 
     /** Bitmap dei PID supportati da [base]+1 a [base]+32; l'ultimo bit = esiste la pagina dopo. */
@@ -202,6 +227,14 @@ class SimulatorTransport : ObdTransport {
         /** Come risponde l'auto finta alla diagnosi (DebugObdActivity --es diag). */
         @Volatile
         var scenario = SimScenario.FAULTS
+
+        /** Il collegamento comincia a motore spento e l'auto finta si avvia dopo [STARTUP_S] secondi (--ez start true). */
+        @Volatile
+        var startup = false
+        /** Tensione a riposo dell'auto finta. */
+        @Volatile
+        var restVolts = 12.4
+        private const val STARTUP_S = 25.0
 
         /** Auto ferma al minimo (DebugObdActivity --ez parked true): per provare la cancellazione. */
         @Volatile

@@ -30,7 +30,7 @@
     <string name="garage_clear">Togli</string>
     <string name="garage_save">Salva</string>
     <string name="garage_remove">Togli dal garage</string>
-    <string name="garage_remove_confirm">Togliere «%s» dal garage? Targa, telaio e scadenze di quest\'auto si cancellano.</string>
+    <string name="garage_remove_confirm">Togliere «%s» dal garage? Targa, telaio, scadenze e storico della batteria di quest\'auto si cancellano.</string>
     <string name="garage_vin_invalid">Il telaio ha 17 lettere e cifre (niente I, O e Q)</string>
     <string name="garage_vin_hint">Lo legge l\'adattatore OBD o lo copi dal libretto</string>
     <string name="garage_due_today">%s, scade oggi</string>

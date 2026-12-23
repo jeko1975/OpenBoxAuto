@@ -102,6 +102,9 @@ class GarageCarActivity : Activity() {
             if (inUse) startActivity(Intent(this, ObdSettingsActivity::class.java))
             else Toast.makeText(this, getString(R.string.garage_obd_hint), Toast.LENGTH_LONG).show()
         }
+        PhoneUi.row(sec, R.drawable.ic_battery, PhoneUi.GREEN, getString(R.string.bat_title), getString(R.string.bat_row)) {
+            startActivity(Intent(this, BatteryHistoryActivity::class.java).putExtra(BatteryHistoryActivity.EXTRA_CAR, c.id))
+        }
         PhoneUi.addSection(page, sec)
 
         // ---- consumi ----

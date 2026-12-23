@@ -69,6 +69,11 @@ object Obd {
         val diagReading: Boolean = false,
         /** In corso la lettura dei test interni (mode 06), la piu' lunga. */
         val testsReading: Boolean = false,
+        /** Tensione misurata dall'adattatore (ATRV) e quando: a ogni collegamento, poi solo se manca il PID 42. */
+        val adapterVolts: Double? = null,
+        val adapterVoltsAt: Long = 0L,
+        /** Sorgente ([ObdSource.key]) da cui vengono i valori: lo storico non deve mescolare auto e simulatore. */
+        val source: String = "",
     )
 
     /**
@@ -93,6 +98,8 @@ object Obd {
     /** Giri oltre i quali il motore non e' al minimo: niente cancellazione dei codici. */
     private const val CLEAR_MAX_RPM = 1100.0
     private const val WATCH_STEP_MS = 2000L
+    /** Oltre questo tempo dall'inizio del giro niente letture in piu': il giro resta di un secondo. */
+    private const val SPARE_MS = 600L
     /** Spia e numero di codici per gli avvisi. */
     private const val FAULTS_MS = 30_000L
     /** Ogni tanto i codici si rileggono comunque: spia e numero possono non cambiare (un codice al
@@ -123,6 +130,9 @@ object Obd {
     @Volatile private var diagRequested = false
     @Volatile private var testsRequested = false
     @Volatile private var sourceKey = ""
+    /** Anelli di valori da leggere nel tempo che avanza ([readSpare]); vuoto = nessuna registrazione. */
+    @Volatile var spare: List<List<ObdPid>> = emptyList()
+    private var spareRound = 0
 
     fun addListener(l: () -> Unit) = synchronized(listeners) { listeners += l }
     fun removeListener(l: () -> Unit) = synchronized(listeners) { listeners -= l }
@@ -157,7 +167,11 @@ object Obd {
 
     private val wantsFast: Boolean get() = synchronized(users) { live.isNotEmpty() }
 
-    private val watch: Watch? get() = synchronized(users) { watches.values.firstOrNull() }
+    private val watch: Watch? get() = synchronized(users) {
+        // Le letture a turno sono solo degli avvisi; i codici li puo' volere anche la registrazione.
+        if (watches.isEmpty()) null
+        else Watch(watches.values.firstOrNull { it.steps.isNotEmpty() }?.steps.orEmpty(), watches.values.any { it.faults })
+    }
 
     private val extraPids: Set<ObdPid> get() = synchronized(users) { extras.values.flatten().toSet() }
 
@@ -276,10 +290,12 @@ object Obd {
                 t.open()
                 val elm = Elm327(t)
                 elm.init()
+                val restVolts = if (BatteryHistory.enabled(context)) elm.adapterVolts() else null
+                val restAt = SystemClock.elapsedRealtime()
                 publish(gen, State(Status.SEARCHING, device = name, adapter = elm.version))
                 val supported = try { elm.supportedPids() } catch (e: Elm327.NoCarException) { emptySet() }
                 if (supported.isEmpty()) {
-                    publish(gen, State(Status.NO_CAR, device = name, adapter = elm.version))
+                    publish(gen, State(Status.NO_CAR, device = name, adapter = elm.version, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key))
                     t.close()
                     nap(gen, 10_000)
                     continue
@@ -290,7 +306,7 @@ object Obd {
                 val fuelType = if (ObdPid.FUEL_TYPE in supported) try { elm.readByte(ObdPid.FUEL_TYPE) } catch (e: java.io.IOException) { null } else null
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
                 var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported,
-                    fuelType = fuelType)
+                    fuelType = fuelType, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key)
                 // Prima di dire «collegato»: da li' in poi una richiesta vale per questo collegamento.
                 clearRequested = false
                 diagRequested = false
@@ -347,7 +363,11 @@ object Obd {
                         }
                         if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
                     }
+                    // Tensione dall'adattatore se l'auto non la da', con lo stesso passo del PID 42.
+                    val av = if (ObdPid.VOLTAGE in wanted && ObdPid.VOLTAGE.pid !in supported && (!fast || slowRound)) elm.adapterVolts() else null
+                    if (!fast) readSpare(gen, elm, supported, t0, values, readAt)
                     s = (state.takeIf { it.status == Status.CONNECTED } ?: s).copy(values = values, readAt = readAt)
+                    if (av != null) s = s.copy(adapterVolts = av, adapterVoltsAt = SystemClock.elapsedRealtime())
                     publish(gen, s)
                     nap(gen, if (fast) LIVE_PERIOD_MS else PERIOD_MS - (SystemClock.elapsedRealtime() - t0))
                 }
@@ -376,6 +396,27 @@ object Obd {
             } finally {
                 runCatching { t.close() }
                 synchronized(lock) { if (transport === t) transport = null }
+            }
+        }
+    }
+
+    /**
+     * Valori in piu' per la registrazione ([ObdRecorder]): uno per anello di [spare], a turno, e solo
+     * nel tempo che avanza prima del giro dopo. Se l'adattatore e' lento non si leggono: velocita' e
+     * scheda vengono prima. Col cruscotto a tutto schermo non servono, si legge gia' tutto.
+     */
+    private fun readSpare(gen: Int, elm: Elm327, supported: Set<Int>, t0: Long, values: MutableMap<Int, Double>, readAt: MutableMap<Int, Long>) {
+        val round = spareRound++
+        for (ring in spare) {
+            val pids = ring.filter { it.pid in supported }
+            if (pids.isEmpty()) continue
+            val p = pids[round % pids.size]
+            if ((readAt[p.pid] ?: 0L) >= t0) continue // appena letto per la scheda
+            if (!alive(gen) || SystemClock.elapsedRealtime() - t0 > SPARE_MS) return
+            val v = elm.read(p)
+            if (v == null) values.remove(p.pid) else {
+                values[p.pid] = v
+                readAt[p.pid] = SystemClock.elapsedRealtime()
             }
         }
     }
@@ -534,6 +575,7 @@ object Obd {
     private fun publish(s: State) {
         val old = state
         state = s
+        ObdHistory.onState(s)
         if (old.status != s.status && s.status != Status.CONNECTED) Diag.log("OBD: stato ${s.status}${if (s.device.isNotEmpty()) " (${s.device})" else ""}")
         val copy = synchronized(listeners) { listeners.toList() }
         main.post { copy.forEach { runCatching { it() }.onFailure { e -> Diag.error("scheda OBD", e) } } }

@@ -17,6 +17,7 @@ import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.Garage
 import dev.openboxauto.Trip
 import dev.openboxauto.WidgetPrefs
+import dev.openboxauto.obd.BatteryHistory
 import dev.openboxauto.obd.FuelCalc
 import dev.openboxauto.obd.FuelPrefs
 import dev.openboxauto.obd.FuelTrip
@@ -24,6 +25,7 @@ import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.ObdPrefs
+import dev.openboxauto.obd.ObdRecorder
 
 /**
  * Auto in movimento o ferma, dalla velocita' del GPS del telefono (Android Auto non da' la
@@ -65,6 +67,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         if (key == ObdPrefs.KEY_SOURCE) syncObd()
         // Scheda Consumi accesa o spenta, o cilindrata cambiata nel garage: altri valori da leggere.
         if (key == WidgetPrefs.KEY_ENABLED || key == WidgetPrefs.PHONE_PREFIX + WidgetPrefs.KEY_ENABLED || key == Garage.KEY_CARS) refreshPids()
+        if (key == BatteryHistory.KEY_ON) refreshPids()
         if (key?.startsWith(ObdAlerts.KEY_PREFIX) == true) { ObdAlerts.settingsChanged(); refreshPids() }
     }
 
@@ -77,7 +80,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         }
         if (running) {
             // Saputo cosa da' l'auto, si leggono solo i valori del metodo del consumo.
-            if (Obd.state.supported != pidsFor) refreshPids()
+            if (Obd.state.supported != pidsFor || (BatteryHistory.enabled(context) && BatteryHistory.waitingStart) != quickFor) refreshPids()
             FuelTrip.onObd(context)
             ObdAlerts.onObd(context)
         }
@@ -89,8 +92,14 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
     /** Valori da leggere per la sessione: la velocita' e, con la scheda Consumi accesa, quelli del consumo. */
     private fun sessionPids(): Set<ObdPid> {
         pidsFor = Obd.state.supported
-        return setOf(ObdPid.SPEED) + if (FuelPrefs.cardEnabled(context)) FuelCalc.wantedPids(context, pidsFor) else emptySet()
+        val fuel = if (FuelPrefs.cardEnabled(context)) FuelCalc.wantedPids(context, pidsFor) else emptySet()
+        val start = if (quickStart()) setOf(ObdPid.RPM, ObdPid.VOLTAGE) else emptySet()
+        return setOf(ObdPid.SPEED) + fuel + start
     }
+
+    /** Motore non ancora partito: giri e tensione a ogni giro, per lo storico della batteria. */
+    private fun quickStart() = (BatteryHistory.enabled(context) && BatteryHistory.waitingStart).also { quickFor = it }
+    private var quickFor = false
 
     private fun refreshPids() {
         if (obdHeld) Obd.acquire(OBD_TAG, pids = sessionPids(), watch = ObdAlerts.watch(context))
@@ -119,6 +128,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         FuelTrip.onSessionStart(context)
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
         syncObd()
+        ObdRecorder.onSessionStart(context)
         if (applySimulation()) return
         val granted = context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
@@ -139,6 +149,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         runCatching { context.getSystemService(LocationManager::class.java).removeUpdates(listener) }
         handler.removeCallbacks(routeTick)
         syncObd()
+        ObdRecorder.onSessionStop()
         Trip.stop(context)
         FuelTrip.onSessionStop(context)
     }
