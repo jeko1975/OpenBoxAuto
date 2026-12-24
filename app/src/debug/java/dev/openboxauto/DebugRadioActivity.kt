@@ -26,6 +26,8 @@ class DebugRadioActivity : Activity() {
             "play" -> Radio.resume()
             "avanti" -> Radio.step(1)
             "indietro" -> Radio.step(-1)
+            "prova" -> RadioDirectory.lists(this, RadioPrefs.country(this)) { l -> dev.openboxauto.radio.RadioCheck.start(this, l?.all.orEmpty().let { a -> intent.getIntExtra("n", 0).let { n -> if (n > 0) a.take(n) else a } }) {} }
+            "ferma" -> dev.openboxauto.radio.RadioCheck.stop()
             "spegni" -> Radio.stop("prova")
         }
         val n = intent.getIntExtra("giro", 0)

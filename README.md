@@ -129,7 +129,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 - **Internet radio.** «Radio» in the car's app grid, by voice ("open radio") or as a card (off by default): the stations of your
   country (the 5,000 most played, where there are more), in tabs: favorites, popular and one per category (news, pop, rock, sport...), filled in
   automatically from each station's tags, name and website. Search by name, area or genre; song title when the station sends it. The country is
-  the one set in Android; pick another in Settings or on the page, where you can also update the list (otherwise once a week). It is music for Android Auto too: its music tile and the wheel's next/previous go through the
+  the one set in Android; pick another in Settings or on the page, where you can also update the list (otherwise once a week). «Test stations» opens them all without sound: those that don't
+  play stay in the list, dimmed, with the date, and a tap tries them again. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
   favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
   [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told

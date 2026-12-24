@@ -72,14 +72,16 @@ object RadioDirectory {
     private fun fetch(context: Context, country: String): StationList {
         val t0 = System.currentTimeMillis()
         val found = LinkedHashMap<String, Station>()
+        val ids = HashSet<String>()
         var offset = 0
         do {
-            val n = RadioRules.parse(get(RadioRules.query(country, offset = offset)), found)
+            val n = RadioRules.parse(get(RadioRules.query(country, offset = offset)), found, ids)
             offset += n
         } while (country.isNotEmpty() && n == RadioRules.PAGE && offset < RadioRules.MOST)
         val l = found.values.toList()
         if (l.isEmpty()) throw IOException("elenco vuoto ($country)")
         file(context, country).writeText(Station.write(l))
+        RadioHealth.prune(country, ids)
         File(context.cacheDir, "radio_${country.ifEmpty { "world" }}.json").delete() // quello della 0.30.0
         Diag.log("Radio: ${l.size} stazioni (${country.ifEmpty { "mondo" }}) in ${System.currentTimeMillis() - t0} ms")
         return keep(country, StationList(l), System.currentTimeMillis() + FRESH_MS)

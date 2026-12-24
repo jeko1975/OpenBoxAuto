@@ -36,14 +36,14 @@ internal object RadioRules {
     /** La risposta dell'elenco; le radio ripetute con lo stesso nome restano una volta, la piu' ascoltata. */
     fun parse(json: String): List<Station> = LinkedHashMap<String, Station>().also { parse(json, it) }.values.toList()
 
-    /** Aggiunge a [seen] un blocco della risposta; torna quante voci aveva. */
-    fun parse(json: String, seen: LinkedHashMap<String, Station>): Int {
+    /** Aggiunge a [seen] un blocco della risposta, e a [ids] tutte le voci, doppioni compresi; torna quante erano. */
+    fun parse(json: String, seen: LinkedHashMap<String, Station>, ids: MutableSet<String> = HashSet()): Int {
         val a = JSONArray(json)
         (0 until a.length()).forEach { i ->
             val o = a.optJSONObject(i) ?: return@forEach
             val url = o.optString("url_resolved").trim().takeIf(::playable) ?: o.optString("url").trim()
             val name = o.optString("name").replace(Regex("""\s+"""), " ").trim().removePrefix("name ").trim()
-            val id = o.optString("stationuuid")
+            val id = o.optString("stationuuid").also { ids += it }
             if (id.isEmpty() || name.isEmpty() || !playable(url)) return@forEach
             val tags = o.optString("tags").trim()
             val key = plain(name) + "/" + o.optString("countrycode")

@@ -45,4 +45,13 @@
     <string name="radio_g_faith">Religion</string>
     <string name="radio_g_kids">Kinder</string>
     <string name="radio_g_other">Lokale und andere</string>
+    <string name="radio_mute">Ohne Funktion</string>
+    <string name="radio_mute_since">Lief am %1$s nicht · zum Wiederholen tippen</string>
+    <string name="radio_check">Sender testen</string>
+    <string name="radio_check_stop">Test beenden</string>
+    <string name="radio_check_start">Starten</string>
+    <string name="radio_check_mute">Nur die %1$d ohne Funktion</string>
+    <string name="radio_check_running">Test: %1$d von %2$d, %3$d ohne Funktion</string>
+    <string name="radio_check_done">%1$d Sender getestet, %2$d ohne Funktion</string>
+    <string name="radio_check_text">Alle %1$d Sender (%2$s) werden nacheinander ohne Ton geöffnet. Das dauert einige Minuten und braucht etwa %3$d MB: am besten im WLAN. Sender, die nicht laufen, bleiben abgeblendet mit Datum in der Liste.</string>
 </resources>

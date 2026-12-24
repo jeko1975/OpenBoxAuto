@@ -45,4 +45,13 @@
     <string name="radio_g_faith">Religieuses</string>
     <string name="radio_g_kids">Enfants</string>
     <string name="radio_g_other">Locales et autres</string>
+    <string name="radio_mute">Hors service</string>
+    <string name="radio_mute_since">Muette le %1$s · touchez pour réessayer</string>
+    <string name="radio_check">Tester les stations</string>
+    <string name="radio_check_stop">Arrêter le test</string>
+    <string name="radio_check_start">Démarrer</string>
+    <string name="radio_check_mute">Seulement les %1$d hors service</string>
+    <string name="radio_check_running">Test : %1$d sur %2$d, %3$d hors service</string>
+    <string name="radio_check_done">%1$d stations testées, %2$d hors service</string>
+    <string name="radio_check_text">Les %1$d stations (%2$s) sont ouvertes l’une après l’autre, sans son. Il faut quelques minutes et environ %3$d Mo : de préférence en Wi-Fi. Celles qui ne marchent pas restent dans la liste, grisées, avec la date.</string>
 </resources>

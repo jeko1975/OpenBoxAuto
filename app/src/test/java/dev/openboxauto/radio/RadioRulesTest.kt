@@ -137,4 +137,18 @@ class RadioRulesTest {
         for ((g, s) in l.byGenre) println("ELENCO $g ${s.size}: " + s.take(14).joinToString(" ; ") { it.name.take(26) })
         assertEquals(l.all.toSet(), l.byGenre.values.flatten().toSet())
     }
+
+    @Test fun `le radio mute si ricordano finche' stanno nell'elenco scaricato`() {
+        val m = MuteList()
+        for (x in listOf(s("a", "A").copy(country = "IT"), s("b", "B").copy(country = "IT"), s("c", "C").copy(country = "FR"))) m.add(x, 1000)
+        val again = MuteList(m.write())
+        assertEquals(1000L, again.at("a"))
+        val ids = HashSet<String>()
+        RadioRules.parse("""[{"stationuuid":"z","name":"A","url":"http://z"},{"stationuuid":"a","name":"a","url":"http://a"}]""", LinkedHashMap(), ids)
+        assertTrue(again.prune("IT", ids)) // "a" c'e' ancora, anche se e' un doppione; "b" no
+        assertEquals(listOf(1000L, null, 1000L), listOf("a", "b", "c").map(again::at))
+        assertTrue(!again.prune("", emptySet())) // tutto il mondo sono solo le piu' ascoltate: non dice chi e' sparito
+        assertTrue(again.remove("a"))
+        assertEquals(0, MuteList("rovinato").size)
+    }
 }

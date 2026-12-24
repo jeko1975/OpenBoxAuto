@@ -31,7 +31,9 @@ import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
 import dev.openboxauto.radio.Genre
 import dev.openboxauto.radio.Radio
+import dev.openboxauto.radio.RadioCheck
 import dev.openboxauto.radio.RadioDirectory
+import dev.openboxauto.radio.RadioHealth
 import dev.openboxauto.radio.RadioPrefs
 import dev.openboxauto.radio.Station
 import dev.openboxauto.radio.StationList
@@ -244,7 +246,8 @@ open class CarRadioActivity : Activity() {
 
     /** Le schede fisse e, con l'elenco, le categorie che hanno qualcosa. */
     private fun fillTabs() {
-        val wanted = listOf(FAVORITES, POPULAR) + lists?.byGenre?.keys.orEmpty().map { Tab(it.label, it) } + ALL
+        val wanted = listOf(FAVORITES, POPULAR) + lists?.byGenre?.keys.orEmpty().map { Tab(it.label, it) } + ALL +
+            listOf(MUTE).filter { lists?.all?.any(RadioHealth::muted) == true }
         if (tabs.childCount > 0 && wanted == chips.keys.toList()) return
         chips.clear()
         tabs.removeAllViews()
@@ -302,13 +305,13 @@ open class CarRadioActivity : Activity() {
         }
     }
 
-    private fun paintCountry() { country.text = countryShown.ifEmpty { "\uD83C\uDF10" } + if (RadioDirectory.downloading) " \u21BB" else "" }
+    private fun paintCountry() { country.text = countryShown.ifEmpty { "\uD83C\uDF10" } + (if (RadioCheck.running) " ${RadioCheck.percent}%" else if (RadioDirectory.downloading) " \u21BB" else "") }
 
     private fun favorites() = RadioPrefs.favorites(this).let { show(it, if (it.isEmpty()) R.string.radio_no_favorites else null) }
 
     private fun fill(l: StationList, n: Int) {
         // Cambiando paese la categoria puo' non esserci piu'.
-        if (tab.genre != null && tab.genre !in l.byGenre) tab = POPULAR
+        if (tab.genre != null && tab.genre !in l.byGenre || tab == MUTE && l.all.none(RadioHealth::muted)) tab = POPULAR
         fillTabs()
         paintTabs()
         field.hint = getString(R.string.radio_search_hint, l.all.size)
@@ -317,6 +320,7 @@ open class CarRadioActivity : Activity() {
             tab == FAVORITES -> favorites()
             tab == POPULAR -> show(l.popular, null)
             tab == ALL -> show(l.byName, null)
+            tab == MUTE -> show(l.all.filter(RadioHealth::muted), null)
             tab.genre != null -> show(l.byGenre[tab.genre].orEmpty(), null)
             text.isEmpty() -> show(l.all, null)
             else -> RadioDirectory.search(this, countryShown, text) { found ->
@@ -348,7 +352,7 @@ open class CarRadioActivity : Activity() {
         song.setTextColor(if (Radio.state == Radio.State.FAILED) FuelView.AMBER else 0xFFC8D0DA.toInt())
         RadioUi.playing(play)
         paintCountry()
-        if (tab == FAVORITES || countryShown != RadioPrefs.country(this)) load() else adapter.notifyDataSetChanged()
+        if (tab == FAVORITES || countryShown != RadioPrefs.country(this)) load() else { fillTabs(); paintTabs(); adapter.notifyDataSetChanged() }
     }
 
     private inner class Row {
@@ -385,7 +389,10 @@ open class CarRadioActivity : Activity() {
             row.name.typeface = if (now) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             // Fuori dal paese scelto si dice da dove viene.
             val from = s.country.takeIf { it.isNotEmpty() && it != countryShown }?.let { RadioPrefs.countryName(it) }
-            row.sub.text = if (now) RadioUi.status(this@CarRadioActivity) else listOfNotNull(from, s.place.ifEmpty { null }, s.quality.ifEmpty { null }).joinToString(" · ")
+            // L'ultima volta non ha suonato: resta, spenta; toccandola si riprova.
+            val mute = if (now) null else RadioHealth.mutedAt(s)
+            for (v in listOf(row.art, row.name, row.sub)) v.alpha = if (mute == null) 1f else 0.45f
+            row.sub.text = if (now) RadioUi.status(this@CarRadioActivity) else if (mute != null) getString(R.string.radio_mute_since, RadioHealth.day(this@CarRadioActivity, mute)) else listOfNotNull(from, s.place.ifEmpty { null }, s.quality.ifEmpty { null }).joinToString(" · ")
             val fav = RadioPrefs.isFavorite(this@CarRadioActivity, s)
             row.star.setImageResource(if (fav) R.drawable.ic_star else R.drawable.ic_star_border)
             row.star.setColorFilter(if (fav) RadioCard.ACCENT else RadioUi.MUTED)
@@ -427,6 +434,7 @@ open class CarRadioActivity : Activity() {
         private val FAVORITES = Tab(R.string.radio_favorites)
         private val POPULAR = Tab(R.string.radio_popular)
         private val ALL = Tab(R.string.radio_all)
+        private val MUTE = Tab(R.string.radio_mute)
         private val SEARCH = Tab(R.string.radio_search)
         private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT

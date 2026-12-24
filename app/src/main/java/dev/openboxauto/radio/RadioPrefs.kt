@@ -40,8 +40,9 @@ object RadioPrefs {
     fun countryName(code: String): String =
         if (code.isEmpty()) dev.openboxauto.tr(R.string.radio_world) else Locale("", code).getDisplayCountry(Locale.getDefault())
 
-    /** La scelta in vigore, per le impostazioni; con la data dell'elenco, se c'e'. */
-    fun countryLabel(context: Context): String = listOfNotNull(choices(context).let { (list, i) -> list[i].second },
+    /** La scelta in vigore, per le impostazioni; con la data dell'elenco, se c'e', o la prova in corso. */
+    fun countryLabel(context: Context): String = if (RadioCheck.running) context.getString(R.string.radio_check_running, RadioCheck.done, RadioCheck.total, RadioCheck.mute)
+        else listOfNotNull(choices(context).let { (list, i) -> list[i].second },
         listDate(context)?.let { context.getString(R.string.radio_list_of, it) }).joinToString(" · ")
 
     /** Il giorno in cui e' stato scaricato l'elenco in uso. */

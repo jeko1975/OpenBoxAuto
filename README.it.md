@@ -2255,7 +2255,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - **Paese ed elenco**: in cima alla scelta i paesi delle lingue dell'app; «Aggiorna elenco» (con la data) lo riscarica subito, se no una volta
           a settimana. Ogni paese scaricato resta in cache. Si scarica a blocchi di 1000, fino alle 5000 piu' ascoltate: solo Stati Uniti e
           Germania ne hanno di piu'. Sul Realme 16 s per gli Stati Uniti, 19 s per la Germania.
-        - 14 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
+        - **Stazioni che non suonano** (`RadioHealth.kt`): restano in elenco, spente, con «Non suonava il 24/12 · tocca per riprovare», e in una
+          scheda «Non funzionano»; avanti e indietro le saltano. Il ricordo sta nei file dell'app, non nella cache: aggiornare l'elenco non lo
+          azzera; va via se la radio suona, o se sparisce dall'elenco scaricato. Si segna anche ascoltando, ma solo se intanto internet va.
+        - **«Prova le stazioni»** (`RadioCheck.kt`), nella finestra del paese: le apre col lettore vero a volume zero, 5 per volta, e guarda che
+          l'audio scorra; chi non parte si riprova alla fine con piu' tempo. Tutte, o solo quelle che non vanno. Senza internet si ferma.
+          Italia, 24/12, Realme in Wi-Fi: 1606 su 1638 suonano, 32 mute, 6 minuti, 231 MB; delle 32, dal PC 25 non rispondono nemmeno li' e
+          7 rispondono senza audio (flusso sparito, certificato non valido, accesso con password). Vale per la rete e il momento della prova.
+        - 15 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
           DHU: schede, categorie, scorrimento, Stati Uniti, Germania, ritorno all'Italia, aggiornamento, schermo diviso. **Non provato** in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando

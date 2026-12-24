@@ -76,6 +76,8 @@ object Radio {
     private var tries = 0
     private var everPlayed = false
     private var refreshed = false
+    /** L'elenco ha risposto mentre la radio no: internet c'e', e' lei che non va. */
+    private var netWorks = false
     private val retry = Runnable { connect() }
 
     val on: Boolean get() = state == State.PLAYING || state == State.CONNECTING
@@ -91,6 +93,7 @@ object Radio {
         tries = 0
         everPlayed = false
         refreshed = false
+        netWorks = false
         problem = null
         main.removeCallbacks(retry)
         Diag.log("Radio: ${s.name} (${if (s.hls) "HLS" else s.quality})")
@@ -121,7 +124,9 @@ object Radio {
     fun step(by: Int) {
         val fav = RadioPrefs.favorites(app)
         val list = if (fav.size > 1 && (queue.isEmpty() || fav.any { it.id == station?.id })) fav else queue.ifEmpty { fav }
-        RadioRules.neighbour(list, station ?: RadioPrefs.last(app), by)?.let { play(it, list) }
+        // Le mute si saltano: si riprovano toccandole.
+        val now = station ?: RadioPrefs.last(app)
+        RadioRules.neighbour(list.filter { it.id == now?.id || !RadioHealth.muted(it) }, now, by)?.let { play(it, list) }
     }
 
     /** Chiude tutto: niente piu' sessione ne' notifica. L'ultima radio resta nelle preferenze. */
@@ -148,10 +153,15 @@ object Radio {
 
     // ---- riproduttore ----
 
+    internal fun sources() = DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
+        .setUserAgent(RadioDirectory.agent).setAllowCrossProtocolRedirects(true)
+        .setConnectTimeoutMs(10_000).setReadTimeoutMs(10_000))
+
+    internal fun item(s: Station): MediaItem =
+        MediaItem.Builder().setUri(Uri.parse(s.url)).apply { if (s.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }.build()
+
     private fun openPlayer(): ExoPlayer = player ?: ExoPlayer.Builder(app)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
-            .setUserAgent(RadioDirectory.agent).setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(10_000).setReadTimeoutMs(10_000)))
+        .setMediaSourceFactory(sources())
         // Mezzo minuto da parte: passa sopra a una galleria corta, se la radio lo manda.
         .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 60_000, 1_500, 3_000)
             .setPrioritizeTimeOverSizeThresholds(true).build())
@@ -163,7 +173,7 @@ object Radio {
     private fun connect() {
         val s = station ?: return
         val p = openPlayer()
-        p.setMediaItem(MediaItem.Builder().setUri(Uri.parse(s.url)).apply { if (s.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }.build())
+        p.setMediaItem(item(s))
         p.prepare()
         p.play()
     }
@@ -173,7 +183,7 @@ object Radio {
             if (!on) return
             when (s) {
                 Player.STATE_BUFFERING -> { if (silentSince == 0L) silentSince = SystemClock.elapsedRealtime(); set(State.CONNECTING) }
-                Player.STATE_READY -> { silentSince = 0L; tries = 0; everPlayed = true; set(State.PLAYING) }
+                Player.STATE_READY -> { silentSince = 0L; tries = 0; everPlayed = true; station?.let(RadioHealth::works); set(State.PLAYING) }
                 Player.STATE_ENDED -> again("flusso finito")
             }
         }
@@ -213,9 +223,11 @@ object Radio {
     private fun refreshAddress(wait: Long) {
         val old = station ?: return
         thread(name = "radio-indirizzo") {
-            val now = runCatching { RadioDirectory.byId(old.id) }.getOrNull()
+            val answer = runCatching { RadioDirectory.byId(old.id) }
+            val now = answer.getOrNull()
             main.post {
                 if (station?.id != old.id || !on) return@post
+                netWorks = answer.isSuccess
                 if (now != null && now.url != old.url) {
                     Diag.log("Radio: indirizzo nuovo per ${old.name}")
                     station = now
@@ -231,6 +243,8 @@ object Radio {
     private fun fail() {
         val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
         problem = if (cm?.activeNetwork == null) R.string.radio_no_network else R.string.radio_not_answering
+        // Mai partita, e internet c'era: ce lo si ricorda, nell'elenco si vede.
+        if (!everPlayed && netWorks) station?.let(RadioHealth::failed)
         player?.stop()
         song = ""
         set(State.FAILED)
@@ -270,6 +284,10 @@ object Radio {
 
     /** La radio e' cambiata, o sono cambiati i preferiti: lo si dice a chi guarda. */
     internal fun changed() { main.post { RadioService.favoritesChanged(); publish() } }
+
+    /** Solo per chi guarda (prova delle radio in corso): sessione e notifica non cambiano. */
+    internal fun repaint() { if (!painting) { painting = true; main.postDelayed({ painting = false; listeners.forEach { it() } }, 300) } }
+    @Volatile private var painting = false
 
     private fun publish() {
         session?.let { m ->

@@ -245,6 +245,12 @@ class MainActivity : ComponentActivity() {
             dev.openboxauto.radio.RadioPrefs.countryLabel(this)) {
             CardSettings.chooseRadioCountry(this) { radioRow.subtitle.text = dev.openboxauto.radio.RadioPrefs.countryLabel(this) }
         }
+        // Mentre prova le stazioni, a che punto e'.
+        radioRow.subtitle.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            private val paint = { radioRow.subtitle.text = dev.openboxauto.radio.RadioPrefs.countryLabel(this@MainActivity) }
+            override fun onViewAttachedToWindow(v: View) = dev.openboxauto.radio.Radio.addListener(paint)
+            override fun onViewDetachedFromWindow(v: View) = dev.openboxauto.radio.Radio.removeListener(paint)
+        })
         lateinit var tripRow: PhoneUi.Row
         tripRow = PhoneUi.row(car, R.drawable.ic_trip, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR, getString(R.string.setup_trip_style_title),
             dev.openboxauto.car.TripStyle.label(this)) {

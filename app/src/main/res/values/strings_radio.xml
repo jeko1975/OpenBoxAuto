@@ -45,4 +45,13 @@
     <string name="radio_g_faith">Religious</string>
     <string name="radio_g_kids">Kids</string>
     <string name="radio_g_other">Local and other</string>
+    <string name="radio_mute">Not working</string>
+    <string name="radio_mute_since">Didn’t play on %1$s · tap to retry</string>
+    <string name="radio_check">Test stations</string>
+    <string name="radio_check_stop">Stop test</string>
+    <string name="radio_check_start">Start</string>
+    <string name="radio_check_mute">Only the %1$d not working</string>
+    <string name="radio_check_running">Testing: %1$d of %2$d, %3$d not working</string>
+    <string name="radio_check_done">%1$d stations tested, %2$d not working</string>
+    <string name="radio_check_text">All %1$d stations of %2$s are opened one after another, with no sound. It takes a few minutes and about %3$d MB: better on Wi-Fi. Those that don’t play stay in the list, dimmed, with the date.</string>
 </resources>
