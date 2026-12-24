@@ -243,8 +243,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
 10. **Interfaccia in stile Ottocast P3 (0.10.0)**, quattro parti:
     - **Dock e rapporti dello schermo diviso**: sul telefono "Dock sempre visibile al posto
       della linguetta" (`DockPrefs.kt`, spento di default) mette sul bordo destro una colonna di
-      56 dp sempre visibile con Home, App/Widget, Indietro, Dividi/Intero, Voce e, con lo schermo
-      diviso, il rapporto. Il dock non copre le app: il compositore gli riserva la colonna
+      56 dp sempre visibile con Home, App/Widget, Indietro, Dividi/Intero, rapporto, Voce, Modifica e
+      Nascondi. Dalla 0.28.0 i pulsanti sono sempre questi, allo stesso posto: il rapporto a schermo intero e
+      Modifica fuori dai widget sono spenti, non tolti. Il dock non copre le app: il compositore gli riserva la colonna
       (`Compositor.setReservedRight`) e il cambio si applica subito anche con l'auto collegata.
       Rapporti fissi 5:5, 7:3 e 3:7 (`Compositor.setRatio`) dal pulsante del dock o della
       linguetta e a voce ("meta'", "sette a tre", "tre a sette"); il trascinamento libero resta.

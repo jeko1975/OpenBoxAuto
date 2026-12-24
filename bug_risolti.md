@@ -1,5 +1,23 @@
 # Bug risolti
 
+## 2026-12-24 — Barra dei comandi che si ridimensiona premendo App (commit b8027fd)
+
+- **Sintomo**: con la barra di destra sempre visibile, premendo App i pulsanti cambiavano altezza e posto, con uno
+  sfarfallio; lo stesso aprendo un'app o dividendo lo schermo.
+- **Causa**: «Modifica» (solo sopra i widget) e il rapporto (solo con lo schermo diviso) entravano e uscivano dalla
+  colonna, che si ridistribuiva. In piu' fra il cruscotto e la griglia il riquadro risulta per un attimo «altra app», e
+  ogni passaggio la ridisegnava.
+- **Correzione**: nella barra fissa i pulsanti sono sempre otto, spenti quando non servono (`NavRail.commands`); si
+  ridisegna solo se qualcosa cambia, e per «altra app» si aspettano 600 ms (`SurfaceRenderer.paneListener`).
+- **Prova**: Realme sul DHU, circa 20 immagini al secondo premendo App, Widget, Dividi, Intero e Home: nessun pulsante si
+  sposta, un cambio solo per tocco (due con Dividi: prima Intero e rapporto, poi Modifica). Test `NavRailTest`.
+
+## 2026-12-24 — Puntino a capo nella scheda Meteo (commit bc8665f)
+
+- **Sintomo**: negli stili «grande» e «minimale» il « · » restava in fondo alla prima riga o in testa alla seconda.
+- **Correzione**: la riga e' una `PartsLine`: se i pezzi non stanno sulla stessa riga va a capo senza puntino.
+- **Prova**: Realme sul DHU, cinque stili; test `PartsLineTest`.
+
 ## 2026-12-24 — Minima e massima spezzate su due righe nella scheda Meteo (commit 27b62db)
 
 - **Sintomo**: negli stili «grande» e «minimale», con una descrizione lunga, si leggeva «27°/» e sotto «29°».
