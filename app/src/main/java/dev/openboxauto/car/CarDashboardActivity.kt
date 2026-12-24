@@ -1893,15 +1893,15 @@ open class CarDashboardActivity : Activity() {
         val title = mediaTitle ?: return
         fun idle(t: String, sub: String) {
             mediaTitleIcon(null, null)
-            title.text = t
-            mediaArtist?.text = sub
-            mediaApp?.text = ""
+            title.put(t)
+            mediaArtist?.put(sub)
+            mediaApp?.put("")
             mediaArt?.setImageResource(dev.openboxauto.R.drawable.ic_music)
             mediaArt?.imageTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
             mediaArt?.scaleType = ImageView.ScaleType.CENTER_INSIDE
             mediaArt?.setPadding(dp(14), dp(14), dp(14), dp(14))
             mediaBar?.progress = 0
-            mediaPos?.text = ""; mediaDur?.text = ""
+            mediaPos?.put(""); mediaDur?.put("")
             mediaVinyl?.set(null, false)
             mediaEq?.setPlaying(false)
             tintMediaCard(null)
@@ -1926,17 +1926,17 @@ open class CarDashboardActivity : Activity() {
             mediaVinyl?.set(appIconBitmap(pref), false)
             // Stili senza copertina ne' disco (Copertina, Equalizzatore, Essenziale): icona accanto al nome.
             if (mediaArt == null && mediaVinyl == null) mediaTitleIcon(pref, icon)
-            mediaPlay?.text = "▶"
+            mediaPlay?.put("▶")
             return
         }
         dev.openboxauto.MusicApp.noteSeen(this, c.packageName)
         mediaTitleIcon(null, null)
-        title.text = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "—"
-        mediaArtist?.text = md.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
-        mediaApp?.text = runCatching {
+        title.put(md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "—")
+        mediaArtist?.put(md.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: "")
+        mediaApp?.put(runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(c.packageName, 0))
-        }.getOrNull() ?: ""
+        }.getOrNull() ?: "")
         val art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
         mediaArt?.imageTintList = null
@@ -1947,7 +1947,7 @@ open class CarDashboardActivity : Activity() {
         tintMediaCard(art)
         val state = c.playbackState
         val playing = state?.state == PlaybackState.STATE_PLAYING
-        mediaPlay?.text = if (playing) "⏸" else "▶"
+        mediaPlay?.put(if (playing) "⏸" else "▶")
         // Vinile: senza copertina l'etichetta e' l'icona dell'app.
         mediaVinyl?.set(art ?: appIconBitmap(c.packageName), playing)
         mediaEq?.setPlaying(playing)
@@ -1960,11 +1960,11 @@ open class CarDashboardActivity : Activity() {
             }
             pos = pos.coerceIn(0, duration)
             mediaBar?.progress = (pos * 1000 / duration).toInt()
-            mediaPos?.text = mmss(pos)
-            mediaDur?.text = mmss(duration)
+            mediaPos?.put(mmss(pos))
+            mediaDur?.put(mmss(duration))
         } else {
             mediaBar?.progress = 0
-            mediaPos?.text = ""; mediaDur?.text = ""
+            mediaPos?.put(""); mediaDur?.put("")
         }
     }
 

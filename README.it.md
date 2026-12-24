@@ -2314,6 +2314,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         pesa come la scheda Meteo animata, insieme a lei circa il 12% di un core in piu'. Ogni scheda animata scorsa fuori dallo schermo ora non si
         ridisegna. Provato il 24/12 sul Realme col DHU: i cinque stili, l'inizio e la fine di un viaggio finto. Test `NavIdleTest`. **Non provati**: in auto,
         con Waze aperto, senza l'accesso alle notifiche, la dashboard del telefono.
+      - **Le schede Viaggio e Musica non lavorano piu' a vuoto ogni secondo**. Viaggio (`TripLook` in `car/TripStyle.kt`) si ridisegna
+        solo se cambia qualcosa che si vede e si anima solo per un salto; in Contachilometri, in marcia, i rulli girano sempre. Musica: se
+        l'app predefinita si puo' aprire si chiede al sistema ogni 30 secondi (`MusicApp.Remembered`), quindi un'app appena messa o tolta
+        si vede entro mezzo minuto; sceglierne un'altra vale subito. Misurato il 24/12 sul Realme col DHU, 10 secondi con tutte le schede:
+        il disegno di Viaggio passa da 438 volte a nessuna, il giro della Musica da 20 a 9 ms al secondo. Provato lo stile Barre fermo e
+        con un percorso finto. Test `TripLookTest`, `MusicAppTest`. **Non provati**: in auto, gli altri stili sul DHU, con musica che suona, la
+        dashboard del telefono.
       - **La scheda Agenda legge il calendario una volta al minuto con tutti gli stili** (`Agenda.due`): con quelli disegnati lo
         leggeva ogni secondo. Rilegge al cambio di minuto, e subito se cambiano lo stile o il permesso o si ricostruisce il cruscotto;
         un impegno aggiunto al calendario compare entro un minuto. Test `AgendaTest`. Provato il 24/12 sul Realme col DHU, contando le

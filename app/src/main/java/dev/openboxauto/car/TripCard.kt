@@ -149,15 +149,15 @@ class TripCard(val view: LinearLayout, row: () -> TextView, big: (Float) -> Text
     fun update() {
         if (monthUntil != 0L) {
             if (android.os.SystemClock.elapsedRealtime() >= monthUntil) return flip()
-            title?.text = dev.openboxauto.TripLogUi.month(java.time.YearMonth.now()).uppercase(Locale.getDefault())
+            title?.put(dev.openboxauto.TripLogUi.month(java.time.YearMonth.now()).uppercase(Locale.getDefault()))
             month?.update()
             drawTags()
             return
         }
         val s = source?.invoke(context) ?: Trip.snapshot(context)
         val tag = if (source == null && s?.active == true) TripLog.currentTag(context) else TripTag.NONE
-        title?.text = (context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last) +
-            if (tag == TripTag.NONE) "" else " · " + context.getString(tag.labelRes)).uppercase(Locale.getDefault())
+        title?.put((context.getString(if (s == null || s.active) R.string.dash_card_trip else R.string.dash_card_trip_last) +
+            if (tag == TripTag.NONE) "" else " · " + context.getString(tag.labelRes)).uppercase(Locale.getDefault()))
         drawn?.let { it.set(s, Trip.miles(view.context)); return }
         body.empty = s == null
         if (s == null) {

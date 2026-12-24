@@ -19,6 +19,7 @@ import dev.openboxauto.R
 import dev.openboxauto.Trip
 import dev.openboxauto.tr
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -70,6 +71,7 @@ class TripView(context: Context, private val kind: String, private val accent: I
     private val d = resources.displayMetrics.density
     private var s: Trip.Snapshot? = null
     private var miles = false
+    private var look: TripLook? = null
 
     /** Valori mostrati, che corrono verso quelli veri: decimi di km (o mi) e quota di guida. */
     private var tenths = 0f
@@ -85,18 +87,23 @@ class TripView(context: Context, private val kind: String, private val accent: I
     private val light = Typeface.create("sans-serif-light", Typeface.NORMAL)
     private val mono = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 
+    /**
+     * Chiamata ogni secondo. A viaggio in corso le durate cambiano sempre, ma si ridisegna solo se
+     * cambia qualcosa che si vede ([TripLook]) e si anima solo se c'e' un salto da percorrere.
+     */
     fun set(snapshot: Trip.Snapshot?, miles: Boolean) {
         if (snapshot == s && miles == this.miles) return
         s = snapshot
         this.miles = miles
-        val t = snapshot ?: run { anim?.cancel(); tenths = 0f; share = 0f; avgFrac = 0f; maxFrac = 0f; invalidate(); return }
-        val toTenths = ((if (miles) t.meters / 1609.344 else t.meters / 1000.0) * 10).toFloat()
-        val toShare = if (t.totalMs > 0) (t.drivingMs.toFloat() / t.totalMs).coerceIn(0f, 1f) else 0f
-        val toAvg = ((t.avgKmh ?: 0f) / FULL_KMH).coerceIn(0f, 1f)
-        val toMax = (t.maxKmh / FULL_KMH).coerceIn(0f, 1f)
+        val t = snapshot ?: run { anim?.cancel(); look = null; tenths = 0f; share = 0f; avgFrac = 0f; maxFrac = 0f; invalidate(); return }
+        val to = TripLook.of(t, miles, rolls = kind == "odometer")
+        if (to == look) return
+        look = to
+        val (toTenths, toShare, toAvg, toMax) = TripLook.targets(t, miles)
         val from = floatArrayOf(tenths, share, avgFrac, maxFrac)
         anim?.cancel()
-        if (!isAttachedToWindow || CarScreen.hides(this)) { tenths = toTenths; share = toShare; avgFrac = toAvg; maxFrac = toMax; invalidate(); return }
+        val still = !TripLook.jumps(kind, from, floatArrayOf(toTenths, toShare, toAvg, toMax))
+        if (still || !isAttachedToWindow || CarScreen.hides(this)) { tenths = toTenths; share = toShare; avgFrac = toAvg; maxFrac = toMax; invalidate(); return }
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 900
             interpolator = DecelerateInterpolator()
@@ -112,7 +119,7 @@ class TripView(context: Context, private val kind: String, private val accent: I
         }
     }
 
-    override fun onDetachedFromWindow() { anim?.cancel(); super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { anim?.cancel(); look = null; super.onDetachedFromWindow() }
 
     override fun onDraw(c: Canvas) {
         if (width < 20 || height < 20) return
@@ -330,7 +337,55 @@ class TripView(context: Context, private val kind: String, private val accent: I
 
     private companion object {
         const val MUTED = 0xFF9AA3AD.toInt()
+    }
+}
+
+/** Quello che della scheda Viaggio disegnata si vede: due letture con lo stesso [TripLook] danno lo stesso disegno. */
+internal data class TripLook(
+    val distance: Int, val drivingMin: Long, val totalMin: Long, val avg: Int?, val max: Int,
+    val shareBar: Int, val avgBar: Int, val maxBar: Int,
+) {
+    companion object {
         /** Fondo scala delle barre: come il tachimetro (160 km/h, che in mph sono 100). */
-        const val FULL_KMH = 160f
+        private const val FULL_KMH = 160f
+        /** Passi in cui si divide una barra: piu' fitti non si vedono. */
+        private const val STEPS = 400
+        /** Parte dell'ultima cifra del contachilometri che si vede girare. */
+        private const val ROLL = 20
+
+        /** Decimi di km (o mi), quota di guida, media e massima sul fondo scala. */
+        fun targets(t: Trip.Snapshot, miles: Boolean) = floatArrayOf(
+            ((if (miles) t.meters / 1609.344 else t.meters / 1000.0) * 10).toFloat(),
+            if (t.totalMs > 0) (t.drivingMs.toFloat() / t.totalMs).coerceIn(0f, 1f) else 0f,
+            ((t.avgKmh ?: 0f) / FULL_KMH).coerceIn(0f, 1f),
+            (t.maxKmh / FULL_KMH).coerceIn(0f, 1f),
+        )
+
+        /** [rolls]: contachilometri a rulli, dove si vedono anche le frazioni dell'ultima cifra. */
+        fun of(t: Trip.Snapshot, miles: Boolean, rolls: Boolean): TripLook {
+            val (tenths, share, avg, max) = targets(t, miles)
+            fun speed(kmh: Float) = (if (miles) kmh / Trip.KM_PER_MILE else kmh).roundToInt()
+            return TripLook(
+                if (rolls) (tenths * ROLL).toInt() else if (tenths < 999.5f) tenths.roundToInt() else (tenths / 10).toInt() * 10,
+                t.drivingMs / 60_000L, t.totalMs / 60_000L, t.avgKmh?.let(::speed), speed(t.maxKmh),
+                (share * STEPS).toInt(), (avg * STEPS).toInt(), (max * STEPS).toInt(),
+            )
+        }
+
+        /**
+         * C'e' un salto da animare, fra i valori mostrati e quelli nuovi? Un decimo di km o un pelo di
+         * barra in piu' si scrivono e basta: non c'e' niente in mezzo da far vedere. I rulli girano sempre.
+         */
+        fun jumps(kind: String, from: FloatArray, to: FloatArray): Boolean {
+            fun far(i: Int, by: Float) = abs(to[i] - from[i]) >= by
+            // Due unita' dell'ultima cifra scritta: decimi, e da 100 km in su chilometri interi.
+            val number = far(0, if (to[0] < 999.5f) 2f else 20f)
+            return when (kind) {
+                "odometer" -> far(0, 1f / ROLL)
+                "tiles" -> number
+                "ring" -> number || far(1, 0.02f)
+                else -> number || (1..3).any { far(it, 0.02f) }
+            }
+        }
     }
 }

@@ -33,7 +33,24 @@ object MusicApp {
     /** Pacchetto scelto, se e' ancora installato e si puo' aprire; null = nessuna. */
     fun get(context: Context): String? {
         val pkg = LauncherPrefs.prefs(context).getString(KEY, null) ?: return null
-        return pkg.takeIf { context.packageManager.getLaunchIntentForPackage(it) != null }
+        return pkg.takeIf { opens.get(it, SystemClock.elapsedRealtime()) { context.packageManager.getLaunchIntentForPackage(it) != null } }
+    }
+
+    /**
+     * «Si puo' aprire?» per l'app scelta: il cruscotto lo chiede due volte al secondo e ogni volta era
+     * una ricerca del sistema. Vale mezzo minuto: tanto ci mette ad accorgersi di un'app messa o tolta.
+     */
+    private val opens = Remembered<String, Boolean>(30_000L)
+
+    /** L'ultima risposta, tenuta per [ttlMs]; con un'altra chiave si richiede subito. */
+    internal class Remembered<K, V>(private val ttlMs: Long) {
+        private class Entry<K, V>(val key: K, val at: Long, val value: V)
+        @Volatile private var last: Entry<K, V>? = null
+
+        fun get(key: K, now: Long, read: () -> V): V {
+            last?.let { if (it.key == key && now - it.at in 0 until ttlMs) return it.value }
+            return read().also { last = Entry(key, now, it) }
+        }
     }
 
     fun set(context: Context, pkg: String?) {
