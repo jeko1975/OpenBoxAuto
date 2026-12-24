@@ -10,6 +10,14 @@
 - **Prova**: icone disegnate sul Pixel 7 dal codice di prima e da quello nuovo: di notte e dopo una luna la nuvola
   e' piena, di giorno le icone sono identiche. Non riprovato sul DHU.
 
+## 2026-12-24 — Con Android 11 la tastiera usciva sul telefono invece che sull'auto (commit 065a316)
+
+- **Sintomo**: sul Realme, toccando un campo in un riquadro (visto in Chrome) la tastiera si apriva sul telefono.
+- **Causa**: `setShouldShowIme` da' `SecurityException` «untrusted virtual display»: Android 11 vuole un display fidato e la shell
+  non ha `ADD_TRUSTED_DISPLAY`. La correzione del 22/12 (67df4cc) valeva solo da Android 12 e l'errore finiva nel registro.
+- **Correzione**: dove Android la rifiuta si apre la tastiera di Android Auto e il testo va all'app come tasti (`CarKeyboard`).
+- **Prova**: `TextFieldTest`; Realme col DHU, ricerca delle Impostazioni e Chrome, anche a schermo diviso.
+
 ## 2026-12-24 — Gradi diversi fra scheda Meteo, schermata Meteo e avviso ghiaccio (commit 11314a6)
 
 - **Sintomo**: con 5,8 °C la scheda Meteo scriveva 5° e la schermata 6°; con -10,5 °C l'avviso ghiaccio diceva -11 e
