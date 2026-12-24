@@ -79,6 +79,7 @@ class IconClock(private val view: View) {
     var frameMs = FRAME_MS
     private var animator: TimeAnimator? = null
     private var active = false
+    private val seen = android.graphics.Rect()
     private val onScreen: () -> Unit = { sync() }
 
     fun update(active: Boolean) {
@@ -100,7 +101,8 @@ class IconClock(private val view: View) {
                     if (total - drawn < frameMs) return@setTimeListener
                     drawn = total
                     t = (from + total / 1000f) % 3600f
-                    view.invalidate()
+                    // Una scheda scorsa fuori dallo schermo non si ridisegna.
+                    if (view.getGlobalVisibleRect(seen)) view.invalidate()
                 }
                 start()
             }

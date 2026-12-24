@@ -2306,6 +2306,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         rispegne col suo timeout. Da Android 13 il riquadro ha una veglia sua e non serve. Provato il 24/12 sul Realme col DHU: play,
         pausa, pagina Radio e Indietro. **Non provato** in auto, su Android 12, ne' con un blocco schermo (PIN).
     - **Dopo la 0.31.1** (non ancora in una versione):
+      - **Navigazione animata anche senza un viaggio** (`car/NavIdle.kt`, `NavStyleView`, `NavArrowView`): la scena e' quella dello stile scelto, in
+        attesa. Classico: il puntatore cerca la strada, con la sua onda; Insegna: prova le svolte, con un riflesso e le frecce che corrono;
+        Avvicinamento: una scia gira nell'anello; Strada: curva piano verso un segnaposto; Display: la luce va e torna sulle tacche. I due
+        testi vanno a capo invece di tagliarsi. Senza l'accesso alle notifiche la scena resta ferma e spenta. 15 fotogrammi al secondo: sul Realme
+        pesa come la scheda Meteo animata, insieme a lei circa il 12% di un core in piu'. Ogni scheda animata scorsa fuori dallo schermo ora non si
+        ridisegna. Provato il 24/12 sul Realme col DHU: i cinque stili, l'inizio e la fine di un viaggio finto. Test `NavIdleTest`. **Non provati**: in auto,
+        con Waze aperto, senza l'accesso alle notifiche, la dashboard del telefono.
       - **La scheda Agenda legge il calendario una volta al minuto con tutti gli stili** (`Agenda.due`): con quelli disegnati lo
         leggeva ogni secondo. Rilegge al cambio di minuto, e subito se cambiano lo stile o il permesso o si ricostruisce il cruscotto;
         un impegno aggiunto al calendario compare entro un minuto. Test `AgendaTest`. Provato il 24/12 sul Realme col DHU, contando le

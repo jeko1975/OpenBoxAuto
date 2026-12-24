@@ -11,6 +11,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
@@ -171,26 +172,46 @@ class NavStyleView(context: Context, private val kind: String, private val accen
 
     // ---- Senza navigazione: le stesse scene, in attesa ----
 
-    /** Titolo e spiegazione (su due righe se serve) centrati in altezza fra [top] e [bottom]. */
+    /**
+     * Titolo (al massimo due righe) e spiegazione (quante ce ne stanno) che vanno a capo da soli,
+     * centrati in altezza fra [top] e [bottom]. Si impaginano solo quando cambia qualcosa.
+     */
     private fun idleTexts(c: Canvas, tx: Float, w: Float, top: Float, bottom: Float, color: Int = MUTED) {
+        val wi = w.toInt()
         val h = bottom - top
-        val big = min(22 * d, h * 0.26f)
-        val small = max(10 * d, big * 0.6f)
-        text.typeface = Typeface.DEFAULT; text.textSize = small
-        var first = street
-        var second = ""
-        if (w > 0 && text.measureText(street) > w) {
-            val cut = street.lastIndexOf(' ', text.breakText(street, true, w, null))
-            if (cut > 0) { first = street.substring(0, cut); second = street.substring(cut + 1) }
+        if (wi < 20 * d) return
+        val key = "$wi $h $distance $street"
+        if (key != idleKey) {
+            idleKey = key
+            var size = min(22 * d, h * 0.26f)
+            titlePaint.textSize = size
+            // Finche' la parola piu' lunga non sta nella riga e il titolo in due righe.
+            while (size > 11 * d && (distance.split(' ').maxOf { titlePaint.measureText(it) } > w ||
+                    layout(distance, titlePaint, wi, 9).lineCount > 2)) { size -= d; titlePaint.textSize = size }
+            idleTitle = layout(distance, titlePaint, wi, 2)
+            hintPaint.textSize = max(10.5f * d, size * 0.62f)
+            val room = h - idleTitle!!.height - 3 * d
+            idleHint = layout(street, hintPaint, wi, (room / (hintPaint.textSize * 1.2f)).toInt().coerceIn(1, 4))
         }
-        val step = small * 1.25f
-        val block = big + step * (if (second.isEmpty()) 1 else 2) + small * 0.2f
-        var y = top + (h - block) / 2 + big * 0.85f
-        line(c, distance, tx, y, big, w, Color.WHITE, Typeface.DEFAULT_BOLD, minSize = 12 * d)
-        y += step + small * 0.2f
-        line(c, first, tx, y, small, w, color)
-        line(c, second, tx, y + step, small, w, color)
+        val title = idleTitle ?: return
+        val hint = idleHint ?: return
+        hintPaint.color = color
+        c.save()
+        c.translate(tx, top + (h - title.height - hint.height - 3 * d) / 2)
+        title.draw(c)
+        c.translate(0f, title.height + 3 * d)
+        hint.draw(c)
+        c.restore()
     }
+
+    private fun layout(s: String, p: TextPaint, w: Int, lines: Int) = StaticLayout.Builder.obtain(s, 0, s.length, p, w)
+        .setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build()
+
+    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD }
+    private val hintPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private var idleKey = ""
+    private var idleTitle: StaticLayout? = null
+    private var idleHint: StaticLayout? = null
 
     private fun idleBanner(c: Canvas) {
         val t = clock.t

@@ -232,7 +232,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   as a printable PDF or in the CSV. Unlabelled trips are counted apart and never reimbursed. Distances are
   the ones the app measured, not the odometer's.
 - **Navigation.** Destinations start in Google Maps or Waze, your choice. With Google Maps the
-  navigation card shows the next turn, distance and arrival time, with an animated arrow.
+  navigation card shows the next turn, distance and arrival time, with an animated arrow. With no trip under way it
+  shows an animated waiting scene in the style you chose.
 - **Next turn on the instrument cluster.** OpenBoxAuto passes Google Maps' next turn to Android
   Auto as its own navigation, so cars that show turns in the instrument cluster or head-up
   display can show it (Maps inside a pane can't). Can be switched off in Destinations.

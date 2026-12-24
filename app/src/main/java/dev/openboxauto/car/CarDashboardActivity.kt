@@ -1600,12 +1600,14 @@ open class CarDashboardActivity : Activity() {
                 else -> R.string.dash_nav_start_car
             })
             arrival.visibility = View.GONE
+            distance.maxLines = 2 // «Nessuna navigazione» nelle schede strette va a capo
             arrow.active = false
             arrow.idle = !off
             arrow.setImageResource(dev.openboxauto.R.drawable.ic_navigation)
             arrow.imageTintList = android.content.res.ColorStateList.valueOf(if (off) 0x66FFFFFF else dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR)
             return
         }
+        distance.maxLines = 1
         distance.text = s.distance.ifEmpty { "—" }
         arrow.setDistanceText(s.distance)
         arrow.idle = false
