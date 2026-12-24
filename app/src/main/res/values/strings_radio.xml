@@ -6,7 +6,7 @@
     <string name="radio_favorites">Favorites</string>
     <string name="radio_all">All</string>
     <string name="radio_search">Search</string>
-    <string name="radio_search_hint">Search %1$d stations by name or area</string>
+    <string name="radio_search_hint">Search %1$d stations by name, area or genre</string>
     <string name="radio_country">Station country</string>
     <string name="radio_country_auto">Same as Android (%1$s)</string>
     <string name="radio_world">All countries</string>
@@ -25,4 +25,24 @@
     <string name="radio_next">Next station</string>
     <string name="radio_previous">Previous station</string>
     <string name="radio_star">Favorite</string>
+    <string name="radio_popular">Popular</string>
+    <string name="radio_update">Update list</string>
+    <string name="radio_updated">%1$s: %2$d stations</string>
+    <string name="radio_no_update">The station list can’t be reached</string>
+    <string name="radio_list_of">list of %1$s</string>
+    <string name="radio_g_news">News and talk</string>
+    <string name="radio_g_pop">Pop and hits</string>
+    <string name="radio_g_italian">Italian music</string>
+    <string name="radio_g_oldies">Oldies</string>
+    <string name="radio_g_rock">Rock</string>
+    <string name="radio_g_dance">Dance</string>
+    <string name="radio_g_rap">Rap and R&amp;B</string>
+    <string name="radio_g_jazz">Jazz and soul</string>
+    <string name="radio_g_relax">Relax</string>
+    <string name="radio_g_classical">Classical</string>
+    <string name="radio_g_world">World and folk</string>
+    <string name="radio_g_sport">Sport</string>
+    <string name="radio_g_faith">Religious</string>
+    <string name="radio_g_kids">Kids</string>
+    <string name="radio_g_other">Local and other</string>
 </resources>

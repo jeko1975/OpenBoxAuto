@@ -667,15 +667,30 @@ object CardSettings {
             .show()
     }
 
-    /** Paese delle stazioni della radio: di base quello impostato in Android. */
+    /** Paese delle stazioni della radio (di base quello impostato in Android): scegliendolo se ne scarica l'elenco; «Aggiorna» rifa' quello in uso. */
     fun chooseRadioCountry(a: Activity, onChosen: () -> Unit) {
-        val (choices, current) = dev.openboxauto.radio.RadioPrefs.choices(a)
+        val prefs = dev.openboxauto.radio.RadioPrefs
+        val directory = dev.openboxauto.radio.RadioDirectory
+        val (choices, current) = prefs.choices(a)
+        val app = a.applicationContext
+        fun toast(text: String) = android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_SHORT).show()
+        fun fetched(code: String, l: dev.openboxauto.radio.StationList?) {
+            toast(if (l == null) app.getString(R.string.radio_no_update) else app.getString(R.string.radio_updated, prefs.countryName(code), l.all.size))
+            if (!a.isDestroyed) onChosen()
+        }
         AlertDialog.Builder(a)
             .setTitle(R.string.radio_country)
             .setSingleChoiceItems(choices.map { it.second }.toTypedArray(), current) { d, which ->
-                dev.openboxauto.radio.RadioPrefs.setCountry(a, choices[which].first)
+                prefs.setCountry(a, choices[which].first)
                 d.dismiss()
                 onChosen()
+                val code = prefs.country(a)
+                directory.lists(app, code) { fetched(code, it) }
+            }
+            .setNeutralButton(a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: "")) { _, _ ->
+                val code = prefs.country(a)
+                toast(app.getString(R.string.radio_loading))
+                directory.update(app, code) { fetched(code, it) }
             }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()

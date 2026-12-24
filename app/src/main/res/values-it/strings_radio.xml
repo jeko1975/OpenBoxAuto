@@ -3,10 +3,10 @@
 <resources>
     <string name="radio_name">Radio</string>
     <string name="radio_widget">Radio via internet</string>
-    <string name="radio_favorites">Preferiti</string>
+    <string name="radio_favorites">Preferite</string>
     <string name="radio_all">Tutte</string>
     <string name="radio_search">Cerca</string>
-    <string name="radio_search_hint">Cerca fra %1$d stazioni, per nome o provincia</string>
+    <string name="radio_search_hint">Cerca fra %1$d stazioni, per nome, provincia o genere</string>
     <string name="radio_country">Paese delle stazioni</string>
     <string name="radio_country_auto">Come Android (%1$s)</string>
     <string name="radio_world">Tutti i paesi</string>
@@ -25,4 +25,24 @@
     <string name="radio_next">Radio successiva</string>
     <string name="radio_previous">Radio precedente</string>
     <string name="radio_star">Preferito</string>
+    <string name="radio_popular">Popolari</string>
+    <string name="radio_update">Aggiorna elenco</string>
+    <string name="radio_updated">%1$s: %2$d stazioni</string>
+    <string name="radio_no_update">L’elenco delle stazioni non è raggiungibile</string>
+    <string name="radio_list_of">elenco del %1$s</string>
+    <string name="radio_g_news">Notizie e parole</string>
+    <string name="radio_g_pop">Pop e successi</string>
+    <string name="radio_g_italian">Musica italiana</string>
+    <string name="radio_g_oldies">Anni 60-90</string>
+    <string name="radio_g_rock">Rock</string>
+    <string name="radio_g_dance">Dance</string>
+    <string name="radio_g_rap">Rap e R&amp;B</string>
+    <string name="radio_g_jazz">Jazz e soul</string>
+    <string name="radio_g_relax">Relax</string>
+    <string name="radio_g_classical">Classica</string>
+    <string name="radio_g_world">Latina e folk</string>
+    <string name="radio_g_sport">Sport</string>
+    <string name="radio_g_faith">Religiose</string>
+    <string name="radio_g_kids">Bambini</string>
+    <string name="radio_g_other">Locali e altre</string>
 </resources>

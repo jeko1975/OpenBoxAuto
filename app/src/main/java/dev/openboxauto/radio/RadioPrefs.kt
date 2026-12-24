@@ -2,6 +2,7 @@ package dev.openboxauto.radio
 
 import android.content.Context
 import android.content.res.Resources
+import android.text.format.DateUtils
 import dev.openboxauto.Diag
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
@@ -39,16 +40,25 @@ object RadioPrefs {
     fun countryName(code: String): String =
         if (code.isEmpty()) dev.openboxauto.tr(R.string.radio_world) else Locale("", code).getDisplayCountry(Locale.getDefault())
 
-    /** La scelta in vigore, per le impostazioni. */
-    fun countryLabel(context: Context): String = choices(context).let { (list, i) -> list[i].second }
+    /** La scelta in vigore, per le impostazioni; con la data dell'elenco, se c'e'. */
+    fun countryLabel(context: Context): String = listOfNotNull(choices(context).let { (list, i) -> list[i].second },
+        listDate(context)?.let { context.getString(R.string.radio_list_of, it) }).joinToString(" · ")
 
-    /** Le scelte: come Android, tutti, poi i paesi per nome. Con l'indice di quella in vigore. */
+    /** Il giorno in cui e' stato scaricato l'elenco in uso. */
+    fun listDate(context: Context): String? = RadioDirectory.date(context, country(context))?.let {
+        DateUtils.formatDateTime(context, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NUMERIC_DATE or DateUtils.FORMAT_NO_YEAR) }
+
+    /** I paesi delle lingue dell'app: in cima alla scelta. */
+    private val MAIN = listOf("IT", "GB", "US", "FR", "DE", "ES")
+
+    /** Le scelte: come Android, i paesi delle lingue dell'app, tutti, poi gli altri per nome. Con l'indice di quella in vigore. */
     fun choices(context: Context): Pair<List<Pair<String, String>>, Int> {
         val order = Collator.getInstance()
         val auto = RadioRules.country(RadioRules.AUTO, systemCountry())
-        val list = listOf(RadioRules.AUTO to context.getString(R.string.radio_country_auto, countryName(auto)),
-            RadioRules.WORLD to context.getString(R.string.radio_world)) +
-            Locale.getISOCountries().map { it to countryName(it) }.sortedWith { a, b -> order.compare(a.second, b.second) }
+        val list = listOf(RadioRules.AUTO to context.getString(R.string.radio_country_auto, countryName(auto))) +
+            MAIN.map { it to countryName(it) } +
+            (RadioRules.WORLD to context.getString(R.string.radio_world)) +
+            (Locale.getISOCountries().toList() - MAIN).map { it to countryName(it) }.sortedWith { a, b -> order.compare(a.second, b.second) }
         return list to list.indexOfFirst { it.first == chosen(context) }.coerceAtLeast(0)
     }
 

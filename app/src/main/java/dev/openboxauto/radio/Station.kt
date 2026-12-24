@@ -16,6 +16,10 @@ data class Station(
     val place: String = "",
     val codec: String = "",
     val bitrate: Int = 0,
+    /** Etichette libere, separate da virgole: da qui le categorie ([Genre]). */
+    val tags: String = "",
+    /** Il sito, senza "www.": le radio di uno stesso gruppo si somigliano ([Categorizer]). */
+    val site: String = "",
 ) {
     /** "MP3 128k", o solo quello che si sa. */
     val quality: String
@@ -23,6 +27,7 @@ data class Station(
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("url", url)
         .put("hls", hls).put("logo", logo).put("country", country).put("place", place).put("codec", codec).put("bitrate", bitrate)
+        .apply { if (tags.isNotEmpty()) put("tags", tags); if (site.isNotEmpty()) put("site", site) }
 
     companion object {
         fun fromJson(o: JSONObject): Station? {
@@ -30,7 +35,7 @@ data class Station(
             val url = o.optString("url")
             if (id.isEmpty() || !RadioRules.playable(url)) return null
             return Station(id, o.optString("name"), url, o.optBoolean("hls"),
-                o.optString("logo"), o.optString("country"), o.optString("place"), o.optString("codec"), o.optInt("bitrate"))
+                o.optString("logo"), o.optString("country"), o.optString("place"), o.optString("codec"), o.optInt("bitrate"), o.optString("tags"), o.optString("site"))
         }
 
         fun list(json: String?): List<Station> = runCatching {

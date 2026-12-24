@@ -2245,6 +2245,18 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           di rete di 45 s, telefono addormentato, ricerca con la tastiera dell'auto, altro paese, schermo diviso, due pagine insieme,
           comandi dal riquadro di Android Auto, dalla scheda e dal telefono, auto scollegata.
           **Non provati**: in auto, l'audio a orecchio, le indicazioni del navigatore sopra la radio, i tasti veri del volante, il Pixel.
+    - **Dopo la 0.30.0** (non ancora in una versione):
+      - **Radio divisa in schede**: Preferite, Popolari (le 50 piu' ascoltate), una per categoria e Tutte in ordine alfabetico; ricerca e paese
+        restano fermi a sinistra, le schede scorrono (li' lo scorrimento non chiude la pagina). Si cerca anche per genere.
+        - **Categorizzatore automatico** (`RadioGenres.kt`), a ogni elenco scaricato: etichette e nome della stazione, in piu' lingue; poi cio' che
+          fanno le radio dello stesso sito; poi quelle con lo stesso nome di base; se no «Locali e altre». Dei doppioni di nome si
+          tengono le etichette. In Italia 1224 stazioni su 1638 hanno una categoria vera. Qualcuna sara' nel posto sbagliato: le etichette
+          le scrive chi vuole.
+        - **Paese ed elenco**: in cima alla scelta i paesi delle lingue dell'app; «Aggiorna elenco» (con la data) lo riscarica subito, se no una volta
+          a settimana. Ogni paese scaricato resta in cache. Si scarica a blocchi di 1000, fino alle 5000 piu' ascoltate: solo Stati Uniti e
+          Germania ne hanno di piu'. Sul Realme 16 s per gli Stati Uniti, 19 s per la Germania.
+        - 14 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
+          DHU: schede, categorie, scorrimento, Stati Uniti, Germania, ritorno all'Italia, aggiornamento, schermo diviso. **Non provato** in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

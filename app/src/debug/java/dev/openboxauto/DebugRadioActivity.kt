@@ -30,8 +30,8 @@ class DebugRadioActivity : Activity() {
         }
         val n = intent.getIntExtra("giro", 0)
         val hls = intent.getBooleanExtra("hls", false)
-        if (n > 0) RadioDirectory.all(this, RadioPrefs.country(this)) { l ->
-            tour(l.orEmpty().filter { !hls || it.hls }.drop(intent.getIntExtra("da", 0)).take(n))
+        if (n > 0) RadioDirectory.lists(this, RadioPrefs.country(this)) { l ->
+            tour(l?.all.orEmpty().filter { !hls || it.hls }.drop(intent.getIntExtra("da", 0)).take(n))
         }
         finish()
     }

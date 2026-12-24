@@ -126,9 +126,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   phone (10 or later) with OpenBoxAuto, on the same Wi-Fi or on the hotspot of either phone, shows its screen in the pane, with
   the sound of the apps that allow it, after a six-digit code the first time. That connection is
   encrypted and goes straight from phone to phone. View only: the other phone is controlled from the phone itself.
-- **Internet radio.** «Radio» in the car's app grid, by voice ("open radio") or as a card (off by default): every station of your
-  country, search by name or province, favorites, song title when the station sends it. The country is the one set in Android; pick
-  another in Settings or on the page. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
+- **Internet radio.** «Radio» in the car's app grid, by voice ("open radio") or as a card (off by default): the stations of your
+  country (the 5,000 most played, where there are more), in tabs: favorites, popular and one per category (news, pop, rock, sport...), filled in
+  automatically from each station's tags, name and website. Search by name, area or genre; song title when the station sends it. The country is
+  the one set in Android; pick another in Settings or on the page, where you can also update the list (otherwise once a week). It is music for Android Auto too: its music tile and the wheel's next/previous go through the
   favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
   [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told

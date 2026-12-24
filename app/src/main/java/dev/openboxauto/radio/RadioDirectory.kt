@@ -30,33 +30,66 @@ object RadioDirectory {
 
     internal val agent = "OpenBoxAuto/${BuildConfig.VERSION_NAME}"
 
-    /** L'ultimo elenco letto, col suo paese: chi gira fra le pagine non lo rilegge da disco. */
-    @Volatile private var loaded: Pair<String, List<Station>>? = null
+    /** L'ultimo elenco letto, col suo paese e fino a quando vale: chi gira fra le pagine non lo rilegge da disco. */
+    private class Loaded(val country: String, val list: StationList, val until: Long)
+    @Volatile private var loaded: Loaded? = null
 
-    /** Tutte le radio del paese, prima le piu' ascoltate; [done] sul thread principale, null se non c'e' rete ne' copia. */
-    fun all(context: Context, country: String, done: (List<Station>?) -> Unit) = run(done) { load(context, country) }
+    /** "2": con le etichette, che prima non si salvavano. Uno per paese: tornando su uno gia' scaricato c'e' subito. */
+    private fun file(context: Context, country: String) = File(context.cacheDir, "radio2_${country.ifEmpty { "world" }}.json")
 
-    private fun load(context: Context, country: String): List<Station> {
-        loaded?.let { if (it.first == country) return it.second }
-        val copy = File(context.cacheDir, "radio_${country.ifEmpty { "world" }}.json")
+    /** Quando e' stato scaricato l'elenco di quel paese; null se non c'e'. */
+    fun date(context: Context, country: String): Long? = file(context, country).lastModified().takeIf { it > 0 }
+
+    /** Tutte le radio del paese, gia' divise; [done] sul thread principale, null se non c'e' rete ne' copia. */
+    fun lists(context: Context, country: String, done: (StationList?) -> Unit) = run(done) { load(context, country) }
+
+    /** Lo scarica di nuovo adesso; null se non ci riesce, e resta quello di prima. */
+    fun update(context: Context, country: String, done: (StationList?) -> Unit) = run(done) { download(context, country) }
+
+    private fun load(context: Context, country: String): StationList {
+        val now = System.currentTimeMillis()
+        loaded?.let { if (it.country == country && now < it.until) return it.list }
+        val copy = file(context, country)
         val old = if (copy.exists()) Station.list(copy.readText()) else emptyList()
-        if (old.isNotEmpty() && System.currentTimeMillis() - copy.lastModified() in 0..FRESH_MS) return old.also { loaded = country to it }
-        return try {
-            RadioRules.parse(get(RadioRules.query(country))).also {
-                if (it.isNotEmpty()) copy.writeText(Station.write(it))
-                loaded = country to it
-                Diag.log("Radio: ${it.size} stazioni (${country.ifEmpty { "mondo" }})")
-            }
-        } catch (e: Exception) {
+        val age = now - copy.lastModified()
+        if (old.isNotEmpty() && age in 0..FRESH_MS) return keep(country, StationList(old), now + FRESH_MS - age)
+        return try { download(context, country) } catch (e: Exception) {
             if (old.isEmpty()) throw e
             Diag.log("Radio: elenco non raggiungibile, uso la copia (${e.message})")
-            old
+            keep(country, StationList(old), now + 3_600_000L) // fra un'ora si riprova
         }
     }
 
-    /** Le radio del paese con quelle parole nel nome o nella provincia; se non ce ne sono, si chiede al resto del mondo. */
+    /** Sta scaricando: la pagina lo mostra accanto al paese (sull'auto gli avvisi a comparsa non si vedono). */
+    @Volatile var downloading = false
+        private set(v) { field = v; main.post { Radio.changed() } }
+
+    private fun download(context: Context, country: String): StationList {
+        downloading = true
+        try { return fetch(context, country) } finally { downloading = false }
+    }
+
+    private fun fetch(context: Context, country: String): StationList {
+        val t0 = System.currentTimeMillis()
+        val found = LinkedHashMap<String, Station>()
+        var offset = 0
+        do {
+            val n = RadioRules.parse(get(RadioRules.query(country, offset = offset)), found)
+            offset += n
+        } while (country.isNotEmpty() && n == RadioRules.PAGE && offset < RadioRules.MOST)
+        val l = found.values.toList()
+        if (l.isEmpty()) throw IOException("elenco vuoto ($country)")
+        file(context, country).writeText(Station.write(l))
+        File(context.cacheDir, "radio_${country.ifEmpty { "world" }}.json").delete() // quello della 0.30.0
+        Diag.log("Radio: ${l.size} stazioni (${country.ifEmpty { "mondo" }}) in ${System.currentTimeMillis() - t0} ms")
+        return keep(country, StationList(l), System.currentTimeMillis() + FRESH_MS)
+    }
+
+    private fun keep(country: String, list: StationList, until: Long) = list.also { loaded = Loaded(country, it, until) }
+
+    /** Le radio del paese con quelle parole nel nome, nella provincia o nel genere; se non ce ne sono, si chiede al resto del mondo. */
     fun search(context: Context, country: String, text: String, done: (List<Station>?) -> Unit) = run(done) {
-        val here = if (country.isEmpty()) emptyList() else RadioRules.filter(load(context, country), text)
+        val here = if (country.isEmpty()) emptyList() else RadioRules.filter(load(context, country).all, text)
         here.ifEmpty { RadioRules.parse(get(RadioRules.query("", text))) }
     }
 

@@ -3,10 +3,10 @@
 <resources>
     <string name="radio_name">Radio</string>
     <string name="radio_widget">Radio par Internet</string>
-    <string name="radio_favorites">Favoris</string>
+    <string name="radio_favorites">Favorites</string>
     <string name="radio_all">Toutes</string>
     <string name="radio_search">Chercher</string>
-    <string name="radio_search_hint">Chercher parmi %1$d stations, par nom ou région</string>
+    <string name="radio_search_hint">Chercher parmi %1$d stations, par nom, région ou genre</string>
     <string name="radio_country">Pays des stations</string>
     <string name="radio_country_auto">Comme Android (%1$s)</string>
     <string name="radio_world">Tous les pays</string>
@@ -25,4 +25,24 @@
     <string name="radio_next">Station suivante</string>
     <string name="radio_previous">Station précédente</string>
     <string name="radio_star">Favori</string>
+    <string name="radio_popular">Populaires</string>
+    <string name="radio_update">Actualiser la liste</string>
+    <string name="radio_updated">%1$s : %2$d stations</string>
+    <string name="radio_no_update">La liste des stations est inaccessible</string>
+    <string name="radio_list_of">liste du %1$s</string>
+    <string name="radio_g_news">Infos et débats</string>
+    <string name="radio_g_pop">Pop et tubes</string>
+    <string name="radio_g_italian">Musique italienne</string>
+    <string name="radio_g_oldies">Années 60-90</string>
+    <string name="radio_g_rock">Rock</string>
+    <string name="radio_g_dance">Dance</string>
+    <string name="radio_g_rap">Rap et R&amp;B</string>
+    <string name="radio_g_jazz">Jazz et soul</string>
+    <string name="radio_g_relax">Détente</string>
+    <string name="radio_g_classical">Classique</string>
+    <string name="radio_g_world">Monde et folk</string>
+    <string name="radio_g_sport">Sport</string>
+    <string name="radio_g_faith">Religieuses</string>
+    <string name="radio_g_kids">Enfants</string>
+    <string name="radio_g_other">Locales et autres</string>
 </resources>

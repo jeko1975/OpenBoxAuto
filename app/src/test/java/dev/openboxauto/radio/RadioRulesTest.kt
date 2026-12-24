@@ -18,7 +18,8 @@ class RadioRulesTest {
     }
 
     @Test fun `di un paese si chiedono tutte`() {
-        assertTrue("limit=10000&countrycode=IT" in RadioRules.query("IT"))
+        assertTrue("limit=1000&countrycode=IT" in RadioRules.query("IT")) // a blocchi
+        assertTrue("limit=1000&offset=2000&countrycode=IT" in RadioRules.query("IT", offset = 2000))
         assertTrue("limit=500" in RadioRules.query(""))
         val q = RadioRules.query("", "caffè & jazz")
         assertTrue(q, "name=caff%C3%A8+%26+jazz" in q && "limit=100" in q)
@@ -71,5 +72,69 @@ class RadioRulesTest {
 
     @Test fun `le attese fra un tentativo e l'altro`() {
         assertEquals(listOf(1000L, 2000L, 4000L, 8000L, 15000L, 15000L), (1..6).map(RadioRules::retryMs))
+    }
+
+    private fun g(name: String, tags: String = "") = Genre.of(Station("x", name, "https://x", tags = tags))
+
+    @Test fun `le categorie dalle etichette e dal nome`() {
+        assertEquals(setOf(Genre.NEWS), g("Radio 24", "news talk"))
+        assertEquals(setOf(Genre.POP, Genre.ROCK), g("Una", "pop rock"))
+        assertTrue(Genre.ITALIAN in g("Radio Italia Solo Musica Italiana", ""))
+        assertEquals(setOf(Genre.ROCK, Genre.OLDIES), g("Virgin Radio Rock '80"))
+        assertEquals(setOf(Genre.SPORT), g("Radio Sportiva"))
+        assertEquals(setOf(Genre.CLASSICAL), g("Una", "Clásica"))
+        assertEquals(setOf(Genre.NEWS), g("Eine", "Nachrichten"))
+        assertEquals(setOf(Genre.POP), g("RTL 102.5"))
+    }
+
+    @Test fun `le categorie non si fanno ingannare`() {
+        assertEquals(emptySet<Genre>(), g("Radio Popolare")) // non e' pop
+        assertEquals(emptySet<Genre>(), g("Radio Uno 90.5 FM")) // una frequenza, non gli anni Novanta
+        assertEquals(emptySet<Genre>(), g("Antenna", "italy,milano"))
+    }
+
+    @Test fun `elenco diviso - ogni radio sta da qualche parte`() {
+        val l = StationList(listOf(s("a", "Zeta Rock"), s("b", "Boh"), s("c", "Àncora Jazz")))
+        assertEquals(listOf(Genre.ROCK, Genre.JAZZ, Genre.OTHER), l.byGenre.keys.toList())
+        assertEquals(listOf("c", "b", "a"), l.byName.map { it.id })
+        assertEquals(l.all.toSet(), l.byGenre.values.flatten().toSet())
+        assertEquals(StationList.POPULAR, StationList((1..80).map { s("$it", "R$it") }).popular.size)
+    }
+
+    @Test fun `la ricerca guarda anche il genere, per ultimo`() {
+        val l = listOf(s("a", "Capital").copy(tags = "jazz,soul"), s("b", "Jazz Club"))
+        assertEquals(listOf("b", "a"), RadioRules.filter(l, "jazz").map { it.id })
+        assertEquals(l, Station.list(Station.write(l)))
+    }
+
+    @Test fun `una stazione nuova senza etichette va dove stanno quelle del suo sito`() {
+        fun t(name: String, tags: String, site: String) = Station(name, name, "https://x", tags = tags, site = site)
+        val l = listOf(t("Uno", "rock", "gruppo.it"), t("Due", "rock,pop", "gruppo.it"), t("Tre", "rock", "gruppo.it"), t("Nuova", "", "gruppo.it"),
+            t("Ospite", "jazz", "stream.zeno.fm"), t("Altra ospite", "", "stream.zeno.fm"),
+            t("Radio Norba Music", "pop", ""), t("Radio Norba", "", ""), t("Sola", "", ""))
+        val g = l.map { it.name }.zip(Categorizer.sort(l)).toMap()
+        assertEquals(setOf(Genre.ROCK), g["Nuova"])
+        assertEquals(setOf(Genre.OTHER), g["Altra ospite"]) // zeno.fm ospita tutti
+        assertEquals(setOf(Genre.POP), g["Radio Norba"])
+        assertEquals(setOf(Genre.OTHER), g["Sola"])
+    }
+
+    @Test fun `del doppione restano le etichette, e il sito si legge dalla pagina`() {
+        val l = RadioRules.parse("""[{"stationuuid":"1","name":"Radio X","url":"http://a","homepage":"https://www.radiox.it:443/live?a=1"},
+            {"stationuuid":"2","name":"RADIO x","url":"http://b","tags":"jazz"},{"stationuuid":"3","name":"Y","url":"http://c","homepage":"boh"}]""")
+        assertEquals(listOf("1", "3"), l.map { it.id })
+        assertEquals("jazz", l[0].tags)
+        assertEquals(listOf("radiox.it", ""), l.map { it.site })
+        assertEquals(l, Station.list(Station.write(l)))
+    }
+
+    /** Coi dati veri, se ci sono: OPENBOX_RADIO_JSON = risposta di Radio Browser salvata. */
+    @Test fun `prova sull'elenco vero`() {
+        val f = System.getenv("OPENBOX_RADIO_JSON")?.let { java.io.File(it) }?.takeIf { it.exists() } ?: return
+        val t0 = System.nanoTime()
+        val l = StationList(RadioRules.parse(f.readText()))
+        println("ELENCO ${l.all.size} in ${(System.nanoTime() - t0) / 1_000_000} ms")
+        for ((g, s) in l.byGenre) println("ELENCO $g ${s.size}: " + s.take(14).joinToString(" ; ") { it.name.take(26) })
+        assertEquals(l.all.toSet(), l.byGenre.values.flatten().toSet())
     }
 }

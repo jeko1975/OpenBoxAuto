@@ -6,7 +6,7 @@
     <string name="radio_favorites">Favoritas</string>
     <string name="radio_all">Todas</string>
     <string name="radio_search">Buscar</string>
-    <string name="radio_search_hint">Busca entre %1$d emisoras, por nombre o zona</string>
+    <string name="radio_search_hint">Busca entre %1$d emisoras, por nombre, zona o género</string>
     <string name="radio_country">País de las emisoras</string>
     <string name="radio_country_auto">Como Android (%1$s)</string>
     <string name="radio_world">Todos los países</string>
@@ -25,4 +25,24 @@
     <string name="radio_next">Emisora siguiente</string>
     <string name="radio_previous">Emisora anterior</string>
     <string name="radio_star">Favorita</string>
+    <string name="radio_popular">Populares</string>
+    <string name="radio_update">Actualizar lista</string>
+    <string name="radio_updated">%1$s: %2$d emisoras</string>
+    <string name="radio_no_update">No se puede acceder a la lista de emisoras</string>
+    <string name="radio_list_of">lista del %1$s</string>
+    <string name="radio_g_news">Noticias y charla</string>
+    <string name="radio_g_pop">Pop y éxitos</string>
+    <string name="radio_g_italian">Música italiana</string>
+    <string name="radio_g_oldies">Años 60-90</string>
+    <string name="radio_g_rock">Rock</string>
+    <string name="radio_g_dance">Dance</string>
+    <string name="radio_g_rap">Rap y R&amp;B</string>
+    <string name="radio_g_jazz">Jazz y soul</string>
+    <string name="radio_g_relax">Relax</string>
+    <string name="radio_g_classical">Clásica</string>
+    <string name="radio_g_world">Latina y folk</string>
+    <string name="radio_g_sport">Deportes</string>
+    <string name="radio_g_faith">Religiosas</string>
+    <string name="radio_g_kids">Infantil</string>
+    <string name="radio_g_other">Locales y otras</string>
 </resources>
