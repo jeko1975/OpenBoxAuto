@@ -1,5 +1,18 @@
 # Bug risolti
 
+## 2026-12-24 — La scheda Viaggio ridisegnava di continuo, la Musica cercava la sua app ogni secondo (commit 1b7154d)
+
+- **Sintomo**: col cruscotto aperto e un viaggio in corso, cioe' sempre in auto, l'app disegnava circa 45 volte al secondo anche da
+  fermi. Trovato misurando il peso della scheda Musica.
+- **Causa**: Viaggio confrontava anche la durata, che cambia ogni secondo, e faceva ripartire un'animazione di 0,9 secondi, con tutti
+  gli stili tranne Classico. Musica chiedeva al sistema due volte al secondo se l'app predefinita si apre, e riscriveva testi uguali.
+- **Correzione**: Viaggio confronta quello che si vede (`TripLook`) e anima solo i salti. Musica tiene la risposta per 30 secondi. I testi
+  uguali non si riscrivono (`TextView.put`).
+- **Resta**: la scheda Stato fa ripartire un'animazione di 0,8 secondi quando cambia la memoria usata, al massimo ogni 3 secondi.
+- **Prova**: Realme (Android 11) sul DHU, stessa traccia di 10 secondi prima e dopo, tutte le schede accese: Viaggio 438 disegni e poi 0,
+  Musica 20 e poi 9 ms al secondo. Con un percorso finto a 130 km/h chilometri e barre salgono. Test `TripLookTest`, `MusicAppTest`. Non
+  provati auto, altri stili sul DHU, musica che suona, dashboard del telefono.
+
 ## 2026-12-24 — La scheda Agenda leggeva il calendario ogni secondo (commit e395763)
 
 - **Sintomo**: col cruscotto visibile il registro del Realme segnava `Access 'Calendar' [query]` circa ogni secondo.
