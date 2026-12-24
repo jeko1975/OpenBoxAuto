@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-24 — La scheda Stato si rianimava ogni pochi secondi (commit 62b317f)
+
+- **Sintomo**: col cruscotto aperto la scheda Stato si ridisegnava circa 13 volte al secondo, anche senza niente di nuovo da mostrare.
+- **Causa**: confrontava la memoria usata con tutti i decimali, che cambia a quasi ogni lettura (una ogni 3 secondi), e faceva ripartire
+  un'animazione di 0,8 secondi, anche negli stili senza anelli.
+- **Correzione**: confronta quello che si vede (`StatusLook`) e anima solo i salti degli Indicatori. In Elenco le righe uguali non si
+  riscrivono.
+- **Prova**: Realme (Android 11) sul DHU, stile Indicatori, stessa traccia di 20 secondi prima e dopo: 271 disegni e poi 1. Test
+  `StatusLookTest`. Non provati auto, altri stili sul DHU, dashboard del telefono.
+
 ## 2026-12-24 — I loghi delle radio si riscaricavano a ogni avvio, con molte nazioni (commit 111f1b2)
 
 - **Sintomo**: a radio spenta l'app scaricava circa 250 KB al secondo in Wi-Fi. L'ha fatto vedere il conto dei dati appena aggiunto.
@@ -17,7 +27,6 @@
   gli stili tranne Classico. Musica chiedeva al sistema due volte al secondo se l'app predefinita si apre, e riscriveva testi uguali.
 - **Correzione**: Viaggio confronta quello che si vede (`TripLook`) e anima solo i salti. Musica tiene la risposta per 30 secondi. I testi
   uguali non si riscrivono (`TextView.put`).
-- **Resta**: la scheda Stato fa ripartire un'animazione di 0,8 secondi quando cambia la memoria usata, al massimo ogni 3 secondi.
 - **Prova**: Realme (Android 11) sul DHU, stessa traccia di 10 secondi prima e dopo, tutte le schede accese: Viaggio 438 disegni e poi 0,
   Musica 20 e poi 9 ms al secondo. Con un percorso finto a 130 km/h chilometri e barre salgono. Test `TripLookTest`, `MusicAppTest`. Non
   provati auto, altri stili sul DHU, musica che suona, dashboard del telefono.
