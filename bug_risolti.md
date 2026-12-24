@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-24 — Sole sbiadito dopo un temporale nelle icone del meteo (commit 3c2762c)
+
+- **Sintomo**: dove piu' icone usano lo stesso disegnatore, come nel grafico delle ore, il sole disegnato dopo un
+  temporale usciva scuro e trasparente.
+- **Causa**: il fulmine lampeggia cambiando la trasparenza del pennello condiviso, e le sfumature del sole la prendevano.
+- **Correzione**: `sun` in `WeatherIcon.kt` rimette il pennello opaco prima di disegnare.
+- **Prova**: icone disegnate sul Pixel 7 dal codice di prima e da quello nuovo: dopo un temporale il sole e' pieno, le
+  icone di giorno sono identiche. Non riprovato sul DHU.
+
 ## 2026-12-24 — Nuvola coi buchi nelle icone del meteo di notte (commit ac28f2d)
 
 - **Sintomo**: di notte, con «parzialmente nuvoloso», la nuvola aveva spicchi vuoti a scacchi, nella scheda e nella
