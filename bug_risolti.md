@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-24 — Profili delle schede: con una schermata per ogni auto si poteva cambiare quella sbagliata (commit fe9054b)
+
+- **Sintomo**: trovato rileggendo i profili insieme a «Schermata diversa per ogni auto», non segnalato. L'annullamento poteva comparire
+  su un'altra auto con le stesse schede; se l'OBD cambiava auto con la conferma aperta, il profilo finiva sull'altra. Con una schermata
+  per tutte, invece, l'annullamento spariva cambiando auto e toccando le schede.
+- **Causa**: si guardava l'auto in uso senza sapere se la schermata era sua o comune, e la conferma scriveva cio' che era stato letto prima.
+- **Correzione**: l'annullamento ricorda di quale schermata era (`SetupProfiles.screenOf`); alla conferma si ricontrolla e, se le schede
+  sono altre, si chiede di nuovo. Pagina e conferma dicono di quale auto e' la schermata.
+- **Prova**: Realme (Android 11) sul DHU con due auto finte, cambiando auto con la conferma aperta. Quattro test nuovi in
+  `SetupProfileTest`. Non provato in auto, col cambio fatto davvero dall'OBD.
+
 ## 2026-12-24 — La scheda Stato si rianimava ogni pochi secondi (commit 62b317f)
 
 - **Sintomo**: col cruscotto aperto la scheda Stato si ridisegnava circa 13 volte al secondo, anche senza niente di nuovo da mostrare.
