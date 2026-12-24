@@ -37,7 +37,7 @@ object MirrorNet {
             .mapNotNull { it.hostAddress }
     }.getOrDefault(emptyList())
 
-    private fun lock(context: Context) = runCatching {
+    internal fun multicast(context: Context) = runCatching {
         context.applicationContext.getSystemService(WifiManager::class.java)
             ?.createMulticastLock("openboxauto-mirror")?.apply { setReferenceCounted(false); acquire() }
     }.getOrNull()
@@ -55,7 +55,7 @@ object MirrorNet {
     class Announce(context: Context, name: String, port: Int, type: String = TYPE, txt: List<String> = emptyList(),
         private val log: (String) -> Unit = { Diag.log("Altro schermo: $it") }) {
         private val nsd = context.getSystemService(NsdManager::class.java)
-        private val lock = lock(context)
+        private val lock = multicast(context)
         private val awake = awake(context)
         private val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) = Unit
@@ -88,7 +88,7 @@ object MirrorNet {
         private val main = Handler(Looper.getMainLooper())
         private val worker = Executors.newSingleThreadExecutor()
         private val nsd = context.getSystemService(NsdManager::class.java)
-        private val lock = lock(context)
+        private val lock = multicast(context)
         private val found = LinkedHashMap<String, MirrorCar>()
         @Volatile private var closed = false
 

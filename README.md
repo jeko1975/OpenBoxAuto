@@ -117,6 +117,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   locked), another keyboard opens and the text goes to the app: Android Auto's own, full screen, or
   OpenBoxAuto's, which keeps the app visible above the keys but takes one key at a time. Pick it in
   Settings. OpenBoxAuto's stays closed while the car moves; passwords are typed on the phone.
+- **«Cast» from the YouTube app.** With «Another phone» open in the car, tap Cast in YouTube on any Android phone or iPhone on the
+  same Wi-Fi and pick the phone in the car, or type the TV code shown on the car screen. The video plays in YouTube's own embedded
+  player, ads included; queue, pause, seek and volume are controlled from the phone. Netflix and other apps need a receiver certified by Google and don't work,
+  and a few YouTube videos can't be played outside YouTube. As with any TV, whoever is on the same network can cast.
 - **Another phone's screen, iPhone included.** Open «Another phone» from the car's app grid. An iPhone or iPad needs nothing
   installed: Control Center → Screen Mirroring (AirPlay), and a four-digit code shown in the car the first time. A second Android
   phone (10 or later) with OpenBoxAuto, on the same Wi-Fi or on the hotspot of either phone, shows its screen in the pane, with
@@ -458,7 +462,7 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   video turns black as soon as it starts (seen in a real car too).
 - **Another phone's screen:** protected windows (Netflix, banking apps) come out black and some apps refuse to share their
   sound: Android decides. Android asks for consent at every start. On the iPhone only screen mirroring is supported, not sending
-  a single video or music. AirPlay is not an Apple-certified implementation: an iOS update may break it. Wireless Android Auto
+  a single video or music with AirPlay. AirPlay is not an Apple-certified implementation: an iOS update may break it. Wireless Android Auto
   already uses the Wi-Fi of the phone in the car: with the hotspot the two may get in each other's way, so prefer the cable.
 - **The service needs Wi-Fi to start.** Android only runs Wireless debugging while the phone is
   on a Wi-Fi network, turns it off at every restart and when the phone leaves Wi-Fi. The
@@ -522,7 +526,9 @@ SPAKE2, no code copied),
 [dtc-database](https://github.com/Wal33D/dtc-database), checked against
 [OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,
 [notice](app/src/main/resources/dev/openboxauto/obd/NOTICE-dtc.txt)). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
-contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). The AirPlay receiver is built from
+contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). The YouTube receiver follows the protocol
+described by [yt-cast-receiver](https://github.com/patrickkfkan/yt-cast-receiver) (MIT). YouTube is a trademark of Google LLC;
+this project is not affiliated with Google. The AirPlay receiver is built from
 [UxPlay](https://github.com/FDH2/UxPlay) and [android-airplay-server](https://github.com/jqssun/android-airplay-server) (GPL-3.0),
 [libplist](https://github.com/libimobiledevice/libplist) (LGPL-2.1+), llhttp (MIT) and [OpenSSL](https://www.openssl.org) (Apache-2.0):
 versions, changes and licences in [app/src/main/cpp](app/src/main/cpp/README.md). AirPlay, iPhone and iPad are trademarks of Apple

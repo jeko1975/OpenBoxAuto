@@ -27,7 +27,7 @@
     <string name="mirror_forget_yes">Oublier</string>
     <string name="mirror_car_unnamed">Téléphone dans la voiture</string>
     <string name="mirror_car_title">Écran d\'un autre téléphone</string>
-    <string name="mirror_car_steps">Connectez les deux téléphones au même Wi-Fi, ou l\'un au partage de connexion de l\'autre\n\niPhone ou iPad : centre de contrôle → «Recopie de l\'écran» → «%1$s»\nAndroid : dans OpenBoxAuto, touchez «Afficher ce téléphone dans une voiture», puis «%1$s»</string>
+    <string name="mirror_car_steps">Connectez les deux téléphones au même Wi-Fi, ou l\'un au partage de connexion de l\'autre\n\niPhone ou iPad : centre de contrôle → «Recopie de l\'écran» → «%1$s»\nAndroid : dans OpenBoxAuto, touchez «Afficher ce téléphone dans une voiture», puis «%1$s»\nDans YouTube : «Caster» → «%1$s»</string>
     <string name="mirror_car_address">Sur Android, s\'il n\'est pas dans la liste, saisissez %1$s</string>
     <string name="mirror_car_no_net">Ce téléphone n\'est sur aucun Wi-Fi : activez le partage de connexion ou rejoignez un réseau</string>
     <string name="mirror_car_code">Saisissez ce code sur «%1$s»</string>
@@ -40,4 +40,9 @@
     <string name="mirror_err_lost">La connexion avec la voiture a été perdue.</string>
     <string name="mirror_err_capture">Android n\'a pas autorisé la capture de l\'écran.</string>
     <string name="mirror_err_address">Ce n\'est pas une adresse du réseau local, comme 192.168.1.20.</string>
+    <string name="tube_code_button">Code pour YouTube, si «Caster» ne le trouve pas</string>
+    <string name="tube_code">Dans l\'appli YouTube : Paramètres → Regarder sur la TV → Saisir le code TV : %1$s</string>
+    <string name="tube_code_failed">YouTube ne répond pas : ce téléphone a-t-il Internet ?</string>
+    <string name="tube_err_owner">L\'auteur de cette vidéo ne l\'autorise pas hors de YouTube</string>
+    <string name="tube_err_video">YouTube ne peut pas lire cette vidéo ici</string>
 </resources>

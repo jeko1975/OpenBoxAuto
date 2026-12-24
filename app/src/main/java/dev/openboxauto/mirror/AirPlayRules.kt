@@ -80,9 +80,9 @@ class AirPlayClients(private val file: File) {
     }
 }
 
-/** Chi si vede quando trasmettono in due, un Android e un iPhone: l'ultimo arrivato, e quando smette l'altro. */
+/** Chi si vede quando trasmettono in due, un Android, un iPhone o YouTube: l'ultimo arrivato, e quando smette l'altro. */
 class MirrorStage {
-    enum class Source { PHONE, AIRPLAY }
+    enum class Source { PHONE, AIRPLAY, TUBE }
 
     private val live = ArrayList<Source>()
     val active: Source? get() = live.lastOrNull()

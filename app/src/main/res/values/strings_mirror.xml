@@ -27,7 +27,7 @@
     <string name="mirror_forget_yes">Forget</string>
     <string name="mirror_car_unnamed">Phone in the car</string>
     <string name="mirror_car_title">Another phone\'s screen</string>
-    <string name="mirror_car_steps">Connect both phones to the same Wi-Fi, or one to the other\'s hotspot\n\niPhone or iPad: Control Center → «Screen Mirroring» → «%1$s»\nAndroid: in OpenBoxAuto tap «Show this phone on a car», then «%1$s»</string>
+    <string name="mirror_car_steps">Connect both phones to the same Wi-Fi, or one to the other\'s hotspot\n\niPhone or iPad: Control Center → «Screen Mirroring» → «%1$s»\nAndroid: in OpenBoxAuto tap «Show this phone on a car», then «%1$s»\nOn YouTube: «Cast» → «%1$s»</string>
     <string name="mirror_car_address">On Android, if it is not in the list, type %1$s</string>
     <string name="mirror_car_no_net">This phone is not on any Wi-Fi: turn on the hotspot or connect to a network</string>
     <string name="mirror_car_code">Type this code on «%1$s»</string>
@@ -40,4 +40,9 @@
     <string name="mirror_err_lost">The connection to the car was lost.</string>
     <string name="mirror_err_capture">Android did not allow the screen to be captured.</string>
     <string name="mirror_err_address">This is not a local network address, such as 192.168.1.20.</string>
+    <string name="tube_code_button">YouTube code, if «Cast» doesn\'t find it</string>
+    <string name="tube_code">In the YouTube app: Settings → Watch on TV → Enter TV code: %1$s</string>
+    <string name="tube_code_failed">YouTube isn\'t answering: is this phone online?</string>
+    <string name="tube_err_owner">Whoever published this video doesn\'t allow it outside YouTube</string>
+    <string name="tube_err_video">YouTube can\'t play this video here</string>
 </resources>

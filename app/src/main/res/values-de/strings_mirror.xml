@@ -27,7 +27,7 @@
     <string name="mirror_forget_yes">Vergessen</string>
     <string name="mirror_car_unnamed">Handy im Auto</string>
     <string name="mirror_car_title">Bildschirm eines anderen Handys</string>
-    <string name="mirror_car_steps">Beide Handys mit demselben WLAN verbinden, oder eines mit dem Hotspot des anderen\n\niPhone oder iPad: Kontrollzentrum → «Bildschirmsynchronisierung» → «%1$s»\nAndroid: in OpenBoxAuto «Dieses Handy im Auto zeigen» antippen, dann «%1$s»</string>
+    <string name="mirror_car_steps">Beide Handys mit demselben WLAN verbinden, oder eines mit dem Hotspot des anderen\n\niPhone oder iPad: Kontrollzentrum → «Bildschirmsynchronisierung» → «%1$s»\nAndroid: in OpenBoxAuto «Dieses Handy im Auto zeigen» antippen, dann «%1$s»\nIn YouTube: «Streamen» → «%1$s»</string>
     <string name="mirror_car_address">Auf Android, falls es nicht in der Liste steht: %1$s eingeben</string>
     <string name="mirror_car_no_net">Dieses Handy ist in keinem WLAN: Hotspot einschalten oder mit einem Netz verbinden</string>
     <string name="mirror_car_code">Diesen Code auf «%1$s» eingeben</string>
@@ -40,4 +40,9 @@
     <string name="mirror_err_lost">Die Verbindung zum Auto wurde unterbrochen.</string>
     <string name="mirror_err_capture">Android hat die Bildschirmaufnahme nicht erlaubt.</string>
     <string name="mirror_err_address">Das ist keine Adresse im lokalen Netz, wie 192.168.1.20.</string>
+    <string name="tube_code_button">Code für YouTube, falls «Streamen» es nicht findet</string>
+    <string name="tube_code">In der YouTube-App: Einstellungen → Auf Fernseher ansehen → TV-Code eingeben: %1$s</string>
+    <string name="tube_code_failed">YouTube antwortet nicht: Ist dieses Telefon online?</string>
+    <string name="tube_err_owner">Dieses Video darf laut Anbieter nicht außerhalb von YouTube laufen</string>
+    <string name="tube_err_video">YouTube kann dieses Video hier nicht abspielen</string>
 </resources>

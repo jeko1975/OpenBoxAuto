@@ -17,6 +17,7 @@ class MirrorPeers private constructor(private val file: File, name: String) : Mi
 
     /** Gli iPhone, che si abbinano con AirPlay. */
     private val iphones = AirPlayClients.of(file.parentFile!!)
+    private val dir = file.parentFile!!
 
     private val json = runCatching { JSONObject(file.readText()) }.getOrDefault(JSONObject())
 
@@ -46,12 +47,13 @@ class MirrorPeers private constructor(private val file: File, name: String) : Mi
     }
 
     @Synchronized
-    fun count(): Int = peers().length() + iphones.count()
+    fun count(): Int = peers().length() + iphones.count() + (if (TubeIdentity.known(dir)) 1 else 0)
 
     @Synchronized
     fun clear() {
         json.remove("peers")
         iphones.clear()
+        TubeIdentity.forget(dir)
         save()
     }
 

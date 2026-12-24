@@ -24,21 +24,26 @@ import dev.openboxauto.mirror.MirrorReceiver
 import dev.openboxauto.mirror.MirrorSize
 import dev.openboxauto.mirror.MirrorStage
 import dev.openboxauto.mirror.MirrorStage.Source
+import dev.openboxauto.mirror.TubeReceiver
 
 /**
  * Lo schermo di un altro telefono in un riquadro dell'auto: si guarda soltanto. Un Android lo manda con OpenBoxAuto
  * ([dev.openboxauto.mirror.MirrorSendActivity]), un iPhone con AirPlay ([AirPlayLink]) e senza installare niente. Riceve
+ * anche «Trasmetti» dell'app YouTube ([TubeReceiver]), l'unico che si tocca: ha i tasti del lettore. Riceve
  * solo mentre e' aperta: uscendo si chiude, e tornando il telefono Android si ricollega da solo.
  *
  * Con «Mostra video in movimento» spento e l'auto in moto la copre [SurfaceRenderer], come le app video ([showsOn]).
  */
-open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
+open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui, TubeReceiver.Ui {
 
     private lateinit var root: FrameLayout
     private lateinit var video: SurfaceView
     private lateinit var info: LinearLayout
+    private lateinit var tubeBox: FrameLayout
     private var receiver: MirrorReceiver? = null
     private var airPlay: AirPlayLink? = null
+    private var tube: TubeReceiver? = null
+    private var tubeCode: String? = null
     private val stage = MirrorStage()
     private val sizes = HashMap<Source, Pair<Int, Int>>()
     private val names = HashMap<Source, String>()
@@ -66,9 +71,11 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(12), dp(24), dp(12))
         }
+        tubeBox = FrameLayout(this).apply { visibility = View.GONE }
         root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             addView(video, FrameLayout.LayoutParams(1, 1, Gravity.CENTER))
+            addView(tubeBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(info, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob -> if (r - l != or_ - ol || b - t != ob - ot) post { fit() } }
         }
@@ -84,6 +91,8 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
         sizes.clear()
         receiver = MirrorReceiver(applicationContext, this).also { it.start() }
         airPlay = AirPlayLink(applicationContext, MirrorPeers.get(this).me.name, this).also { it.start() }
+        tubeCode = null
+        tube = TubeReceiver(this, MirrorPeers.get(this).me.name, tubeBox, this).also { it.start() }
         showing(true)
     }
 
@@ -99,6 +108,9 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
         receiver = null
         airPlay?.close()
         airPlay = null
+        tube?.close()
+        tube = null
+        tubeBox.visibility = View.GONE
     }
 
     private fun showing(on: Boolean) {
@@ -114,8 +126,9 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
             airPlay?.setSurface(s)
         } else {
             airPlay?.setSurface(null)
-            receiver?.setSurface(s)
+            receiver?.setSurface(if (stage.active == Source.TUBE) null else s)
         }
+        tube?.hide(stage.active != Source.TUBE)
     }
 
     // ---- MirrorReceiver.Ui: un Android ----
@@ -150,6 +163,24 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
 
     override fun airFinished() = ended(Source.AIRPLAY)
 
+    // ---- TubeReceiver.Ui: l'app YouTube ----
+
+    override fun tubeShowing() { if (stage.active != Source.TUBE) started(Source.TUBE, "YouTube") }
+
+    override fun tubeFinished() = ended(Source.TUBE)
+
+    /** Il codice da scrivere in YouTube, per chi non trova l'auto con «Trasmetti». */
+    private fun askTubeCode(button: TextView) {
+        button.isEnabled = false
+        button.text = "…"
+        tube?.code { c ->
+            tubeCode = c
+            if (stage.active == null) { if (c == null) button.text = getString(R.string.tube_code_failed) else steps() }
+            // Vale pochi minuti: poi se ne chiede un altro.
+            if (c != null) root.postDelayed({ if (tubeCode == c) { tubeCode = null; if (stage.active == null && tube != null) steps() } }, 300_000)
+        }
+    }
+
     // ---- cosa si vede ----
 
     private fun started(who: Source, name: String) {
@@ -173,8 +204,10 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
     private fun show() {
         route()
         val who = stage.active
+        tubeBox.visibility = if (who == Source.TUBE) View.VISIBLE else View.GONE
         when {
             who == null -> { video.visibility = View.INVISIBLE; steps() }
+            who == Source.TUBE -> { video.visibility = View.INVISIBLE; info.visibility = View.GONE }
             sizes[who] == null -> { video.visibility = View.INVISIBLE; write(getString(R.string.mirror_car_loading, names[who]), null) }
             else -> { info.visibility = View.GONE; video.visibility = View.VISIBLE; fit() }
         }
@@ -185,6 +218,18 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
         write(getString(R.string.mirror_car_title),
             getString(R.string.mirror_car_steps, MirrorPeers.get(this).me.name),
             if (where.isEmpty()) getString(R.string.mirror_car_no_net) else getString(R.string.mirror_car_address, where))
+        val code = tubeCode
+        if (code != null) line(getString(R.string.tube_code, code), 16f, 0xFF7DF0C8.toInt())
+        else info.addView(TextView(this).apply {
+            text = getString(R.string.tube_code_button)
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            minHeight = dp(44)
+            setPadding(dp(20), dp(6), dp(20), dp(6))
+            background = GradientDrawable().apply { setColor(0xFF262E39.toInt()); cornerRadius = dp(22).toFloat() }
+            setOnClickListener { askTubeCode(this) }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
     }
 
     /** Chi guarda gia' uno schermo non lo perde perche' un altro telefono chiede il codice. */
@@ -237,7 +282,9 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
     // ---- uscita, come le altre schermate a tutto riquadro ----
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        swipe.onTouch(ev)
+        // Sul video di YouTube si toccano i tasti e si trascina la barra: si esce col tasto Indietro.
+        if (stage.active != Source.TUBE) swipe.onTouch(ev)
+        super.dispatchTouchEvent(ev)
         return true
     }
 

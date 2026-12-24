@@ -27,7 +27,7 @@
     <string name="mirror_forget_yes">Dimentica</string>
     <string name="mirror_car_unnamed">Telefono in auto</string>
     <string name="mirror_car_title">Schermo di un altro telefono</string>
-    <string name="mirror_car_steps">Collega i due telefoni allo stesso Wi-Fi, o uno all\'hotspot dell\'altro\n\niPhone o iPad: Centro di Controllo → «Duplica schermo» → «%1$s»\nAndroid: in OpenBoxAuto tocca «Mostra questo telefono su un\'auto», poi «%1$s»</string>
+    <string name="mirror_car_steps">Collega i due telefoni allo stesso Wi-Fi, o uno all\'hotspot dell\'altro\n\niPhone o iPad: Centro di Controllo → «Duplica schermo» → «%1$s»\nAndroid: in OpenBoxAuto tocca «Mostra questo telefono su un\'auto», poi «%1$s»\nIn YouTube: «Trasmetti» → «%1$s»</string>
     <string name="mirror_car_address">Su Android, se non è nell\'elenco, scrivi %1$s</string>
     <string name="mirror_car_no_net">Questo telefono non è su nessun Wi-Fi: accendi l\'hotspot o collegati a una rete</string>
     <string name="mirror_car_code">Scrivi questo codice su «%1$s»</string>
@@ -40,4 +40,9 @@
     <string name="mirror_err_lost">Il collegamento con l\'auto si è interrotto.</string>
     <string name="mirror_err_capture">Android non ha permesso di catturare lo schermo.</string>
     <string name="mirror_err_address">Non è un indirizzo della rete locale, come 192.168.1.20.</string>
+    <string name="tube_code_button">Codice per YouTube, se «Trasmetti» non lo trova</string>
+    <string name="tube_code">Nell\'app YouTube: Impostazioni → Guarda sulla TV → Inserisci codice TV: %1$s</string>
+    <string name="tube_code_failed">YouTube non risponde: questo telefono è su Internet?</string>
+    <string name="tube_err_owner">Chi ha pubblicato questo video non lo permette fuori da YouTube</string>
+    <string name="tube_err_video">YouTube non riesce a riprodurre qui questo video</string>
 </resources>

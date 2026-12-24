@@ -2207,6 +2207,22 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           sbagliato, ripetuto e aggirato, ricollegamento, immagine cifrata in verticale e orizzontale, schermo diviso, fine, rete
           caduta, processo caduto, schermo del telefono spento. Poi con un iPhone vero, immagine e audio
           per mezzo minuto, senza cadute. **Non provati**: trasmissioni lunghe, l'hotspot, il Pixel, in auto.
+      - **«Trasmetti» dell'app YouTube** (`mirror/Tube*.kt`), da Android o iPhone, sempre in «Altro telefono». Niente librerie nuove.
+        - **Farsi trovare** (`TubeDial.kt`): DIAL, cioe' SSDP sulla 1900 e una pagina HTTP sulla 47821, solo a schermata aperta e solo dalla
+          rete locale; le richieste nate da una pagina web si rifiutano. Come su ogni TV non c'e' un codice: chi e' sulla rete puo'
+          trasmettere. Se il telefono non trova l'auto c'e' il **codice TV**, col pulsante.
+        - **Comandi** (`TubeLounge.kt`): passano da YouTube («Lounge», protocollo non documentato, da yt-cast-receiver, MIT). Dal
+          12/2026 serve `screenIdSecret`, senza risponde 403. Ci presentiamo come OpenBoxAuto. Con YouTube non si parla finche' nessuno
+          trasmette o chiede il codice; dopo la prima volta ci si ricollega all'apertura. L'identita' sta in `noBackupFilesDir/tube.json` e si
+          cancella con «Dimentica i telefoni abbinati». Nel registro mai gli indirizzi: contengono i segreti.
+        - **Video** (`TubePlayer.kt`): lettore IFrame ufficiale in una WebView, con la sua pubblicita'. L'unica sorgente che si tocca;
+          si esce con Indietro, non scorrendo. Se il motore cade riparte dallo stesso punto. Chi non permette il video fuori da
+          YouTube: avviso, e dopo 4 s il prossimo. La riproduzione automatica dei consigliati non c'e'.
+        - **Limiti**: Netflix e le altre app usano Google Cast, che vuole un ricevitore certificato. YouTube Music: collegamento
+          previsto, non provato. A telefono addormentato, con Android 11, i tocchi sul lettore non arrivano (dal telefono che trasmette si').
+        - 8 test in `TubeRulesTest`. Provato il 24/12 sul Realme col DHU e un telefono finto dal PC: ricerca, avvio, coda, salto, pausa di qua e
+          di la', volume, codice TV, video rifiutato, schermo diviso, copertura in moto, AirPlay che subentra, lettore caduto.
+          **Non provati**: l'app YouTube vera, l'hotspot, il Pixel, in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
