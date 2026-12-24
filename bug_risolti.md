@@ -1,5 +1,18 @@
 # Bug risolti
 
+## 2026-12-24 — Con lo schermo del telefono spento la navigazione di Maps non partiva (commit ec9a30d)
+
+- **Sintomo**: verso una destinazione Maps si apriva nel riquadro, ma restava sulla mappa. A schermo acceso partiva.
+- **Causa**: a schermo spento Maps 26.50 ignora gli indirizzi `google.navigation:` (e `geo:`), sia da chiuso sia gia' aperto.
+- **Correzione**: Destinazioni, distributori, Parcheggio e K.I.T.T. usano l'indirizzo web documentato da Google
+  (`Navigators.mapsDirections`). Nel registro il posto dell'auto e le destinazioni con gli spazi non restano piu'
+  (`Navigators.withoutPlace`).
+- **Resta com'era**: con una navigazione gia' avviata Maps chiede «Uscire dal navigatore?» e, senza risposta, tiene la prima.
+- **Prova**: Realme (Android 11) sul DHU, vecchio e nuovo indirizzo con `am start`, schermo acceso e spento, Maps chiuso e
+  aperto, ogni volta una citta' diversa: il nuovo parte in tutti e quattro i casi, il vecchio solo a schermo acceso. Tocco su
+  Destinazioni e Parcheggio provato a schermo acceso: a schermo spento, con Android 11, i tocchi nelle app non arrivano.
+  Test `NavigatorsTest`. Non provati distributori, K.I.T.T., dashboard del telefono, Pixel 7 e auto.
+
 ## 2026-12-24 — La scheda Navigazione apriva un altro navigatore, e Maps su Roma (commit 6511df5)
 
 - **Sintomo**: il tocco sulla scheda non apriva sempre il navigatore scelto nella configurazione; Google Maps si apriva su
@@ -9,8 +22,8 @@
 - **Correzione**: si apre sempre il navigatore scelto. Maps riceve la mappa centrata sulla posizione attuale
   (`Navigators.mapUrl`); senza una posizione degli ultimi 10 minuti riparte da capo, senza coordinate; se sta navigando torna
   avanti e basta, perche' con una mappa nuova chiede «Uscire dal navigatore?».
-- **Attenzione**: Maps 26.50 sul Realme riceve `geo:lat,lon` ma non sposta la mappa: serve l'indirizzo
-  `https://www.google.com/maps/@?api=1&map_action=map&center=...`.
+- **Attenzione**: con lo schermo del telefono spento Maps 26.50 ignora `geo:lat,lon`; l'indirizzo
+  `https://www.google.com/maps/@?api=1&map_action=map&center=...` vale sempre.
 - **Prova**: Realme (Android 11) sul DHU: Maps lasciato su Roma, Waze aperto ma non scelto, Waze scelto con Maps che naviga,
   navigazione di Maps in corso. Senza posizione provato solo il comando, non il tocco. Test `NavigatorsTest`. Non provato sul
   Pixel 7 ne' in auto.
