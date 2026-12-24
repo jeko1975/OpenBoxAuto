@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-24 — Col telefono bloccato la tastiera non si vedeva nelle app sull'auto (commit f544f7d)
+
+- **Sintomo**: sul Pixel 7 bloccato, toccando un campo in un'app il cursore c'era ma la tastiera no; nel cruscotto si'.
+- **Causa**: il blocco nasconde la finestra della tastiera (`mPolicyVisibility=false`) se l'app non si dichiara visibile sopra
+  il blocco. Il 22/12 (67df4cc) era stato provato solo il cruscotto, che lo fa.
+- **Correzione**: in quel caso si apre la tastiera di Android Auto (`CarKeyboard`), come con Android 11.
+- **Prova**: `TextFieldTest`; Pixel 7 bloccato col DHU, ricerca delle Impostazioni e di Maps.
+
 ## 2026-12-24 — Sole sbiadito dopo un temporale nelle icone del meteo (commit 3c2762c)
 
 - **Sintomo**: dove piu' icone usano lo stesso disegnatore, come nel grafico delle ore, il sole disegnato dopo un
