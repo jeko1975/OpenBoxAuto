@@ -21,7 +21,8 @@ internal object RadioLogos {
     private const val SIDE = 192
     private const val MAX_BYTES = 1_500_000
     private const val HEAD_BYTES = 250_000
-    private const val MAX_FILES = 8000
+    /** Circa 10 KB l'uno. Quelli scaricati da soli non lo passano mai: se no a ogni avvio se ne buttano e se ne riscaricano. */
+    private const val MAX_FILES = 16_000
     /** Di una nazione si scaricano da soli i loghi delle piu' ascoltate; gli altri quando si vedono. */
     private const val MOST = 2000
     /** Sotto questa misura sono meglio le iniziali. */
@@ -74,7 +75,7 @@ internal object RadioLogos {
                 val name = clean(s.id)
                 if (again && "$name.no" in have) File(dir, "$name.no").delete()
                 (s.logo.isNotEmpty() || s.site.isNotEmpty()) && "$name.webp" !in have && (again || "$name.no" !in have)
-            }
+            }.take(room(have.size))
             if (todo.isEmpty()) return@execute
             if (again) main.post { missing.clear() }
             val from = System.currentTimeMillis()
@@ -87,6 +88,9 @@ internal object RadioLogos {
             }
         }
     }
+
+    /** Quanti se ne possono scaricare da soli con [have] file: ognuno puo' portarsi dietro quello del suo sito. */
+    internal fun room(have: Int) = ((MAX_FILES - have) / 2).coerceAtLeast(0)
 
     private fun tidy(dir: File) {
         val files = dir.listFiles() ?: return

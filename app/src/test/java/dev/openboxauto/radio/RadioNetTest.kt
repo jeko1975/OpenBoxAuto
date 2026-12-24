@@ -104,4 +104,12 @@ class RadioNetTest {
         t.add(61_000, "Due")
         assertEquals(listOf("Uno", "Uno", "Due", "Uno"), listOf(0L, 59_000L, 60_000L, 30_000L).map(t::at))
     }
+
+    /** Cinque nazioni da 2000 loghi: dal vero, a ogni avvio se ne buttavano 2000 e in Wi-Fi si riscaricavano. */
+    @Test fun `i loghi scaricati da soli non arrivano mai al punto di buttarne`() {
+        var files = 0
+        repeat(8) { files += minOf(2000, RadioLogos.room(files)) * 2 }
+        assertTrue(files in 15_000..16_000)
+        assertEquals(0, RadioLogos.room(20_000))
+    }
 }
