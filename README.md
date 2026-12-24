@@ -126,6 +126,15 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   phone (10 or later) with OpenBoxAuto, on the same Wi-Fi or on the hotspot of either phone, shows its screen in the pane, with
   the sound of the apps that allow it, after a six-digit code the first time. That connection is
   encrypted and goes straight from phone to phone. View only: the other phone is controlled from the phone itself.
+- **Internet radio.** «Radio» in the car's app grid, by voice ("open radio") or as a card (off by default): every station of your
+  country, search by name or province, favorites, song title when the station sends it. The country is the one set in Android; pick
+  another in Settings or on the page. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
+  favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
+  It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
+  [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told
+  what you listen to, except when a station stops answering and the app asks for its new address; the text you search leaves the
+  phone only if your country has no match. Many stations and logos still use
+  plain HTTP, which is not encrypted.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
@@ -531,7 +540,10 @@ described by [yt-cast-receiver](https://github.com/patrickkfkan/yt-cast-receiver
 this project is not affiliated with Google. The AirPlay receiver is built from
 [UxPlay](https://github.com/FDH2/UxPlay) and [android-airplay-server](https://github.com/jqssun/android-airplay-server) (GPL-3.0),
 [libplist](https://github.com/libimobiledevice/libplist) (LGPL-2.1+), llhttp (MIT) and [OpenSSL](https://www.openssl.org) (Apache-2.0):
-versions, changes and licences in [app/src/main/cpp](app/src/main/cpp/README.md). AirPlay, iPhone and iPad are trademarks of Apple
+versions, changes and licences in [app/src/main/cpp](app/src/main/cpp/README.md).
+The radio plays with [Media3 ExoPlayer](https://github.com/androidx/media) (Apache-2.0), with stations from
+[Radio Browser](https://www.radio-browser.info) (public domain); names and logos belong to the stations.
+AirPlay, iPhone and iPad are trademarks of Apple
 Inc.; this project is not affiliated with Apple. On Android 11 the pairing uses
 [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0) to read the
 TLS keying material from the system's Conscrypt: that call only became public in Android 12.

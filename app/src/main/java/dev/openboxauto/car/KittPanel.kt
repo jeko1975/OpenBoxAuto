@@ -480,7 +480,7 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
         if (!MediaListener.isEnabled(activity)) return null
         val msm = activity.getSystemService(MediaSessionManager::class.java) ?: return null
         val all = runCatching { msm.getActiveSessions(MediaListener.component(activity)) }.getOrNull().orEmpty()
-            .filter { it.packageName != activity.packageName }
+            .filter { it.packageName != activity.packageName || dev.openboxauto.radio.Radio.owns(it.sessionToken) }
         val def = MusicApp.get(activity)
         return all.firstOrNull { isPlaying(it) } ?: all.firstOrNull { it.packageName == def } ?: all.firstOrNull()
     }

@@ -131,7 +131,7 @@ object MediaRelay {
         private var target: MediaController? = null
 
         private val listener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
-            first = list?.firstOrNull()?.packageName == ctx.packageName
+            first = list?.firstOrNull()?.sessionToken == session.sessionToken
             update(list.orEmpty())
         }
 
@@ -237,7 +237,11 @@ object MediaRelay {
             // (Spotify...): solo la sorgente che Android Auto crede in riproduzione riceve i tasti.
             val wheel = WheelKeys.active(ctx)
             val others = enabled(ctx)
-            val mine = all.filter { RelayRules.follows(it.packageName, ctx.packageName, wheel, others, ::isCarMediaApp) }
+            // La radio e' di questa app ma suona davvero, e Android Auto la comanda gia': come Spotify.
+            val mine = all.filter {
+                if (dev.openboxauto.radio.Radio.owns(it.sessionToken)) wheel
+                else RelayRules.follows(it.packageName, ctx.packageName, wheel, others, ::isCarMediaApp)
+            }
             if (mine.map { it.sessionToken } != sessions.map { it.sessionToken }) {
                 watched.forEach { it.unregisterCallback(othersCallback) }
                 watched.clear()

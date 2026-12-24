@@ -38,13 +38,14 @@ object WidgetPrefs {
         Widget("obd", R.string.obd_widget),
         Widget("fuel", R.string.fuel_widget),
         Widget("stations", R.string.stations_widget),
+        Widget("radio", R.string.radio_widget),
     )
 
     /**
      * Schede spente finche' non le si accende: OBD e Consumi servono solo a chi ha un adattatore,
-     * Distributori solo in Italia (e scarica 7,5 MB al giorno).
+     * Distributori solo in Italia (e scarica 7,5 MB al giorno), Radio a chi la ascolta (e' comunque fra le app).
      */
-    private val defaultOff = setOf("obd", "fuel", "stations")
+    private val defaultOff = setOf("obd", "fuel", "stations", "radio")
 
     const val KEY_ENABLED = "widgets"
     const val KEY_ORDER = "widgets_order"

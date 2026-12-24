@@ -2224,6 +2224,27 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - 8 test in `TubeRulesTest`. Provato il 24/12 sul Realme col DHU e un telefono finto dal PC: ricerca, avvio, coda, salto, pausa di qua e
           di la', volume, codice TV, video rifiutato, schermo diviso, copertura in moto, AirPlay che subentra, lettore caduto.
           **Non provati**: l'app YouTube vera, l'hotspot, il Pixel, in auto.
+    - **Dopo la 0.29.0** (non ancora in una versione):
+      - **Radio via internet** (`radio/`, `car/CarRadioActivity.kt`, `car/RadioCard.kt`): «Radio» nella griglia delle app, a voce e come
+        scheda (di base spenta). Preferiti, Tutte, Cerca, paese; logo e, se la stazione lo manda, titolo del brano.
+        - **Non e' un sintonizzatore**: i telefoni non hanno un chip DAB e la radio dell'auto Android Auto non la passa. Servirebbe una
+          chiavetta RTL2832U sulla USB, con Android Auto senza fili. Qui serve Internet: a 128 kbit/s circa 58 MB l'ora.
+        - **Elenco** (`RadioDirectory.kt`): Radio Browser, dominio pubblico. Tutte le stazioni del paese (Italia, 24/12: 1825 voci, 1638 senza i
+          doppioni di nome), tenute una settimana in cache. Si cerca sul telefono per nome o provincia; il testo parte
+          solo se li' non c'e' niente. Cosa si ascolta non si comunica a Radio Browser, tranne
+          quando una stazione non risponde piu': allora gli si chiede l'indirizzo nuovo di quella.
+        - **Paese** (`RadioPrefs.kt`): quello impostato in Android; un altro, o tutti, da «Paese delle stazioni» o dalla pagina.
+        - **Riproduzione** (`Radio.kt`): Media3 ExoPlayer e HLS 1.6.1 (Apache-2.0; permesso dell'utente). L'APK di rilascio passa da 17,6 a 20,8 MB
+          (+18%): e' tutta la libreria, con Guava. MP3, AAC, HLS. 30-60 s di scorta; se il flusso cade riprova per 5 minuti, 25 s se
+          non e' mai partito. In chiaro (`usesCleartextTraffic`) perche' molte stazioni sono solo http.
+        - **Android Auto**: sessione musicale e `RadioService` (in primo piano, notifica coi comandi): riquadro della musica, volante. Avanti e
+          indietro girano fra i preferiti o nell'elenco da cui si e' partiti. Avendo l'app una sua schermata, Android Auto non mostra
+          una sorgente «Radio» da sfogliare. Auto scollegata: pausa.
+        - 8 test in `RadioRulesTest`; `DebugRadioActivity` fa il giro delle stazioni da solo. Provato il 24/12 sul Realme (Android 11) col DHU:
+          partite tutte le prime 60 italiane e 57 su 60 di quelle HLS (due indirizzi morti, un certificato che Android 11 rifiuta); buco
+          di rete di 45 s, telefono addormentato, ricerca con la tastiera dell'auto, altro paese, schermo diviso, due pagine insieme,
+          comandi dal riquadro di Android Auto, dalla scheda e dal telefono, auto scollegata.
+          **Non provati**: in auto, l'audio a orecchio, le indicazioni del navigatore sopra la radio, i tasti veri del volante, il Pixel.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

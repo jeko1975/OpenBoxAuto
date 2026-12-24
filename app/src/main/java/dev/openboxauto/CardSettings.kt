@@ -70,6 +70,7 @@ object CardSettings {
             "obd" -> a.getString(R.string.obd_set_card)
             "fuel" -> a.getString(R.string.fuel_set_card)
             "stations" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.stations_set_card else R.string.dash_set_location)
+            "radio" -> a.getString(R.string.radio_country)
             "status" -> a.getString(R.string.dash_set_status_style)
             else -> null
         }
@@ -127,6 +128,7 @@ object CardSettings {
             "stations" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) stationsMenu(a, onChanged)
             else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            "radio" -> chooseRadioCountry(a) { onChanged() }
             "status" -> chooseStatus(a) { onChanged() }
         }
         return true
@@ -660,6 +662,20 @@ object CardSettings {
                     }
                     2 -> dev.openboxauto.car.FuelStopsCard.openGarage(a)
                 }
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Paese delle stazioni della radio: di base quello impostato in Android. */
+    fun chooseRadioCountry(a: Activity, onChosen: () -> Unit) {
+        val (choices, current) = dev.openboxauto.radio.RadioPrefs.choices(a)
+        AlertDialog.Builder(a)
+            .setTitle(R.string.radio_country)
+            .setSingleChoiceItems(choices.map { it.second }.toTypedArray(), current) { d, which ->
+                dev.openboxauto.radio.RadioPrefs.setCountry(a, choices[which].first)
+                d.dismiss()
+                onChosen()
             }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()

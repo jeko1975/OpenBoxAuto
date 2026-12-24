@@ -116,6 +116,7 @@ open class CarDashboardActivity : Activity() {
     private var trip: TripCard? = null
     private var fuel: FuelCard? = null
     private var stations: FuelStopsCard? = null
+    private var radio: RadioCard? = null
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
@@ -462,6 +463,7 @@ open class CarDashboardActivity : Activity() {
             trip?.update()
             fuel?.update()
             stations?.update()
+            radio?.update()
             // Tachimetro: la velocita' finta delle prove (DebugDriveActivity), se no quella
             // dell'OBD quando l'adattatore e' collegato; il GPS solo senza nessuna delle due.
             val sim = dev.openboxauto.DrivingPrefs.simulatedKmh(this@CarDashboardActivity)
@@ -615,7 +617,7 @@ open class CarDashboardActivity : Activity() {
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         mediaVinyl = null; mediaEq = null; mediaTitleIconPkg = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null; fuel = null; stations = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null; fuel = null; stations = null; radio = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
@@ -687,6 +689,7 @@ open class CarDashboardActivity : Activity() {
                 "obd" -> ObdCard(this, card(getString(R.string.obd_card), dev.openboxauto.obd.ObdUi.ACCENT), phone).view
                 "fuel" -> FuelCard(this, card(getString(R.string.fuel_card), FuelStyle.ACCENT), phone).also { fuel = it }.view
                 "stations" -> FuelStopsCard(this, card(getString(R.string.stations_card), FuelStopsCard.ACCENT), phone) { navigate(it) }.also { stations = it }.view
+                "radio" -> RadioCard(this, card(getString(R.string.radio_name), RadioCard.ACCENT)) { openRadio() }.also { radio = it }.view
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -1171,6 +1174,11 @@ open class CarDashboardActivity : Activity() {
         val component = CarWeatherActivity.component(if (this is CarDashboardActivity2) 1 else 0)
         Diag.log("Scheda Meteo: schermata a tutto schermo")
         Thread { runCatching { service.launch(displayId, component) }.onFailure { Diag.error("meteo a tutto schermo", it) } }.start()
+    }
+
+    /** La pagina della radio: nel riquadro o, dalla dashboard del telefono, sul telefono. */
+    private fun openRadio() {
+        if (phone) startActivity(Intent(this, PhoneRadioActivity::class.java)) else openApp(CarRadioActivity.COMPONENT)
     }
 
     /** Apre un'app meteo, se ce n'e' una (quella di sistema o Google). */
@@ -2020,6 +2028,7 @@ open class CarDashboardActivity : Activity() {
         // A riposo con un'app predefinita: quella; se no l'app che suona (o l'ultima sessione).
         val pkg = mediaIdleApp ?: MediaListener.activeController(this)?.packageName
             ?: dev.openboxauto.MusicApp.get(this) ?: return
+        if (pkg == packageName) return openRadio()
         val cn = packageManager.getLaunchIntentForPackage(pkg)?.component ?: return
         Diag.log("Scheda Musica: apro $pkg")
         openApp(cn.flattenToString())
@@ -2203,7 +2212,7 @@ open class CarDashboardActivity : Activity() {
         private const val FAV_BAR_H_DP = 96
         /** Posti al massimo nelle barre e nelle schede che si adattano (quanti ne stanno). */
         private const val FAV_MAX_SLOTS = 16
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel", "stations")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel", "stations", "radio")
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()

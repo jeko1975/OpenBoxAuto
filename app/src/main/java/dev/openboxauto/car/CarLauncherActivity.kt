@@ -171,6 +171,8 @@ open class CarLauncherActivity : Activity() {
             }
             .plus(App(CarMirrorActivity.COMPONENT, getString(R.string.mirror_app), getDrawable(R.drawable.ic_app_mirror)!!,
                 AppCategories.Cat.VIDEO))
+            .plus(App(CarRadioActivity.COMPONENT, getString(R.string.radio_name), getDrawable(R.drawable.ic_app_radio)!!,
+                AppCategories.Cat.MUSIC))
             .sortedBy { it.label.lowercase() }
         byComponent = apps.associateBy { it.component }
     }

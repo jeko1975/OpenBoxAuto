@@ -314,8 +314,8 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui, Tu
         /** Come sta nei preferiti e fra le app recenti, qualunque sia il riquadro. */
         const val COMPONENT = "dev.openboxauto/dev.openboxauto.car.CarMirrorActivity"
 
-        /** [component] per il riquadro [pane]: questa schermata ne ha una per riquadro, le altre app no. */
-        fun forPane(component: String, pane: Int): String = if (component == COMPONENT && pane == 1) COMPONENT + "2" else component
+        /** [component] per il riquadro [pane]: le schermate nostre fra le app (questa e la radio) ne hanno una per riquadro. */
+        fun forPane(component: String, pane: Int): String = if (pane == 1 && (component == COMPONENT || component == CarRadioActivity.COMPONENT)) component + "2" else component
     }
 }
 

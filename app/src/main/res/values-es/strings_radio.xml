@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Radio via internet (radio/, car/RadioCard.kt, car/CarRadioActivity.kt). -->
+<resources>
+    <string name="radio_name">Radio</string>
+    <string name="radio_widget">Radio por internet</string>
+    <string name="radio_favorites">Favoritas</string>
+    <string name="radio_all">Todas</string>
+    <string name="radio_search">Buscar</string>
+    <string name="radio_search_hint">Busca entre %1$d emisoras, por nombre o zona</string>
+    <string name="radio_country">País de las emisoras</string>
+    <string name="radio_country_auto">Como Android (%1$s)</string>
+    <string name="radio_world">Todos los países</string>
+    <string name="radio_pick">Toca para elegir una emisora</string>
+    <string name="radio_connecting">Conectando…</string>
+    <string name="radio_paused">En pausa</string>
+    <string name="radio_on_air">En directo</string>
+    <string name="radio_no_network">Sin conexión a internet</string>
+    <string name="radio_not_answering">Esta emisora no responde</string>
+    <string name="radio_no_favorites">Aún no hay favoritas: toca la estrella junto a una emisora</string>
+    <string name="radio_loading">Cargando emisoras…</string>
+    <string name="radio_no_list">No se puede cargar la lista de emisoras: toca para reintentar</string>
+    <string name="radio_none">Ninguna emisora con ese nombre</string>
+    <string name="radio_play">Reproducir</string>
+    <string name="radio_pause">Pausa</string>
+    <string name="radio_next">Emisora siguiente</string>
+    <string name="radio_previous">Emisora anterior</string>
+    <string name="radio_star">Favorita</string>
+</resources>

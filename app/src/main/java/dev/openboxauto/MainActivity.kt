@@ -239,6 +239,12 @@ class MainActivity : ComponentActivity() {
             MusicApp.label(this)) {
             CardSettings.chooseMusicApp(this) { musicAppRow.subtitle.text = MusicApp.label(this) }
         }
+        // Radio via internet: di quale paese sono le stazioni (radio/RadioPrefs.kt).
+        lateinit var radioRow: PhoneUi.Row
+        radioRow = PhoneUi.row(car, R.drawable.ic_radio, dev.openboxauto.car.RadioCard.ACCENT, getString(R.string.radio_country),
+            dev.openboxauto.radio.RadioPrefs.countryLabel(this)) {
+            CardSettings.chooseRadioCountry(this) { radioRow.subtitle.text = dev.openboxauto.radio.RadioPrefs.countryLabel(this) }
+        }
         lateinit var tripRow: PhoneUi.Row
         tripRow = PhoneUi.row(car, R.drawable.ic_trip, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR, getString(R.string.setup_trip_style_title),
             dev.openboxauto.car.TripStyle.label(this)) {
@@ -783,6 +789,7 @@ class MainActivity : ComponentActivity() {
             .filter { it.activityInfo.packageName != packageName }
             .map { "${it.activityInfo.packageName}/${it.activityInfo.name}" to it.loadLabel(pm).toString() }
             .plus(dev.openboxauto.car.CarMirrorActivity.COMPONENT to getString(R.string.mirror_app))
+            .plus(dev.openboxauto.car.CarRadioActivity.COMPONENT to getString(R.string.radio_name))
             .sortedBy { it.second.lowercase() }
         val current = LauncherPrefs.favorites(this)
         val checked = BooleanArray(apps.size) { apps[it].first in current }

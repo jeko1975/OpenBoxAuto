@@ -55,6 +55,8 @@
          consenso ogni volta e la notifica resta finche' dura. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- La radio via internet con lo schermo spento (radio/RadioService.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
          riconoscimento vocale di sistema. -->
@@ -81,8 +83,10 @@
         </intent>
     </queries>
 
+    <!-- usesCleartextTraffic: molte radio trasmettono solo in http. Tutto il resto dell'app usa https. -->
     <application
         android:name=".OpenBoxApp"
+        android:usesCleartextTraffic="true"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -250,6 +254,18 @@
             android:exported="false"
             android:process=":airplay" />
 
+        <!-- Radio via internet: musica per Android Auto e riproduzione con lo schermo spento.
+             Come MediaRelayService si fa sfogliare solo da Android Auto e dall'assistente. -->
+        <service
+            android:name=".radio.RadioService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            android:icon="@drawable/ic_app_radio"
+            android:label="@string/radio_name">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service
             android:name=".GarageReminderJob"
@@ -340,6 +356,35 @@
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car2"
             android:theme="@style/Theme.OpenBox.Car" />
+        <!-- La radio, una per riquadro; e la stessa pagina sul telefono. -->
+        <activity
+            android:name=".car.CarRadioActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/radio_name"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car"
+            android:theme="@style/Theme.OpenBox.Car" />
+        <activity
+            android:name=".car.CarRadioActivity2"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/radio_name"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car2"
+            android:theme="@style/Theme.OpenBox.Car" />
+        <activity
+            android:name=".car.PhoneRadioActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:label="@string/radio_name"
+            android:launchMode="singleTop"
+            android:taskAffinity="dev.openboxauto.phone"
+            android:theme="@style/Theme.OpenBox" />
         <!-- Cruscotto OBD a tutto schermo, uno per riquadro come il meteo. -->
         <activity
             android:name=".car.CarObdActivity"

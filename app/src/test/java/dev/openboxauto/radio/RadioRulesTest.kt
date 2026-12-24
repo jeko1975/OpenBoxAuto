@@ -1,0 +1,75 @@
+package dev.openboxauto.radio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RadioRulesTest {
+    private fun s(id: String, name: String, place: String = "") = Station(id, name, "https://x/$id", place = place)
+
+    @Test fun `il paese e' quello di Android finche' non se ne sceglie uno`() {
+        assertEquals("IT", RadioRules.country(null, "it"))
+        assertEquals("IT", RadioRules.country(RadioRules.AUTO, "IT"))
+        assertEquals("FR", RadioRules.country("FR", "IT"))
+        assertEquals("", RadioRules.country(RadioRules.WORLD, "IT"))
+        assertEquals("", RadioRules.country(null, ""))
+        assertEquals("", RadioRules.country(null, "419")) // spagnolo dell'America Latina: non e' un paese
+    }
+
+    @Test fun `di un paese si chiedono tutte`() {
+        assertTrue("limit=10000&countrycode=IT" in RadioRules.query("IT"))
+        assertTrue("limit=500" in RadioRules.query(""))
+        val q = RadioRules.query("", "caffè & jazz")
+        assertTrue(q, "name=caff%C3%A8+%26+jazz" in q && "limit=100" in q)
+    }
+
+    @Test fun `elenco - i doppioni e quelle senza indirizzo si saltano`() {
+        val l = RadioRules.parse("""[
+            {"stationuuid":"1","name":"  Rai  Radio 1 ","url":"http://a/1.m3u","url_resolved":"http://a/1.mp3","hls":0,"countrycode":"IT","state":"Roma","codec":"MP3","bitrate":256,"favicon":"null"},
+            {"stationuuid":"2","name":"RAI RADIO 1","url":"http://b/1","url_resolved":"","countrycode":"IT"},
+            {"stationuuid":"3","name":"Rotta","url":"ftp://c","url_resolved":"","countrycode":"IT"},
+            {"stationuuid":"4","name":"name	Margherita","url":"http://d/x.m3u8?k=1","countrycode":"IT"}]""")
+        assertEquals(listOf("1", "4"), l.map { it.id })
+        assertEquals(Station("1", "Rai Radio 1", "http://a/1.mp3", false, "", "IT", "Roma", "MP3", 256), l[0])
+        assertEquals("MP3 256k", l[0].quality)
+        assertEquals("Margherita", l[1].name)
+        assertTrue(l[1].hls)
+        assertEquals(l, Station.list(Station.write(l)))
+    }
+
+    @Test fun `una radio salvata rovinata non fa perdere le altre`() {
+        assertEquals(listOf("1"), Station.list("""[{"id":"1","name":"a","url":"http://a"},{"id":"2","url":"javascript:x"}]""").map { it.id })
+        assertEquals(emptyList<Station>(), Station.list("non e' json"))
+        assertEquals(emptyList<Station>(), Station.list(null))
+    }
+
+    @Test fun `ricerca per nome e provincia, senza accenti`() {
+        val l = listOf(s("a", "Dance Deejay"), s("b", "Radio Più", "Veneto"), s("c", "Radio Deejay"), s("d", "Deejay Time"))
+        assertEquals(listOf("c", "d", "a"), RadioRules.filter(l, "deejay").map { it.id })
+        assertEquals(listOf("b"), RadioRules.filter(l, "piu veneto").map { it.id })
+        assertEquals(listOf("c"), RadioRules.filter(l, "RADIO dee").map { it.id })
+        assertEquals(l, RadioRules.filter(l, "  "))
+        assertEquals(emptyList<Station>(), RadioRules.filter(l, "zzz"))
+    }
+
+    @Test fun `avanti e indietro girano in tondo`() {
+        val l = listOf(s("a", "A"), s("b", "B"), s("c", "C"))
+        assertEquals("b", RadioRules.neighbour(l, l[0], 1)?.id)
+        assertEquals("c", RadioRules.neighbour(l, l[0], -1)?.id)
+        assertEquals("a", RadioRules.neighbour(l, s("z", "Z"), 1)?.id)
+        assertNull(RadioRules.neighbour(l.take(1), l[0], 1))
+        assertNull(RadioRules.neighbour(emptyList(), null, 1))
+    }
+
+    @Test fun `il brano in onda`() {
+        assertEquals("L'Artista - Un titolo", RadioRules.song(" L'Artista -  Un titolo "))
+        assertEquals("", RadioRules.song(" - "))
+        assertEquals("", RadioRules.song(null))
+        assertEquals("Vasco - Albachiara", RadioRules.song("""x="1" text="Vasco - Albachiara" y="2""""))
+    }
+
+    @Test fun `le attese fra un tentativo e l'altro`() {
+        assertEquals(listOf(1000L, 2000L, 4000L, 8000L, 15000L, 15000L), (1..6).map(RadioRules::retryMs))
+    }
+}

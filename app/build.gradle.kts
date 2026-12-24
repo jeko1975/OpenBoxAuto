@@ -65,6 +65,9 @@ dependencies {
     // Solo Android 11: per leggere dal TLS di sistema il materiale di chiave dell'accoppiamento
     // del Debug wireless (adb/AdbPairing.kt). Libreria Apache-2.0 dentro l'APK, nessuna app esterna.
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
+    // Riproduttore della radio via internet (radio/Radio.kt): flussi MP3, AAC e HLS. Apache-2.0, dentro l'APK.
+    implementation("androidx.media3:media3-exoplayer:1.6.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.6.1")
     // Test unitari sul PC (app/src/test): .\build.ps1 testDebugUnitTest
     testImplementation("junit:junit:4.13.2")
     // org.json vero: quello di android.jar sul PC non fa niente (Backup, FuelTrip, FuelPrices).
