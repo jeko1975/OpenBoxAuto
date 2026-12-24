@@ -2468,9 +2468,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           elenchi di prima della modifica; Parigi, Nizza, Madrid, Las Palmas (gasolio, benzina 95 con e senza E10, 98); etanolo in Spagna («non ci
           sono prezzi»); Friburgo («Non disponibile qui»); confine di Ventimiglia e di Kehl coi due paesi; mediana e giorno nella scheda Consumi che
           cambiano col paese; scelta della benzina e fonti dal menu. Elenchi e mediane di Parigi, Nizza, Madrid e Las Palmas (GPL compreso)
-          coincidono con un calcolo fatto a parte sugli stessi file. **Non provato**: all'estero e in auto, il paese preso davvero dalla rete, il
-          roaming e la rete a consumo, il tocco che avvia la navigazione verso un distributore straniero, l'avviso del carburante basso e i
-          rifornimenti coi prezzi stranieri, le altre lingue a schermo.
+          coincidono con un calcolo fatto a parte sugli stessi file. Provati la sera, sempre sul Realme col DHU: il tocco su un distributore di
+          Parigi e di Madrid apre Maps col percorso fin la'; col carburante finto al 6 % l'avviso propone un distributore di Parigi e il tocco
+          avvia la navigazione; «Prendi il prezzo dai distributori vicini» dei rifornimenti offre prezzi e mediana di Parigi e Madrid (senza
+          salvare il rifornimento); scheda, menu e fonti in inglese, francese, tedesco e spagnolo (la prima riga si taglia nelle schede strette
+          in tedesco e spagnolo: quel testo c'era gia'). **Non provato**: all'estero e in auto, il paese preso davvero dalla
+          rete, il roaming, la rete a consumo e il telefono senza rete, la navigazione con Waze, il Pixel 7 e Android diversi dall'11.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
