@@ -10,7 +10,7 @@ import android.net.Uri
  * - le Destinazioni rapide partono nel navigatore preferito (scelto sul telefono, vedi
  *   [preferred]), ciascuno col suo indirizzo di navigazione;
  * - la scheda «Navigazione» legge la manovra dalla notifica di entrambi (NavInfo) e,
- *   toccata, apre quello che sta navigando.
+ *   toccata, apre il preferito, con Maps centrato su dove si e' ([opening]).
  */
 object Navigators {
 
@@ -19,7 +19,7 @@ object Navigators {
         WAZE("com.waze", R.string.nav_app_waze),
     }
 
-    private const val KEY = "nav_app"
+    const val KEY = "nav_app"
 
     fun of(pkg: String?): App? = App.entries.firstOrNull { it.pkg == pkg }
 
@@ -83,9 +83,61 @@ object Navigators {
     /** Risposta di `am start` da scrivere nel registro, senza la destinazione. */
     fun withoutPlace(out: String): String = out.replace(Regex("dat=\\S+"), "dat=...")
 
+    // ---- apertura dalla scheda «Navigazione» ----
+
+    /** Come la scheda apre il navigatore ([opening]). */
+    enum class Opening {
+        /** Come dall'icona: torna avanti com'era. */
+        RESUME,
+        /** Sulla mappa centrata sulla posizione attuale ([mapUrl]). */
+        CENTER,
+        /** Da capo, senza coordinate: Maps riparte da dove crede di essere, non dall'ultima mappa guardata. */
+        RESTART,
+    }
+
     /**
-     * App da aprire toccando la scheda «Navigazione»: quella che sta navigando, se si sa,
-     * altrimenti la preferita. Null se non e' installata.
+     * Google Maps gia' in memoria torna avanti con l'ultima mappa guardata, anche di un'altra
+     * citta': la scheda la centra su dove si e'. Mai mentre Maps naviga: chiederebbe se uscire
+     * dalla navigazione. Senza accesso alle notifiche ([navKnown] falso) non si sa se naviga, e
+     * da capo non riparte: la navigazione andrebbe persa. Waze segue gia' la posizione da solo.
+     */
+    fun opening(app: App, navigatingPkg: String?, navKnown: Boolean, hasPosition: Boolean): Opening = when {
+        app != App.MAPS || navigatingPkg == app.pkg -> Opening.RESUME
+        hasPosition -> Opening.CENTER
+        navKnown -> Opening.RESTART
+        else -> Opening.RESUME
+    }
+
+    private const val POSITION_MAX_AGE_MS = 10 * 60_000L
+
+    /** Posizione abbastanza recente da dire «qui»: una piu' vecchia puo' essere di un altro posto. */
+    fun isCurrent(ageMs: Long): Boolean = ageMs in 0..POSITION_MAX_AGE_MS
+
+    /**
+     * Mappa centrata su un punto, senza segnaposto (Maps URLs, documentato da Google). Un
+     * `geo:lat,lon` non basta: Maps 26.50 gia' aperto lo riceve e lascia la mappa dov'era.
+     */
+    fun mapUrl(lat: Double, lon: Double): String =
+        String.format(java.util.Locale.ROOT, "https://www.google.com/maps/@?api=1&map_action=map&center=%.5f,%.5f&zoom=15", lat, lon)
+
+    /** Argomenti di `am start` per aprire [component] come dice [how]; [url] solo con CENTER. */
+    fun openArgs(component: String, how: Opening, url: String?): List<String> =
+        if (how == Opening.CENTER && url != null)
+            listOf("-a", Intent.ACTION_VIEW, "-d", url, "-p", component.substringBefore('/'), "-f", "0x10000000")
+        else listOf("-a", Intent.ACTION_MAIN, "-c", Intent.CATEGORY_LAUNCHER,
+            // NEW_TASK, piu' CLEAR_TASK da capo o RESET_TASK_IF_NEEDED come OpenBoxService.launch.
+            "-f", if (how == Opening.RESTART) "0x10008000" else "0x10200000", "-n", component)
+
+    /** Lo stesso come intent, per il telefono. */
+    fun openIntent(component: ComponentName, how: Opening, url: String?): Intent =
+        if (how == Opening.CENTER && url != null)
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(component.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        else Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or if (how == Opening.RESTART) Intent.FLAG_ACTIVITY_CLEAR_TASK else 0)
+
+    /**
+     * App da aprire per [navigatingPkg]: quella che sta navigando, se si sa, altrimenti la
+     * preferita. Null se non e' installata.
      */
     fun launchComponent(context: Context, navigatingPkg: String?): ComponentName? {
         val app = of(navigatingPkg) ?: preferred(context)

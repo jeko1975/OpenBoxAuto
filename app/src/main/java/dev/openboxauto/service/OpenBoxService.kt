@@ -263,7 +263,9 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
         val out = p.inputStream.bufferedReader().readText().trim()
         p.waitFor()
-        Log.i(TAG, "am start su $displayId ${args.joinToString(" ")}: $out")
+        // Dopo «-d» c'e' un posto (destinazione, posizione attuale): nel registro non va.
+        val shown = args.filterIndexed { i, _ -> args.getOrNull(i - 1) != "-d" }.joinToString(" ")
+        Log.i(TAG, "am start su $displayId $shown: ${dev.openboxauto.Navigators.withoutPlace(out)}")
         return out
     }
 

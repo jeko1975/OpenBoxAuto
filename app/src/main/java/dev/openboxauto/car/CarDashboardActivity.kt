@@ -485,7 +485,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == dev.openboxauto.Navigators.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             (k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true && !dev.openboxauto.ParkTimer.isQuiet(k))) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -1542,7 +1542,7 @@ open class CarDashboardActivity : Activity() {
         fun turn(color: Int) = getDrawable(dev.openboxauto.R.drawable.ic_turn)?.mutate()?.apply { setTint(color) }
         if (s == null) {
             val off = !MediaListener.isEnabled(this)
-            val waze = !off && dev.openboxauto.NavInfo.wazeOpen
+            val waze = !off && wazeOnTap()
             v.set(false, getString(when {
                 off -> R.string.dash_nav_notif_off
                 waze -> R.string.nav_waze_open
@@ -1569,7 +1569,7 @@ open class CarDashboardActivity : Activity() {
         if (s == null) {
             val off = !MediaListener.isEnabled(this)
             // Waze aperto: la manovra non la da' (vedi NavInfo.wazeOpen), si dice solo che c'e'.
-            val waze = !off && dev.openboxauto.NavInfo.wazeOpen
+            val waze = !off && wazeOnTap()
             distance.text = getString(when {
                 off -> R.string.dash_nav_notif_off
                 waze -> R.string.nav_waze_open
@@ -1609,14 +1609,41 @@ open class CarDashboardActivity : Activity() {
         arrow.imageTintList = if (shape) android.content.res.ColorStateList.valueOf(Color.WHITE) else null
     }
 
-    /** Apre il navigatore: sull'auto nel riquadro della scheda, sul telefono sul telefono. */
+    /** «Waze aperto, tocca per aprirlo» si dice solo se il tocco apre Waze, cioe' se e' il preferito. */
+    private fun wazeOnTap() = dev.openboxauto.NavInfo.wazeOpen &&
+        dev.openboxauto.Navigators.preferred(this) == dev.openboxauto.Navigators.App.WAZE
+
+    /**
+     * Apre il navigatore preferito, anche se ne sta navigando un altro (che continua): sull'auto
+     * nel riquadro della scheda, sul telefono sul telefono. Maps centrato su dove si e', se si sa.
+     */
     private fun openNavigator() {
-        // Quello che sta navigando (Maps o Waze), altrimenti il navigatore preferito.
-        val nav = dev.openboxauto.NavInfo
-        val cn = dev.openboxauto.Navigators.launchComponent(this, nav.current?.pkg ?: nav.WAZE.takeIf { nav.wazeOpen })
+        val nav = dev.openboxauto.Navigators
+        val app = nav.preferred(this)
+        val cn = nav.launchComponent(this, app.pkg)
             ?: run { Diag.log("Scheda Navigazione: navigatore non installato"); return }
-        Diag.log("Scheda Navigazione: apro ${cn.packageName}")
-        openApp(cn.flattenToString())
+        val here = listOfNotNull(lastLocation, bestLastKnown()).maxByOrNull { it.elapsedRealtimeNanos }
+            ?.takeIf { nav.isCurrent((android.os.SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000L) }
+        val how = nav.opening(app, dev.openboxauto.NavInfo.current?.pkg, MediaListener.isEnabled(this), here != null)
+        Diag.log("Scheda Navigazione: apro ${cn.packageName} ($how)")
+        val component = cn.flattenToString()
+        if (how == dev.openboxauto.Navigators.Opening.RESUME) return openApp(component)
+        val url = here?.let { nav.mapUrl(it.latitude, it.longitude) }
+        if (phone) {
+            runCatching { startActivity(nav.openIntent(cn, how, url)) }.onFailure { Diag.error("scheda navigazione", it); openApp(component) }
+            return
+        }
+        val service = ServiceBridge.service ?: return
+        val displayId = display?.displayId ?: return
+        LauncherPrefs.addRecent(this, component)
+        dev.openboxauto.AutoStartPrefs.recordLaunch(this, if (this is CarDashboardActivity2) 1 else 0, component)
+        Thread {
+            val out = runCatching { service.start(displayId, nav.openArgs(component, how, url)) }.getOrElse { "Error: ${it.message}" }
+            if (out.lineSequence().any { it.startsWith("Error") }) {
+                Diag.log("Scheda Navigazione: ${nav.withoutPlace(out)}")
+                runCatching { service.launch(displayId, component) }
+            }
+        }.start()
     }
 
     // ---- scheda «Parcheggio»: dove e' rimasta l'auto (dev.openboxauto.Parking) ----
