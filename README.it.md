@@ -46,7 +46,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0 e della 0.30.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0 e della 0.31.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2245,7 +2245,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           di rete di 45 s, telefono addormentato, ricerca con la tastiera dell'auto, altro paese, schermo diviso, due pagine insieme,
           comandi dal riquadro di Android Auto, dalla scheda e dal telefono, auto scollegata.
           **Non provati**: in auto, l'audio a orecchio, le indicazioni del navigatore sopra la radio, i tasti veri del volante, il Pixel.
-    - **Dopo la 0.30.0** (non ancora in una versione):
+    - **0.31.0** (24/12/2026; radio a schede, piu' nazioni e dodici stili, domotica; provata col DHU, non ancora in auto):
       - **Radio divisa in schede**: Preferite, Popolari (le 50 piu' ascoltate), una per categoria e Tutte in ordine alfabetico; ricerca e paese
         restano fermi a sinistra, le schede scorrono (li' lo scorrimento non chiude la pagina). Si cerca anche per genere.
         - **Categorizzatore automatico** (`RadioGenres.kt`), a ogni elenco scaricato: etichette e nome della stazione, in piu' lingue; poi cio' che
