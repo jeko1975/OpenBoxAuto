@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.SystemClock
 import android.view.View
 import kotlin.math.abs
 import kotlin.math.cos
@@ -32,6 +33,9 @@ class WeatherIconView(context: Context) : View(context) {
 
     /** Sfasamento in secondi: icone vicine non si muovono tutte insieme. */
     var phase = 0f
+
+    /** Per la scheda del cruscotto, che resta sullo schermo per ore: vedi [IconClock.calm]. */
+    fun calm() = apply { clock.calm() }
 
     /** Tempo da mostrare (codice WMO). */
     fun setWeather(code: Int, isDay: Boolean) {
@@ -78,9 +82,28 @@ class IconClock(private val view: View) {
     /** Millisecondi fra due fotogrammi: di piu' per i movimenti lenti che restano a lungo sullo schermo. */
     var frameMs = FRAME_MS
     private var animator: TimeAnimator? = null
+    private var calm = false
+    private var ticking = false
+    private var tickFrom = 0f
+    private var tickStart = 0L
+    private val tick = object : Runnable {
+        override fun run() {
+            val now = SystemClock.uptimeMillis()
+            t = (tickFrom + (now - tickStart) / 1000f) % 3600f
+            if (view.getGlobalVisibleRect(seen)) view.invalidate()
+            view.postDelayed(this, untilNext(now, CALM_MS))
+        }
+    }
     private var active = false
     private val seen = android.graphics.Rect()
     private val onScreen: () -> Unit = { sync() }
+
+    /**
+     * 10 fotogrammi al secondo, e tutte le viste calme nello stesso istante. Ogni fotogramma, anche di
+     * un'icona piccola, fa ricomporre lo schermo al telefono e codificare il video per l'auto: cinque icone
+     * ognuna col suo tempo tenevano il cruscotto a 30. Da chiamare prima che la vista si attacchi.
+     */
+    fun calm() { calm = true }
 
     fun update(active: Boolean) {
         this.active = active
@@ -90,7 +113,14 @@ class IconClock(private val view: View) {
 
     private fun sync() {
         val run = active && view.isAttachedToWindow && view.windowVisibility == View.VISIBLE && !CarScreen.hides(view) && !AnimationSaver.on
-        if (run && animator == null) {
+        if (run && calm) {
+            if (ticking) return
+            ticking = true
+            // Il tempo riparte da dove era, come sotto.
+            tickFrom = t
+            tickStart = SystemClock.uptimeMillis()
+            view.postDelayed(tick, untilNext(tickStart, CALM_MS))
+        } else if (run && animator == null) {
             animator = TimeAnimator().apply {
                 // Il tempo riparte da dove era: niente salti quando la schermata torna visibile.
                 val from = t
@@ -119,11 +149,17 @@ class IconClock(private val view: View) {
     private fun halt() {
         animator?.cancel()
         animator = null
+        if (ticking) { ticking = false; view.removeCallbacks(tick) }
     }
 
-    private companion object {
+    internal companion object {
         /** Un fotogramma ogni 33 ms: circa 30 al secondo. */
-        const val FRAME_MS = 33L
+        private const val FRAME_MS = 33L
+        /** Un fotogramma ogni 100 ms per le viste calme ([calm]). */
+        const val CALM_MS = 100L
+
+        /** Millisecondi da [now] al prossimo multiplo di [every]: chi aspetta cosi' si sveglia insieme agli altri. */
+        fun untilNext(now: Long, every: Long) = every - now % every
     }
 }
 

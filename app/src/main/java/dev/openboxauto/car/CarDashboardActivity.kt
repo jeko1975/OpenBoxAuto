@@ -1093,7 +1093,7 @@ open class CarDashboardActivity : Activity() {
             clipToOutline = true
             (getChildAt(0) as? TextView)?.let { shade(it) }
         }
-        fun iconView(side: Int, margin: Int) = WeatherIconView(context).also { weatherIcon = it }
+        fun iconView(side: Int, margin: Int) = WeatherIconView(context).calm().also { weatherIcon = it }
             .let { it to LinearLayout.LayoutParams(dp(side), dp(side)).apply { rightMargin = dp(margin) } }
         when (style) {
             "big" -> addView(LinearLayout(context).apply {
@@ -2108,7 +2108,7 @@ open class CarDashboardActivity : Activity() {
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER
                     if (weatherHourNow) orientation = LinearLayout.VERTICAL
-                    addView(WeatherIconView(context).apply { setWeather(h.code, h.isDay) },
+                    addView(WeatherIconView(context).calm().apply { setWeather(h.code, h.isDay) },
                         LinearLayout.LayoutParams(dp(weatherHourIcon), dp(weatherHourIcon)).apply { rightMargin = dp(3) })
                     addView(TextView(context).apply {
                         text = unit.degrees(h.temperature)

@@ -2509,6 +2509,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
           dopo mezz'ora, le altre lingue sullo schermo.
     - **Dopo la 0.32.0** (non ancora in una versione):
+      - **Scheda Meteo piu' leggera: le icone si muovono a 10 fotogrammi al secondo, tutte insieme** (`IconClock.calm`), solo sul cruscotto; la
+        pagina Meteo a tutto schermo resta a 30. Ogni fotogramma, anche di un'icona piccola, fa ricomporre lo schermo al telefono e
+        ricodificare il video per l'auto: cinque icone ognuna col suo tempo tenevano il cruscotto a 30. Misurato il 24/12 sul Realme col DHU
+        (app, composizione dello schermo e Android Auto, 10 secondi): Meteo e Agenda da sole da 140% a 82% di un core, il cruscotto con
+        tutte le schede da 133% a 98%. Test `IconClockTest`. **Non provati**: in auto, pioggia, neve e temporale (li' i movimenti veloci si vedono
+        piu' a scatti), gli altri stili, la dashboard del telefono.
       - **Distributori: prima riga piu' corta in tedesco e spagnolo** («bis 10 km Luftlinie», «10 km en línea recta»), che nelle schede strette
         si tagliava. Misurata col carattere del telefono anche con «Autogas (LPG)» e 50 km, e vista sul Realme col DHU nelle due lingue.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
