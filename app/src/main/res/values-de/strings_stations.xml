@@ -10,7 +10,7 @@
     <string name="stations_set_radius">Umkreis (Luftlinie)</string>
     <string name="stations_set_fuel">Kraftstoff (Garage)</string>
     <string name="stations_fuel_unset">nicht gewählt</string>
-    <string name="stations_within">im Umkreis von %1$s Luftlinie</string>
+    <string name="stations_within">bis %1$s Luftlinie</string>
     <string name="stations_data_of">Daten vom %1$s</string>
     <string name="stations_self">Selbstbedienung</string>
     <string name="stations_served">Mit Bedienung</string>

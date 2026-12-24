@@ -10,7 +10,7 @@
     <string name="stations_set_radius">Radio en línea recta</string>
     <string name="stations_set_fuel">Combustible (garaje)</string>
     <string name="stations_fuel_unset">sin elegir</string>
-    <string name="stations_within">a menos de %1$s en línea recta</string>
+    <string name="stations_within">%1$s en línea recta</string>
     <string name="stations_data_of">datos del %1$s</string>
     <string name="stations_self">Autoservicio</string>
     <string name="stations_served">Con servicio</string>

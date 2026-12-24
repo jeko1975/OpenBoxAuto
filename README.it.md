@@ -2480,8 +2480,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           coincidono con un calcolo fatto a parte sugli stessi file. Provati la sera, sempre sul Realme col DHU: il tocco su un distributore di
           Parigi e di Madrid apre Maps col percorso fin la'; col carburante finto al 6 % l'avviso propone un distributore di Parigi e il tocco
           avvia la navigazione; «Prendi il prezzo dai distributori vicini» dei rifornimenti offre prezzi e mediana di Parigi e Madrid (senza
-          salvare il rifornimento); scheda, menu e fonti in inglese, francese, tedesco e spagnolo (la prima riga si taglia nelle schede strette
-          in tedesco e spagnolo: quel testo c'era gia'). **Non provato**: all'estero e in auto, il paese preso davvero dalla
+          salvare il rifornimento); scheda, menu e fonti in inglese, francese, tedesco e spagnolo (la prima riga si tagliava
+          in tedesco e spagnolo: vedi «Dopo la 0.32.0»). **Non provato**: all'estero e in auto, il paese preso davvero dalla
           rete, il roaming, la rete a consumo e il telefono senza rete, la navigazione con Waze, il Pixel 7 e Android diversi dall'11.
       - **Meteo lungo il percorso** (`drive/RouteRule.kt` le regole, `drive/RouteWeather.kt` il resto, `strings_route.xml`; **di base
         spento**, in Avvisi di viaggio): con una destinazione avviata da OpenBoxAuto e la navigazione di Google Maps dice se piu' avanti e'
@@ -2508,6 +2508,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           Open-Meteo e la ricerca di un indirizzo vero e di uno inventato. Nel registro nessun posto. **Non provati**: in auto, un viaggio vero
           con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
           dopo mezz'ora, le altre lingue sullo schermo.
+    - **Dopo la 0.32.0** (non ancora in una versione):
+      - **Distributori: prima riga piu' corta in tedesco e spagnolo** («bis 10 km Luftlinie», «10 km en línea recta»), che nelle schede strette
+        si tagliava. Misurata col carattere del telefono anche con «Autogas (LPG)» e 50 km, e vista sul Realme col DHU nelle due lingue.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
