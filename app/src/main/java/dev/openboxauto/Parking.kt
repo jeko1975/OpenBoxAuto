@@ -162,7 +162,7 @@ object Parking {
 
     /** Google Maps a piedi verso l'auto; senza Maps un geo: per qualsiasi app di mappe. */
     fun walkUri(context: Context, spot: Spot): Uri =
-        if (mapsInstalled(context)) Uri.parse("google.navigation:q=${spot.lat},${spot.lng}&mode=w")
+        if (mapsInstalled(context)) Uri.parse(Navigators.mapsDirections("${spot.lat},${spot.lng}", walking = true))
         else Uri.parse("geo:${spot.lat},${spot.lng}?q=${spot.lat},${spot.lng}(${Uri.encode(context.getString(R.string.park_marker))})")
 
     fun walkIntent(context: Context, spot: Spot): Intent =

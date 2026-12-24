@@ -310,7 +310,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       scheda e' attiva.
     - **Scheda Destinazioni** (`Destinations.kt`): Casa, Lavoro e un Preferito col nome a
       scelta; gli indirizzi si scrivono nella configurazione ("Destinazioni rapide"). Il
-      tocco avvia la navigazione di Google Maps (`google.navigation:q=`) nel riquadro
+      tocco avvia la navigazione di Google Maps (`Navigators.mapsDirections`) nel riquadro
       dell'auto, o sul telefono dalla dashboard del telefono.
       Prove da adb (debug): `--es debug_dest "home=<indirizzo>"`, `--es debug_widgets "calendar,nav"`.
       Provato sull'emulatore: Maps parte in "Ricerca del percorso migliore" sul riquadro.
@@ -581,7 +581,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - **0.18.0**:
       - **Waze, oltre a Google Maps** (`Navigators.kt`). Nella sezione Destinazioni del
         telefono la riga «Navigatore» sceglie Maps o Waze (di base il primo installato); le
-        Destinazioni partono nel navigatore scelto (`google.navigation:` o `waze://`).
+        Destinazioni partono nel navigatore scelto (indirizzo web di Maps o `waze://`).
         - Waze non mette la manovra nella sua notifica, nemmeno mentre naviga: con Waze
           aperto la scheda Navigazione dice «Waze aperto» e «Tocca per aprirlo. Waze non
           condivide le svolte»; il tocco apre Waze nel riquadro. Se una versione di Waze
@@ -660,7 +660,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           proiettata (`OpenBoxApp`, anche se OpenBoxAuto non era aperta in auto); il secondo
           entro un minuto dal primo si ignora.
         - Scheda «Parcheggio»: distanza da qui in grande, indirizzo, «12 min fa · 18:30». Il
-          tocco apre Google Maps a piedi verso l'auto (`google.navigation:q=lat,lng&mode=w`, o
+          tocco apre Google Maps a piedi verso l'auto (`Navigators.mapsDirections`, o
           `geo:` senza Maps): sul telefono sul telefono, sull'auto nel riquadro. Di base e'
           nella dashboard del telefono e non in quella dell'auto (in auto la distanza e' zero).
           Configura = «Cancella il parcheggio» (o il permesso di posizione, se manca).

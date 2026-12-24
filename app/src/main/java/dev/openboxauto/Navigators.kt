@@ -30,8 +30,8 @@ object Navigators {
 
     /**
      * Navigatore per le Destinazioni: quello scelto, se e' ancora installato; altrimenti il
-     * primo installato (Maps prima di Waze); con nessuno dei due, Maps (l'indirizzo
-     * google.navigation lo apre chiunque lo gestisca).
+     * primo installato (Maps prima di Waze); con nessuno dei due, Maps (il suo
+     * indirizzo web si apre nel browser).
      */
     fun preferred(context: Context): App {
         val chosen = App.entries.firstOrNull { it.name == LauncherPrefs.prefs(context).getString(KEY, null) }
@@ -44,16 +44,26 @@ object Navigators {
         Diag.log("Navigatore preferito: ${app.name}")
     }
 
+    /**
+     * Navigazione di Google Maps verso [destination], un indirizzo o "lat,lon" (Maps URLs,
+     * documentato da Google). A schermo del telefono spento Maps 26.50 ignora
+     * `google.navigation:q=`, questo no. Se non sa da dove si parte mostra il percorso, col tasto Avvia.
+     */
+    fun mapsDirections(destination: String, walking: Boolean = false): String =
+        "https://www.google.com/maps/dir/?api=1&destination=" +
+            java.net.URLEncoder.encode(destination, "UTF-8").replace("+", "%20") +
+            "&travelmode=" + (if (walking) "walking" else "driving") + "&dir_action=navigate"
+
     /** Indirizzo che fa partire la navigazione verso [address] nel navigatore [app]. */
     fun navigationUri(app: App, address: String): Uri = when (app) {
-        App.MAPS -> Uri.parse("google.navigation:q=" + Uri.encode(address))
+        App.MAPS -> Uri.parse(mapsDirections(address))
         // Indirizzo di Waze: cerca l'indirizzo e parte subito a navigare.
         App.WAZE -> Uri.parse("waze://?q=" + Uri.encode(address) + "&navigate=yes")
     }
 
     /** Come sopra, verso un punto (i distributori: coordinate pubbliche dei dati del MIMIT). */
     fun navigationUri(app: App, lat: Double, lon: Double): Uri = when (app) {
-        App.MAPS -> Uri.parse("google.navigation:q=$lat,$lon")
+        App.MAPS -> Uri.parse(mapsDirections("$lat,$lon"))
         App.WAZE -> Uri.parse("waze://?ll=$lat,$lon&navigate=yes")
     }
 
@@ -80,8 +90,9 @@ object Navigators {
             pkg + listOf("-f", "0x10000000")
     }
 
-    /** Risposta di `am start` da scrivere nel registro, senza la destinazione. */
-    fun withoutPlace(out: String): String = out.replace(Regex("dat=\\S+"), "dat=...")
+    /** Risposta di `am start` da scrivere nel registro, senza la destinazione (che puo' avere spazi). */
+    fun withoutPlace(out: String): String =
+        out.replace(Regex("""dat=.*?(?= (?:typ|flg|pkg|cmp|clip)=| \(has | \}|$)""", RegexOption.MULTILINE), "dat=...")
 
     // ---- apertura dalla scheda «Navigazione» ----
 
@@ -115,7 +126,7 @@ object Navigators {
 
     /**
      * Mappa centrata su un punto, senza segnaposto (Maps URLs, documentato da Google). Un
-     * `geo:lat,lon` non basta: Maps 26.50 gia' aperto lo riceve e lascia la mappa dov'era.
+     * `geo:lat,lon` non basta: a schermo del telefono spento Maps 26.50 lo ignora.
      */
     fun mapUrl(lat: Double, lon: Double): String =
         String.format(java.util.Locale.ROOT, "https://www.google.com/maps/@?api=1&map_action=map&center=%.5f,%.5f&zoom=15", lat, lon)

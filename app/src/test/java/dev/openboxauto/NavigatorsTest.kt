@@ -65,4 +65,19 @@ class NavigatorsTest {
         assertTrue("0x10008000" in restart)
         assertFalse("-d" in restart)
     }
+
+    @Test fun `la navigazione di Maps parte verso un indirizzo o un punto`() {
+        assertEquals("https://www.google.com/maps/dir/?api=1&destination=Via%20Inventata%2012%2C%20Citt%C3%A0%20%26%20C.&travelmode=driving&dir_action=navigate",
+            Navigators.mapsDirections("Via Inventata 12, Città & C."))
+        assertEquals("https://www.google.com/maps/dir/?api=1&destination=10.5%2C-20.25&travelmode=walking&dir_action=navigate",
+            Navigators.mapsDirections("10.5,-20.25", walking = true))
+    }
+
+    @Test fun `nel registro la destinazione non resta, nemmeno con gli spazi`() {
+        assertEquals("Starting: Intent { act=a.VIEW dat=... flg=0x10000000 pkg=com.waze }",
+            Navigators.withoutPlace("Starting: Intent { act=a.VIEW dat=waze://?q=Via Inventata 12, Citta flg=0x10000000 pkg=com.waze }"))
+        assertEquals("Starting: Intent { act=a.VIEW dat=... }",
+            Navigators.withoutPlace("Starting: Intent { act=a.VIEW dat=geo:0,0?q=Via Inventata }"))
+        assertEquals("errore: dat=...", Navigators.withoutPlace("errore: dat=geo:1,2?q=Via Inventata"))
+    }
 }

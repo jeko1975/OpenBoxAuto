@@ -1747,7 +1747,7 @@ open class CarDashboardActivity : Activity() {
         Thread {
             val out = runCatching { service.start(displayId, dev.openboxauto.Parking.walkAmArgs(this, spot)) }
                 .getOrElse { "errore: ${it.message}" }
-            Diag.log("Parcheggio su $displayId: $out")
+            Diag.log("Parcheggio su $displayId: ${dev.openboxauto.Navigators.withoutPlace(out)}")
         }.start()
     }
 
