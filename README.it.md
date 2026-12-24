@@ -46,7 +46,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0 e della 0.31.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0 e della 0.31.1 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2155,7 +2155,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Le lettere accentate sono tasti veri; emoji e altri alfabeti passano dagli appunti, che perdono quello che c'era.
           Da bloccato Android nega gli appunti: un avviso chiede di sbloccare il telefono.
         - In movimento, per la sua, e' Android Auto a decidere se bloccarla. Nel registro mai il testo.
-        - Con lo schermo del telefono spento Android 11 non fa arrivare i tocchi alle app: dopo la 0.31.0 il primo tocco lo riaccende.
+        - Con lo schermo del telefono spento Android 11 non fa arrivare i tocchi alle app: dalla 0.31.1 il primo tocco lo riaccende.
         - Prove: `TextFieldTest`, `KeyPadTest`; il 24/12 sul Realme col DHU: ricerca delle Impostazioni e Chrome (campo, password, chat con
           Invia, barra degli indirizzi, annullamento, schermo diviso), accenti ed emoji con `DebugVoiceActivity --es keys`.
           Sul Pixel 7 bloccato: ricerca delle Impostazioni e di Maps, accenti, avviso per le emoji, anche a schermo spento.
@@ -2299,7 +2299,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           eWeLink, Alexa o Home Assistant veri.
         - Per le prove: i tocchi di `adb shell input -d <display>` sul riquadro si perdono se lo schermo del telefono e' spento
           (prima `input keyevent KEYCODE_WAKEUP`); quelli veri dell'auto passano dal servizio e non c'entrano.
-    - **Dopo la 0.31.0** (non ancora in una versione):
+    - **0.31.1** (24/12/2026; tocchi dall'auto col telefono addormentato; provata col DHU, non ancora in auto):
       - **I tocchi dall'auto arrivano anche col telefono addormentato, con Android 11 e 12** (`wakePhoneFor` in `service/OpenBoxService.kt`):
         li' il riquadro dorme col telefono, si vede ma Android scarta i tocchi, e sull'auto non rispondeva niente (trovato con la scheda
         Radio). Ora il primo tocco sveglia il telefono e poi arriva all'app, circa 0,2 s in piu'; lo schermo del telefono si accende e si
