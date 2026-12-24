@@ -46,7 +46,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0 e della 0.28.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0 e della 0.29.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2165,7 +2165,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           correggere l'ultima parola («ci» → «Ci»).
           **Non provati**: in auto, il microfono della tastiera, il blocco di quella di Android Auto in movimento, la nostra sul
           Pixel, Android 12-16.
-    - **0.29.0 (in corso, dopo la 0.28.0)**:
+    - **0.29.0** (24/12/2026; schermo di un altro telefono, iPhone compreso, «Trasmetti» di YouTube, navigatore scelto; provata
+      col DHU, le novita' non ancora in auto, l'app YouTube vera da provare):
       - **Schermo di un altro telefono Android** (`mirror/`, `car/CarMirrorActivity.kt`): «Altro telefono» nella griglia delle app
         mostra in un riquadro lo schermo di un secondo telefono con OpenBoxAuto (Android 10 o successivo), sullo stesso
         Wi-Fi o sull'hotspot di uno dei due. Di la' basta «Mostra questo telefono su un'auto»: niente servizio, Debug wireless o
