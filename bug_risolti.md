@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-24 — Casella di ricerca al centro di Chrome senza tastiera sull'auto (commit d0d4066)
+
+- **Sintomo**: nella scheda nuova di Chrome, dopo aver annullato la tastiera dalla barra degli indirizzi, toccando la casella
+  di Google al centro non compariva niente.
+- **Causa**: la casella attiva lo stesso campo della barra. Per `KeyboardTrigger` era un tocco altrove con lo stesso campo, che
+  non deve riaprire la tastiera (serve per l'Invia delle chat).
+- **Correzione**: si guarda anche quando l'app ha chiesto la tastiera l'ultima volta (storico di `dumpsys input_method`): se e'
+  dopo il tocco, si riapre.
+- **Prova**: `TextFieldTest`; Realme sul DHU, con la tastiera di Android Auto e con la nostra, fino ai risultati. Sul Pixel solo
+  la lettura dello storico.
+
 ## 2026-12-24 — Barra dei comandi che si ridimensiona premendo App (commit b8027fd)
 
 - **Sintomo**: con la barra di destra sempre visibile, premendo App i pulsanti cambiavano altezza e posto, con uno
