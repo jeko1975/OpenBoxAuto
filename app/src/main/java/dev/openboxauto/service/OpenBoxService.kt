@@ -41,6 +41,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     private val wakeLocks = mutableMapOf<Int, PowerManager.WakeLock>()
     /** Display su cui Android ha rifiutato la tastiera ([showImeHere]). */
     private val noIme = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
+    /** Riquadri senza una veglia propria: dormono col telefono. */
+    private val sleepsWithPhone = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
 
     /** [ShellMain] passa il contesto di sistema. */
     constructor(context: Context) : this() {
@@ -126,7 +128,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         val id = vd.display.displayId
         synchronized(displays) { displays[id] = vd }
         Log.i(TAG, "display $id ${width}x$height $dpi dpi, flags=${vd.display.flags}")
-        if (ownGroup) keepAwake(id)
+        if (ownGroup) keepAwake(id) else sleepsWithPhone += id
         showImeHere(id)
         return id
     }
@@ -221,6 +223,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     override fun releaseDisplay(displayId: Int) {
         letSleep(displayId)
         noIme -= displayId
+        sleepsWithPhone -= displayId
         synchronized(displays) { displays.remove(displayId) }?.release()
         Log.i(TAG, "display $displayId rilasciato")
     }
@@ -338,6 +341,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     override fun injectMotion(
         displayId: Int, action: Int, x: Float, y: Float, downTime: Long, eventTime: Long,
     ) {
+        if (action == MotionEvent.ACTION_DOWN) wakePhoneFor(displayId)
         // Come un dito vero (come fa scrcpy): con MotionEvent.obtain(x, y) il tipo di strumento
         // resta TOOL_TYPE_UNKNOWN e alcune schermate di ColorOS (le condizioni "Accetta e
         // continua") ignorano il tocco.
@@ -362,12 +366,33 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     }
 
     override fun injectKey(displayId: Int, keyCode: Int) {
+        wakePhoneFor(displayId)
         val now = SystemClock.uptimeMillis()
         for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
             val ev = KeyEvent(now, now, action, keyCode, 0, 0,
                 KeyEvent.KEYCODE_UNKNOWN, 0, 0, InputDevice.SOURCE_KEYBOARD)
             inject(ev, displayId)
         }
+    }
+
+    /**
+     * Senza un gruppo di display proprio (Android 11 e 12) il riquadro dorme col telefono: si vede
+     * ancora, ma Android scarta i tocchi e sull'auto non risponde niente (24/12/2026, play della
+     * Radio sul Realme). Allora il primo tocco sveglia il telefono e aspetta che sia sveglio; lo
+     * schermo del telefono si accende e si rispegne da solo col suo timeout.
+     */
+    private fun wakePhoneFor(displayId: Int) {
+        if (displayId !in sleepsWithPhone) return
+        runCatching {
+            val pm = shellContext().getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (pm.isInteractive) return
+            val start = SystemClock.uptimeMillis()
+            injectKey(0, KeyEvent.KEYCODE_WAKEUP)
+            while (!pm.isInteractive && SystemClock.uptimeMillis() - start < WAKE_WAIT_MS) SystemClock.sleep(20)
+            // isInteractive cambia un attimo prima che i tocchi tornino a passare.
+            SystemClock.sleep(WAKE_SETTLE_MS)
+            Log.i(TAG, "telefono svegliato per un tocco dall'auto: ${pm.isInteractive}, ${SystemClock.uptimeMillis() - start} ms")
+        }.onFailure { Log.w(TAG, "telefono non svegliato: ${it.message}") }
     }
 
     // ---- riflessione su API nascoste ----
@@ -428,6 +453,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         private const val NAME = "OpenBoxAuto-car"
         private const val SHELL_PACKAGE = "com.android.shell"
         private const val INJECT_ASYNC = 0
+        private const val WAKE_WAIT_MS = 600L
+        private const val WAKE_SETTLE_MS = 150L
         private const val POWER_MODE_OFF = 0
         private const val POWER_MODE_NORMAL = 2
         /** WindowManager.DISPLAY_IME_POLICY_LOCAL (nascosto): la tastiera sul display stesso. */

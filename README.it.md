@@ -2155,7 +2155,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Le lettere accentate sono tasti veri; emoji e altri alfabeti passano dagli appunti, che perdono quello che c'era.
           Da bloccato Android nega gli appunti: un avviso chiede di sbloccare il telefono.
         - In movimento, per la sua, e' Android Auto a decidere se bloccarla. Nel registro mai il testo.
-        - Con lo schermo del telefono spento Android 11 non fa arrivare i tocchi alle app: niente tastiera finche' non si riaccende.
+        - Con lo schermo del telefono spento Android 11 non fa arrivare i tocchi alle app: dopo la 0.31.0 il primo tocco lo riaccende.
         - Prove: `TextFieldTest`, `KeyPadTest`; il 24/12 sul Realme col DHU: ricerca delle Impostazioni e Chrome (campo, password, chat con
           Invia, barra degli indirizzi, annullamento, schermo diviso), accenti ed emoji con `DebugVoiceActivity --es keys`.
           Sul Pixel 7 bloccato: ricerca delle Impostazioni e di Maps, accenti, avviso per le emoji, anche a schermo spento.
@@ -2299,6 +2299,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           eWeLink, Alexa o Home Assistant veri.
         - Per le prove: i tocchi di `adb shell input -d <display>` sul riquadro si perdono se lo schermo del telefono e' spento
           (prima `input keyevent KEYCODE_WAKEUP`); quelli veri dell'auto passano dal servizio e non c'entrano.
+    - **Dopo la 0.31.0** (non ancora in una versione):
+      - **I tocchi dall'auto arrivano anche col telefono addormentato, con Android 11 e 12** (`wakePhoneFor` in `service/OpenBoxService.kt`):
+        li' il riquadro dorme col telefono, si vede ma Android scarta i tocchi, e sull'auto non rispondeva niente (trovato con la scheda
+        Radio). Ora il primo tocco sveglia il telefono e poi arriva all'app, circa 0,2 s in piu'; lo schermo del telefono si accende e si
+        rispegne col suo timeout. Da Android 13 il riquadro ha una veglia sua e non serve. Provato il 24/12 sul Realme col DHU: play,
+        pausa, pagina Radio e Indietro. **Non provato** in auto, su Android 12, ne' con un blocco schermo (PIN).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
