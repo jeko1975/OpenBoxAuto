@@ -21,6 +21,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -46,7 +47,9 @@ import kotlin.concurrent.thread
  *
  * E' una diretta: in pausa si stacca (niente dati consumati) e ripartendo riprende da adesso. Se cade la rete finisce
  * quello che ha gia' ricevuto e intanto riprova sotto ([RadioRetry]), per [GIVE_UP_MS]; se la rete non regge passa alla
- * versione leggera della stessa stazione ([RadioLight]), se si vuole e se c'e'. Si usa dal thread principale.
+ * versione leggera della stessa stazione ([RadioLight]), se si vuole e se c'e'. Con [RadioShift] la pausa tiene il segno e si
+ * torna indietro: il suono sta nella memoria del lettore, fino a [ShiftRules.SPAN_MS], e sparisce cambiando stazione o
+ * spegnendo. Si usa dal thread principale.
  */
 @OptIn(UnstableApi::class)
 object Radio {
@@ -61,6 +64,10 @@ object Radio {
     /** Se la versione leggera non parte in tanto, si torna alla solita. */
     private const val LIGHT_START_MS = 15_000L
     private const val NOTE_MS = 10_000L
+    /** Uno spostamento in memoria dura molto meno. */
+    private const val SOUGHT_MS = 1_500L
+    private const val ACTION_BACK = "dev.openboxauto.radio.BACK30"
+    private const val ACTION_LIVE = "dev.openboxauto.radio.LIVE"
     /** Le HLS hanno gia' pronti gli ultimi pezzi: si parte da cosi' indietro e la scorta c'e' subito. */
     private const val HLS_BEHIND_MS = 45_000L
 
@@ -120,6 +127,21 @@ object Radio {
     private var noteUntil = 0L
     private val tick = Runnable { tick() }
 
+    /** In pausa col segno: riprendendo continua da li'. */
+    var held = false
+        private set
+    /** In pausa si sta ancora scaricando (il servizio resta in primo piano): fino a quando la memoria e' piena. */
+    val filling: Boolean get() = held && !full
+    private var full = false
+    private var load: RadioLoad? = null
+    private val shift = ShiftClock()
+    /** Da dove si ascolta questo collegamento, e il punto piu' avanti sentito. */
+    private var first = 0L
+    private var peak = 0L
+    private var soughtAt = 0L
+    private val forgetLater = Runnable { forget("pausa lunga") }
+    private val awake by lazy { app.getSystemService(android.os.PowerManager::class.java).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "OpenBoxAuto:radio").apply { setReferenceCounted(false) } }
+
     val on: Boolean get() = state == State.PLAYING || state == State.CONNECTING
 
     // ---- comandi ----
@@ -153,6 +175,7 @@ object Radio {
     /** Riparte la radio di adesso o l'ultima ascoltata; false se non ce n'e' nessuna. */
     fun resume(): Boolean {
         if (on) return true
+        if (held && goOn()) return true
         play(station ?: RadioPrefs.last(app) ?: RadioPrefs.favorites(app).firstOrNull() ?: return false)
         return true
     }
@@ -162,9 +185,102 @@ object Radio {
         pausedBy = by
         pausedAt = SystemClock.elapsedRealtime()
         main.removeCallbacks(retry)
+        // Solo la pausa chiesta da chi ascolta tiene il segno: con le casse staccate o un'altra app non si scarica per niente.
+        if ((by == By.USER || by == By.SESSION) && fed && (load?.span ?: 0) > 0 && RadioShift.enabled(app)) hold() else { song = ""; player?.stop() }
+        set(State.PAUSED)
+    }
+
+    private fun hold() {
+        val p = player ?: return
+        shift.hold(SystemClock.elapsedRealtime(), at())
+        held = true
+        full = false
+        p.pause()
+        awake.acquire(ShiftRules.SPAN_MS + 30_000)
+        main.postDelayed(forgetLater, ShiftRules.FORGET_MS)
+        Diag.log("Radio: in pausa col segno, scorta ${reserve() / 1000} s")
+    }
+
+    /** Riprende da dove si era; false se il lettore non ha piu' niente. */
+    private fun goOn(): Boolean {
+        val p = player ?: return false
+        letGo()
+        if (p.playbackState != Player.STATE_READY && p.playbackState != Player.STATE_BUFFERING) return false
+        pausedBy = null
+        problem = null
+        val ready = p.playbackState == Player.STATE_READY
+        silentSince = if (ready) 0L else SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
+        if (shift.lag(now, at()) < ShiftRules.NEAR_MS) shift.live(now, at())
+        Diag.log("Radio: riprende da ${ShiftRules.clock(lag())} fa, scorta ${reserve() / 1000} s, ${(load?.bytes ?: 0) / 1000} KB")
+        set(if (ready) State.PLAYING else State.CONNECTING)
+        RadioService.start(app)
+        p.play()
+        return true
+    }
+
+    private fun letGo() {
+        held = false
+        main.removeCallbacks(forgetLater)
+        if (awake.isHeld) awake.release()
+    }
+
+    /** In pausa, butta quello che si teneva: riprendendo e' la diretta. */
+    internal fun forget(why: String) {
+        if (!held) return
+        Diag.log("Radio: non tengo piu' il segno ($why)")
+        letGo()
         song = ""
         player?.stop()
-        set(State.PAUSED)
+        RadioService.stateChanged()
+        publish()
+    }
+
+    /** L'interruttore e' cambiato: vale dal prossimo collegamento, ma quello che si tiene si butta subito. */
+    internal fun shiftChanged() { if (!RadioShift.enabled(app)) { forget("spento"); shift.live(SystemClock.elapsedRealtime(), at()) }; changed() }
+
+    /** Si puo' tornare indietro in questo momento? */
+    val canRewind: Boolean get() = (load?.span ?: 0) > 0 && RadioShift.enabled(app) && (held || state == State.PLAYING)
+
+    /** Indietro rispetto alla diretta, in ms; 0 = in diretta. */
+    fun lag(): Long {
+        if (!canRewind) return 0
+        return minOf(shift.lag(SystemClock.elapsedRealtime(), at()), reserve()).let { if (it < ShiftRules.NEAR_MS) 0 else it }
+    }
+
+    /** Indietro di 30 secondi, o di quello che c'e'. Dalla pausa riparte. */
+    fun rewind() {
+        if (!canRewind) return
+        val from = at()
+        val to = ShiftRules.back(from, first, maxOf(peak, from), load?.span ?: 0)
+        Diag.log("Radio: indietro ${if (to == null) "no, e' l'inizio" else "di ${(from - to) / 1000} s"}")
+        if (to != null) { shift.hold(SystemClock.elapsedRealtime(), from); seek(to) }
+        if (held) goOn() else publish()
+    }
+
+    /** Di nuovo in diretta: avanti fin dove e' arrivato il suono, o un collegamento nuovo se la memoria era piena. */
+    fun goLive() {
+        if (!canRewind) return
+        val now = SystemClock.elapsedRealtime()
+        val behind = shift.lag(now, at())
+        val inside = !full && behind <= reserve() - 1_000
+        Diag.log("Radio: in diretta, ero a ${ShiftRules.clock(behind)}${if (inside) "" else ", mi ricollego"}")
+        if (!inside) { val s = source ?: return; letGo(); pausedBy = null; RadioService.start(app); return use(s, null) }
+        val to = at() + behind
+        seek(to)
+        shift.live(now, to)
+        if (held) goOn() else publish()
+    }
+
+    /** Punto del suono, contato dall'inizio del collegamento: nelle HLS la finestra scorre, questo no. */
+    private fun at(): Long = (player?.currentPosition ?: 0) + slid()
+
+    private fun slid(): Long = player?.currentTimeline?.takeIf { !it.isEmpty }?.getWindow(0, Timeline.Window())?.positionInFirstPeriodMs ?: 0
+
+    private fun seek(to: Long) {
+        soughtAt = SystemClock.elapsedRealtime()
+        player?.seekTo(to - slid())
+        showTitle()
     }
 
     fun toggle() { if (on) pause() else resume() }
@@ -184,8 +300,10 @@ object Radio {
         Diag.log("Radio: spenta ($why)")
         if (on) { pausedBy = By.USER; pausedAt = SystemClock.elapsedRealtime() }
         main.removeCallbacks(retry)
+        letGo()
         player?.release()
         player = null
+        load = null
         song = ""
         problem = null
         set(State.OFF)
@@ -222,8 +340,20 @@ object Radio {
             .setLoadErrorHandlingPolicy(policy).createMediaSource(item(s))
     }
 
-    private fun openPlayer(): ExoPlayer = player ?: ExoPlayer.Builder(app, WithBeat(app))
-        .setLoadControl(RadioLoad { stalls })
+    /** Quanto tenere per la stazione di adesso; il lettore lo vuole sapere quando nasce. */
+    /** Solo per le prove (DebugRadioActivity): una memoria piu' corta, per vedere subito cosa succede quando e' piena. */
+    internal var testSpan = 0L
+    private fun span(): Long = if (!RadioShift.enabled(app)) 0 else if (testSpan > 0) testSpan else
+        ShiftRules.span(source?.bitrate ?: 0, source?.codec.orEmpty(), app.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice)
+
+    private fun openPlayer(): ExoPlayer {
+        val span = span()
+        if (load?.span != span) { player?.release(); player = null }
+        return player ?: RadioLoad(span) { stalls }.let { load = it; newPlayer(it) }
+    }
+
+    private fun newPlayer(load: RadioLoad): ExoPlayer = ExoPlayer.Builder(app, WithBeat(app))
+        .setLoadControl(load)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -239,6 +369,9 @@ object Radio {
     private fun connect() {
         val s = source ?: return
         fed = false
+        letGo()
+        full = false
+        soughtAt = 0
         sourceSince = SystemClock.elapsedRealtime()
         titles.clear()
         val p = openPlayer()
@@ -248,8 +381,19 @@ object Radio {
     }
 
     private val events = object : Player.Listener {
+        /** In pausa la memoria e' piena (o il flusso e' caduto): non si scarica piu' niente. */
+        override fun onIsLoadingChanged(isLoading: Boolean) {
+            if (!held || isLoading || full) return
+            full = true
+            if (awake.isHeld) awake.release()
+            Diag.log("Radio: in pausa ho ${reserve() / 1000} s da parte, ${(load?.bytes ?: 0) / 1000} KB; non scarico piu'")
+            RadioService.stateChanged()
+        }
+
         override fun onPlaybackStateChanged(s: Int) {
             if (!on) return
+            // Uno spostamento dentro la memoria: un attimo, non un vuoto.
+            if (s == Player.STATE_BUFFERING && fed && SystemClock.elapsedRealtime() - soughtAt < SOUGHT_MS) return
             when (s) {
                 Player.STATE_BUFFERING -> {
                     if (silentSince == 0L) silentSince = SystemClock.elapsedRealtime()
@@ -257,7 +401,9 @@ object Radio {
                     set(State.CONNECTING)
                 }
                 Player.STATE_READY -> {
-                    if (fed) Diag.log("Radio: riparte dopo ${(SystemClock.elapsedRealtime() - silentSince) / 1000} s, scorta ${reserve() / 1000} s")
+                    if (fed && silentSince > 0) Diag.log("Radio: riparte dopo ${(SystemClock.elapsedRealtime() - silentSince) / 1000} s, scorta ${reserve() / 1000} s")
+                    val now = SystemClock.elapsedRealtime()
+                    if (!fed) { first = at(); peak = first; shift.live(now, first) } else if (!shift.shifted) shift.live(now, at())
                     silentSince = 0L; tries = 0; everPlayed = true; fed = true
                     if (light == null) station?.let(RadioHealth::works)
                     set(State.PLAYING)
@@ -278,6 +424,9 @@ object Radio {
             }
         }
     }
+
+    /** Prove: lo stato nel registro. */
+    fun debug() = Diag.log("Radio stato: $state held=$held full=$full a=${at() / 1000}s indietro=${lag() / 1000}s scorta=${reserve() / 1000}s memoria=${(load?.bytes ?: 0) / 1000}KB tiene=${(load?.span ?: 0) / 1000}s vuoti=$stalls leggera=${light?.bitrate} brano=$song · ${RadioData.label(app)}")
 
     /** Un titolo appena scaricato: si mostra quando ci arriva il suono. */
     private fun heard(raw: String) {
@@ -316,11 +465,21 @@ object Radio {
         val now = SystemClock.elapsedRealtime()
         stalls = judge.recent(now)
         showTitle()
+        val p = player
+        if (state == State.PLAYING && p != null) {
+            val was = shift.shifted
+            peak = maxOf(peak, at())
+            shift.tick(now, at(), p.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE)
+            if (shift.shifted && now - soughtAt > SOUGHT_MS && lag() == 0L) shift.live(now, at())
+            if (full && reserve() < (load?.span ?: 0) - 30_000) full = false // si e' ricominciato a scaricare
+            if (was != shift.shifted) publish()
+            if (p.playbackState == Player.STATE_BUFFERING && now - soughtAt > SOUGHT_MS) { silentSince = now; set(State.CONNECTING) }
+        }
         if (note != null && now > noteUntil) { note = null; publish() }
         if (everPlayed && silentSince > 0 && now - silentSince > GIVE_UP_MS) return fail()
         if (light != null) {
             if (!fed && now - sourceSince > LIGHT_START_MS) { Diag.log("Radio: la versione leggera non parte"); noLight = true; use(station ?: return, null) }
-            else if (state == State.PLAYING && judge.steady(now)) goBest()
+            else if (state == State.PLAYING && !shift.shifted && judge.steady(now)) goBest()
         } else if (state == State.PLAYING) judge.fine(now)
         else if (everPlayed && !noLight && !asking && silentSince > 0 && judge.long(now - silentSince, true) && RadioCheck.online()) goLight()
     }
@@ -370,8 +529,12 @@ object Radio {
     fun text(context: Context): String {
         val kbit = source?.bitrate ?: 0
         note?.let { return context.getString(it, kbit) }
-        val s = song.ifEmpty { context.getString(R.string.radio_on_air) }
-        return if (light == null) s else context.getString(R.string.radio_kbit, kbit) + " · " + s
+        val behind = lag()
+        return listOfNotNull(
+            if (behind > 0) "\u2212" + ShiftRules.clock(behind) else null, // −1:20
+            if (light != null) context.getString(R.string.radio_kbit, kbit) else null,
+            song.ifEmpty { if (behind > 0) null else context.getString(R.string.radio_on_air) },
+        ).joinToString(" · ")
     }
 
     private fun again(why: String) {
@@ -445,6 +608,8 @@ object Radio {
                 pause(By.SESSION)
             }
             override fun onStop() = stop("comando")
+            override fun onRewind() = rewind()
+            override fun onCustomAction(action: String, extras: Bundle?) { if (action == ACTION_BACK) rewind() else if (action == ACTION_LIVE) goLive() }
             override fun onSkipToNext() = step(1)
             override fun onSkipToPrevious() = step(-1)
             override fun onPlayFromSearch(query: String?, extras: Bundle?) = playNamed(query.orEmpty())
@@ -468,7 +633,12 @@ object Radio {
             m.setPlaybackState(PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                     PlaybackState.ACTION_STOP or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                    PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH)
+                    PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH or
+                    if (canRewind) PlaybackState.ACTION_REWIND else 0)
+                .apply {
+                    if (canRewind) addCustomAction(ACTION_BACK, tr(R.string.radio_back30), R.drawable.ic_radio_back30)
+                    if (lag() > 0) addCustomAction(ACTION_LIVE, tr(R.string.radio_live), R.drawable.ic_radio_live)
+                }
                 .setState(when (state) {
                     State.OFF -> PlaybackState.STATE_NONE
                     State.CONNECTING -> PlaybackState.STATE_BUFFERING

@@ -95,4 +95,8 @@
 Ce mois-ci : %3$s, dont %4$s en données mobiles.
 
 Ce sont les octets vraiment reçus : écoute, essai des stations, listes et logos.</string>
+    <string name="radio_shift">Pause et retour jusqu’à 5 minutes ; en pause, le téléchargement continue 5 minutes au plus</string>
+    <string name="radio_back30">Reculer de 30 secondes</string>
+    <string name="radio_live">En direct</string>
+    <string name="radio_held">Reprendre ici</string>
 </resources>

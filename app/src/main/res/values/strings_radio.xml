@@ -95,4 +95,8 @@
 This month: %3$s, of which %4$s on mobile data.
 
 Counted as received: listening, station test, lists and logos.</string>
+    <string name="radio_shift">Pause and rewind up to 5 minutes; for up to 5 minutes the pause keeps downloading</string>
+    <string name="radio_back30">Back 30 seconds</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_held">Resume from here</string>
 </resources>

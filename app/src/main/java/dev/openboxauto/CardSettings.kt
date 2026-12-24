@@ -744,9 +744,11 @@ object CardSettings {
     private fun chooseRadioListening(a: Activity) {
         val resume = dev.openboxauto.radio.RadioResume
         val light = dev.openboxauto.radio.RadioLight
+        val shift = dev.openboxauto.radio.RadioShift
         val rows = listOf<Triple<Int, Boolean, (Boolean) -> Unit>>(
             Triple(R.string.radio_auto_resume, resume.enabled(a)) { resume.enable(a, it) },
             Triple(R.string.radio_light, light.enabled(a)) { light.enable(a, it) },
+            Triple(R.string.radio_shift, shift.enabled(a)) { shift.enable(a, it) },
         )
         AlertDialog.Builder(a)
             .setTitle(R.string.radio_listen)

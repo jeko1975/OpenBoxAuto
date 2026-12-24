@@ -2327,6 +2327,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Test `RadioNetTest`. Provato il 24/12 sul Realme col DHU, con una radio finta sul PC: flusso tagliato, muto per 12 e 35 secondi, lento, passaggio
           alla leggera e ritorno. Il conto e' vicino a quello di Android, che ci mette anche le intestazioni. **Non provati**: in auto con una rete
           debole vera, il passaggio con una stazione vera, i dati mobili.
+      - **Radio: pausa e torna indietro** (`radio/RadioShift.kt`; «Ascolto», di base spento): dopo una pausa si riprende da dove si era. Tasti
+        «indietro di 30 secondi» e «In diretta» («LIVE» nella scheda piccola); a schermo si legge di quanto si e' indietro.
+        - **Fino a 5 minuti, solo nella memoria del telefono** (di meno per le stazioni oltre 320 kbit/s): circa 5 MB a 128 kbit/s. Sparisce
+          cambiando stazione, fermando la radio, scollegando l'auto o dopo mezz'ora di pausa. Niente file, niente registrazioni.
+        - **In pausa scarica ancora, per 5 minuti al massimo**, poi si ferma. Ripartendo si sente quello che c'e', e finito quello si salta alla diretta.
+        - Vale per MP3, AAC e HLS. L'indietro e' anche nella notifica e nella sessione musicale. Il titolo e gli effetti seguono il suono che si sente.
+        - Test `RadioShiftTest`. Provato il 24/12 sul Realme col DHU: MP3 e HLS dalla radio finta, due stazioni vere in MP3, telefono addormentato,
+          pausa di 5 minuti fino allo stop, memoria finita, stazione avanti e indietro; tuner e scheda piccola nei dodici stili, mezzo schermo
+          in due. **Non provati**: in auto, il tasto indietro nel riquadro di Android Auto e sul volante, gli effetti a tempo a occhio e orecchio.
       - **Navigazione animata anche senza un viaggio** (`car/NavIdle.kt`, `NavStyleView`, `NavArrowView`): la scena e' quella dello stile scelto, in
         attesa. Classico: il puntatore cerca la strada, con la sua onda; Insegna: prova le svolte, con un riflesso e le frecce che corrono;
         Avvicinamento: una scia gira nell'anello; Strada: curva piano verso un segnaposto; Display: la luce va e torna sulle tacche. I due

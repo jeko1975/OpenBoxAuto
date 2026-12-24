@@ -141,6 +141,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   nothing else is playing;
   with a weak network it can switch to a lighter version of the same station, when the list has one, and says so. The menu also shows the
   data used by the radio today and this month.
+  A pause can keep your place: you can go back 30 seconds at a time, up to 5 minutes, then return to live. That sound stays in memory only
+  and is gone when you change station or stop: nothing is recorded, and a pause downloads for 5 minutes at most.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
   [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told
   what you listen to, except when a station stops answering and the app asks for its new address; the text you search leaves the

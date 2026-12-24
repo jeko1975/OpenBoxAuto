@@ -96,6 +96,7 @@ object RadioResume {
                 SystemClock.elapsedRealtime() - Radio.pausedAt, music())
             Diag.log("Radio: auto scollegata, ${if (wasOn) "suonava" else "non suonava"} (${Radio.pausedBy})")
             Radio.pause(Radio.By.CAR)
+            Radio.forget("auto scollegata")
         } else if (Radio.on) wasOn = true
         else if (enabled(app) && wasOn) {
             since = SystemClock.elapsedRealtime()

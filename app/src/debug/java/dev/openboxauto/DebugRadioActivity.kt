@@ -14,18 +14,30 @@ import dev.openboxauto.radio.Station
  * Prove della radio, solo debug:
  * `am start --display 0 -n dev.openboxauto/.DebugRadioActivity --ei giro 60 [--ei da 0] [--ez hls true]` suona una dopo
  * l'altra le stazioni del paese scelto e scrive nel log quali partono e in quanto tempo. `--es nome "deejay"` ne suona una,
- * `--es rotta http://…` prova un indirizzo qualunque, `--es fai pausa|play|avanti|indietro|spegni` un comando.
- * `--es stile vinyl` lo stile di scheda e pagina, `--es misura 2x2` la misura della scheda.
+ * `--es rotta http://…` prova un indirizzo qualunque, `--es fai pausa|play|avanti|indietro|indietro30|diretta|stato|auto_via|auto_torna|spegni` un comando.
+ * `--es stile vinyl` lo stile di scheda e pagina, `--es misura 2x2` la misura della scheda, `--ei tiene 40` la memoria in secondi (0 = quella vera),
+ * `--es altra http://…` fa suonare altro insieme ("" lo ferma).
  */
 class DebugRadioActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         intent.getStringExtra("nome")?.let { Radio.playNamed(it) }
-        intent.getStringExtra("rotta")?.let { Radio.play(Station("prova", "Radio di prova", it)) }
+        intent.getIntExtra("tiene", -1).let { if (it >= 0) Radio.testSpan = it * 1000L }
+        intent.getStringExtra("rotta")?.let { Radio.play(Station("prova", "Radio di prova", it, hls = it.endsWith(".m3u8"),
+            country = "ZZ", codec = "MP3", bitrate = 128, site = "prova.it")) }
+        // Una versione leggera finta della radio di prova.
+        intent.getStringExtra("leggera")?.let { u -> dev.openboxauto.radio.RadioLight.fake(this, u) }
+        intent.getStringExtra("altra")?.let { other(it) }
         when (intent.getStringExtra("fai")) {
             "pausa" -> Radio.pause()
             "play" -> Radio.resume()
             "avanti" -> Radio.step(1)
+            "indietro30" -> Radio.rewind()
+            "diretta" -> Radio.goLive()
+            "stato" -> Radio.debug()
+            // Come se Android Auto si scollegasse e tornasse: il DHU non lo fa a comando.
+            "auto_via" -> dev.openboxauto.radio.RadioResume.onConnection(false)
+            "auto_torna" -> dev.openboxauto.radio.RadioResume.onConnection(true)
             "indietro" -> Radio.step(-1)
             "prova" -> RadioDirectory.lists(this, RadioPrefs.country(this)) { l -> dev.openboxauto.radio.RadioCheck.start(this, l?.all.orEmpty().let { a -> intent.getIntExtra("n", 0).let { n -> if (n > 0) a.take(n) else a } }) {} }
             "loghi" -> RadioDirectory.lists(this, RadioPrefs.country(this)) { l ->
@@ -44,6 +56,17 @@ class DebugRadioActivity : Activity() {
             tour(l?.all.orEmpty().filter { !hls || it.hls }.drop(intent.getIntExtra("da", 0)).take(n))
         }
         finish()
+    }
+
+    /** Un lettore che non c'entra con la radio, come se suonasse un'altra app; "" lo ferma. */
+    private fun other(url: String) {
+        val audio = getSystemService(android.media.AudioManager::class.java)
+        val asks = music?.second ?: android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN).setOnAudioFocusChangeListener { }.build()
+        music?.first?.release()
+        music = null
+        if (url.isEmpty()) { audio.abandonAudioFocusRequest(asks); return }
+        audio.requestAudioFocus(asks)
+        music = android.media.MediaPlayer().apply { setDataSource(url); setOnPreparedListener { it.start(); Diag.log("Radio, prova: suona altro") }; prepareAsync() } to asks
     }
 
     private fun tour(list: List<Station>) {
@@ -66,4 +89,6 @@ class DebugRadioActivity : Activity() {
         }
         next(0)
     }
+
+    private companion object { var music: Pair<android.media.MediaPlayer, android.media.AudioFocusRequest>? = null }
 }

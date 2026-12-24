@@ -95,4 +95,8 @@
 Questo mese: %3$s, di cui %4$s coi dati mobili.
 
 Sono i byte ricevuti davvero: ascolto, prova delle stazioni, elenchi e loghi.</string>
+    <string name="radio_shift">Pausa e torna indietro fino a 5 minuti; in pausa scarica ancora, al massimo per 5 minuti</string>
+    <string name="radio_back30">Indietro di 30 secondi</string>
+    <string name="radio_live">In diretta</string>
+    <string name="radio_held">Riprendi da qui</string>
 </resources>

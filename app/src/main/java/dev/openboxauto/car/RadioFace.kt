@@ -18,10 +18,12 @@ import dev.openboxauto.radio.Station
  * preferite quante ne stanno. In una scheda bassa le preferite stanno accanto ai comandi, in una alta hanno le loro file.
  */
 internal class RadioFace(private val context: Context, private val style: RadioStyle.Style, beat: Beat = RadioBeat,
-                         private val step: (Int) -> Unit = {}, private val toggle: () -> Unit = {}, private val pick: (Station) -> Unit = {}) {
+                         private val step: (Int) -> Unit = {}, private val toggle: () -> Unit = {}, private val pick: (Station) -> Unit = {},
+                         private val back: () -> Unit = {}, private val live: () -> Unit = {}) {
 
-    /** Che cosa mostrare. */
-    class Now(val station: Station?, val name: String, val text: String, val on: Boolean, val playing: Boolean, val favorites: List<Station>)
+    /** Che cosa mostrare. [back]: si puo' tornare indietro; [late]: non si e' in diretta. */
+    class Now(val station: Station?, val name: String, val text: String, val on: Boolean, val playing: Boolean, val favorites: List<Station>,
+              val back: Boolean = false, val late: Boolean = false)
 
     private val density = context.resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
@@ -33,6 +35,8 @@ internal class RadioFace(private val context: Context, private val style: RadioS
     private val play = RadioUi.button(context, R.drawable.ic_radio_play, R.string.radio_play, true, style.accent) { toggle() }
     private val previous = RadioUi.button(context, R.drawable.ic_radio_previous, R.string.radio_previous) { step(-1) }
     private val next = RadioUi.button(context, R.drawable.ic_radio_next, R.string.radio_next) { step(1) }
+    private val rewind = RadioUi.button(context, R.drawable.ic_radio_back30, R.string.radio_back30) { back() }
+    private val toLive = RadioUi.live(context, "LIVE", 13f) { live() }.also { RadioUi.live(it, true, style.accent) }
     private val controls = LinearLayout(context).apply { gravity = Gravity.CENTER }
     private val texts = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -50,13 +54,13 @@ internal class RadioFace(private val context: Context, private val style: RadioS
     fun show(w: Int, h: Int, now: Now) {
         val tall = h >= TALL_DP
         val fit = when {
-            !tall -> (w - 3 * if (w < 300) 42 else 62) / 46
+            !tall -> (w - (3 + (if (now.back) 1 else 0) + if (now.late) 1 else 0) * if (w < 300) 46 else 62) / 46
             w >= 300 -> w / 68
             else -> w / 52 * if (h >= 240) 2 else 1
         }
         val favorites = if (now.station == null) emptyList() else now.favorites.take(fit.coerceIn(0, 12))
-        val wanted = listOf(w, h, now.station == null, favorites.map { it.id })
-        if (wanted != shape) { shape = wanted; build(w, tall, now.station != null, favorites) }
+        val wanted = listOf(w, h, now.station == null, favorites.map { it.id }, now.back, now.late)
+        if (wanted != shape) { shape = wanted; build(w, tall, now, favorites) }
         name.text = now.name
         sub.text = now.text
         sub.maxLines = if (now.station == null) 3 else 1
@@ -66,8 +70,9 @@ internal class RadioFace(private val context: Context, private val style: RadioS
         for ((s, v) in stars) v.ring = if (s.id == now.station?.id) style.accent else 0
     }
 
-    private fun build(w: Int, tall: Boolean, commands: Boolean, favorites: List<Station>) {
-        for (v in listOf<View>(fx, art, texts, play, previous, next, controls)) (v.parent as? android.view.ViewGroup)?.removeView(v)
+    private fun build(w: Int, tall: Boolean, now: Now, favorites: List<Station>) {
+        val commands = now.station != null
+        for (v in listOf<View>(fx, art, texts, play, previous, next, rewind, toLive, controls)) (v.parent as? android.view.ViewGroup)?.removeView(v)
         view.removeAllViews()
         controls.removeAllViews()
         stars.clear()
@@ -101,7 +106,7 @@ internal class RadioFace(private val context: Context, private val style: RadioS
             }, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { topMargin = dp(4) })
         }
         if (!commands) return
-        for (b in listOf(previous, play, next)) controls.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
+        for (b in listOfNotNull(previous, play, next, rewind.takeIf { now.back }, toLive.takeIf { now.late })) controls.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
         if (!tall) for (s in favorites) controls.addView(star(s), LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(4) })
         view.addView(controls, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6) })
     }

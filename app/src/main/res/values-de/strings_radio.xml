@@ -95,4 +95,8 @@
 Diesen Monat: %3$s, davon %4$s über mobile Daten.
 
 Tatsächlich empfangen: Hören, Sendertest, Listen und Logos.</string>
+    <string name="radio_shift">Pause und bis zu 5 Minuten zurück; in der Pause wird höchstens 5 Minuten weitergeladen</string>
+    <string name="radio_back30">30 Sekunden zurück</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_held">Hier weiterhören</string>
 </resources>

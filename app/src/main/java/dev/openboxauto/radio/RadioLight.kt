@@ -115,6 +115,10 @@ object RadioLight {
         Diag.log("Radio: ${index.size} stazioni con piu' versioni (${country.ifEmpty { "mondo" }})")
     }
 
+    /** Prove: una versione leggera finta della stazione finta di DebugRadioActivity. */
+    fun fake(context: Context, url: String) = save(context, "ZZ", listOf(128 to "http://prova", 64 to url).map { (k, u) ->
+        Station("prova$k", "Radio di prova", u, country = "ZZ", bitrate = k, site = "prova.it") })
+
     /** La versione leggera di [s]; [done] sul thread principale, null se non c'e'. */
     internal fun find(context: Context, s: Station, done: (Station?) -> Unit) {
         thread(name = "radio-leggera") {

@@ -35,7 +35,7 @@ class RadioCard(private val activity: Activity, val view: LinearLayout, onOpen: 
     private val density = activity.resources.displayMetrics.density
     private val style = RadioStyle.card(activity)
     private val face = RadioFace(activity, style, step = { Radio.step(it); update() }, toggle = { Radio.toggle(); update() },
-        pick = { Radio.play(it, RadioPrefs.favorites(activity)); update() })
+        pick = { Radio.play(it, RadioPrefs.favorites(activity)); update() }, back = { Radio.rewind(); update() }, live = { Radio.goLive(); update() })
     private var active = false
     private val changed: () -> Unit = { update() }
 
@@ -73,7 +73,7 @@ class RadioCard(private val activity: Activity, val view: LinearLayout, onOpen: 
         val s = Radio.station ?: RadioPrefs.last(activity) ?: favorites.firstOrNull()
         face.show(w, h, RadioFace.Now(s, s?.name ?: activity.getString(R.string.radio_widget),
             if (s == null) activity.getString(R.string.radio_pick) else RadioUi.status(activity),
-            Radio.on, Radio.state == Radio.State.PLAYING, favorites))
+            Radio.on, Radio.state == Radio.State.PLAYING, favorites, Radio.canRewind, Radio.lag() > 0))
     }
 
     companion object {
@@ -98,7 +98,7 @@ internal object RadioUi {
     fun status(context: Context): String = if (dev.openboxauto.radio.RadioResume.waiting) context.getString(R.string.radio_waiting_net) else when (Radio.state) {
         Radio.State.PLAYING -> Radio.text(context)
         Radio.State.CONNECTING -> context.getString(R.string.radio_connecting)
-        Radio.State.PAUSED -> context.getString(R.string.radio_paused)
+        Radio.State.PAUSED -> context.getString(if (Radio.held) R.string.radio_held else R.string.radio_paused)
         Radio.State.FAILED -> context.getString(Radio.problem ?: R.string.radio_not_answering)
         Radio.State.OFF -> ""
     }
@@ -112,6 +112,22 @@ internal object RadioUi {
         if (strong) setColorFilter(0xFF1A1016.toInt())
         background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF), shape, null)
         setOnClickListener { onClick() }
+    }
+
+    /** «In diretta»: spento quando ci si e' gia'. */
+    fun live(context: Context, text: String, size: Float, onClick: () -> Unit) = TextView(context).apply {
+        line(this, size, Color.WHITE, true)
+        this.text = text
+        contentDescription = context.getString(R.string.radio_live)
+        gravity = Gravity.CENTER
+        setOnClickListener { onClick() }
+    }
+
+    fun live(t: TextView, on: Boolean, accent: Int) {
+        val shape = GradientDrawable().apply { setColor(if (on) accent else 0xFF1C222B.toInt()); cornerRadius = 21 * t.resources.displayMetrics.density }
+        t.background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF), shape, null)
+        t.setTextColor(if (on) 0xFF1A1016.toInt() else MUTED)
+        t.isEnabled = on
     }
 
     /** "IT" → 🇮🇹; "" se non e' una nazione. */

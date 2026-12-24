@@ -95,4 +95,8 @@
 Este mes: %3$s, de ellos %4$s con datos móviles.
 
 Son los bytes recibidos de verdad: escucha, prueba de emisoras, listas y logos.</string>
+    <string name="radio_shift">Pausa y volver atrás hasta 5 minutos; en pausa sigue descargando, como mucho 5 minutos</string>
+    <string name="radio_back30">Atrás 30 segundos</string>
+    <string name="radio_live">En directo</string>
+    <string name="radio_held">Sigue desde aquí</string>
 </resources>

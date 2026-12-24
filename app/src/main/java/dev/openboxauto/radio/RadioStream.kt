@@ -118,10 +118,18 @@ internal object LiveExtractors : ExtractorsFactory {
     }
 }
 
-/** Quanta scorta. [stalls]: vuoti di recente, per ripartire con piu' margine. */
+/**
+ * Quanta scorta. [stalls]: vuoti di recente, per ripartire con piu' margine. [span]: suono da tenere dietro, e davanti durante
+ * una pausa (0 = niente «torna indietro»): in pausa si scarica fin li' e poi basta, e mai oltre la memoria prevista.
+ */
 @OptIn(UnstableApi::class)
-internal class RadioLoad(private val stalls: () -> Int) : DefaultLoadControl(
-    DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE), AHEAD_MS, AHEAD_MS, START_MS, 3_000, C.LENGTH_UNSET, true, 0, false) {
+internal class RadioLoad(val span: Long, private val memory: DefaultAllocator = DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE), private val stalls: () -> Int) :
+    DefaultLoadControl(memory, AHEAD_MS, AHEAD_MS, START_MS, 3_000, C.LENGTH_UNSET, true, span.toInt(), false) {
+
+    val bytes get() = memory.totalBytesAllocated
+
+    override fun shouldContinueLoading(p: LoadControl.Parameters): Boolean = if (span == 0L) super.shouldContinueLoading(p)
+        else p.bufferedDurationUs < maxOf(span, AHEAD_MS.toLong()) * 1000 && (p.playWhenReady || bytes < 2 * ShiftRules.HALF_BYTES)
 
     override fun shouldStartPlayback(p: LoadControl.Parameters): Boolean =
         if (p.rebuffering) p.bufferedDurationUs >= LightRules.restartMs(stalls()) * 1000 else super.shouldStartPlayback(p)

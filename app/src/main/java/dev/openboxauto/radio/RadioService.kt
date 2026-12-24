@@ -33,6 +33,8 @@ class RadioService : MediaBrowserService() {
             ACTION_TOGGLE -> Radio.toggle()
             ACTION_NEXT -> Radio.step(1)
             ACTION_PREVIOUS -> Radio.step(-1)
+            ACTION_BACK -> Radio.rewind()
+            ACTION_LIVE -> Radio.goLive()
         }
         // Chiamato con startForegroundService: la notifica va messa comunque, anche se intanto si e' spenta.
         toFront()
@@ -73,10 +75,9 @@ class RadioService : MediaBrowserService() {
                 toFront()
                 getSystemService(NotificationManager::class.java).notify(ID, notification())
             }
-            // In pausa la notifica resta, ma si puo' scacciare: non serve piu' tenere vivo il processo.
+            // In pausa la notifica resta, ma si puo' scacciare: non serve piu' tenere vivo il processo, se non si scarica.
             Radio.State.PAUSED, Radio.State.FAILED -> {
-                if (front) stopForeground(STOP_FOREGROUND_DETACH)
-                front = false
+                if (front && !Radio.filling) { stopForeground(STOP_FOREGROUND_DETACH); front = false }
                 getSystemService(NotificationManager::class.java).notify(ID, notification())
             }
             Radio.State.OFF -> {
@@ -107,6 +108,10 @@ class RadioService : MediaBrowserService() {
             .addAction(act(R.drawable.ic_radio_previous, R.string.radio_previous, ACTION_PREVIOUS))
             .addAction(if (Radio.on) act(R.drawable.ic_radio_pause, R.string.radio_pause, ACTION_TOGGLE) else act(R.drawable.ic_radio_play, R.string.radio_play, ACTION_TOGGLE))
             .addAction(act(R.drawable.ic_radio_next, R.string.radio_next, ACTION_NEXT))
+            .apply {
+                if (Radio.canRewind) addAction(act(R.drawable.ic_radio_back30, R.string.radio_back30, ACTION_BACK))
+                if (Radio.lag() > 0) addAction(act(R.drawable.ic_radio_live, R.string.radio_live, ACTION_LIVE))
+            }
             .setStyle(Notification.MediaStyle().setMediaSession(Radio.token()).setShowActionsInCompactView(0, 1, 2))
             .build()
     }
@@ -117,6 +122,8 @@ class RadioService : MediaBrowserService() {
         private const val ACTION_TOGGLE = "dev.openboxauto.radio.TOGGLE"
         private const val ACTION_NEXT = "dev.openboxauto.radio.NEXT"
         private const val ACTION_PREVIOUS = "dev.openboxauto.radio.PREVIOUS"
+        private const val ACTION_BACK = "dev.openboxauto.radio.BACK"
+        private const val ACTION_LIVE = "dev.openboxauto.radio.LIVE"
         private val TRUSTED = setOf(
             "com.google.android.projection.gearhead", // Android Auto
             "com.google.android.carassistant",
