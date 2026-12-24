@@ -54,4 +54,13 @@ interface IOpenBoxService {
 
     // Solo build di debug: chiude il processo con un errore finto.
     void debugCrash() = 16;
+
+    // Android rifiuta la tastiera su questo display (Android 11): la mostra Android Auto.
+    boolean needsCarKeyboard(int displayId) = 17;
+
+    // Campo di testo attivo sul display con la tastiera chiesta (car/TextField.pack), o null.
+    String textField(int displayId) = 18;
+
+    // Scrive il testo come tasti. False, senza scrivere niente, se una lettera non ha un tasto.
+    boolean typeText(int displayId, String text) = 19;
 }

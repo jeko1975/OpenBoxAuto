@@ -31,6 +31,11 @@ class MainScreen(
     init {
         // Schermo diviso, riquadro attivo o contenuto cambiati: si rifanno i pulsanti.
         renderer.onSplitChanged = { hostCall("pulsanti") { invalidate() } }
+        renderer.keyboard.open = { field, displayId ->
+            hostCall("tastiera") {
+                screenManager.push(KeyboardScreen(carContext) { renderer.keyboard.type(displayId, field, it) })
+            }
+        }
     }
 
     override fun onGetTemplate(): Template {

@@ -136,4 +136,6 @@
         <item quantity="one">Ein Bild ist nicht lesbar</item>
         <item quantity="other">%1$d Bilder sind nicht lesbar</item>
     </plurals>
+    <string name="car_keyboard_hint">Hier schreiben</string>
+    <string name="car_keyboard_password">Passwörter auf dem Handy eingeben</string>
 </resources>

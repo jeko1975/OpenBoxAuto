@@ -13,11 +13,13 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
 import android.view.InputEvent
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import dev.openboxauto.BuildConfig
 import dev.openboxauto.IOpenBoxService
+import dev.openboxauto.car.TextField
 import java.lang.reflect.Method
 import kotlin.system.exitProcess
 
@@ -37,6 +39,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     private var baseContext: Context? = null
     private val displays = mutableMapOf<Int, VirtualDisplay>()
     private val wakeLocks = mutableMapOf<Int, PowerManager.WakeLock>()
+    /** Display su cui Android ha rifiutato la tastiera ([showImeHere]). */
+    private val noIme = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
 
     /** [ShellMain] passa il contesto di sistema. */
     constructor(context: Context) : this() {
@@ -134,6 +138,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
      * Gboard si apre sul display del riquadro, col suo tasto microfono per dettare.
      * IWindowManager.setDisplayImePolicy (Android 12+, 0 = LOCAL) o setShouldShowIme (10-11);
      * la shell ha INTERNAL_SYSTEM_WINDOW.
+     * Android 11 la rifiuta («untrusted virtual display»): la vuole solo su un display fidato e la shell
+     * li' non ha ADD_TRUSTED_DISPLAY. Allora la tastiera la mostra Android Auto (car/CarKeyboard).
      */
     private fun showImeHere(displayId: Int) {
         runCatching {
@@ -149,7 +155,34 @@ class OpenBoxService() : IOpenBoxService.Stub() {
             else cls.getMethod("setShouldShowIme", Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
                 .invoke(wm, displayId, true)
             Log.i(TAG, "display $displayId: tastiera sul display")
-        }.onFailure { Log.w(TAG, "display $displayId: tastiera non spostata (${it.javaClass.simpleName}: ${it.message})", it) }
+        }.onFailure {
+            noIme += displayId
+            val why = it.cause ?: it // la riflessione incarta l'errore vero
+            Log.w(TAG, "display $displayId: tastiera non spostata, usa quella dell'auto (${why.javaClass.simpleName}: ${why.message})")
+        }
+    }
+
+    override fun needsCarKeyboard(displayId: Int): Boolean = displayId in noIme
+
+    override fun textField(displayId: Int): String? {
+        val p = ProcessBuilder("dumpsys", "input_method").redirectErrorStream(true).start()
+        return try {
+            p.inputStream.bufferedReader().useLines { TextField.parse(it, displayId)?.pack() }
+        } finally {
+            p.destroy()
+        }
+    }
+
+    override fun typeText(displayId: Int, text: String): Boolean {
+        val keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+        val events = text.map { c ->
+            keys.getEvents(charArrayOf(c)) ?: keys.getEvents(TextField.deadKeysFirst(c).toCharArray()) ?: return false
+        }
+        for (e in events.flatMap { it.asIterable() }) {
+            val now = SystemClock.uptimeMillis()
+            inject(KeyEvent(now, now, e.action, e.keyCode, 0, e.metaState, e.deviceId, e.scanCode, e.flags, e.source), displayId)
+        }
+        return true
     }
 
     /**
@@ -182,6 +215,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     override fun releaseDisplay(displayId: Int) {
         letSleep(displayId)
+        noIme -= displayId
         synchronized(displays) { displays.remove(displayId) }?.release()
         Log.i(TAG, "display $displayId rilasciato")
     }

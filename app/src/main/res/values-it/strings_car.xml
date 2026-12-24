@@ -138,4 +138,6 @@
         <item quantity="many">%1$d immagini non leggibili</item>
         <item quantity="other">%1$d immagini non leggibili</item>
     </plurals>
+    <string name="car_keyboard_hint">Scrivi qui</string>
+    <string name="car_keyboard_password">Le password si scrivono sul telefono</string>
 </resources>

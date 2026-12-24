@@ -269,6 +269,11 @@ class SurfaceRenderer(
         if (c != null) c.setBanner(bitmap, x, y) else bitmap?.recycle()
     }
 
+    /** Tastiera di Android Auto per i campi di testo, dove il telefono non puo' mostrare la sua sui riquadri. */
+    val keyboard = CarKeyboard(carContext) {
+        runCatching { CarToast.makeText(carContext, tr(R.string.car_keyboard_password), CarToast.LENGTH_LONG).show() }
+    }
+
     /** Leggi e Rispondi sulla striscia dei messaggi. */
     private val messageVoice = MessageVoice(carContext, banner) { motion.moving }
 
@@ -387,6 +392,7 @@ class SurfaceRenderer(
         dev.openboxauto.obd.ObdAlerts.removeListener(obdAlertListener)
         dev.openboxauto.cams.SpeedCams.removeListener(camListener)
         messageVoice.release()
+        keyboard.release()
         banner.release()
         guardActive = false
         mainHandler.removeCallbacks(guardTick)
@@ -625,6 +631,7 @@ class SurfaceRenderer(
         val c = compositor ?: return
         val id = c.displayId(c.focusedPane)
         if (id < 0) return
+        keyboard.onBack()
         runCatching { ServiceBridge.service?.injectKey(id, KeyEvent.KEYCODE_BACK) }
             .onFailure { Diag.error("tasto indietro", it) }
     }
@@ -843,6 +850,7 @@ class SurfaceRenderer(
         }
         Diag.log("Tocco ${x.toInt()},${y.toInt()}")
         touch.tap(x, y)
+        if (c != null) keyboard.onTap(c.displayId(c.paneAt(x)), x, y)
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {

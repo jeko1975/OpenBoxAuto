@@ -147,4 +147,6 @@
         <item quantity="one">An image isn\'t readable</item>
         <item quantity="other">%1$d images aren\'t readable</item>
     </plurals>
+    <string name="car_keyboard_hint">Type here</string>
+    <string name="car_keyboard_password">Type passwords on the phone</string>
 </resources>
