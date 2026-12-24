@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-24 — La scheda Agenda leggeva il calendario ogni secondo (commit e395763)
+
+- **Sintomo**: col cruscotto visibile il registro del Realme segnava `Access 'Calendar' [query]` circa ogni secondo.
+- **Causa**: il limite di una lettura al minuto valeva solo se l'elenco aveva righe. Con gli stili disegnati (tutti tranne
+  «Elenco») l'elenco e' sempre vuoto, quindi si rileggeva a ogni giro del secondo.
+- **Correzione**: si rilegge al cambio di minuto (`Agenda.due`), o subito se cambiano lo stile o il permesso o si ricostruisce il
+  cruscotto. Al cambio di minuto, e non dopo 60 secondi, perche' un impegno finito sparisca subito.
+- **Prova**: Realme (Android 11) sul DHU, letture nel registro con Linea del tempo: 14 in 15 secondi prima, una al minuto dopo; una al
+  minuto anche con Elenco. Il conto alla rovescia di Prossimo continua a scendere. Test `AgendaTest`. Non provati auto, dashboard
+  del telefono e permesso tolto e ridato.
+
 ## 2026-12-24 — Col telefono addormentato i tocchi sull'auto non facevano niente, Android 11 e 12 (commit fb4d12b)
 
 - **Sintomo**: sul DHU la scheda Radio non rispondeva: play non partiva e il tocco non apriva la pagina.
