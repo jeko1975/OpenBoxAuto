@@ -695,6 +695,18 @@ class SurfaceRenderer(
         launchOn(compositor?.displayId(target) ?: return, component)
     }
 
+    /** Come [openBeside], sempre con lo schermo diviso, per il navigatore: Maps va centrato su dove si e'. */
+    fun openBeside(pane: Int, nav: dev.openboxauto.Navigators.Launch) {
+        val target = besidePane(pane, true).takeIf { it >= 0 } ?: return
+        val id = compositor?.displayId(target) ?: return
+        val component = nav.component.flattenToString()
+        LauncherPrefs.addRecent(carContext, component)
+        dev.openboxauto.AutoStartPrefs.recordLaunch(carContext, target, component)
+        mainHandler.post { keyboard.close() }
+        val service = ServiceBridge.service ?: return
+        launcher.execute { nav.start(service, id) }
+    }
+
     /** Come [openBeside], sempre con lo schermo diviso, con gli argomenti di `am start` (navigazione). */
     fun startBeside(pane: Int, args: List<String>) {
         val target = besidePane(pane, true).takeIf { it >= 0 } ?: return

@@ -389,16 +389,21 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
         }
         if (spoken == null) return openNavigator()
         // Senza navigatore la frase e' comunque quella dell'autovelox.
-        if (Navigators.launchComponent(activity, NavInfo.current?.pkg) != null) openNavigator()
+        if (Navigators.launch(activity) != null) openNavigator()
         say(spoken)
         if (a == null || status != SpeedCams.Status.READY) note { spoken.trimEnd('.') }
         else note { SpeedCams.ahead()?.let { "RADAR ${SpeedCams.distance(it.meters)} · " + (it.cam.limit?.let(SpeedCams::limitText) ?: "--") } ?: "RADAR --" }
     }
 
-    private fun openNavigator() {
-        val comp = Navigators.launchComponent(activity, NavInfo.current?.pkg)
-            ?: return unset(R.string.kitt_say_nav_unset, "RADAR --")
-        open(comp, MusicApp.appLabel(activity, comp.packageName), split = true)
+    /** Accanto, il navigatore scelto; con [running] quello del viaggio in corso, per mostrarlo. */
+    private fun openNavigator(running: String? = null) {
+        val nav = Navigators.launch(activity, running) ?: return unset(R.string.kitt_say_nav_unset, "RADAR --")
+        Diag.log("K.I.T.T.: apro ${nav.component.packageName} (${nav.how})")
+        val label = MusicApp.appLabel(activity, nav.component.packageName)
+        note { "> $label" }
+        if (phone) return onPhone(nav.intent)
+        val r = SurfaceRenderer.current ?: return notReady()
+        r.openBeside(pane, nav)
     }
 
     private fun unset(phrase: Int, short: String) {
@@ -406,14 +411,14 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
         note { short }
     }
 
-    private fun open(comp: ComponentName, label: String, split: Boolean = false) {
+    private fun open(comp: ComponentName, label: String) {
         note { "> $label" }
         if (phone) {
             onPhone(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(comp))
             return
         }
         val r = SurfaceRenderer.current ?: return notReady()
-        r.openBeside(pane, comp.flattenToString(), split)
+        r.openBeside(pane, comp.flattenToString(), split = false)
     }
 
     private fun onPhone(i: Intent) {
@@ -447,7 +452,7 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
     private fun autoCruise() {
         val home = Destinations.set(activity).firstOrNull { it.id == "home" }
         if (NavInfo.current != null || home == null) {
-            openNavigator()
+            openNavigator(NavInfo.current?.pkg)
             if (NavInfo.current == null) note { tr(R.string.kitt_home_unset) }
             return
         }

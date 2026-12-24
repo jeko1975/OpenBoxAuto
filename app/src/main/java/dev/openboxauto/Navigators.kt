@@ -1,9 +1,13 @@
 package dev.openboxauto
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
+import android.os.SystemClock
 
 /**
  * Navigatori che OpenBoxAuto sa usare: Google Maps e Waze. Servono a due cose:
@@ -94,9 +98,45 @@ object Navigators {
     fun withoutPlace(out: String): String =
         out.replace(Regex("""dat=.*?(?= (?:typ|flg|pkg|cmp|clip)=| \(has | \}|$)""", RegexOption.MULTILINE), "dat=...")
 
-    // ---- apertura dalla scheda «Navigazione» ----
+    // ---- apertura dalla scheda «Navigazione» e dal tasto RADAR di K.I.T.T. ----
 
-    /** Come la scheda apre il navigatore ([opening]). */
+    /** Un navigatore pronto da aprire ([launch]): sull'auto con [start], sul telefono con [intent]. */
+    class Launch(val component: ComponentName, val how: Opening, private val url: String?) {
+        val intent: Intent get() = openIntent(component, how, url)
+
+        /** Nel display [displayId], fuori dal thread principale; se Maps rifiuta l'indirizzo, come dall'icona. */
+        fun start(service: IOpenBoxService, displayId: Int) {
+            val name = component.flattenToString()
+            val out = runCatching { service.start(displayId, openArgs(name, how, url)) }.getOrElse { "Error: ${it.message}" }
+            if (how == Opening.RESUME || out.lineSequence().none { it.startsWith("Error") }) return
+            Diag.log("Apertura del navigatore: ${withoutPlace(out)}")
+            runCatching { service.launch(displayId, name) }
+        }
+    }
+
+    /**
+     * Il navigatore scelto, o [running] per mostrare il viaggio in corso, con Maps centrato su dove
+     * si e'. Null se non e' installato.
+     */
+    fun launch(context: Context, running: String? = null): Launch? {
+        val app = of(running) ?: preferred(context)
+        val component = context.packageManager.getLaunchIntentForPackage(app.pkg)?.component ?: return null
+        val here = position(context)
+        val how = opening(app, NavInfo.current?.pkg, MediaListener.isEnabled(context), here != null)
+        return Launch(component, how, here?.let { mapUrl(it.latitude, it.longitude) })
+    }
+
+    /** Ultima posizione nota al telefono, solo se e' ancora quella attuale. */
+    @SuppressLint("MissingPermission")
+    private fun position(context: Context): Location? {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        // Senza permesso getLastKnownLocation rifiuta: vale come posizione che manca.
+        return lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.elapsedRealtimeNanos }
+            ?.takeIf { isCurrent((SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000L) }
+    }
+
+    /** Come si apre il navigatore ([opening]). */
     enum class Opening {
         /** Come dall'icona: torna avanti com'era. */
         RESUME,
@@ -108,7 +148,7 @@ object Navigators {
 
     /**
      * Google Maps gia' in memoria torna avanti con l'ultima mappa guardata, anche di un'altra
-     * citta': la scheda la centra su dove si e'. Mai mentre Maps naviga: chiederebbe se uscire
+     * citta': qui la si centra su dove si e'. Mai mentre Maps naviga: chiederebbe se uscire
      * dalla navigazione. Senza accesso alle notifiche ([navKnown] falso) non si sa se naviga, e
      * da capo non riparte: la navigazione andrebbe persa. Waze segue gia' la posizione da solo.
      */
@@ -145,13 +185,4 @@ object Navigators {
             Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(component.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         else Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or if (how == Opening.RESTART) Intent.FLAG_ACTIVITY_CLEAR_TASK else 0)
-
-    /**
-     * App da aprire per [navigatingPkg]: quella che sta navigando, se si sa, altrimenti la
-     * preferita. Null se non e' installata.
-     */
-    fun launchComponent(context: Context, navigatingPkg: String?): ComponentName? {
-        val app = of(navigatingPkg) ?: preferred(context)
-        return context.packageManager.getLaunchIntentForPackage(app.pkg)?.component
-    }
 }

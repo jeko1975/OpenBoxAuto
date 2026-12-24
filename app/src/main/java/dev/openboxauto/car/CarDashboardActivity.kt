@@ -1618,32 +1618,19 @@ open class CarDashboardActivity : Activity() {
      * nel riquadro della scheda, sul telefono sul telefono. Maps centrato su dove si e', se si sa.
      */
     private fun openNavigator() {
-        val nav = dev.openboxauto.Navigators
-        val app = nav.preferred(this)
-        val cn = nav.launchComponent(this, app.pkg)
+        val nav = dev.openboxauto.Navigators.launch(this)
             ?: run { Diag.log("Scheda Navigazione: navigatore non installato"); return }
-        val here = listOfNotNull(lastLocation, bestLastKnown()).maxByOrNull { it.elapsedRealtimeNanos }
-            ?.takeIf { nav.isCurrent((android.os.SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000L) }
-        val how = nav.opening(app, dev.openboxauto.NavInfo.current?.pkg, MediaListener.isEnabled(this), here != null)
-        Diag.log("Scheda Navigazione: apro ${cn.packageName} ($how)")
-        val component = cn.flattenToString()
-        if (how == dev.openboxauto.Navigators.Opening.RESUME) return openApp(component)
-        val url = here?.let { nav.mapUrl(it.latitude, it.longitude) }
+        Diag.log("Scheda Navigazione: apro ${nav.component.packageName} (${nav.how})")
+        val component = nav.component.flattenToString()
         if (phone) {
-            runCatching { startActivity(nav.openIntent(cn, how, url)) }.onFailure { Diag.error("scheda navigazione", it); openApp(component) }
+            runCatching { startActivity(nav.intent) }.onFailure { Diag.error("scheda navigazione", it); openApp(component) }
             return
         }
         val service = ServiceBridge.service ?: return
         val displayId = display?.displayId ?: return
         LauncherPrefs.addRecent(this, component)
         dev.openboxauto.AutoStartPrefs.recordLaunch(this, if (this is CarDashboardActivity2) 1 else 0, component)
-        Thread {
-            val out = runCatching { service.start(displayId, nav.openArgs(component, how, url)) }.getOrElse { "Error: ${it.message}" }
-            if (out.lineSequence().any { it.startsWith("Error") }) {
-                Diag.log("Scheda Navigazione: ${nav.withoutPlace(out)}")
-                runCatching { service.launch(displayId, component) }
-            }
-        }.start()
+        Thread { nav.start(service, displayId) }.start()
     }
 
     // ---- scheda «Parcheggio»: dove e' rimasta l'auto (dev.openboxauto.Parking) ----
