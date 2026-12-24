@@ -229,7 +229,7 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
         val ah = min(10 * d, rowH * 0.28f)
         val right = w - 10 * d - ah * 0.5f
         val x = priceW + 10 * d
-        val dayFirst = shown.any { s ->
+        val dayFirst = mixed() || shown.any { s ->
             text.typeface = Typeface.DEFAULT
             text.textSize = name
             val room = right - min(text.measureText(FuelStopsCard.distance(context, s.km)), w * 0.26f) - 8 * d - x
@@ -260,15 +260,19 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
         }
     }
 
+    /** Al confine: distributori di due paesi nello stesso elenco. */
+    private fun mixed(): Boolean = stops.distinctBy { it.station.country }.size > 1
+
     /** Come si paga o che carburante e'; al confine l'elenco mescola due paesi, e si dice di quale e' ognuno. */
     private fun how(s: FuelStop): String {
-        val country = s.station.country.name.takeIf { stops.any { o -> o.station.country != s.station.country } }
+        val country = s.station.country.name.takeIf { mixed() }
         return listOfNotNull(country, FuelStopsCard.how(s.offer)).joinToString(" ")
     }
 
     /**
      * Un prezzo vecchio lo dice per primo, e fuori dall'Italia il giorno; in Italia il giorno passa davanti
-     * ([dayFirst]) solo se in fondo si taglierebbe, come con «Selbstbedienung» in una scheda stretta.
+     * ([dayFirst]) solo se in fondo si taglierebbe, come con «Selbstbedienung» in una scheda stretta, o in un
+     * elenco misto, per avere tutte le righe uguali.
      */
     private fun subtitle(s: FuelStop, dayFirst: Boolean): String {
         val how = how(s)
