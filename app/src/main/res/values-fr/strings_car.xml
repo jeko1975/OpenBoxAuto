@@ -141,4 +141,6 @@
     <string name="car_keyboard_hint">Écrivez ici</string>
     <string name="car_keyboard_password">Saisissez les mots de passe sur le téléphone</string>
     <string name="car_keyboard_locked">Déverrouillez le téléphone pour écrire ces caractères</string>
+    <string name="car_keyboard_moving">Arrêtez la voiture pour écrire, ou utilisez Voix</string>
+    <string name="car_keyboard_slower">Une touche à la fois</string>
 </resources>

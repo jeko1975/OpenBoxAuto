@@ -141,4 +141,6 @@
     <string name="car_keyboard_hint">Scrivi qui</string>
     <string name="car_keyboard_password">Le password si scrivono sul telefono</string>
     <string name="car_keyboard_locked">Per scrivere questi caratteri sblocca il telefono</string>
+    <string name="car_keyboard_moving">Per scrivere ferma l\'auto, o usa Voce</string>
+    <string name="car_keyboard_slower">Un tasto alla volta</string>
 </resources>

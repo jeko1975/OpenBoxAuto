@@ -122,6 +122,14 @@ class Compositor(context: Context, private val listener: Listener) {
     private var bannerH = 0
     private var bannerOn = false
 
+    // Tastiera dell'auto ([CarKeyboard]), in basso sopra i riquadri.
+    private var keyboardTex = 0
+    private var keyboardX = 0
+    private var keyboardY = 0
+    private var keyboardW = 0
+    private var keyboardH = 0
+    private var keyboardOn = false
+
     // Copertura dei riquadri con un video mentre l'auto si muove: fondo scuro + avviso al centro.
     private val covered = BooleanArray(2)
     private var coverTex = 0
@@ -380,6 +388,25 @@ class Compositor(context: Context, private val listener: Listener) {
                 bannerH = bitmap.height
                 bitmap.recycle()
                 bannerOn = true
+            }
+            requestDraw()
+        }
+    }
+
+    /** Tastiera dell'auto: [bitmap] a ([x], [y]) sopra i riquadri, sotto avvisi e comandi; null la toglie. */
+    fun setKeyboard(bitmap: Bitmap?, x: Int, y: Int) {
+        handler.post {
+            if (bitmap == null) {
+                keyboardOn = false
+            } else {
+                makeCurrent()
+                keyboardTex = uploadTexture(keyboardTex, bitmap)
+                keyboardX = x
+                keyboardY = y
+                keyboardW = bitmap.width
+                keyboardH = bitmap.height
+                bitmap.recycle()
+                keyboardOn = true
             }
             requestDraw()
         }
@@ -723,6 +750,7 @@ class Compositor(context: Context, private val listener: Listener) {
             }
             GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
         }
+        if (keyboardOn && keyboardTex != 0) drawTexture(keyboardTex, keyboardX, keyboardY, keyboardW, keyboardH)
         if (bannerOn && bannerTex != 0) drawTexture(bannerTex, bannerX, bannerY, bannerW, bannerH)
         drawOverlay()
         EGL14.eglSwapBuffers(eglDisplay, window)

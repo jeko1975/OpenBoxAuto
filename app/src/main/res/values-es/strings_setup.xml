@@ -116,4 +116,8 @@
     <string name="setup_autostart_home">pantalla de inicio</string>
     <string name="setup_autostart_next_full">En la próxima sesión: %1$s a pantalla completa.</string>
     <string name="setup_autostart_next_split">En la próxima sesión: pantalla dividida, %1$s a la izquierda y %2$s a la derecha.</string>
+    <string name="setup_keyboard_title">Teclado en el coche</string>
+    <string name="setup_keyboard_dialog_title">Teclado en el coche (Android 11 o teléfono bloqueado)</string>
+    <string name="setup_keyboard_choice_aa">De Android Auto: pantalla completa, para escribir rápido</string>
+    <string name="setup_keyboard_choice_own">De OpenBoxAuto: la app sigue visible, una tecla cada vez</string>
 </resources>

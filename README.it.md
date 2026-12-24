@@ -2130,13 +2130,22 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           grafico, PDF) e sul DHU (cinque stili della scheda Meteo e cinque della scheda OBD, schermata Meteo, avvisi di liquido e
           ghiaccio, cambio di unita' a schermo acceso). **Non provati**: in auto; la preferenza di Android 14 e un telefono di un
           altro paese, solo nei test; le frasi a voce, solo nel testo.
-      - **Tastiera sull'auto anche con Android 11 e col telefono bloccato** (`car/CarKeyboard.kt`, `KeyboardScreen.kt`, `TextField.kt`): li' Android
+      - **Tastiera sull'auto anche con Android 11 e col telefono bloccato** (`car/CarKeyboard.kt`, `KeyPad.kt`, `KeyboardScreen.kt`, `TextField.kt`): li' Android
         rifiuta la tastiera del telefono sui riquadri (display non «fidato», la shell non ha `ADD_TRUSTED_DISPLAY`) e la
         apriva sul telefono. Ora, toccando un campo, si apre quella di Android Auto (`SearchTemplate`), col suo
         microfono; confermando, il testo arriva all'app come tasti. Dove la tastiera vera funziona non cambia niente.
         - **Telefono bloccato** (provato con Android 17): la tastiera del telefono si vedeva nel cruscotto ma non nelle app,
           perche' il blocco nasconde la sua finestra (`mPolicyVisibility=false` in `dumpsys window InputMethod`). Anche li'
           ora si apre quella di Android Auto; da sbloccato e nel cruscotto resta quella del telefono.
+        - **Due tastiere, a scelta** (nell'app, «Tastiera sull'auto», `KeyboardPrefs`): quella di Android Auto (di partenza), a
+          tutto schermo, col microfono e una freccia sua che passa alla tastiera del telefono e non si puo' togliere; o la nostra, disegnata
+          sul riquadro, con l'app visibile sopra e le lettere che arrivano subito.
+        - **Limite della nostra**: due tocchi a meno di mezzo secondo circa arrivano da Android Auto come un solo
+          `onScale(2.0)` con la posizione del primo (misurato col DHU, gearhead 18.2). La seconda lettera si perde: si scrive la prima e
+          compare «Un tasto alla volta». Per questo non e' quella di partenza.
+        - **La nostra in movimento** si chiude e non si apre («Per scrivere ferma l'auto, o usa Voce»).
+        - **Indietro**: chiusa la tastiera, si manda all'app un Indietro che chiude la sua, nascosta; senza, il primo Indietro
+          sembrava non fare niente. Non da bloccato: li' potrebbe arrivare all'app.
         - **Quando si apre**: dopo un tocco, se l'app del riquadro ha chiesto la tastiera (`dumpsys input_method`, letto solo
           fino al campo). Un tocco altrove con lo stesso campo attivo (Invia di una chat) non la riapre, un secondo tocco sul campo si'.
           Si riapre anche se l'app la chiede dopo il tocco: la casella al centro della scheda nuova di Chrome attiva lo stesso campo della barra.
@@ -2144,12 +2153,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - **Password**: restano sulla tastiera del telefono, in auto si leggerebbero in chiaro; un avviso lo dice.
         - Le lettere accentate sono tasti veri; emoji e altri alfabeti passano dagli appunti, che perdono quello che c'era.
           Da bloccato Android nega gli appunti: un avviso chiede di sbloccare il telefono.
-        - In movimento e' Android Auto a decidere se bloccarla. Nel registro mai il testo.
+        - In movimento, per la sua, e' Android Auto a decidere se bloccarla. Nel registro mai il testo.
         - Con lo schermo del telefono spento Android 11 non fa arrivare i tocchi alle app: niente tastiera finche' non si riaccende.
-        - Prove: `TextFieldTest`; il 24/12 sul Realme col DHU: ricerca delle Impostazioni e Chrome (campo, password, chat con
+        - Prove: `TextFieldTest`, `KeyPadTest`; il 24/12 sul Realme col DHU: ricerca delle Impostazioni e Chrome (campo, password, chat con
           Invia, barra degli indirizzi, annullamento, schermo diviso), accenti ed emoji con `DebugVoiceActivity --es keys`.
           Sul Pixel 7 bloccato: ricerca delle Impostazioni e di Maps, accenti, avviso per le emoji, anche a schermo spento.
-          **Non provati**: in auto, il microfono della tastiera, il blocco in movimento, Android 12-16.
+          Con le due tastiere, sul Realme: casella al centro della scheda nuova di Chrome dopo aver annullato, ricerca fino ai
+          risultati. Con la nostra anche la casella nella pagina di google.com, maiuscole, simboli, cancella, tocchi veloci e
+          velocita' simulata, password, schermo diviso e Home. Alla chiusura la tastiera del telefono, nascosta, puo'
+          correggere l'ultima parola («ci» → «Ci»).
+          **Non provati**: in auto, il microfono della tastiera, il blocco di quella di Android Auto in movimento, la nostra sul
+          Pixel, Android 12-16.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

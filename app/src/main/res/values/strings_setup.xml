@@ -116,4 +116,8 @@
     <string name="setup_autostart_home">home screen</string>
     <string name="setup_autostart_next_full">Next session: %1$s full screen.</string>
     <string name="setup_autostart_next_split">Next session: split screen, %1$s on the left and %2$s on the right.</string>
+    <string name="setup_keyboard_title">Keyboard in the car</string>
+    <string name="setup_keyboard_dialog_title">Keyboard in the car (Android 11, or phone locked)</string>
+    <string name="setup_keyboard_choice_aa">Android Auto\'s: full screen, for fast typing</string>
+    <string name="setup_keyboard_choice_own">OpenBoxAuto\'s: the app stays visible, one key at a time</string>
 </resources>

@@ -116,4 +116,8 @@
     <string name="setup_autostart_home">écran d\'accueil</string>
     <string name="setup_autostart_next_full">À la prochaine session : %1$s en plein écran.</string>
     <string name="setup_autostart_next_split">À la prochaine session : écran partagé, %1$s à gauche et %2$s à droite.</string>
+    <string name="setup_keyboard_title">Clavier dans la voiture</string>
+    <string name="setup_keyboard_dialog_title">Clavier dans la voiture (Android 11 ou téléphone verrouillé)</string>
+    <string name="setup_keyboard_choice_aa">D\'Android Auto : plein écran, pour écrire vite</string>
+    <string name="setup_keyboard_choice_own">D\'OpenBoxAuto : l\'appli reste visible, une touche à la fois</string>
 </resources>

@@ -6,7 +6,7 @@ import kotlin.math.abs
 /**
  * Il campo di testo attivo in un riquadro, letto da `dumpsys input_method`. Serve solo dove la tastiera del
  * telefono sui riquadri non si vede: Android 11 la rifiuta (OpenBoxService.showImeHere), e col telefono bloccato
- * Android la nasconde. Li' la mostra Android Auto ([KeyboardScreen]) e il testo si manda all'app come tasti.
+ * Android la nasconde. Li' ne disegniamo una noi ([CarKeyboard]) e il testo si manda all'app come tasti.
  */
 data class TextField(
     val inputType: Int,

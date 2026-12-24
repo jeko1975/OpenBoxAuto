@@ -305,6 +305,8 @@ class MainActivity : ComponentActivity() {
         returnRow = PhoneUi.row(car, R.drawable.ic_phone, PhoneUi.LAVENDER, getString(R.string.phone_return_title),
             phoneReturnLabel()) { choosePhoneReturn(returnRow) }
         dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, getString(R.string.setup_dock_title), dockLabel()) { chooseDock() }
+        lateinit var keyboardRow: PhoneUi.Row
+        keyboardRow = PhoneUi.row(car, R.drawable.ic_keyboard, PhoneUi.LAVENDER, getString(R.string.setup_keyboard_title), keyboardLabel()) { chooseKeyboard(keyboardRow) }
         if (DrivingPrefs.SWITCH_AVAILABLE) {
             PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, getString(R.string.setup_video_motion_title),
                 getString(R.string.setup_video_motion_off),
@@ -555,6 +557,21 @@ class MainActivity : ComponentActivity() {
             .setSingleChoiceItems(labels, if (DockPrefs.enabled(this)) 1 else 0) { d, which ->
                 DockPrefs.set(this, which == 1)
                 dockRow?.subtitle?.text = dockLabel()
+                d.dismiss()
+            }
+            .setNegativeButton(getString(R.string.setup_cancel), null)
+            .show()
+    }
+
+    private fun keyboardLabel() = getString(if (KeyboardPrefs.own(this)) R.string.setup_keyboard_choice_own else R.string.setup_keyboard_choice_aa)
+
+    private fun chooseKeyboard(row: PhoneUi.Row) {
+        val labels = arrayOf(getString(R.string.setup_keyboard_choice_aa), getString(R.string.setup_keyboard_choice_own))
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setup_keyboard_dialog_title))
+            .setSingleChoiceItems(labels, if (KeyboardPrefs.own(this)) 1 else 0) { d, which ->
+                KeyboardPrefs.set(this, which == 1)
+                row.subtitle?.text = keyboardLabel()
                 d.dismiss()
             }
             .setNegativeButton(getString(R.string.setup_cancel), null)

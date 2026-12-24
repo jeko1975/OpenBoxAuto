@@ -3,7 +3,6 @@ package dev.openboxauto
 import android.app.Activity
 import android.os.Bundle
 import dev.openboxauto.car.SurfaceRenderer
-import dev.openboxauto.car.TextField
 
 /**
  * Solo build di debug: passa un comando vocale gia' trascritto alla sessione dell'auto,
@@ -14,7 +13,7 @@ import dev.openboxauto.car.TextField
  * Con `--ez edit true` (senza text) preme «Modifica» della linguetta: accende o spegne la
  * modifica del cruscotto nel riquadro attivo, che dal PC non si raggiunge con i tocchi.
  *
- * Con `--es keys "perché 👍" --ei display N` scrive nel campo attivo del display, come la tastiera dell'auto
+ * Con `--es keys "perché 👍"` scrive nel campo attivo, come la tastiera dell'auto (che dev'essere aperta)
  * ([dev.openboxauto.car.CarKeyboard]): accenti ed emoji dal DHU non si digitano.
  */
 class DebugVoiceActivity : Activity() {
@@ -28,7 +27,7 @@ class DebugVoiceActivity : Activity() {
                 renderer.toggleEdit()
             }
             intent.hasExtra("keys") && renderer != null ->
-                renderer.keyboard.type(intent.getIntExtra("display", -1), TextField(1, 0, ""), intent.getStringExtra("keys")!!)
+                renderer.keyboard.write(intent.getStringExtra("keys")!!)
             text == null -> Diag.log("Comando di prova: manca --es text")
             renderer == null -> Diag.log("Comando di prova: nessuna sessione dell'auto")
             else -> {

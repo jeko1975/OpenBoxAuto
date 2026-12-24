@@ -116,4 +116,8 @@
     <string name="setup_autostart_home">Startbildschirm</string>
     <string name="setup_autostart_next_full">Nächste Sitzung: %1$s im Vollbild.</string>
     <string name="setup_autostart_next_split">Nächste Sitzung: geteilter Bildschirm, %1$s links und %2$s rechts.</string>
+    <string name="setup_keyboard_title">Tastatur im Auto</string>
+    <string name="setup_keyboard_dialog_title">Tastatur im Auto (Android 11 oder Handy gesperrt)</string>
+    <string name="setup_keyboard_choice_aa">Von Android Auto: Vollbild, für schnelles Tippen</string>
+    <string name="setup_keyboard_choice_own">Von OpenBoxAuto: die App bleibt sichtbar, eine Taste nach der anderen</string>
 </resources>

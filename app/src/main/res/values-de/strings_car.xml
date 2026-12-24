@@ -139,4 +139,6 @@
     <string name="car_keyboard_hint">Hier schreiben</string>
     <string name="car_keyboard_password">Passwörter auf dem Handy eingeben</string>
     <string name="car_keyboard_locked">Zum Schreiben dieser Zeichen das Handy entsperren</string>
+    <string name="car_keyboard_moving">Zum Schreiben anhalten oder Sprache nutzen</string>
+    <string name="car_keyboard_slower">Eine Taste nach der anderen</string>
 </resources>

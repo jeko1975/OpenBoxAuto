@@ -106,6 +106,7 @@ class SurfaceRenderer(
         val c = compositor ?: return@OnSharedPreferenceChangeListener
         val reserve = dockReserve(on)
         banner.setReserve(reserve)
+        keyboard.setReserve(reserve)
         Thread {
             runCatching { c.setReservedRight(reserve) }.onFailure { Diag.error("dock", it) }
             Diag.log(if (on) "Dock acceso: ${reserve}px a destra" else "Dock spento")
@@ -123,6 +124,7 @@ class SurfaceRenderer(
     private val motion = MotionMonitor(carContext) {
         refreshVideoGuard()
         banner.refresh() // in movimento l'avviso del messaggio perde il testo
+        keyboard.onMotion()
     }
 
     /** Interruttore "Mostra video in movimento" cambiato dal telefono. */
@@ -280,9 +282,12 @@ class SurfaceRenderer(
         if (c != null) c.setBanner(bitmap, x, y) else bitmap?.recycle()
     }
 
-    /** Tastiera di Android Auto per i campi di testo, dove quella del telefono sui riquadri non si vede. */
-    val keyboard = CarKeyboard(carContext) { text ->
+    /** Tastiera nostra (o di Android Auto: [dev.openboxauto.KeyboardPrefs]) per i campi di testo, dove quella del telefono sui riquadri non si vede. */
+    val keyboard: CarKeyboard = CarKeyboard(carContext, { motion.moving }, { text ->
         runCatching { CarToast.makeText(carContext, tr(text), CarToast.LENGTH_LONG).show() }
+    }) { bitmap, x, y ->
+        val c = compositor
+        if (c != null) c.setKeyboard(bitmap, x, y) else bitmap?.recycle()
     }
 
     /** Leggi e Rispondi sulla striscia dei messaggi. */
@@ -454,6 +459,7 @@ class SurfaceRenderer(
                 rail.setDock(dockOn)
                 rail.setSurface(width, height, dpi)
                 banner.setSurface(width, height, dpi, dockReserve(dockOn))
+                keyboard.setSurface(width, height, dpi, dockReserve(dockOn))
                 showWaitingAlerts()
                 runAutoStart()
                 refreshVideoGuard()
@@ -513,6 +519,7 @@ class SurfaceRenderer(
 
     fun toggleSplit() {
         val c = compositor ?: return
+        keyboard.close()
         val on = !c.split
         val added = runCatching { c.setSplit(on) }
             .onFailure { Diag.error("schermo diviso", it) }.getOrDefault(-1)
@@ -643,7 +650,7 @@ class SurfaceRenderer(
         val c = compositor ?: return
         val id = c.displayId(c.focusedPane)
         if (id < 0) return
-        keyboard.onBack()
+        if (keyboard.onBack()) return
         runCatching { ServiceBridge.service?.injectKey(id, KeyEvent.KEYCODE_BACK) }
             .onFailure { Diag.error("tasto indietro", it) }
     }
@@ -657,6 +664,7 @@ class SurfaceRenderer(
     private val launcher = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun launchOn(displayId: Int, component: String) {
+        mainHandler.post { keyboard.close() } // un'altra schermata: il campo di prima non c'e' piu'
         val service = ServiceBridge.service ?: return
         launcher.execute {
             runCatching { service.launch(displayId, component) }
@@ -839,6 +847,7 @@ class SurfaceRenderer(
         val c = compositor
         if (c != null && rail.onClick(x, y)) return
         if (c != null && banner.onClick(x, y)) return
+        if (c != null && keyboard.onClick(x, y)) return
         if (c != null && c.split) {
             if (c.isOnDivider(x)) {
                 c.dividerActive = !c.dividerActive
@@ -886,6 +895,7 @@ class SurfaceRenderer(
     }
 
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
+        if (compositor != null && keyboard.onQuickTaps(focusX, focusY)) return
         Diag.log("Pinch x$scaleFactor")
     }
 
@@ -893,6 +903,7 @@ class SurfaceRenderer(
         Diag.log("Area visibile: $visibleArea")
         view?.setVisibleArea(visibleArea, width, height)
         banner.setVisibleArea(visibleArea)
+        keyboard.setVisibleArea(visibleArea)
         anchorY = visibleArea.exactCenterY()
         touch.setAnchor(visibleArea.exactCenterX(), anchorY)
     }

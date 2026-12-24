@@ -150,4 +150,6 @@
     <string name="car_keyboard_hint">Type here</string>
     <string name="car_keyboard_password">Type passwords on the phone</string>
     <string name="car_keyboard_locked">Unlock the phone to type these characters</string>
+    <string name="car_keyboard_moving">Stop the car to type, or use Voice</string>
+    <string name="car_keyboard_slower">One key at a time</string>
 </resources>
