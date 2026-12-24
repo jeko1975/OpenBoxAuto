@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-24 — Distributori: in una scheda stretta non si vedeva il giorno del prezzo, fuori dall'italiano (commit 5c1f14d)
+
+- **Sintomo**: coi distributori italiani e il telefono in tedesco, spagnolo, francese o inglese si leggeva «Selbstbedien…» e il giorno
+  del prezzo spariva. Trovato provando la prima riga accorciata, non segnalato.
+- **Causa**: la riga scriveva prima self o servito e poi il giorno; fuori dall'italiano quelle parole sono lunghe e si taglia in fondo.
+- **Correzione**: `FuelStopsView` misura le righe; se in una «servizio · giorno» non ci sta nemmeno col carattere piu' piccolo, il giorno
+  passa davanti in tutto l'elenco.
+- **Prova**: Realme (Android 11) sul DHU nelle cinque lingue; in italiano l'immagine e' identica a prima. Nessun test automatico: e'
+  una misura a schermo.
+
 ## 2026-12-24 — La scheda Meteo teneva il cruscotto a 30 fotogrammi al secondo (commit 1793841)
 
 - **Sintomo**: trovato misurando le schede. Col Meteo in vista il telefono spendeva piu' di un core in piu', quasi tutto fuori dall'app:
