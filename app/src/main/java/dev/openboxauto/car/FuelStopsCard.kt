@@ -205,7 +205,7 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
     }
 
     private fun line(c: Canvas, s: String, x: Float, y: Float, size: Float, maxW: Float, color: Int,
-                     face: Typeface = Typeface.DEFAULT, align: Paint.Align = Paint.Align.LEFT, minSize: Float = 9 * d) {
+                     face: Typeface = Typeface.DEFAULT, align: Paint.Align = Paint.Align.LEFT, minSize: Float = MIN_TEXT * d) {
         if (maxW <= 0 || s.isEmpty()) return
         text.typeface = face; text.textAlign = align; text.color = color; text.textSize = size
         val w = text.measureText(s)
@@ -225,6 +225,17 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
         text.textSize = big
         val shown = stops.take(rows())
         val priceW = min(shown.maxOfOrNull { text.measureText(FuelPrefs.money(it.offer.price, true, 3)) } ?: 0f, w * 0.34f)
+        // Dove finisce la distanza, prima della freccia, e dove comincia l'insegna.
+        val ah = min(10 * d, rowH * 0.28f)
+        val right = w - 10 * d - ah * 0.5f
+        val x = priceW + 10 * d
+        val dayFirst = shown.any { s ->
+            text.typeface = Typeface.DEFAULT
+            text.textSize = name
+            val room = right - min(text.measureText(FuelStopsCard.distance(context, s.km)), w * 0.26f) - 8 * d - x
+            text.textSize = min(MIN_TEXT * d, sub)
+            !s.old && s.offer.self != null && text.measureText("${how(s)} · ${FuelPrefs.shortDay(s.offer.day)}") > room
+        }
         shown.forEachIndexed { i, s ->
             val y = i * rowH
             val mid = y + rowH / 2
@@ -236,30 +247,34 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
             if (i > 0) { fill.color = 0x14FFFFFF; c.drawRect(0f, y, w, y + 1 * d, fill) }
             line(c, FuelPrefs.money(s.offer.price, true, 3), 0f, mid + big * 0.35f, big, priceW + 1, if (s.old) ObdUi.OFF else Color.WHITE, Typeface.DEFAULT_BOLD)
             // Freccia: si tocca per andarci.
-            val ah = min(10 * d, rowH * 0.28f)
             stroke.color = 0x88FFFFFF.toInt()
             stroke.strokeWidth = max(1.8f * d, ah * 0.16f)
             path.reset()
             path.moveTo(w - 2 * d - ah * 0.5f, mid - ah / 2); path.lineTo(w - 2 * d, mid); path.lineTo(w - 2 * d - ah * 0.5f, mid + ah / 2)
             c.drawPath(path, stroke)
             val km = FuelStopsCard.distance(context, s.km)
-            val right = w - 10 * d - ah * 0.5f
             line(c, km, right, mid + name * 0.35f, name, w * 0.26f, FuelStopsCard.ACCENT, align = Paint.Align.RIGHT)
-            val x = priceW + 10 * d
             val room = right - text.measureText(km) - 8 * d - x
             line(c, s.station.brand, x, mid - sub * 0.12f, name, room, Color.WHITE, Typeface.DEFAULT_BOLD)
-            line(c, subtitle(s), x, mid + sub * 1.08f, sub, room, if (s.old) FuelView.AMBER else ObdUi.OFF)
+            line(c, subtitle(s, dayFirst), x, mid + sub * 1.08f, sub, room, if (s.old) FuelView.AMBER else ObdUi.OFF)
         }
     }
 
-    /** Un prezzo vecchio lo dice per primo, e fuori dall'Italia il giorno: nelle schede strette il resto si taglia. */
-    private fun subtitle(s: FuelStop): String {
-        // Al confine l'elenco mescola due paesi: si dice di quale e' ognuno.
+    /** Come si paga o che carburante e'; al confine l'elenco mescola due paesi, e si dice di quale e' ognuno. */
+    private fun how(s: FuelStop): String {
         val country = s.station.country.name.takeIf { stops.any { o -> o.station.country != s.station.country } }
-        val how = listOfNotNull(country, FuelStopsCard.how(s.offer)).joinToString(" ")
+        return listOfNotNull(country, FuelStopsCard.how(s.offer)).joinToString(" ")
+    }
+
+    /**
+     * Un prezzo vecchio lo dice per primo, e fuori dall'Italia il giorno; in Italia il giorno passa davanti
+     * ([dayFirst]) solo se in fondo si taglierebbe, come con «Selbstbedienung» in una scheda stretta.
+     */
+    private fun subtitle(s: FuelStop, dayFirst: Boolean): String {
+        val how = how(s)
         val told = when {
             s.old -> listOf(tr(R.string.stations_days_ago, s.ageDays), how)
-            s.offer.self == null -> listOf(FuelPrefs.shortDay(s.offer.day), how)
+            dayFirst || s.offer.self == null -> listOf(FuelPrefs.shortDay(s.offer.day), how)
             else -> listOf(how, FuelPrefs.shortDay(s.offer.day))
         }
         return (told + listOfNotNull(tr(R.string.stations_highway).takeIf { s.station.highway })).joinToString(" · ")
@@ -267,6 +282,8 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
 
     private companion object {
         const val MIN_ROWS = 3
+        /** Il carattere piu' piccolo (dp) prima di tagliare. */
+        const val MIN_TEXT = 9
         /** Sotto questa altezza (dp) una riga non si legge e non si tocca bene. */
         const val MIN_ROW = 32
     }

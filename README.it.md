@@ -2517,6 +2517,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         piu' a scatti), gli altri stili, la dashboard del telefono.
       - **Distributori: prima riga piu' corta in tedesco e spagnolo** («bis 10 km Luftlinie», «10 km en línea recta»), che nelle schede strette
         si tagliava. Misurata col carattere del telefono anche con «Autogas (LPG)» e 50 km, e vista sul Realme col DHU nelle due lingue.
+      - **Distributori: il giorno del prezzo si vede in tutte le lingue** (`FuelStopsCard.kt`). Coi dati italiani, in una scheda stretta,
+        «Selbstbedienung», «Autoservicio», «Libre-service» e «Self-service» lo spingevano fuori. Ora, se anche una sola riga non ci sta col
+        carattere piu' piccolo, in tutto l'elenco il giorno passa davanti e si taglia semmai il servizio. In italiano ci sta: resta «Self · 22/12».
+        Visto il 24/12 sul Realme col DHU: tedesco, spagnolo, francese e inglese col giorno intero; italiano identico punto per punto, a 10 e a
+        50 km. **Non provati** la dashboard del telefono e un elenco al confine con distributori italiani in un'altra lingua.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
