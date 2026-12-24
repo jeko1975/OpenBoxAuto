@@ -91,10 +91,8 @@ object Parking {
                 val was = previous
                 previous = type
                 val connected = { t: Int? -> t == CarConnection.CONNECTION_TYPE_PROJECTION || t == CarConnection.CONNECTION_TYPE_NATIVE }
-                if (connected(was) && !connected(type)) {
-                    carDisconnected(app, "connessione chiusa")
-                    dev.openboxauto.radio.Radio.pause() // se no continua dal telefono in tasca
-                }
+                if (connected(was) && !connected(type)) carDisconnected(app, "connessione chiusa")
+                dev.openboxauto.radio.RadioResume.onConnection(connected(type)) // si ferma con l'auto, e se si vuole riparte
                 ParkTimer.onConnection(app, connected(type)) // l'auto riparte: la sosta e' finita
             }
         }.onFailure { Diag.error("parcheggio: stato della connessione", it) }

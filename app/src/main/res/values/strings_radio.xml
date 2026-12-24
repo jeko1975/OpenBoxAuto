@@ -82,4 +82,7 @@
     <string name="radio_set_card">Card style</string>
     <string name="radio_set_tuner">Tuner style</string>
     <string name="radio_set_size">Card size</string>
+    <string name="radio_listen">Listening</string>
+    <string name="radio_auto_resume">Resume by itself in the car, if it was playing when the car disconnected</string>
+    <string name="radio_waiting_net">Waiting for the internet…</string>
 </resources>

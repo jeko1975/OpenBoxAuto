@@ -51,6 +51,9 @@ import kotlin.concurrent.thread
 object Radio {
     enum class State { OFF, CONNECTING, PLAYING, PAUSED, FAILED }
 
+    /** Chi l'ha fermata: un tocco nell'app, un comando da fuori (volante, Android Auto), le casse staccate, un'altra app, l'auto scollegata. */
+    enum class By { USER, SESSION, NOISY, OTHER_APP, CAR }
+
     private const val GIVE_UP_MS = 5 * 60_000L
     /** Se la radio non e' mai partita si rinuncia prima: quasi sempre e' lei che non trasmette. */
     private const val GIVE_UP_START_MS = 25_000L
@@ -63,6 +66,12 @@ object Radio {
     var song = ""
         private set
     @StringRes var problem: Int? = null
+        private set
+
+    /** Chi l'ha fermata l'ultima volta e quando; null mentre suona. */
+    var pausedBy: By? = null
+        private set
+    var pausedAt = 0L
         private set
 
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
@@ -99,6 +108,7 @@ object Radio {
         refreshed = false
         netWorks = false
         problem = null
+        pausedBy = null
         main.removeCallbacks(retry)
         Diag.log("Radio: ${s.name} (${if (s.hls) "HLS" else s.quality})")
         set(State.CONNECTING)
@@ -114,8 +124,10 @@ object Radio {
         return true
     }
 
-    fun pause() {
+    fun pause(by: By = By.USER) {
         if (!on) return
+        pausedBy = by
+        pausedAt = SystemClock.elapsedRealtime()
         main.removeCallbacks(retry)
         song = ""
         player?.stop()
@@ -137,6 +149,7 @@ object Radio {
     fun stop(why: String) {
         if (state == State.OFF) return
         Diag.log("Radio: spenta ($why)")
+        if (on) { pausedBy = By.USER; pausedAt = SystemClock.elapsedRealtime() }
         main.removeCallbacks(retry)
         player?.release()
         player = null
@@ -205,8 +218,9 @@ object Radio {
         override fun onPlayWhenReadyChanged(play: Boolean, reason: Int) {
             if (!play && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
                     reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)) {
-                Diag.log("Radio: in pausa (${if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) "audio a un'altra app" else "casse staccate"})")
-                pause()
+                val other = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+                Diag.log("Radio: in pausa (${if (other) "audio a un'altra app" else "casse staccate"})")
+                pause(if (other) By.OTHER_APP else By.NOISY)
             }
         }
 
@@ -264,7 +278,7 @@ object Radio {
     private fun set(s: State) {
         val was = state
         state = s
-        if (was != s) RadioService.stateChanged()
+        if (was != s) { RadioService.stateChanged(); RadioResume.radioChanged() }
         publish()
     }
 
@@ -280,7 +294,10 @@ object Radio {
         session = m
         m.setCallback(object : MediaSession.Callback() {
             override fun onPlay() { resume() }
-            override fun onPause() = pause()
+            override fun onPause() {
+                Diag.log("Radio: pausa da ${runCatching { m.currentControllerInfo.packageName }.getOrNull()}")
+                pause(By.SESSION)
+            }
             override fun onStop() = stop("comando")
             override fun onSkipToNext() = step(1)
             override fun onSkipToPrevious() = step(-1)

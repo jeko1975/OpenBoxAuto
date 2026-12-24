@@ -82,4 +82,7 @@
     <string name="radio_set_card">Stile della scheda</string>
     <string name="radio_set_tuner">Stile del sintonizzatore</string>
     <string name="radio_set_size">Misura della scheda</string>
+    <string name="radio_listen">Ascolto</string>
+    <string name="radio_auto_resume">Riparte da sola in auto, se suonava quando l’auto si è scollegata</string>
+    <string name="radio_waiting_net">Aspetto la rete…</string>
 </resources>

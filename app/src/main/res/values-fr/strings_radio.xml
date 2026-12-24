@@ -82,4 +82,7 @@
     <string name="radio_set_card">Style de la carte</string>
     <string name="radio_set_tuner">Style du tuner</string>
     <string name="radio_set_size">Taille de la carte</string>
+    <string name="radio_listen">Écoute</string>
+    <string name="radio_auto_resume">Reprendre seule en voiture, si elle jouait à la déconnexion</string>
+    <string name="radio_waiting_net">J’attends le réseau…</string>
 </resources>

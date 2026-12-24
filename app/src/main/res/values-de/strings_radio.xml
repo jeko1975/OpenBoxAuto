@@ -82,4 +82,7 @@
     <string name="radio_set_card">Stil der Karte</string>
     <string name="radio_set_tuner">Stil des Tuners</string>
     <string name="radio_set_size">Größe der Karte</string>
+    <string name="radio_listen">Wiedergabe</string>
+    <string name="radio_auto_resume">Im Auto von selbst weiterspielen, wenn es beim Trennen lief</string>
+    <string name="radio_waiting_net">Warte auf das Netz…</string>
 </resources>

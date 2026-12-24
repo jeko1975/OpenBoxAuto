@@ -723,6 +723,7 @@ object CardSettings {
             rows += "${a.getString(R.string.radio_set_size)}: ${WidgetPrefs.sizeLabel(RadioSize.get(a))}" to { chooseRadioSize(a, onChosen) }
         }
         rows += "${a.getString(R.string.radio_set_tuner)}: ${RadioStyle.tuner(a).label}" to { chooseRadioStyle(a, true, onChosen) }
+        rows += a.getString(R.string.radio_listen) to { chooseRadioListening(a) }
         rows += a.getString(R.string.radio_country) to { chooseCountries(a, onChosen) }
         rows += (a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: "")) to {
             radioToast(a.getString(R.string.radio_loading)); fetchRadios(a, true, onChosen)
@@ -733,6 +734,19 @@ object CardSettings {
             .setTitle(prefs.countries(a).joinToString { prefs.countryName(it) })
             .setItems(rows.map { it.first }.toTypedArray()) { _, which -> rows[which].second() }
             .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Come si comporta la radio in viaggio: interruttori, di base spenti. */
+    private fun chooseRadioListening(a: Activity) {
+        val resume = dev.openboxauto.radio.RadioResume
+        val rows = listOf<Triple<Int, Boolean, (Boolean) -> Unit>>(
+            Triple(R.string.radio_auto_resume, resume.enabled(a)) { resume.enable(a, it) },
+        )
+        AlertDialog.Builder(a)
+            .setTitle(R.string.radio_listen)
+            .setMultiChoiceItems(rows.map { a.getString(it.first) }.toTypedArray(), BooleanArray(rows.size) { rows[it].second }) { _, i, on -> rows[i].third(on) }
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 

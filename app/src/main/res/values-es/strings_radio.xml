@@ -82,4 +82,7 @@
     <string name="radio_set_card">Estilo de la tarjeta</string>
     <string name="radio_set_tuner">Estilo del sintonizador</string>
     <string name="radio_set_size">Tamaño de la tarjeta</string>
+    <string name="radio_listen">Escucha</string>
+    <string name="radio_auto_resume">Seguir sola en el coche, si sonaba al desconectarse</string>
+    <string name="radio_waiting_net">Espero la red…</string>
 </resources>
