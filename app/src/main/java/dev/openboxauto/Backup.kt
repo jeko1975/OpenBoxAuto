@@ -28,7 +28,7 @@ import java.util.zip.ZipOutputStream
  * Il file e' uno zip con:
  * - "openboxauto-backup.json": formato, versione del formato, versione dell'app, data, e tutte
  *   le SharedPreferences "openbox*" con il tipo di ogni valore (cosi' entrano da sole anche le
- *   impostazioni aggiunte in futuro);
+ *   impostazioni aggiunte in futuro; anche le schermate delle altre auto, [CarScreens], col solo id dell'auto);
  * - "car_bg/<nome>.jpg": le immagini di sfondo della raccolta (fino a [MAX_IMAGES_BYTES]);
  * - "kitt_sounds/<slot>": i suoni scelti dall'utente per il cruscotto K.I.T.T. (stesso limite);
  * - "trips.json": il diario dei viaggi ([TripLog]), solo con la sua casella; al ripristino i viaggi
@@ -191,7 +191,7 @@ object Backup {
 
     private fun isOurPrefs(name: String) = name.startsWith(PREFS_PREFIX) && NAME_RE.matches(name)
 
-    private fun encode(v: Any?): JSONObject? = when (v) {
+    internal fun encode(v: Any?): JSONObject? = when (v) {
         is String -> JSONObject().put("type", "string").put("value", v)
         is Int -> JSONObject().put("type", "int").put("value", v)
         is Long -> JSONObject().put("type", "long").put("value", v)
@@ -467,7 +467,10 @@ object Backup {
         val favorites = apps(savedString(p, main, "favorites"))
         val autostart = AUTOSTART_APP_KEYS.filter { it == "left" || it == "right" }
             .mapNotNull { savedString(p, AUTOSTART_PREFS, it) }
-        val missing = (favorites + autostart).filterNot { AutoStartPrefs.isInstalled(context, it) }
+        val otherCars = p.json.getJSONObject("prefs").optJSONObject(main)?.keys()?.asSequence().orEmpty()
+            .filter { it.startsWith(CarScreens.PREFIX) }.mapNotNull { savedString(p, main, it) }
+            .flatMap { apps(CarScreens.textIn(it, LauncherPrefs.KEY_FAV)) }.toList()
+        val missing = (favorites + autostart + otherCars).filterNot { AutoStartPrefs.isInstalled(context, it) }
             .map { pkg(it) }.distinct()
 
         val bg = savedString(p, main, "car_bg")
@@ -578,6 +581,12 @@ object Backup {
                 str(apps(v).filter { AutoStartPrefs.isInstalled(context, it) }.joinToString("\n"))
             file == LauncherPrefs.PREFS && key == "car_bg" && plan.backgroundLost -> null
             file == LauncherPrefs.PREFS && key == Garage.KEY_CARS -> str(garageWithLocalPrivate(context, v))
+            // Schermata di un'auto non in uso: dentro ci sono le stesse chiavi, con le stesse correzioni.
+            file == LauncherPrefs.PREFS && key.startsWith(CarScreens.PREFIX) -> CarScreens.adjusted(v) { k, o1 ->
+                val bg = if (k == CarTheme.KEY_BG) o1.optString("value") else ""
+                if (k == CarTheme.KEY_BG) o1.takeIf { !bg.startsWith("img:") || CarTheme.imageFileOf(context, bg.removePrefix("img:")).isFile }
+                else adjust(context, file, k, o1, plan)
+            }?.let(::str)
             file == AUTOSTART_PREFS && key in AUTOSTART_APP_KEYS ->
                 o.takeIf { AutoStartPrefs.isInstalled(context, v) }
             else -> o
@@ -588,7 +597,7 @@ object Backup {
      * Il tipo e' quello che la chiave ha gia' su questo telefono (se c'e'). Con un altro tipo
      * l'app si chiuderebbe leggendola, a ogni avvio: meglio il valore predefinito.
      */
-    private fun sameType(here: Any?, o: JSONObject): Boolean = when (here) {
+    internal fun sameType(here: Any?, o: JSONObject): Boolean = when (here) {
         null -> true
         is String -> "string"
         is Int -> "int"
@@ -599,7 +608,7 @@ object Backup {
         else -> null
     }.let { it == true || it == o.optString("type") }
 
-    private fun put(e: SharedPreferences.Editor, key: String, o: JSONObject) {
+    internal fun put(e: SharedPreferences.Editor, key: String, o: JSONObject) {
         when (o.optString("type")) {
             "string" -> e.putString(key, o.optString("value"))
             "int" -> e.putInt(key, o.optInt("value"))
@@ -657,11 +666,7 @@ object Backup {
         val refuels = Refuels.restore(context, p.refuels) // dopo i viaggi: rifa' anche la correzione della stima
 
         // Widget Android di questo telefono che il ripristino ha tolto dalle schermate: si liberano.
-        val known = WidgetPrefs.allAndroidIds(context)
-        runCatching {
-            val host = CarWidgetHost.host(context)
-            host.appWidgetIds.filter { it !in known }.forEach { runCatching { host.deleteAppWidgetId(it) } }
-        }
+        CarScreens.freeWidgets(context)
 
         Diag.log("Backup ripristinato (app ${plan.appVersion}): ${plan.settings} impostazioni, ${plan.images} immagini, $trips viaggi aggiunti, guasti di $faults auto, $refuels rifornimenti" +
             (if (plan.missingApps.isNotEmpty()) ", app saltate: ${plan.missingApps.joinToString()}" else "") +

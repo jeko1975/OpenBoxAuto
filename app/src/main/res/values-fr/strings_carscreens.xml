@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: schermata diversa per ogni auto (CarScreens). -->
+<resources>
+    <string name="carscreens_section">Écran de la voiture</string>
+    <string name="carscreens_title">Un écran différent pour chaque voiture</string>
+    <string name="carscreens_off">Désactivé : toutes les voitures ont le même. En l\'activant, chacune part de l\'écran actuel.</string>
+    <string name="carscreens_on">Activé : les changements ne valent que pour la voiture utilisée.</string>
+    <string name="carscreens_hint">Pour chaque voiture : cartes, ordre, tailles, styles, fond et couleurs, zoom, dock, applis et radios favorites. Identiques pour toutes : destinations, domotique, démarrage automatique, alertes, historiques et cartes choisies pour le téléphone.</string>
+    <string name="carscreens_copy">Copier l\'écran d\'une voiture à une autre</string>
+    <string name="carscreens_copy_from">De quelle voiture</string>
+    <string name="carscreens_copy_to">Vers quelle voiture</string>
+    <string name="carscreens_copy_confirm">L\'écran de « %1$s » est copié sur « %2$s ». L\'écran actuel de « %2$s » est perdu.</string>
+    <string name="carscreens_copy_do">Copier</string>
+    <string name="carscreens_copied">Écran de « %s » mis à jour</string>
+    <string name="carscreens_off_title">Un seul écran pour toutes ?</string>
+    <string name="carscreens_off_confirm">L\'écran de « %1$s » reste pour toutes. Vous perdez celui de : %2$s.</string>
+    <string name="carscreens_off_do">Désactiver</string>
+    <string name="carscreens_whose">Écran de : %s</string>
+    <string name="carscreens_remove_note">Son écran est supprimé aussi.</string>
+</resources>

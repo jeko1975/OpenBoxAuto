@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: schermata diversa per ogni auto (CarScreens). -->
+<resources>
+    <string name="carscreens_section">Schermata dell\'auto</string>
+    <string name="carscreens_title">Schermata diversa per ogni auto</string>
+    <string name="carscreens_off">Spenta: tutte le auto hanno la stessa. Accendendola ognuna parte da quella di adesso.</string>
+    <string name="carscreens_on">Accesa: le modifiche valgono solo per l\'auto in uso.</string>
+    <string name="carscreens_hint">Per ogni auto: schede, ordine, misure, stili, sfondo e colori, zoom, dock, app e radio preferite. Restano uguali per tutte: destinazioni, Domotica, avvio automatico, avvisi, storici e le schede scelte per il telefono.</string>
+    <string name="carscreens_copy">Copia la schermata da un\'auto a un\'altra</string>
+    <string name="carscreens_copy_from">Da quale auto</string>
+    <string name="carscreens_copy_to">A quale auto</string>
+    <string name="carscreens_copy_confirm">La schermata di «%1$s» si copia su «%2$s». Quella di adesso di «%2$s» si perde.</string>
+    <string name="carscreens_copy_do">Copia</string>
+    <string name="carscreens_copied">Schermata di «%s» aggiornata</string>
+    <string name="carscreens_off_title">Una schermata per tutte?</string>
+    <string name="carscreens_off_confirm">Resta per tutte la schermata di «%1$s». Si perde quella di: %2$s.</string>
+    <string name="carscreens_off_do">Spegni</string>
+    <string name="carscreens_whose">Schermata di: %s</string>
+    <string name="carscreens_remove_note">Si cancella anche la sua schermata.</string>
+</resources>

@@ -9,6 +9,8 @@ import java.io.File
 /** Preferenze in memoria, con la stessa severita' di Android sui tipi (ClassCastException). */
 class FakePrefs : SharedPreferences {
     val map = HashMap<String, Any>()
+    /** Chiavi di ogni scrittura, per le prove di cio' che deve cambiare insieme. */
+    var onCommit: ((Set<String>) -> Unit)? = null
 
     override fun getAll(): MutableMap<String, *> = HashMap(map)
     @Suppress("UNCHECKED_CAST")
@@ -35,7 +37,7 @@ class FakePrefs : SharedPreferences {
         override fun putBoolean(key: String?, value: Boolean) = put(key, value)
         override fun remove(key: String?) = put(key, null)
         override fun clear() = apply { map.keys.forEach { changes[it] = null } }
-        override fun commit(): Boolean { changes.forEach { (k, v) -> if (v == null) map.remove(k) else map[k] = v }; return true }
+        override fun commit(): Boolean { onCommit?.invoke(changes.keys.toSet()); changes.forEach { (k, v) -> if (v == null) map.remove(k) else map[k] = v }; return true }
         override fun apply() { commit() }
     }
 }

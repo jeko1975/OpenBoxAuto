@@ -61,6 +61,7 @@ class WidgetCenterActivity : Activity() {
         }
         val hint = TextView(this).apply {
             text = getString(if (phone) R.string.dash_wc_hint_phone else R.string.dash_wc_hint_car)
+            carHint = this
             textSize = 13f
             setTextColor(PhoneUi.MUTED)
             setPadding(0, pad / 4, 0, pad)
@@ -107,6 +108,26 @@ class WidgetCenterActivity : Activity() {
     override fun onResume() {
         super.onResume()
         music.text = getString(if (MediaListener.isEnabled(this)) R.string.dash_wc_music_on else R.string.dash_wc_music_off)
+        refreshCar()
+        LauncherPrefs.prefs(this).registerOnSharedPreferenceChangeListener(carListener)
+    }
+
+    override fun onPause() {
+        LauncherPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(carListener)
+        super.onPause()
+    }
+
+    // ---- schermata diversa per ogni auto ([CarScreens]) ----
+
+    private var carHint: TextView? = null
+
+    /** Altra auto in uso con la pagina aperta (la cambia l'OBD da solo): senza, un tocco scriverebbe le schede di prima. */
+    private val carListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Garage.KEY_CURRENT && CarScreens.on(this)) refreshCar()
+    }
+
+    private fun refreshCar() {
+        if (!phone) carHint?.text = listOfNotNull(CarScreensUi.whose(this), getString(R.string.dash_wc_hint_car)).joinToString("\n")
         refresh()
         fillArrangement()
     }
@@ -291,8 +312,9 @@ class WidgetCenterActivity : Activity() {
             .setTitle(R.string.dash_wc_remove_title)
             .setMessage(label)
             .setPositiveButton(R.string.dash_wc_remove) { _, _ ->
-                runCatching { CarWidgetHost.host(this).deleteAppWidgetId(appWidgetId) }
                 WidgetPrefs.removeAndroid(this, appWidgetId, phone)
+                // La schermata di un'altra auto puo' avere lo stesso widget: allora il suo id resta.
+                if (appWidgetId !in WidgetPrefs.allAndroidIds(this)) runCatching { CarWidgetHost.host(this).deleteAppWidgetId(appWidgetId) }
                 Diag.log("Widget Android rimosso: $label")
                 refresh()
             }

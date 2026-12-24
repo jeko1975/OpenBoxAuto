@@ -50,6 +50,8 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es car_cards stations,fuel    solo queste schede sull'auto (per le prove: poi si rimettono le preferenze)
  * --es stations_order price|distance --ei stations_radius 5|10|20|50
  * --ez fuel_reset true           azzera il viaggio dei consumi
+ * --ez car_screens true|false    schermata diversa per ogni auto (CarScreens), senza conferma
+ * --es use_car <id>              auto in uso, come dal garage
  */
 class DebugObdActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,6 +134,8 @@ class DebugObdActivity : Activity() {
         i.getStringExtra("car_cards")?.let { WidgetPrefs.setEnabled(this, it.split(",")) }
         i.getStringExtra("stations_order")?.let { dev.openboxauto.obd.FuelStops.setByPrice(this, it != "distance") }
         if (i.hasExtra("stations_radius")) dev.openboxauto.obd.FuelStops.setRadius(this, i.getIntExtra("stations_radius", 10))
+        if (i.hasExtra("car_screens")) if (i.getBooleanExtra("car_screens", false)) CarScreens.turnOn(this) else CarScreens.turnOff(this)
+        i.getStringExtra("use_car")?.let { Garage.switchTo(this, it) }
         if (i.getBooleanExtra("fuel_reset", false)) dev.openboxauto.obd.FuelTrip.reset(this)
         if (i.hasExtra("card")) {
             val on = i.getBooleanExtra("card", true)

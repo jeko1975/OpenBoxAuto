@@ -348,6 +348,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   (PSA models, or PID A6 where supported; not tried in a car yet), typed in or estimated from the trip log.
   Switch the car in use with a tap, or
   automatically when the OBD adapter reads another car's VIN.
+  Optionally, each car keeps its own **screen** (cards, order, sizes, styles, background, zoom, dock, favourite apps
+  and stations): it changes with the car, without closing the apps, and can be copied from one car to another. Off by default.
 - **Full-screen weather.** A landscape weather screen for the car (current conditions, hourly
   and 7-day forecast, rain, wind, air quality), with animated sky and weather icons and data
   from Open-Meteo.

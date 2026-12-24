@@ -2368,6 +2368,31 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           configurata: conferma con le differenze, rinuncia, applicazione e annullamento, con le schede tornate nello stesso ordine.
           Sul DHU le schede dei tre profili. **Non provati** in auto, da Android 12 in su (permesso «Dispositivi vicini»), con un
           adattatore OBD, in francese, tedesco e spagnolo sullo schermo, e con un ripristino vero dal backup (solo nei test).
+      - **Schermata diversa per ogni auto** (`CarScreens.kt`, `CarScreensUi.kt`, `strings_carscreens.xml`; interruttore nel garage,
+        **di base spento**): accendendola ogni auto parte dalla configurazione di adesso e da li' ognuna tiene la sua; cambiando auto,
+        a mano o dal telaio letto dall'OBD, il cruscotto passa alla sua senza toccare le app aperte e la musica. Dal garage si copia
+        la schermata da un'auto a un'altra, con conferma. Spegnendola resta quella in uso; se un'altra e' diversa si dice di chi e'
+        quella che si perde e si chiede. La pagina «Widget dell'auto» sul telefono dice di quale auto e' la schermata.
+        - **Per auto**: schede, ordine, misure dei widget, a colonna o a pagine, righe e colonne, stili di tutte le schede e del
+          cruscotto OBD, misura dei Preferiti, sfondo, colore dei titoli, giorno/notte, zoom, risoluzione e grandezza dei riquadri,
+          dock, schermata iniziale, app preferite, radio preferite, valori della scheda OBD, tasto P1 di K.I.T.T.
+        - **Comuni**: destinazioni, navigatore e app di musica, Domotica, lingua, unita', permessi, servizio, avvisi, autovelox,
+          messaggi, volante, tastiera, video in movimento, manovra sul quadro strumenti, avvio automatico, nazioni e ultima radio, app
+          recenti, prezzo del carburante, garage e storici. Anche **quali schede** ha la dashboard del telefono, che non e' lo schermo
+          di un'auto: gli stili pero' sono gli stessi dell'auto in uso.
+        - **Una preferenza nuova** e' comune finche' non la si aggiunge a `CarScreens.PER_CAR`; quelle che finiscono in `_style` sono
+          gia' per auto. Il resto del codice legge le chiavi di sempre, che sono dell'auto in uso; le altre stanno in
+          `car_screen_<id>`. Il cambio e' **una sola scrittura** di un solo file (copia, configurazione nuova e auto in uso insieme):
+          interrotto a meta' resta tutto com'era o tutto cambiato. Una copia rovinata non si applica, e resta la schermata di adesso.
+        - **Backup**: comprende le schermate di tutte le auto, senza targa ne' telaio, con le stesse correzioni delle altre
+          impostazioni (app e widget che mancano, immagini). Un widget Android usato da un'altra auto non si libera.
+        - Test `CarScreensTest`. Provato il 24/12 sul Realme col DHU, con due auto finte: accensione con le due schermate identiche;
+          cambio a mano dal garage e dal telaio di un adattatore Wi-Fi finto (`tools/elm327_finto.py`: il simulatore interno non
+          cambia mai auto); schermo diviso con YouTube aperto (stesso processo e stessa attivita') e la radio in onda (stesso lettore
+          audio); copia, spegnimento con e senza domanda; dashboard del telefono, che tiene le sue schede; app chiusa di forza 16
+          volte attorno al cambio, sempre una configurazione intera. Per provare: `DebugObdActivity --ez car_screens true`,
+          `--es use_car <id>`. **Non provati** in auto, sul Pixel 7, con widget Android veri, con zoom e risoluzione diversi fra le
+          due auto e un backup vero da un telefono a un altro (solo nei test).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

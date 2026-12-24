@@ -69,7 +69,7 @@ object WidgetPrefs {
     private fun keyEnabled(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ENABLED else KEY_ENABLED
     private fun keyOrder(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ORDER else KEY_ORDER
     const val KEY_SIZE = "widget_size_"
-    private const val KEY_START = "start_with_widgets"
+    const val KEY_START = "start_with_widgets"
     private const val ANDROID_PREFIX = "aw:"
 
     /** Misure di un widget Android: celle in larghezza x altezza, "auto" = dal provider. */
@@ -130,9 +130,9 @@ object WidgetPrefs {
     fun androidIds(context: Context, phone: Boolean = false): List<Int> =
         layout(context, phone).mapNotNull { androidId(it.first) }
 
-    /** Id dei widget Android di tutte e due le dashboard: l'host e' uno solo. */
+    /** Id dei widget Android di tutte e due le dashboard e delle altre auto ([CarScreens]): l'host e' uno solo. */
     fun allAndroidIds(context: Context): Set<Int> =
-        (androidIds(context, false) + androidIds(context, true)).toSet()
+        (androidIds(context, false) + androidIds(context, true) + CarScreens.androidIds(context)).toSet()
 
     /** Nuovo widget Android in fondo, gia' acceso. */
     fun addAndroid(context: Context, appWidgetId: Int, phone: Boolean = false) {

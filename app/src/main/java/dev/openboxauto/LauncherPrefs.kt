@@ -11,7 +11,7 @@ import android.content.SharedPreferences
 object LauncherPrefs {
 
     const val PREFS = "openbox"
-    private const val KEY_FAV = "favorites"
+    const val KEY_FAV = "favorites"
     private const val KEY_RECENT = "recents"
     private const val MAX_RECENTS = 8
     private const val SEP = "\n"

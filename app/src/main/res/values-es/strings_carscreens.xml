@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: schermata diversa per ogni auto (CarScreens). -->
+<resources>
+    <string name="carscreens_section">Pantalla del coche</string>
+    <string name="carscreens_title">Pantalla distinta para cada coche</string>
+    <string name="carscreens_off">Desactivada: todos los coches tienen la misma. Al activarla, cada uno parte de la actual.</string>
+    <string name="carscreens_on">Activada: los cambios solo valen para el coche en uso.</string>
+    <string name="carscreens_hint">Para cada coche: tarjetas, orden, tamaños, estilos, fondo y colores, zoom, dock, apps y radios favoritas. Iguales para todos: destinos, domótica, inicio automático, avisos, historiales y las tarjetas elegidas para el teléfono.</string>
+    <string name="carscreens_copy">Copiar la pantalla de un coche a otro</string>
+    <string name="carscreens_copy_from">De qué coche</string>
+    <string name="carscreens_copy_to">A qué coche</string>
+    <string name="carscreens_copy_confirm">La pantalla de «%1$s» se copia en «%2$s». La actual de «%2$s» se pierde.</string>
+    <string name="carscreens_copy_do">Copiar</string>
+    <string name="carscreens_copied">Pantalla de «%s» actualizada</string>
+    <string name="carscreens_off_title">¿Una pantalla para todos?</string>
+    <string name="carscreens_off_confirm">Para todos queda la pantalla de «%1$s». Se pierde la de: %2$s.</string>
+    <string name="carscreens_off_do">Desactivar</string>
+    <string name="carscreens_whose">Pantalla de: %s</string>
+    <string name="carscreens_remove_note">También se borra su pantalla.</string>
+</resources>

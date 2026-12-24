@@ -48,6 +48,8 @@ class GarageActivity : Activity() {
             PhoneUi.addSection(page, cur)
         }
 
+        CarScreensUi.section(this, page, cars, current) { build() }
+
         // ---- scadenze vicine di tutte le auto ----
         val due = GarageUi.notices(this)
         if (due.isNotEmpty()) {

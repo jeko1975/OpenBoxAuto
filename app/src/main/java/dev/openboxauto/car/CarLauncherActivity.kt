@@ -66,8 +66,11 @@ open class CarLauncherActivity : Activity() {
     }
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        runOnUiThread { rebuild() }
+        // Una volta sola anche se le chiavi cambiate sono tante (altra auto in uso, CarScreens).
+        content.removeCallbacks(rebuildSoon)
+        content.post(rebuildSoon)
     }
+    private val rebuildSoon = Runnable { rebuild() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

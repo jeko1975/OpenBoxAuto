@@ -352,7 +352,7 @@ class GarageCarActivity : Activity() {
 
     private fun confirmRemove(c: Garage.Car) {
         AlertDialog.Builder(this)
-            .setMessage(getString(R.string.garage_remove_confirm, c.title(this)))
+            .setMessage(getString(R.string.garage_remove_confirm, c.title(this)) + CarScreensUi.removeNote(this, c))
             .setPositiveButton(R.string.garage_remove) { _, _ ->
                 Garage.remove(this, c.id)
                 GarageReminder.check(this)

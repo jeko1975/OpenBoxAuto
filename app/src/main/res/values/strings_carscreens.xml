@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: schermata diversa per ogni auto (CarScreens). -->
+<resources>
+    <string name="carscreens_section">Car screen</string>
+    <string name="carscreens_title">Different screen for each car</string>
+    <string name="carscreens_off">Off: all cars share the same one. When you turn it on, each car starts from the current one.</string>
+    <string name="carscreens_on">On: changes only apply to the car in use.</string>
+    <string name="carscreens_hint">For each car: cards, order, sizes, styles, background and colours, zoom, dock, favourite apps and stations. The same for all: destinations, Smart home, auto-start, alerts, histories and the cards chosen for the phone.</string>
+    <string name="carscreens_copy">Copy the screen from one car to another</string>
+    <string name="carscreens_copy_from">From which car</string>
+    <string name="carscreens_copy_to">To which car</string>
+    <string name="carscreens_copy_confirm">The screen of “%1$s” is copied to “%2$s”. The current one of “%2$s” is lost.</string>
+    <string name="carscreens_copy_do">Copy</string>
+    <string name="carscreens_copied">Screen of “%s” updated</string>
+    <string name="carscreens_off_title">One screen for all cars?</string>
+    <string name="carscreens_off_confirm">The screen of “%1$s” stays for all cars. You lose the one of: %2$s.</string>
+    <string name="carscreens_off_do">Turn off</string>
+    <string name="carscreens_whose">Screen of: %s</string>
+    <string name="carscreens_remove_note">Its screen is deleted too.</string>
+</resources>

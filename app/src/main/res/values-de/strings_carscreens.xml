@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: schermata diversa per ogni auto (CarScreens). -->
+<resources>
+    <string name="carscreens_section">Bildschirm des Autos</string>
+    <string name="carscreens_title">Eigener Bildschirm für jedes Auto</string>
+    <string name="carscreens_off">Aus: Alle Autos haben denselben. Beim Einschalten startet jedes mit dem jetzigen.</string>
+    <string name="carscreens_on">Ein: Änderungen gelten nur für das aktuelle Auto.</string>
+    <string name="carscreens_hint">Pro Auto: Karten, Reihenfolge, Größen, Stile, Hintergrund und Farben, Zoom, Dock, Lieblings-Apps und -Sender. Für alle gleich: Ziele, Smart Home, Autostart, Warnungen, Verläufe und die Karten für das Telefon.</string>
+    <string name="carscreens_copy">Bildschirm von einem Auto auf ein anderes kopieren</string>
+    <string name="carscreens_copy_from">Von welchem Auto</string>
+    <string name="carscreens_copy_to">Auf welches Auto</string>
+    <string name="carscreens_copy_confirm">Der Bildschirm von „%1$s“ wird auf „%2$s“ kopiert. Der jetzige von „%2$s“ geht verloren.</string>
+    <string name="carscreens_copy_do">Kopieren</string>
+    <string name="carscreens_copied">Bildschirm von „%s“ aktualisiert</string>
+    <string name="carscreens_off_title">Ein Bildschirm für alle?</string>
+    <string name="carscreens_off_confirm">Der Bildschirm von „%1$s“ gilt für alle. Verloren geht der von: %2$s.</string>
+    <string name="carscreens_off_do">Ausschalten</string>
+    <string name="carscreens_whose">Bildschirm von: %s</string>
+    <string name="carscreens_remove_note">Auch sein Bildschirm wird gelöscht.</string>
+</resources>

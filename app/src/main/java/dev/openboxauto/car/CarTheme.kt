@@ -44,11 +44,11 @@ import kotlin.math.max
 object CarTheme {
 
     /** "default", "g:<id>" di una sfumatura, "s:<id>" di una scena ([CarScenes]), oppure "image". */
-    private const val KEY_BG = "car_bg"
+    const val KEY_BG = "car_bg"
     /** Cambia a ogni nuova immagine: invalida la copia in memoria e avvisa le schermate. */
     private const val KEY_BG_VER = "car_bg_ver"
     /** 0 = colori per scheda, altrimenti il colore ARGB dei titoli. */
-    private const val KEY_ACCENT = "car_accent"
+    const val KEY_ACCENT = "car_accent"
 
     const val BG_DEFAULT = "default"
     const val BG_IMAGE = "image"
@@ -117,7 +117,7 @@ object CarTheme {
      * di Android Auto), [MODE_SUN] l'alba e il tramonto calcolati dalla posizione, poi sempre
      * giorno o sempre notte.
      */
-    private const val KEY_DAY_NIGHT = "car_day_night"
+    const val KEY_DAY_NIGHT = "car_day_night"
     const val MODE_CAR = "car"
     const val MODE_SUN = "sun"
     const val MODE_DAY = "day"
@@ -125,7 +125,7 @@ object CarTheme {
     val modes = listOf(MODE_CAR, MODE_SUN, MODE_DAY, MODE_NIGHT)
 
     /** Prima versione: interruttore "Sfondo scuro di notte". Spento vuol dire sempre giorno. */
-    private const val KEY_NIGHT_DIM = "car_night_dim"
+    const val KEY_NIGHT_DIM = "car_night_dim"
     /** Stato giorno/notte riferito dall'auto (scritto dalla sessione di Android Auto). */
     private const val KEY_CAR_NIGHT = "car_is_night"
     /** Notte in vigore ora, secondo la scelta: e' la chiave che le schermate ascoltano. */

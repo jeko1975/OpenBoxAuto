@@ -1,6 +1,7 @@
 package dev.openboxauto
 
 import android.content.Context
+import android.content.SharedPreferences
 import dev.openboxauto.obd.ObdPrefs
 import dev.openboxauto.obd.ObdSource
 import dev.openboxauto.obd.Vin
@@ -107,10 +108,21 @@ object Garage {
         }
     }
 
-    private fun save(context: Context, cars: List<Car>, current: String? = null) {
+    /** [also] scrive nella stessa modifica: garage e schermate per auto ([CarScreens]) cambiano insieme o per niente. */
+    private fun save(context: Context, cars: List<Car>, current: String? = null, also: (SharedPreferences.Editor) -> Unit = {}) {
         val e = prefs(context).edit().putString(KEY_CARS, JSONArray().apply { cars.forEach { put(it.toJson()) } }.toString())
         if (current != null) e.putString(KEY_CURRENT, current)
+        also(e)
         e.apply()
+    }
+
+    /** Auto in uso, con la sua schermata se ognuna ha la propria. */
+    private fun use(context: Context, id: String) = synchronized(CarScreens) {
+        val radios = CarScreens.radios(context)
+        val e = prefs(context).edit().putString(KEY_CURRENT, id)
+        CarScreens.switching(context, e, current(context)?.id, id)
+        e.commit()
+        CarScreens.changed(context, radios)
     }
 
     fun current(context: Context): Car? {
@@ -125,13 +137,21 @@ object Garage {
     fun put(context: Context, car: Car) {
         val all = cars(context)
         val list = if (all.any { it.id == car.id }) all.map { if (it.id == car.id) car else it } else all + car
-        save(context, list, if (all.isEmpty()) car.id else null)
+        save(context, list, if (all.isEmpty()) car.id else null) { e ->
+            if (all.isNotEmpty() && all.none { it.id == car.id }) CarScreens.added(context, e, car.id)
+        }
     }
 
     fun remove(context: Context, id: String) {
         val list = cars(context).filter { it.id != id }
-        val current = prefs(context).getString(KEY_CURRENT, null)
-        save(context, list, if (current == id) list.firstOrNull()?.id.orEmpty() else null)
+        synchronized(CarScreens) {
+            val radios = CarScreens.radios(context)
+            val current = current(context)?.id
+            val next = list.firstOrNull()?.id
+            save(context, list, if (current == id) next.orEmpty() else null) { e -> CarScreens.removed(context, e, id, next.takeIf { current == id }) }
+            if (CarScreens.on(context)) CarScreens.freeWidgets(context)
+            CarScreens.changed(context, radios)
+        }
         dev.openboxauto.obd.BatteryHistory.clear(context, id, sim = false)
         CarKm.clear(context, id)
         Refuels.clear(context, id)
@@ -142,7 +162,7 @@ object Garage {
     /** Cambia l'auto in uso; se ha un adattatore OBD suo, la scheda passa a quello. */
     fun switchTo(context: Context, id: String) {
         val car = get(context, id) ?: return
-        prefs(context).edit().putString(KEY_CURRENT, id).apply()
+        use(context, id)
         Diag.log("Garage: auto in uso ${car.title(context)}")
         if (car.obdSource.isNotEmpty() && car.obdSource != ObdPrefs.source(context).key) {
             ObdPrefs.setSource(context, ObdSource.parse(car.obdSource), car.obdName)
@@ -176,7 +196,7 @@ object Garage {
         when {
             match != null && match.id != cur?.id -> {
                 Diag.log("Garage: telaio di ${match.title(context)}, passo a quell'auto")
-                prefs(context).edit().putString(KEY_CURRENT, match.id).apply()
+                use(context, match.id)
             }
             match != null -> Unit
             cur == null -> {
@@ -193,7 +213,7 @@ object Garage {
                 val car = Car(vin = vin, make = d?.make.orEmpty(), year = d?.year ?: 0,
                     obdSource = ObdPrefs.source(context).key, obdName = ObdPrefs.sourceName(context))
                 put(context, car)
-                prefs(context).edit().putString(KEY_CURRENT, car.id).apply()
+                use(context, car.id)
                 Diag.log("Garage: telaio di un'auto nuova (${d?.make ?: "costruttore ?"}), aggiunta e in uso")
             }
         }

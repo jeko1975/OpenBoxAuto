@@ -482,6 +482,9 @@ open class CarDashboardActivity : Activity() {
         }
     }
 
+    /** Una volta sola anche se le chiavi cambiate sono tante (altra auto in uso, [dev.openboxauto.CarScreens]). */
+    private val rebuild = Runnable { build() }
+
     // Scelte cambiate dal centro widget sul telefono: si ridisegna subito, anche se il
     // cruscotto e' gia' aperto sull'auto. Riferimento forte: SharedPreferences lo tiene debole.
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -489,7 +492,7 @@ open class CarDashboardActivity : Activity() {
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
             k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == RadioStyle.KEY_CARD || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == dev.openboxauto.Navigators.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
-            (k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true && !dev.openboxauto.ParkTimer.isQuiet(k))) handler.post { build() }
+            (k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true && !dev.openboxauto.ParkTimer.isQuiet(k))) { handler.removeCallbacks(rebuild); handler.post(rebuild) }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
     }
