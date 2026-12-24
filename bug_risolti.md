@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-24 — Col telefono addormentato i tocchi sull'auto non facevano niente, Android 11 e 12 (commit fb4d12b)
+
+- **Sintomo**: sul DHU la scheda Radio non rispondeva: play non partiva e il tocco non apriva la pagina.
+- **Causa**: non era la radio. Fino ad Android 12 il riquadro non ha una veglia sua: col telefono addormentato si vede ancora,
+  ma Android scarta i tocchi. Vale per tutte le schede e le app; il registro segnava il tocco come arrivato.
+- **Correzione**: prima del tocco (o del tasto Indietro) il servizio sveglia il telefono e aspetta che sia sveglio, circa 0,2 s.
+- **Prova**: Realme (Android 11) sul DHU, telefono addormentato ogni volta: play fino a «In onda», pausa, pagina Radio, Indietro;
+  riaddormentato, la radio continua. Non provati Android 12, blocco schermo con PIN, app di altri e auto.
+
 ## 2026-12-24 — RADAR di K.I.T.T. apriva un altro navigatore, o Maps su un'altra citta' (commit 3881197)
 
 - **Sintomo**: come per la scheda Navigazione (sotto): RADAR non apriva sempre il navigatore scelto, e Maps tornava avanti
