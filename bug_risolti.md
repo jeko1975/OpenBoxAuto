@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-24 — I loghi delle radio si riscaricavano a ogni avvio, con molte nazioni (commit 111f1b2)
+
+- **Sintomo**: a radio spenta l'app scaricava circa 250 KB al secondo in Wi-Fi. L'ha fatto vedere il conto dei dati appena aggiunto.
+- **Causa**: il tetto era di 8000 file, ma cinque nazioni da 2000 loghi (piu' quelli dei siti) lo passano. A ogni avvio se ne buttavano 2000 e poi
+  si riscaricavano. Coi dati mobili no: li' si scaricano solo quando si vedono.
+- **Correzione**: tetto a 16000 file (circa 160 MB nella cache), e quelli scaricati da soli si fermano prima di arrivarci (`RadioLogos.room`).
+- **Prova**: Realme (Android 11), cinque nazioni: prima 8400 file e circa 9 MB ogni 40 secondi, dopo nessun byte in 30 secondi a loghi finiti. Il giro
+  completo di cinque nazioni da zero non e' stato rifatto. Test in `RadioNetTest`.
+
 ## 2026-12-24 — La scheda Viaggio ridisegnava di continuo, la Musica cercava la sua app ogni secondo (commit 1b7154d)
 
 - **Sintomo**: col cruscotto aperto e un viaggio in corso, cioe' sempre in auto, l'app disegnava circa 45 volte al secondo anche da

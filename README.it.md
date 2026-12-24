@@ -2312,8 +2312,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Aspetta che la connessione regga 4 secondi: se balla parte una volta sola. Senza rete, o con una telefonata, aspetta fino a 15 minuti.
         - **Android Auto, chiudendosi, si prende l'audio** 1-2 secondi prima di dire «scollegata»: da qui sembra un'altra app. Se entro 10 secondi
           l'auto si scollega e non suona niente, vale come accesa.
-        - Test `RadioResumeTest`. Provato il 24/12 sul Realme col DHU: app reinstallata con l'auto collegata; con lo
-          scollegamento simulato, connessione che balla, pausa a mano, altra musica, stazione che non risponde. **Non provati**: in auto,
+        - Test `RadioResumeTest`. Provato il 24/12 sul Realme chiudendo e riaprendo il DHU, a radio accesa e in pausa; app
+          reinstallata con l'auto collegata; con lo scollegamento simulato, connessione che balla, pausa a mano, altra musica, stazione che non risponde. **Non provati**: in auto,
           una telefonata vera, il telefono senza nessuna rete.
       - **La radio regge meglio con poca rete, e conta i dati** (`radio/RadioStream.kt`, `RadioLight.kt`, `RadioData.kt`).
         - **Scorta**: se il flusso cade si continua a sentire quella che c'e' mentre si riapre sotto; prima si buttava. Riaprendo si puo' risentire
