@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-24 — Gradi diversi fra scheda Meteo, schermata Meteo e avviso ghiaccio (commit 11314a6)
+
+- **Sintomo**: con 5,8 °C la scheda Meteo scriveva 5° e la schermata 6°; con -10,5 °C l'avviso ghiaccio diceva -11 e
+  il meteo -10.
+- **Causa**: tre arrotondamenti: `toInt` (taglia) nella scheda, `roundToInt` nella schermata, `String.format` (mezzo grado
+  lontano dallo zero) negli avvisi.
+- **Correzione**: i gradi interi passano tutti da `TempUnit.whole`: il piu' vicino, il mezzo grado verso l'alto. Le soglie si
+  confrontano col valore letto e non cambiano.
+- **Prova**: `TemperatureTest.unSoloArrotondamento`, da -45 a 130 gradi a decimi, in °C e °F.
+
 ## 2026-12-23 — L'app si chiudeva se l'auto si staccava mentre la sessione partiva (commit 3070784)
 
 - **Sintomo**: chiusura improvvisa sul Pixel 7 col DHU, presa dal registro delle chiusure: `HostException`,
