@@ -2271,8 +2271,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           l'audio scorra; chi non parte si riprova alla fine con piu' tempo. Tutte, o solo quelle che non vanno. Senza internet si ferma.
           Italia, 24/12, Realme in Wi-Fi: 1606 su 1638 suonano, 32 mute, 6 minuti, 231 MB; delle 32, dal PC 25 non rispondono nemmeno li' e
           7 rispondono senza audio (flusso sparito, certificato non valido, accesso con password). Vale per la rete e il momento della prova.
-        - 19 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
-          DHU: schede, categorie, scorrimento, Stati Uniti, Germania, ritorno all'Italia, aggiornamento, schermo diviso, Italia con Regno Unito e Francia. **Non provato** in auto.
+        - **Dodici stili** (`RadioStyle.kt`), scelti a parte per la scheda e per la pagina, con le anteprime animate: Classico, Equalizzatore, Onde
+          radio, Scala parlante, Occhio magico, VU meter, Giradischi, Cassetta, Autoradio anni 80, Neon, Oscilloscopio, Voce K.I.T.T. Si muovono col suono
+          vero (`RadioBeat.kt`: quello gia' decodificato dal lettore, non il microfono; non si conserva) e in pausa si fermano. Il suono in auto
+          arriva un po' dopo: il ritardo e' stimato (400 ms), non misurato. L'ago della scala parlante ha un posto fisso per ogni radio, non e' la
+          frequenza vera. Sul Realme gli effetti costano circa un quarto di un core, solo mentre suona e si vedono; il Classico niente.
+        - **Scheda piccola, larga, alta o grande**: piu' e' grande, piu' preferite mostra (2, 5 o piu', fino a 12), con un tocco suonano; pausa,
+          avanti e indietro ci sono sempre, il resto della scheda apre la pagina.
+        - 20 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
+          DHU: schede, categorie, scorrimento, Stati Uniti, Germania, ritorno all'Italia, aggiornamento, schermo diviso, Italia con Regno Unito e Francia, i dodici stili in scheda e pagina, le quattro misure, il telefono. **Non provato** in auto.
       - **Domotica** (`smarthome/`, `car/SmartHomeCard.kt`, `SmartHomeActivity.kt`): scheda di pulsanti, di base spenta. Ogni pulsante chiama un indirizzo
         https: webhook di una scena eWeLink (piano Advanced), servizio ponte per le routine di Alexa, webhook di Home Assistant. Fino a 12
         pulsanti; se non ci stanno, «Altri» gira le pagine.

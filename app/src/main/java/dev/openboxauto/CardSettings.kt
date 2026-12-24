@@ -23,6 +23,8 @@ import dev.openboxauto.car.ParkingStyle
 import dev.openboxauto.car.StatusStyle
 import dev.openboxauto.car.TripStyle
 import dev.openboxauto.car.SpeedStyle
+import dev.openboxauto.car.RadioSize
+import dev.openboxauto.car.RadioStyle
 import dev.openboxauto.car.StylePicker
 import dev.openboxauto.car.StylePreviews
 import dev.openboxauto.car.WeatherStyle
@@ -72,7 +74,7 @@ object CardSettings {
             "obd" -> a.getString(R.string.obd_set_card)
             "fuel" -> a.getString(R.string.fuel_set_card)
             "stations" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.stations_set_card else R.string.dash_set_location)
-            "radio" -> a.getString(R.string.radio_country)
+            "radio" -> a.getString(R.string.radio_set)
             WidgetPrefs.SMART_HOME -> a.getString(R.string.smart_set_card)
             "status" -> a.getString(R.string.dash_set_status_style)
             else -> null
@@ -674,21 +676,51 @@ object CardSettings {
             .show()
     }
 
-    /** La radio: di quali nazioni, aggiornare gli elenchi, provare le stazioni. */
-    fun chooseRadioCountry(a: Activity, onChosen: () -> Unit) {
+    /** Uno dei dodici stili della radio, per la pagina ([tuner]) o per la scheda. */
+    private fun chooseRadioStyle(a: Activity, tuner: Boolean, onChosen: () -> Unit) {
+        val styles = RadioStyle.all
+        val now = if (tuner) RadioStyle.tuner(a) else RadioStyle.card(a)
+        chooseStyle(a, if (tuner) R.string.radio_set_tuner else R.string.radio_set_card, styles.map { it.label to it.hint }, styles.indexOf(now),
+            { c, i -> if (tuner) StylePreviews.radioTuner(c, styles[i]) else StylePreviews.radio(c, styles[i]) }) { which ->
+            RadioStyle.set(a, tuner, styles[which].id)
+            Diag.log("Stile Radio (${if (tuner) "pagina" else "scheda"}): ${styles[which].label}")
+            onChosen()
+        }
+    }
+
+    /** Quante celle prende la scheda: piu' e' grande, piu' preferite mostra. */
+    private fun chooseRadioSize(a: Activity, onChosen: () -> Unit) {
+        val sizes = RadioSize.all
+        AlertDialog.Builder(a)
+            .setTitle(R.string.radio_set_size)
+            .setSingleChoiceItems(sizes.map { WidgetPrefs.sizeLabel(it) }.toTypedArray(), sizes.indexOf(RadioSize.get(a))) { d, which ->
+                RadioSize.set(a, sizes[which])
+                d.dismiss()
+                onChosen()
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** La radio: stili, misura della scheda, di quali nazioni, aggiornare gli elenchi, provare le stazioni. Dalla pagina ([tuner]) solo cio' che la riguarda. */
+    fun chooseRadioCountry(a: Activity, tuner: Boolean = false, onChosen: () -> Unit) {
         val prefs = dev.openboxauto.radio.RadioPrefs
         val testing = dev.openboxauto.radio.RadioCheck.running
+        val rows = mutableListOf<Pair<String, () -> Unit>>()
+        if (!tuner) {
+            rows += "${a.getString(R.string.radio_set_card)}: ${RadioStyle.card(a).label}" to { chooseRadioStyle(a, false, onChosen) }
+            rows += "${a.getString(R.string.radio_set_size)}: ${WidgetPrefs.sizeLabel(RadioSize.get(a))}" to { chooseRadioSize(a, onChosen) }
+        }
+        rows += "${a.getString(R.string.radio_set_tuner)}: ${RadioStyle.tuner(a).label}" to { chooseRadioStyle(a, true, onChosen) }
+        rows += a.getString(R.string.radio_country) to { chooseCountries(a, onChosen) }
+        rows += (a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: "")) to {
+            radioToast(a.getString(R.string.radio_loading)); fetchRadios(a, true, onChosen)
+        }
+        // Avvia o ferma: quello che dice la riga, anche se intanto la prova e' finita.
+        rows += a.getString(if (testing) R.string.radio_check_stop else R.string.radio_check) to { if (testing) dev.openboxauto.radio.RadioCheck.stop() else checkRadios(a) }
         AlertDialog.Builder(a)
             .setTitle(prefs.countries(a).joinToString { prefs.countryName(it) })
-            .setItems(arrayOf(a.getString(R.string.radio_country),
-                a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: ""),
-                a.getString(if (testing) R.string.radio_check_stop else R.string.radio_check))) { _, which ->
-                when (which) {
-                    0 -> chooseCountries(a, onChosen)
-                    1 -> { radioToast(a.getString(R.string.radio_loading)); fetchRadios(a, true, onChosen) }
-                    else -> if (testing) dev.openboxauto.radio.RadioCheck.stop() else checkRadios(a) // quello che dice la riga
-                }
-            }
+            .setItems(rows.map { it.first }.toTypedArray()) { _, which -> rows[which].second() }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }

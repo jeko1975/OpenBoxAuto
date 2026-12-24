@@ -57,7 +57,10 @@ open class CarRadioActivity : Activity() {
     private val art by lazy { StationArt(this) }
     private val name by lazy { TextView(this).apply { RadioUi.line(this, 19f, Color.WHITE, true); maxLines = 2 } }
     private val song by lazy { TextView(this).apply { RadioUi.line(this, 15f, 0xFFC8D0DA.toInt()); maxLines = 2 } }
-    private val play by lazy { RadioUi.button(this, R.drawable.ic_radio_play, R.string.radio_play, true) { Radio.toggle() } }
+    private lateinit var play: ImageView
+    /** Lo stile di adesso e il suo disegno: cambiandolo si rifa' la pagina. */
+    private var style = RadioStyle.all.first()
+    private lateinit var fx: RadioFxView
     private val chips = LinkedHashMap<Tab, TextView>()
     private lateinit var tabs: LinearLayout
     private lateinit var search: ImageView
@@ -118,8 +121,11 @@ open class CarRadioActivity : Activity() {
         val now = w >= WIDE_DP && w > root.height / density
         if (now == wide) return
         wide = now
+        style = RadioStyle.tuner(this)
+        fx = RadioFxView(this, style)
+        play = RadioUi.button(this, R.drawable.ic_radio_play, R.string.radio_play, true, style.accent) { Radio.toggle() }
         val text = if (::field.isInitialized) field.text.toString() else ""
-        for (v in listOf(art, name, song, play)) (v.parent as? ViewGroup)?.removeView(v)
+        for (v in listOf(art, name, song)) (v.parent as? ViewGroup)?.removeView(v)
         root.removeAllViews()
         root.addView(LinearLayout(this).apply {
             orientation = if (now) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -133,8 +139,10 @@ open class CarRadioActivity : Activity() {
     }
 
     private fun panel() = LinearLayout(this).apply {
-        background = GradientDrawable().apply { setColor(0xFF161B22.toInt()); cornerRadius = dp(18).toFloat() }
+        background = if (style.id == "classic") GradientDrawable().apply { setColor(style.back); cornerRadius = dp(18).toFloat() }
+            else RadioFace.back(context, style)
         setPadding(dp(12), dp(10), dp(12), dp(10))
+        if (style.spreads) { clipChildren = false; clipToPadding = false }
     }
 
     /** [side] in dp: larghi uguale quanto lo spazio (0) o quadrati di quella misura. */
@@ -151,29 +159,39 @@ open class CarRadioActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         val side = minOf((root.height / density - 190).toInt(), 150).coerceAtLeast(56)
-        name.gravity = Gravity.CENTER
-        song.gravity = Gravity.CENTER
-        addView(art, LinearLayout.LayoutParams(dp(side), dp(side)))
-        addView(name, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
-        addView(song, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(2) })
+        addView(fx, LinearLayout.LayoutParams(MATCH, dp(side)))
+        if (style.logo) {
+            name.gravity = Gravity.CENTER
+            song.gravity = Gravity.CENTER
+            addView(name, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
+            addView(song, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(2) })
+        } else addView(titled(44), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
         addView(controls(), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
+    }
+
+    /** Logo piccolo, nome e brano su una riga. */
+    private fun titled(side: Int) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        name.gravity = Gravity.START
+        song.gravity = Gravity.START
+        addView(art, LinearLayout.LayoutParams(dp(side), dp(side)))
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(name)
+            addView(song)
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
     }
 
     private fun playerFlat() = panel().apply {
         orientation = LinearLayout.VERTICAL
-        name.gravity = Gravity.START
-        song.gravity = Gravity.START
         // Mezzo schermo dell'auto e' basso: tutto su una riga, il resto serve all'elenco.
         val low = root.height / density < 500
-        addView(LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(art, LinearLayout.LayoutParams(dp(52), dp(52)))
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(12), 0, 0, 0)
-                addView(name)
-                addView(song)
-            }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        val classic = style.id == "classic"
+        if (!low && !classic) addView(fx, LinearLayout.LayoutParams(MATCH, dp(120)).apply { bottomMargin = dp(10) })
+        addView(titled(52).apply {
+            // Mezzo schermo: il disegno al posto del logo, che si vede gia' nell'elenco; il resto e' per il nome.
+            if (low && !classic) { removeView(art); addView(fx, 0, LinearLayout.LayoutParams(dp(if (root.width / density < 480) 70 else 110), dp(52))) }
             if (low) addView(controls(44))
         })
         if (!low) addView(controls(), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
@@ -199,7 +217,7 @@ open class CarRadioActivity : Activity() {
         }
         row.addView(search, LinearLayout.LayoutParams(dp(46), dp(42)).apply { marginEnd = dp(6) })
         genreRow = row
-        country = chip("") { CardSettings.chooseRadioCountry(this@CarRadioActivity) { lists = null; load() } }
+        country = chip("") { CardSettings.chooseRadioCountry(this@CarRadioActivity, tuner = true) { lists = null; load() } }
         country.background = chipShape(0xFF1C222B.toInt())
         fun strip() = LinearLayout(context).apply { setPadding(0, 0, dp(64), 0) } // l'ultima scheda esce da sotto la freccia
         fun scroll(inside: View) = HorizontalScrollView(context).apply {
@@ -302,10 +320,10 @@ open class CarRadioActivity : Activity() {
 
     private fun paintTabs() {
         for ((t, c) in chips) {
-            c.background = chipShape(if (t == tab) RadioCard.ACCENT else 0xFF262E39.toInt())
+            c.background = chipShape(if (t == tab) style.accent else 0xFF262E39.toInt())
             c.setTextColor(if (t == tab) INK else Color.WHITE)
         }
-        search.background = chipShape(if (tab == SEARCH) RadioCard.ACCENT else 0xFF262E39.toInt())
+        search.background = chipShape(if (tab == SEARCH) style.accent else 0xFF262E39.toInt())
         search.setColorFilter(if (tab == SEARCH) INK else Color.WHITE)
         chips[tab]?.let { c -> c.post { c.requestRectangleOnScreen(android.graphics.Rect(-dp(40), 0, c.width + dp(40), c.height)) } }
     }
@@ -389,8 +407,10 @@ open class CarRadioActivity : Activity() {
     /** La radio, i preferiti o il paese sono cambiati. */
     private fun refresh() {
         if (wide == null) return
+        if (RadioStyle.tuner(this).id != style.id) { wide = null; return build() }
         val s = Radio.station ?: RadioPrefs.last(this)
         art.set(s)
+        fx.set(s, Radio.state == Radio.State.PLAYING, if (s == null) "" else RadioUi.status(this))
         name.text = s?.name ?: getString(R.string.radio_name)
         song.text = if (s == null) getString(R.string.radio_pick) else RadioUi.status(this)
         song.setTextColor(if (Radio.state == Radio.State.FAILED) FuelView.AMBER else 0xFFC8D0DA.toInt())
@@ -429,7 +449,7 @@ open class CarRadioActivity : Activity() {
             val now = Radio.station?.id == s.id && Radio.state != Radio.State.OFF
             row.art.set(s)
             row.name.text = s.name
-            row.name.setTextColor(if (now) RadioCard.ACCENT else Color.WHITE)
+            row.name.setTextColor(if (now) style.accent else Color.WHITE)
             row.name.typeface = if (now) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             // Fuori dal paese scelto si dice da dove viene.
             val from = s.country.takeIf { it.isNotEmpty() && it != countryShown }?.let { RadioPrefs.countryName(it) }
@@ -439,7 +459,7 @@ open class CarRadioActivity : Activity() {
             row.sub.text = if (now) RadioUi.status(this@CarRadioActivity) else if (mute != null) getString(R.string.radio_mute_since, RadioHealth.day(this@CarRadioActivity, mute)) else listOfNotNull(from, s.place.ifEmpty { null }, s.quality.ifEmpty { null }).joinToString(" · ")
             val fav = RadioPrefs.isFavorite(this@CarRadioActivity, s)
             row.star.setImageResource(if (fav) R.drawable.ic_star else R.drawable.ic_star_border)
-            row.star.setColorFilter(if (fav) RadioCard.ACCENT else RadioUi.MUTED)
+            row.star.setColorFilter(if (fav) style.accent else RadioUi.MUTED)
             row.star.setOnClickListener { RadioPrefs.toggleFavorite(this@CarRadioActivity, s) }
             return row.view
         }

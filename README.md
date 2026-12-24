@@ -132,7 +132,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   the one set in Android; in Settings or on the page you can pick others, even several: each one then gets a tab above its categories. There
   you can also update the lists (otherwise once a week). Logos come from the list or, where it has none, from the station's own website: on Wi-Fi
   they are downloaded by themselves after the list, otherwise as you see them. «Test stations» opens them all without sound: those that don't
-  play stay in the list, dimmed, with the date, and a tap tries them again. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
+  play stay in the list, dimmed, with the date, and a tap tries them again. Twelve animated styles, chosen separately for the card and for the
+  page with live previews: equalizer, radio waves, vintage dial, magic eye, VU meter, turntable, cassette, 80s stereo, neon, oscilloscope,
+  K.I.T.T. They move with the sound being played (not the microphone) and stop when it is paused. The card comes in four sizes: the larger it
+  is, the more favorites it shows. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
   favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
   [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told

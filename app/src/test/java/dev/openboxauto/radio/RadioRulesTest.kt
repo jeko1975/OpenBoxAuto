@@ -171,4 +171,19 @@ class RadioRulesTest {
         assertEquals(listOf("DE", ""), RadioRules.countries(listOf("DE", RadioRules.WORLD), "IT"))
         assertEquals(listOf("IT"), RadioRules.countries(emptyList(), "IT"))
     }
+
+    private fun levels(hz: Double, gain: Double) = Levels().also { o ->
+        Analyzer(44_100).run(FloatArray(1024) { (gain * kotlin.math.sin(2 * Math.PI * hz * it / 44_100)).toFloat() }, o)
+    }
+
+    @Test fun `gli effetti seguono il suono`() {
+        fun top(hz: Double) = levels(hz, 0.5).bands.let { b -> b.indices.maxByOrNull { b[it] }!! }
+        assertTrue(top(100.0) < 4)
+        assertTrue(top(1000.0) in 7..10)
+        assertTrue(top(8000.0) > 13)
+        // Una radio bassa si muove quasi quanto una alta; il silenzio no.
+        assertTrue(levels(1000.0, 0.05).bands.max() > 0.6f)
+        assertEquals(0f, levels(1000.0, 0.0).bands.max(), 0.01f)
+        assertTrue(levels(440.0, 0.1).wave.all { it in -1f..1f })
+    }
 }

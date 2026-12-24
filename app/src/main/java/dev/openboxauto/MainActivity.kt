@@ -239,9 +239,9 @@ class MainActivity : ComponentActivity() {
             MusicApp.label(this)) {
             CardSettings.chooseMusicApp(this) { musicAppRow.subtitle.text = MusicApp.label(this) }
         }
-        // Radio via internet: di quale paese sono le stazioni (radio/RadioPrefs.kt).
+        // Radio via internet: stili, misura della scheda e nazioni (radio/RadioPrefs.kt).
         lateinit var radioRow: PhoneUi.Row
-        radioRow = PhoneUi.row(car, R.drawable.ic_radio, dev.openboxauto.car.RadioCard.ACCENT, getString(R.string.radio_country),
+        radioRow = PhoneUi.row(car, R.drawable.ic_radio, dev.openboxauto.car.RadioCard.ACCENT, getString(R.string.radio_widget),
             dev.openboxauto.radio.RadioPrefs.countryLabel(this)) {
             CardSettings.chooseRadioCountry(this) { radioRow.subtitle.text = dev.openboxauto.radio.RadioPrefs.countryLabel(this) }
         }

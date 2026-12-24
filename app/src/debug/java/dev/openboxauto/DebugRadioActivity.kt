@@ -15,6 +15,7 @@ import dev.openboxauto.radio.Station
  * `am start --display 0 -n dev.openboxauto/.DebugRadioActivity --ei giro 60 [--ei da 0] [--ez hls true]` suona una dopo
  * l'altra le stazioni del paese scelto e scrive nel log quali partono e in quanto tempo. `--es nome "deejay"` ne suona una,
  * `--es rotta http://…` prova un indirizzo qualunque, `--es fai pausa|play|avanti|indietro|spegni` un comando.
+ * `--es stile vinyl` lo stile di scheda e pagina, `--es misura 2x2` la misura della scheda.
  */
 class DebugRadioActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,9 +32,12 @@ class DebugRadioActivity : Activity() {
                 val from = intent.getIntExtra("da", 0)
                 l?.all.orEmpty().drop(from).take(intent.getIntExtra("n", 200)).forEach { dev.openboxauto.radio.Radio.art(it) {} }
             }
+            "pagina" -> startActivity(Radio.openPage(this))
             "ferma" -> dev.openboxauto.radio.RadioCheck.stop()
             "spegni" -> Radio.stop("prova")
         }
+        intent.getStringExtra("stile")?.let { dev.openboxauto.car.RadioStyle.set(this, false, it); dev.openboxauto.car.RadioStyle.set(this, true, it) }
+        intent.getStringExtra("misura")?.let { dev.openboxauto.car.RadioSize.set(this, it) }
         val n = intent.getIntExtra("giro", 0)
         val hls = intent.getBooleanExtra("hls", false)
         if (n > 0) RadioDirectory.lists(this, RadioPrefs.country(this)) { l ->

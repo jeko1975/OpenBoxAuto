@@ -825,4 +825,60 @@ object StylePreviews {
         var beat = 0
         return Preview(view, 640, 320, tick = { if (++beat % 2 == 0) view.update(state(beat / 2), null) })
     }
+
+    // ---- Radio ----
+
+    /** Radio inventate: niente nomi veri nelle schermate. */
+    private val STATIONS = listOf("Radio Luna", "Onda Blu", "Città Viva", "Nota Rock", "Jazz Club", "Mare FM").mapIndexed { i, n ->
+        dev.openboxauto.radio.Station("finta$i", n, "") }
+
+    private fun onAir(c: Context) = RadioFace.Now(STATIONS[0], STATIONS[0].name, c.getString(R.string.radio_on_air), on = true, playing = true, favorites = STATIONS.drop(1))
+
+    internal fun radio(c: Context, style: RadioStyle.Style): Preview {
+        val card = card(c, R.string.radio_name, style.accent)
+        if (style.id != "classic") card.background = RadioFace.back(c, style)
+        val face = RadioFace(c, style, dev.openboxauto.radio.FakeBeat)
+        face.show(CARD_W - 28, CARD_H - 34, onAir(c))
+        card.addView(face.view, fill())
+        return Preview(card)
+    }
+
+    /** La pagina intera: il riquadro di sinistra nello stile, accanto un elenco finto. */
+    internal fun radioTuner(c: Context, style: RadioStyle.Style): Preview {
+        fun chip(text: String, on: Boolean) = TextView(c).apply {
+            RadioUi.line(this, 15f, if (on) 0xFF1A1016.toInt() else Color.WHITE)
+            this.text = text
+            gravity = Gravity.CENTER
+            setPadding(c.dp(14), 0, c.dp(14), 0)
+            background = GradientDrawable().apply { setColor(if (on) style.accent else 0xFF262E39.toInt()); cornerRadius = c.dp(21).toFloat() }
+        }
+        val face = RadioFace(c, style, dev.openboxauto.radio.FakeBeat)
+        face.show(196, 280, onAir(c).let { RadioFace.Now(it.station, it.name, it.text, it.on, it.playing, emptyList()) })
+        val left = LinearLayout(c).apply {
+            background = RadioFace.back(c, style)
+            setPadding(c.dp(12), c.dp(10), c.dp(12), c.dp(10))
+            addView(face.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
+        }
+        val right = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(LinearLayout(c).apply {
+                for ((i, t) in listOf(R.string.radio_favorites, R.string.radio_popular, R.string.radio_all).withIndex())
+                    addView(chip(c.getString(t), i == 0), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, c.dp(42)).apply { marginEnd = c.dp(6) })
+            })
+            for ((i, s) in STATIONS.take(4).withIndex()) addView(LinearLayout(c).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(StationArt(c, true).apply { set(s) }, LinearLayout.LayoutParams(c.dp(46), c.dp(46)))
+                addView(TextView(c).apply {
+                    RadioUi.line(this, 17f, if (i == 0) style.accent else Color.WHITE, i == 0)
+                    text = s.name
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = c.dp(12) })
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, c.dp(60)))
+        }
+        return Preview(LinearLayout(c).apply {
+            setPadding(c.dp(10), c.dp(10), c.dp(10), c.dp(10))
+            setBackgroundColor(0xFF0B0E12.toInt())
+            addView(left, LinearLayout.LayoutParams(c.dp(220), LinearLayout.LayoutParams.MATCH_PARENT).apply { marginEnd = c.dp(14) })
+            addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        }, 640, 320)
+    }
 }

@@ -26,38 +26,25 @@ import dev.openboxauto.radio.RadioPrefs
 import dev.openboxauto.radio.Station
 
 /**
- * Scheda «Radio» del cruscotto: la stazione di adesso (o l'ultima), il brano in onda e i comandi; avanti e indietro girano
- * fra i preferiti. Un tocco apre la pagina [CarRadioActivity] ([onOpen]). Finche' non si sceglie una radio non usa la rete.
+ * Scheda «Radio» del cruscotto, nello stile scelto ([RadioStyle]): la stazione di adesso (o l'ultima), il brano in onda, i
+ * comandi e le preferite che ci stanno ([RadioFace]). Un tocco sul resto apre la pagina [CarRadioActivity] ([onOpen]).
+ * Finche' non si sceglie una radio non usa la rete.
  */
 class RadioCard(private val activity: Activity, val view: LinearLayout, onOpen: () -> Unit) {
 
     private val density = activity.resources.displayMetrics.density
-    private fun dp(v: Int) = (v * density).toInt()
-
-    private val art = StationArt(activity)
-    private val name = TextView(activity).apply { RadioUi.line(this, 16f, Color.WHITE, true) }
-    private val sub = TextView(activity).apply { RadioUi.line(this, 13f, RadioUi.MUTED) }
-    private val play = RadioUi.button(activity, R.drawable.ic_radio_play, R.string.radio_play, true) { Radio.toggle(); update() }
-    private val previous = RadioUi.button(activity, R.drawable.ic_radio_previous, R.string.radio_previous) { Radio.step(-1); update() }
-    private val next = RadioUi.button(activity, R.drawable.ic_radio_next, R.string.radio_next) { Radio.step(1); update() }
-    private val controls = LinearLayout(activity).apply { gravity = Gravity.CENTER }
+    private val style = RadioStyle.card(activity)
+    private val face = RadioFace(activity, style, step = { Radio.step(it); update() }, toggle = { Radio.toggle(); update() },
+        pick = { Radio.play(it, RadioPrefs.favorites(activity)); update() })
     private var active = false
     private val changed: () -> Unit = { update() }
 
     init {
-        val texts = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), 0, 0, 0)
-            addView(name)
-            addView(sub)
-        }
-        view.addView(LinearLayout(activity).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(art, LinearLayout.LayoutParams(dp(44), dp(44)))
-            addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(2) })
-        for (b in listOf(previous, play, next)) controls.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
-        view.addView(controls, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        if (style.id != "classic") view.background = RadioFace.back(activity, style)
+        if (style.spreads) { view.clipChildren = false; view.clipToPadding = false }
+        view.addView(face.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Quante preferite ci stanno lo dice la misura vera.
+        face.view.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) v.post { update() } }
         // Sonda invisibile: sa se la scheda e' davvero sullo schermo (anche la finestra).
         view.addView(object : View(activity) {
             override fun onVisibilityAggregated(isVisible: Boolean) {
@@ -79,14 +66,14 @@ class RadioCard(private val activity: Activity, val view: LinearLayout, onOpen: 
     }
 
     fun update() {
-        if (!active) return
-        val s = Radio.station ?: RadioPrefs.last(activity) ?: RadioPrefs.favorites(activity).firstOrNull()
-        art.set(s)
-        controls.visibility = if (s == null) View.GONE else View.VISIBLE
-        name.text = s?.name ?: activity.getString(R.string.radio_widget)
-        sub.maxLines = if (s == null) 3 else 1
-        sub.text = if (s == null) activity.getString(R.string.radio_pick) else RadioUi.status(activity)
-        RadioUi.playing(play)
+        val w = (face.view.width / density).toInt()
+        val h = (face.view.height / density).toInt()
+        if (!active || w == 0 || h == 0) return
+        val favorites = RadioPrefs.favorites(activity)
+        val s = Radio.station ?: RadioPrefs.last(activity) ?: favorites.firstOrNull()
+        face.show(w, h, RadioFace.Now(s, s?.name ?: activity.getString(R.string.radio_widget),
+            if (s == null) activity.getString(R.string.radio_pick) else RadioUi.status(activity),
+            Radio.on, Radio.state == Radio.State.PLAYING, favorites))
     }
 
     companion object {
@@ -116,12 +103,12 @@ internal object RadioUi {
         Radio.State.OFF -> ""
     }
 
-    fun button(context: Context, icon: Int, label: Int, strong: Boolean = false, onClick: () -> Unit) = ImageView(context).apply {
+    fun button(context: Context, icon: Int, label: Int, strong: Boolean = false, accent: Int = RadioCard.ACCENT, onClick: () -> Unit) = ImageView(context).apply {
         setImageResource(icon)
         contentDescription = context.getString(label)
         scaleType = ImageView.ScaleType.CENTER
         val d = resources.displayMetrics.density
-        val shape = GradientDrawable().apply { setColor(if (strong) RadioCard.ACCENT else 0xFF2A313C.toInt()); cornerRadius = 21 * d }
+        val shape = GradientDrawable().apply { setColor(if (strong) accent else 0xFF2A313C.toInt()); cornerRadius = 21 * d }
         if (strong) setColorFilter(0xFF1A1016.toInt())
         background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF), shape, null)
         setOnClickListener { onClick() }
@@ -130,52 +117,68 @@ internal object RadioUi {
     /** "IT" → 🇮🇹; "" se non e' una nazione. */
     fun flag(code: String): String = if (code.length != 2) "" else code.uppercase().map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
 
-    fun playing(b: ImageView) {
-        b.setImageResource(if (Radio.on) R.drawable.ic_radio_pause else R.drawable.ic_radio_play)
-        b.contentDescription = b.context.getString(if (Radio.on) R.string.radio_pause else R.string.radio_play)
+    fun playing(b: ImageView, on: Boolean = Radio.on) {
+        b.setImageResource(if (on) R.drawable.ic_radio_pause else R.drawable.ic_radio_play)
+        b.contentDescription = b.context.getString(if (on) R.string.radio_pause else R.string.radio_play)
     }
 }
 
-/** Il logo di una radio; se non c'e', le iniziali su un colore suo, sempre lo stesso. */
+/** Il logo di una radio; se non c'e', le iniziali su un colore suo, sempre lo stesso. [fake]: anteprima, non cerca loghi. */
 @SuppressLint("ViewConstructor")
-class StationArt(context: Context) : View(context) {
+class StationArt(context: Context, private val fake: Boolean = false) : View(context) {
     private var station: Station? = null
     private var logo: Bitmap? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD }
     private val rect = RectF()
+    var round = false
+    /** Colore dell'anello attorno (quella che suona), 0 = nessuno. */
+    var ring = 0
+        set(v) { if (field != v) { field = v; invalidate() } }
 
     fun set(s: Station?) {
         if (s?.id == station?.id && (logo != null || s == null)) return
         station = s
-        logo = s?.let { Radio.art(it) { if (station?.id == it.id) { logo = Radio.art(it) {}; invalidate() } } }
+        logo = if (fake) null else s?.let { Radio.art(it) { if (station?.id == it.id) { logo = Radio.art(it) {}; invalidate() } } }
         invalidate()
     }
 
     override fun onDraw(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val r = w * 0.2f
-        rect.set(0f, 0f, w, h)
-        val b = logo
-        paint.shader = b?.let {
-            BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { setScale(w / it.width, h / it.height) }) }
+        val side = minOf(width, height).toFloat()
+        val m = if (ring != 0) side * 0.08f else 0f
+        rect.set((width - side) / 2 + m, (height - side) / 2 + m, (width + side) / 2 - m, (height + side) / 2 - m)
+        paint.style = Paint.Style.FILL
+        paint(c, rect, if (round) side else side * 0.2f, logo, station, paint)
+        if (station == null) {
+            val i = (side * 0.24f).toInt()
+            context.getDrawable(R.drawable.ic_radio)?.apply { setBounds(i, i, width - i, height - i); setTint(RadioCard.ACCENT); draw(c) }
         }
-        val s = station
-        paint.color = if (b != null) Color.WHITE else if (s == null) 0xFF2A313C.toInt()
-            else Color.HSVToColor(floatArrayOf(Math.floorMod(s.name.hashCode(), 360).toFloat(), 0.45f, 0.5f))
-        c.drawRoundRect(rect, r, r, paint)
-        if (b != null) return
-        if (s == null) {
-            val m = (w * 0.24f).toInt()
-            context.getDrawable(R.drawable.ic_radio)?.apply { setBounds(m, m, width - m, height - m); setTint(RadioCard.ACCENT); draw(c) }
-            return
-        }
-        text.textSize = h * 0.36f
-        c.drawText(initials(s.name), w / 2, h / 2 - (text.ascent() + text.descent()) / 2, text)
+        if (ring == 0) return
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = side * 0.055f
+        paint.color = ring
+        if (round) c.drawCircle(width / 2f, height / 2f, side * 0.47f, paint) else c.drawRoundRect(rect, side * 0.2f, side * 0.2f, paint)
     }
 
     companion object {
+        /** Logo o iniziali dentro [rect], con gli angoli tondi di [round]. Lo usa anche [RadioFxView]. */
+        fun paint(c: Canvas, rect: RectF, round: Float, logo: Bitmap?, s: Station?, paint: Paint) {
+            paint.shader = logo?.let {
+                BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                    setLocalMatrix(Matrix().apply { setScale(rect.width() / it.width, rect.height() / it.height); postTranslate(rect.left, rect.top) })
+                }
+            }
+            paint.color = if (logo != null) Color.WHITE else if (s == null) 0xFF2A313C.toInt()
+                else Color.HSVToColor(floatArrayOf(Math.floorMod(s.name.hashCode(), 360).toFloat(), 0.45f, 0.5f))
+            c.drawRoundRect(rect, round, round, paint)
+            paint.shader = null
+            if (logo != null || s == null) return
+            paint.color = Color.WHITE
+            paint.textAlign = Paint.Align.CENTER
+            paint.typeface = Typeface.DEFAULT_BOLD
+            paint.textSize = rect.height() * 0.36f
+            c.drawText(initials(s.name), rect.centerX(), rect.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
+        }
+
         /** "Radio Deejay" → "D", "Rai Radio 1" → "R1", "RTL 102.5" → "R1". */
         fun initials(name: String): String {
             val words = name.split(' ', '-', '|').filter { w -> w.any { it.isLetterOrDigit() } && !w.equals("radio", true) }

@@ -487,7 +487,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == dev.openboxauto.Navigators.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == RadioStyle.KEY_CARD || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == dev.openboxauto.Navigators.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             (k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true && !dev.openboxauto.ParkTimer.isQuiet(k))) handler.post { build() }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -689,7 +689,7 @@ open class CarDashboardActivity : Activity() {
                 "obd" -> ObdCard(this, card(getString(R.string.obd_card), dev.openboxauto.obd.ObdUi.ACCENT), phone).view
                 "fuel" -> FuelCard(this, card(getString(R.string.fuel_card), FuelStyle.ACCENT), phone).also { fuel = it }.view
                 "stations" -> FuelStopsCard(this, card(getString(R.string.stations_card), FuelStopsCard.ACCENT), phone) { navigate(it) }.also { stations = it }.view
-                "radio" -> RadioCard(this, card(getString(R.string.radio_name), RadioCard.ACCENT)) { openRadio() }.also { radio = it }.view
+                "radio" -> RadioCard(this, card(getString(R.string.radio_name), RadioStyle.card(this).accent)) { openRadio() }.also { radio = it }.view
                 WidgetPrefs.SMART_HOME -> SmartHomeCard(this, card(getString(R.string.smart_card), dev.openboxauto.smarthome.SmartHomeUi.ACCENT), phone) {
                     startActivity(Intent(this, dev.openboxauto.SmartHomeActivity::class.java))
                 }.view
@@ -698,6 +698,8 @@ open class CarDashboardActivity : Activity() {
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
                 if (phone && cols == 2 && w.id in WIDE_ON_PHONE) v.layoutParams = CardGrid.Span(2, 1)
                 if (w.id == "favorites" && (favCells > 1 || favRows > 1)) v.layoutParams = CardGrid.Span(favCells, favRows)
+                if (w.id == "radio" && RadioSize.get(this) != "1x1") v.layoutParams =
+                    CardGrid.Span(if (phone) cols else minOf(RadioSize.cols(this), cols), minOf(RadioSize.rows(this), if (rows > 0) rows else 2))
                 markCard(v, w.id)
             }
         }

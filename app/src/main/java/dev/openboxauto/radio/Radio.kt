@@ -25,7 +25,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import dev.openboxauto.Diag
@@ -160,7 +164,7 @@ object Radio {
     internal fun item(s: Station): MediaItem =
         MediaItem.Builder().setUri(Uri.parse(s.url)).apply { if (s.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }.build()
 
-    private fun openPlayer(): ExoPlayer = player ?: ExoPlayer.Builder(app)
+    private fun openPlayer(): ExoPlayer = player ?: ExoPlayer.Builder(app, WithBeat(app))
         .setMediaSourceFactory(sources())
         // Mezzo minuto da parte: passa sopra a una galleria corta, se la radio lo manda.
         .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 60_000, 1_500, 3_000)
@@ -169,6 +173,13 @@ object Radio {
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .build().also { it.addListener(events); player = it }
+
+    /** Il suono passa anche da [RadioBeat], per gli effetti. */
+    private class WithBeat(context: Context) : DefaultRenderersFactory(context) {
+        override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+            DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setAudioProcessors(arrayOf(TeeAudioProcessor(RadioBeat))).build()
+    }
 
     private fun connect() {
         val s = station ?: return
