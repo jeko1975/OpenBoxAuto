@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Handler
+import android.os.SystemClock
 import android.os.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -862,8 +863,9 @@ class SurfaceRenderer(
             return
         }
         Diag.log("Tocco ${x.toInt()},${y.toInt()}")
+        val at = SystemClock.uptimeMillis()
         touch.tap(x, y)
-        if (c != null) keyboard.onTap(c.displayId(c.paneAt(x)), x, y)
+        if (c != null) keyboard.onTap(c.displayId(c.paneAt(x)), x, y, at)
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {

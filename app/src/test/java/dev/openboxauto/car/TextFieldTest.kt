@@ -87,7 +87,8 @@ class TextFieldTest {
 
     @Test fun andataERitorno() {
         assertEquals(search, TextField.unpack(search.pack()))
-        for (s in listOf(null, "", "1 2", "a b c")) assertNull(TextField.unpack(s))
+        assertEquals(search.copy(asked = 77), TextField.unpack(search.copy(asked = 77).pack()))
+        for (s in listOf(null, "", "1 2 3", "a b c d")) assertNull(TextField.unpack(s))
     }
 
     @Test fun password() {
@@ -108,36 +109,64 @@ class TextFieldTest {
 
     @Test fun ilTastoInviaDiUnaChatNonRiapre() {
         val t = KeyboardTrigger(20f)
-        t.tap(100f, 300f)
+        t.tap(100f, 300f, 1000)
         assertFalse(t.seen(null)) // l'app non l'ha ancora chiesta
         assertTrue(t.seen(search))
-        t.tap(700f, 300f) // Invia
+        t.tap(700f, 300f, 1000) // Invia
         assertFalse(t.seen(search))
-        t.tap(100f, 300f) // di nuovo nel campo: il primo tocco e' lontano da Invia
+        t.tap(100f, 300f, 1000) // di nuovo nel campo: il primo tocco e' lontano da Invia
         assertFalse(t.seen(search))
-        t.tap(105f, 295f)
+        t.tap(105f, 295f, 1000)
         assertTrue(t.seen(search))
     }
 
     /** Dopo l'Invio nella barra degli indirizzi il campo si chiude senza un tocco. */
     @Test fun dopoInvioRiapreOvunqueSiTocchiIlCampo() {
         val t = KeyboardTrigger(20f)
-        t.tap(400f, 28f)
+        t.tap(400f, 28f, 1000)
         assertTrue(t.seen(search))
         t.closed()
-        t.tap(200f, 28f)
+        t.tap(200f, 28f, 1000)
         assertTrue(t.seen(search))
     }
 
     @Test fun campoDiversoOTastieraRichiusaRiapre() {
         val t = KeyboardTrigger(20f)
-        t.tap(100f, 300f)
+        t.tap(100f, 300f, 1000)
         assertTrue(t.seen(search))
-        t.tap(100f, 100f)
+        t.tap(100f, 100f, 1000)
         assertTrue(t.seen(search.copy(fieldId = "com.example.app/4")))
-        t.tap(400f, 200f)
+        t.tap(400f, 200f, 1000)
         assertFalse(t.seen(null))
-        t.tap(100f, 100f)
+        t.tap(100f, 100f, 1000)
         assertTrue(t.seen(search))
+    }
+
+    /** Scheda nuova di Chrome: barra, annulla, casella al centro. E' lo stesso campo, ma la tastiera e' richiesta. */
+    @Test fun stessoCampoRichiestoDopoIlToccoRiapre() {
+        val t = KeyboardTrigger(20f)
+        t.tap(260f, 49f, 1000)
+        assertTrue(t.seen(search.copy(asked = 1200)))
+        t.tap(265f, 213f, 5000)
+        assertFalse(t.seen(search.copy(asked = 1200))) // non l'ha ancora chiesta
+        assertTrue(t.seen(search.copy(asked = 5200)))
+        t.tap(700f, 300f, 9000)
+        assertFalse(t.seen(search.copy(asked = 5200)))
+    }
+
+    @Test fun oraDellUltimaRichiestaSulRiquadro() {
+        fun entry(at: Int, reason: String, display: Int, id: String) = """
+            |    time=2026-12-24 08:37:03.293 (timestamp=$at)
+            |    reason=$reason inFullscreenMode=false
+            |    requestClient=ClientState{6cf6fda uid=10160 pid=23643 $id=$display}
+        """.trimMargin().lines()
+        fun history(d: Int, id: String) = entry(100, "SHOW_SOFT_INPUT", d, id) + entry(200, "SHOW_SOFT_INPUT", d, id) +
+            entry(300, "SHOW_SOFT_INPUT", 0, id) + entry(400, "HIDE_SOFT_INPUT", d, id)
+        val old = dump().toList().toMutableList()
+        old.addAll(old.indexOfFirst { it.startsWith("Input method client") }, history(78, "displayId"))
+        assertEquals(search.copy(asked = 200), TextField.parse(old.asSequence(), 78))
+        val new = dump17().toList().toMutableList()
+        new.addAll(new.indexOfFirst { "    mCurClient=" in it }, history(805, "mSelfReportedDisplayId"))
+        assertEquals(200L, TextField.parse(new.asSequence(), 805)?.asked)
     }
 }

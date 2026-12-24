@@ -28,9 +28,10 @@ class CarKeyboard(private val context: Context, private val notify: (Int) -> Uni
     private val trigger = KeyboardTrigger(24 * context.resources.displayMetrics.density)
     private var turn = 0
 
-    fun onTap(displayId: Int, x: Float, y: Float) {
+    /** [at]: quando si e' toccato (SystemClock.uptimeMillis), prima di mandare il tocco all'app. */
+    fun onTap(displayId: Int, x: Float, y: Float, at: Long) {
         val mine = ++turn
-        trigger.tap(x, y)
+        trigger.tap(x, y, at)
         if (displayId >= 0) check(displayId, mine, 0)
     }
 

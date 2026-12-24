@@ -2139,6 +2139,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           ora si apre quella di Android Auto; da sbloccato e nel cruscotto resta quella del telefono.
         - **Quando si apre**: dopo un tocco, se l'app del riquadro ha chiesto la tastiera (`dumpsys input_method`, letto solo
           fino al campo). Un tocco altrove con lo stesso campo attivo (Invia di una chat) non la riapre, un secondo tocco sul campo si'.
+          Si riapre anche se l'app la chiede dopo il tocco: la casella al centro della scheda nuova di Chrome attiva lo stesso campo della barra.
         - **Invio** da solo dove il campo cerca o apre (barra degli indirizzi, ricerche), mai nelle chat.
         - **Password**: restano sulla tastiera del telefono, in auto si leggerebbero in chiaro; un avviso lo dice.
         - Le lettere accentate sono tasti veri; emoji e altri alfabeti passano dagli appunti, che perdono quello che c'era.

@@ -8,7 +8,13 @@ import kotlin.math.abs
  * telefono sui riquadri non si vede: Android 11 la rifiuta (OpenBoxService.showImeHere), e col telefono bloccato
  * Android la nasconde. Li' la mostra Android Auto ([KeyboardScreen]) e il testo si manda all'app come tasti.
  */
-data class TextField(val inputType: Int, val imeOptions: Int, val fieldId: String) {
+data class TextField(
+    val inputType: Int,
+    val imeOptions: Int,
+    val fieldId: String,
+    /** Ultima volta che l'app ha chiesto la tastiera, in SystemClock.uptimeMillis; 0 se non si sa. */
+    val asked: Long = 0,
+) {
 
     private val variation get() = inputType and 0xff0 // TYPE_MASK_VARIATION
     private val kind get() = inputType and 0xf // TYPE_MASK_CLASS
@@ -25,12 +31,14 @@ data class TextField(val inputType: Int, val imeOptions: Int, val fieldId: Strin
         get() = imeOptions and 0x40000000 == 0 && (imeOptions and 0xff) in 2..3 // NO_ENTER_ACTION; GO, SEARCH
 
     /** Come viaggia fra il servizio e l'app. */
-    fun pack() = "$inputType $imeOptions $fieldId"
+    fun pack() = "$inputType $imeOptions $asked $fieldId"
 
     companion object {
         fun unpack(s: String?): TextField? {
-            val p = s?.split(' ', limit = 3)?.takeIf { it.size == 3 } ?: return null
-            return TextField(p[0].toIntOrNull() ?: return null, p[1].toIntOrNull() ?: return null, p[2])
+            val p = s?.split(' ', limit = 4)?.takeIf { it.size == 4 } ?: return null
+            return TextField(
+                p[0].toIntOrNull() ?: return null, p[1].toIntOrNull() ?: return null, p[3], p[2].toLongOrNull() ?: return null,
+            )
         }
 
         // Android 11: «mCurClient», «displayId»; Android 17: «curClient», «mSelfReportedDisplayId».
@@ -38,6 +46,9 @@ data class TextField(val inputType: Int, val imeOptions: Int, val fieldId: Strin
         private val info = Regex("""^\s*(mCurrentTextBoxAttribute|mCurrentEditorInfo|curEditorInfo):""")
         private val attribute = Regex("""inputType=0x([0-9a-f]+) imeOptions=0x([0-9a-f]+)""")
         private val field = Regex("""packageName=(\S+).*\bfieldId=(-?\w+)""")
+        // Lo storico delle richieste di tastiera: ora, motivo e chi l'ha chiesta, su tre righe.
+        private val time = Regex("""\btime=.*\(timestamp=(\d+)\)""")
+        private val request = Regex("""^\s*requestClient=.*[dD]isplayId=(\d+)""")
 
         /**
          * Il campo del display, se l'app che ha la tastiera sta li' e l'ha chiesta. L'ordine cambia: Android 11 dice
@@ -50,7 +61,13 @@ data class TextField(val inputType: Int, val imeOptions: Int, val fieldId: Strin
             var inInfo = false
             var type: MatchResult? = null
             var found: TextField? = null
+            var at = 0L
+            var show = false
+            var asked = 0L
             for (line in lines) {
+                time.find(line)?.let { at = it.groupValues[1].toLong(); show = false }
+                if ("reason=SHOW_SOFT_INPUT" in line) show = true
+                if (show && request.find(line)?.groupValues?.get(1) == displayId.toString()) asked = at
                 if (!here) {
                     val id = client.find(line)?.groupValues?.get(1) ?: continue
                     if (id != displayId.toString()) return null
@@ -69,7 +86,7 @@ data class TextField(val inputType: Int, val imeOptions: Int, val fieldId: Strin
                     val (t, o) = type.destructured
                     found = TextField(t.toLong(16).toInt(), o.toLong(16).toInt(), f.groupValues[1] + "/" + f.groupValues[2])
                 }
-                if (shown && found != null) return found.takeIf { it.inputType != 0 }
+                if (shown && found != null) return found.takeIf { it.inputType != 0 }?.copy(asked = asked)
             }
             return null
         }
@@ -106,8 +123,11 @@ class KeyboardTrigger(private val near: Float) {
     private var x = Float.NaN
     private var y = Float.NaN
     private var again = false
+    private var at = Long.MAX_VALUE
 
-    fun tap(x: Float, y: Float) {
+    /** [at]: quando si e' toccato, in SystemClock.uptimeMillis. */
+    fun tap(x: Float, y: Float, at: Long) {
+        this.at = at
         again = abs(x - this.x) <= near && abs(y - this.y) <= near // NaN la prima volta: falso
         this.x = x
         this.y = y
@@ -118,10 +138,14 @@ class KeyboardTrigger(private val near: Float) {
         last = null
     }
 
-    /** Il campo visto dopo il tocco; true se va aperta la tastiera. */
+    /**
+     * Il campo visto dopo il tocco; true se va aperta la tastiera. Conta anche una richiesta fatta dall'app dopo il
+     * tocco: la casella al centro della scheda nuova di Chrome attiva lo stesso campo della barra degli indirizzi.
+     */
     fun seen(field: TextField?): Boolean {
-        val new = field != null && (field != last || again)
-        last = field
+        val same = field?.copy(asked = 0)
+        val new = field != null && (same != last || again || field.asked >= at)
+        last = same
         if (new) again = false
         return new
     }
