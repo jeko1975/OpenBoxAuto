@@ -19,6 +19,7 @@ import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.R
 import dev.openboxauto.tr
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -61,12 +62,13 @@ object StatusStyle {
  * Scheda Stato disegnata: Riquadri (un riquadro per voce, tinto dallo stato), Pulsanti (tondi
  * come le impostazioni rapide, col nome sotto), Indicatori (anelli di RAM e spazio occupati,
  * tacche del segnale, pallini per Wi-Fi, Bluetooth e GPS) e Spie (le icone accese come le spie
- * del cruscotto dell'auto, spente in grigio). Anelli e tacche arrivano ai valori nuovi animati.
+ * del cruscotto dell'auto, spente in grigio). Anelli e tacche arrivano animati ai valori nuovi, se il
+ * salto si vede ([StatusLook.jumps]).
  */
 class StatusView(context: Context, private val kind: String) : View(context) {
 
     /** Una voce: icona, colore dello stato (acceso, a meta', spento), nome e valore. */
-    class Item(val icon: Int, val state: Int, val label: String, val value: String)
+    data class Item(val icon: Int, val state: Int, val label: String, val value: String)
 
     /** Letture in piu' per gli indicatori: frazioni occupate (0-1), liberi, livello del segnale 0-4. */
     class Extra(val ramUsed: Float, val diskUsed: Float, val ramFree: String, val diskFree: String, val signal: Int?)
@@ -74,6 +76,7 @@ class StatusView(context: Context, private val kind: String) : View(context) {
     private val d = resources.displayMetrics.density
     private var items: List<Item> = emptyList()
     private var extra: Extra? = null
+    private var look: StatusLook? = null
     private val drawables = mutableMapOf<Int, Drawable>()
     private var ram = 0f
     private var disk = 0f
@@ -85,15 +88,17 @@ class StatusView(context: Context, private val kind: String) : View(context) {
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val rect = RectF()
 
+    /** Chiamata ogni pochi secondi: la memoria usata cambia quasi sempre, ma si ridisegna solo se si vede. */
     fun set(list: List<Item>, more: Extra) {
         items = list
-        val old = extra
         extra = more
+        val seen = StatusLook.of(list, more)
+        if (seen == look) return
+        look = seen
         val to = floatArrayOf(more.ramUsed, more.diskUsed, (more.signal ?: 0).toFloat())
-        if (old != null && old.ramUsed == more.ramUsed && old.diskUsed == more.diskUsed && old.signal == more.signal) { invalidate(); return }
         val from = floatArrayOf(ram, disk, bars)
         anim?.cancel()
-        if (!isAttachedToWindow || CarScreen.hides(this)) { ram = to[0]; disk = to[1]; bars = to[2]; invalidate(); return }
+        if (!StatusLook.jumps(kind, from, to) || !isAttachedToWindow || CarScreen.hides(this)) { ram = to[0]; disk = to[1]; bars = to[2]; invalidate(); return }
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 800
             interpolator = DecelerateInterpolator()
@@ -108,7 +113,7 @@ class StatusView(context: Context, private val kind: String) : View(context) {
         }
     }
 
-    override fun onDetachedFromWindow() { anim?.cancel(); super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { anim?.cancel(); look = null; super.onDetachedFromWindow() }
 
     override fun onDraw(c: Canvas) {
         if (width < 20 || height < 20 || items.isEmpty()) return
@@ -273,5 +278,22 @@ class StatusView(context: Context, private val kind: String) : View(context) {
         const val OFF = 0xFF6A737E.toInt()
         private const val CORAL = 0xFFFF7A6B.toInt()
         private const val MUTED = 0xFF9AA3AD.toInt()
+    }
+}
+
+/** Quello che della scheda Stato disegnata si vede: due letture con lo stesso [StatusLook] danno lo stesso disegno. */
+internal data class StatusLook(
+    val items: List<StatusView.Item>, val ram: Int, val disk: Int, val ramFree: String, val diskFree: String, val signal: Int?,
+) {
+    companion object {
+        fun of(items: List<StatusView.Item>, e: StatusView.Extra) =
+            StatusLook(items, (e.ramUsed * 100).toInt(), (e.diskUsed * 100).toInt(), e.ramFree, e.diskFree, e.signal)
+
+        /**
+         * C'e' un salto da animare, fra i valori mostrati e quelli nuovi (RAM, spazio, tacche)? Gli anelli ci
+         * sono solo in Indicatori, e uno o due punti di memoria vanno e vengono di continuo: si scrivono e basta.
+         */
+        fun jumps(kind: String, from: FloatArray, to: FloatArray) = kind == "gauges" &&
+            (abs(to[0] - from[0]) >= 0.03f || abs(to[1] - from[1]) >= 0.03f || abs(to[2] - from[2]) >= 2f)
     }
 }

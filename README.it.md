@@ -2343,6 +2343,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         pesa come la scheda Meteo animata, insieme a lei circa il 12% di un core in piu'. Ogni scheda animata scorsa fuori dallo schermo ora non si
         ridisegna. Provato il 24/12 sul Realme col DHU: i cinque stili, l'inizio e la fine di un viaggio finto. Test `NavIdleTest`. **Non provati**: in auto,
         con Waze aperto, senza l'accesso alle notifiche, la dashboard del telefono.
+      - **La scheda Stato non si rianima a ogni oscillazione della memoria** (`StatusLook` in `car/StatusStyle.kt`): si ridisegna solo se cambia
+        qualcosa che si vede; anelli e tacche si animano solo in Indicatori e per un salto (3 punti di memoria o spazio, 2 tacche). In Elenco
+        le righe uguali non si riscrivono. Misurato il 24/12 sul Realme col DHU, 20 secondi con tutte le schede: da 271 disegni a 1. Test
+        `StatusLookTest`. **Non provati**: in auto, gli altri stili sul DHU, la dashboard del telefono.
       - **Le schede Viaggio e Musica non lavorano piu' a vuoto ogni secondo**. Viaggio (`TripLook` in `car/TripStyle.kt`) si ridisegna
         solo se cambia qualcosa che si vede e si anima solo per un salto; in Contachilometri, in marcia, i rulli girano sempre. Musica: se
         l'app predefinita si puo' aprire si chiede al sistema ogni 30 secondi (`MusicApp.Remembered`), quindi un'app appena messa o tolta

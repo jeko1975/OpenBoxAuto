@@ -212,7 +212,8 @@ class StatusCard(val view: LinearLayout, row: () -> TextView, style: String = "l
 
     /** Icona colorata per lo stato, nome in bianco, valore nel grigio della riga. */
     private fun set(tv: TextView, state: Int, label: String, value: String) {
-        items[tv] = StatusView.Item(iconRes[tv] ?: 0, state, label, value)
+        val item = StatusView.Item(iconRes[tv] ?: 0, state, label, value)
+        if (items.put(tv, item) == item) return // uguale a prima: niente da riscrivere
         icons[tv]?.imageTintList = android.content.res.ColorStateList.valueOf(state)
         val s = SpannableStringBuilder()
         val start = s.length
