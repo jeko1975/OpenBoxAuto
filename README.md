@@ -113,8 +113,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   touches, scrolls, Home and Back are forwarded to them. On Android 13 and later they keep
   working with the phone locked, like Android Auto's own screen.
 - **Keyboard on the car screen.** Text fields in the panes open the keyboard in the car, also with
-  the phone locked. Where Android does not allow the phone's keyboard there (Android 11), Android Auto's
-  own keyboard opens instead and the text goes to the app; passwords are typed on the phone.
+  the phone locked. Where the phone's keyboard cannot show there (Android 11, or apps while the phone is
+  locked), Android Auto's own keyboard opens instead and the text goes to the app; passwords are typed on
+  the phone.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's

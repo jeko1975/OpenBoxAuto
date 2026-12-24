@@ -269,9 +269,9 @@ class SurfaceRenderer(
         if (c != null) c.setBanner(bitmap, x, y) else bitmap?.recycle()
     }
 
-    /** Tastiera di Android Auto per i campi di testo, dove il telefono non puo' mostrare la sua sui riquadri. */
-    val keyboard = CarKeyboard(carContext) {
-        runCatching { CarToast.makeText(carContext, tr(R.string.car_keyboard_password), CarToast.LENGTH_LONG).show() }
+    /** Tastiera di Android Auto per i campi di testo, dove quella del telefono sui riquadri non si vede. */
+    val keyboard = CarKeyboard(carContext) { text ->
+        runCatching { CarToast.makeText(carContext, tr(text), CarToast.LENGTH_LONG).show() }
     }
 
     /** Leggi e Rispondi sulla striscia dei messaggi. */

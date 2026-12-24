@@ -4,9 +4,9 @@ import java.text.Normalizer
 import kotlin.math.abs
 
 /**
- * Il campo di testo attivo in un riquadro, letto da `dumpsys input_method`. Serve solo sui telefoni in
- * cui Android rifiuta la tastiera sui riquadri (Android 11: vedi OpenBoxService.showImeHere): li' la tastiera
- * la mostra Android Auto ([KeyboardScreen]) e il testo si manda all'app come tasti.
+ * Il campo di testo attivo in un riquadro, letto da `dumpsys input_method`. Serve solo dove la tastiera del
+ * telefono sui riquadri non si vede: Android 11 la rifiuta (OpenBoxService.showImeHere), e col telefono bloccato
+ * Android la nasconde. Li' la mostra Android Auto ([KeyboardScreen]) e il testo si manda all'app come tasti.
  */
 data class TextField(val inputType: Int, val imeOptions: Int, val fieldId: String) {
 
@@ -33,41 +33,61 @@ data class TextField(val inputType: Int, val imeOptions: Int, val fieldId: Strin
             return TextField(p[0].toIntOrNull() ?: return null, p[1].toIntOrNull() ?: return null, p[2])
         }
 
-        private val client = Regex("""^\s*mCurClient=.*\bdisplayId=(\d+)""")
+        // Android 11: «mCurClient», «displayId»; Android 17: «curClient», «mSelfReportedDisplayId».
+        private val client = Regex("""^\s*m?[cC]urClient=.*[dD]isplayId=(\d+)""")
+        private val info = Regex("""^\s*(mCurrentTextBoxAttribute|mCurrentEditorInfo|curEditorInfo):""")
         private val attribute = Regex("""inputType=0x([0-9a-f]+) imeOptions=0x([0-9a-f]+)""")
         private val field = Regex("""packageName=(\S+).*\bfieldId=(-?\w+)""")
 
         /**
-         * Il campo del display, se l'app che ha la tastiera sta li' e l'ha chiesta. Legge le righe solo fin dove
-         * serve: piu' avanti c'e' lo stato della tastiera, lungo e con dati che non ci riguardano.
+         * Il campo del display, se l'app che ha la tastiera sta li' e l'ha chiesta. L'ordine cambia: Android 11 dice
+         * prima se la tastiera e' chiesta, Android 17 prima il campo. Legge solo fin dove serve: piu' avanti c'e' lo
+         * stato della tastiera, lungo e con dati che non ci riguardano.
          */
         fun parse(lines: Sequence<String>, displayId: Int): TextField? {
             var here = false
             var shown = false
-            var inAttribute = false
+            var inInfo = false
             var type: MatchResult? = null
+            var found: TextField? = null
             for (line in lines) {
                 if (!here) {
                     val id = client.find(line)?.groupValues?.get(1) ?: continue
                     if (id != displayId.toString()) return null
                     here = true
-                } else if (!shown) {
-                    if ("mInputShown=" !in line) continue
+                } else if (!shown && "mInputShown=" in line) {
                     if ("mInputShown=true" !in line) return null
                     shown = true
-                } else if (!inAttribute) {
-                    inAttribute = "mCurrentTextBoxAttribute:" in line
+                } else if (found != null) {
+                    continue
+                } else if (!inInfo) {
+                    inInfo = info.containsMatchIn(line)
                 } else if (type == null) {
                     type = attribute.find(line) ?: return null
                 } else {
                     val f = field.find(line) ?: continue
                     val (t, o) = type.destructured
-                    return TextField(t.toLong(16).toInt(), o.toLong(16).toInt(), f.groupValues[1] + "/" + f.groupValues[2])
-                        .takeIf { it.inputType != 0 }
+                    found = TextField(t.toLong(16).toInt(), o.toLong(16).toInt(), f.groupValues[1] + "/" + f.groupValues[2])
                 }
+                if (shown && found != null) return found.takeIf { it.inputType != 0 }
             }
             return null
         }
+
+        /**
+         * La tastiera e' sul display ma il blocco del telefono la nasconde (`dumpsys window InputMethod`): succede
+         * con le app che non si dichiarano visibili sopra il blocco, cioe' quasi tutte.
+         */
+        fun hiddenByLock(windows: Sequence<String>, displayId: Int): Boolean {
+            var here = false
+            for (line in windows) {
+                windowDisplay.find(line)?.let { here = it.groupValues[1] == displayId.toString() }
+                if (here && "mPolicyVisibility=" in line) return "mPolicyVisibility=false" in line
+            }
+            return false
+        }
+
+        private val windowDisplay = Regex("""^\s*mDisplayId=(\d+)""")
 
         /** Per i tasti virtuali: l'accento va prima della lettera ("è" → accento grave, e). */
         fun deadKeysFirst(c: Char): String {

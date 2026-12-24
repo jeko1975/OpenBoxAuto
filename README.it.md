@@ -2129,20 +2129,25 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           grafico, PDF) e sul DHU (cinque stili della scheda Meteo e cinque della scheda OBD, schermata Meteo, avvisi di liquido e
           ghiaccio, cambio di unita' a schermo acceso). **Non provati**: in auto; la preferenza di Android 14 e un telefono di un
           altro paese, solo nei test; le frasi a voce, solo nel testo.
-      - **Tastiera sull'auto anche con Android 11** (`car/CarKeyboard.kt`, `KeyboardScreen.kt`, `TextField.kt`): li' Android
+      - **Tastiera sull'auto anche con Android 11 e col telefono bloccato** (`car/CarKeyboard.kt`, `KeyboardScreen.kt`, `TextField.kt`): li' Android
         rifiuta la tastiera del telefono sui riquadri (display non «fidato», la shell non ha `ADD_TRUSTED_DISPLAY`) e la
         apriva sul telefono. Ora, toccando un campo, si apre quella di Android Auto (`SearchTemplate`), col suo
         microfono; confermando, il testo arriva all'app come tasti. Dove la tastiera vera funziona non cambia niente.
+        - **Telefono bloccato** (provato con Android 17): la tastiera del telefono si vedeva nel cruscotto ma non nelle app,
+          perche' il blocco nasconde la sua finestra (`mPolicyVisibility=false` in `dumpsys window InputMethod`). Anche li'
+          ora si apre quella di Android Auto; da sbloccato e nel cruscotto resta quella del telefono.
         - **Quando si apre**: dopo un tocco, se l'app del riquadro ha chiesto la tastiera (`dumpsys input_method`, letto solo
           fino al campo). Un tocco altrove con lo stesso campo attivo (Invia di una chat) non la riapre, un secondo tocco sul campo si'.
         - **Invio** da solo dove il campo cerca o apre (barra degli indirizzi, ricerche), mai nelle chat.
         - **Password**: restano sulla tastiera del telefono, in auto si leggerebbero in chiaro; un avviso lo dice.
         - Le lettere accentate sono tasti veri; emoji e altri alfabeti passano dagli appunti, che perdono quello che c'era.
+          Da bloccato Android nega gli appunti: un avviso chiede di sbloccare il telefono.
         - In movimento e' Android Auto a decidere se bloccarla. Nel registro mai il testo.
-        - Col telefono a schermo spento Android 11 non fa arrivare i tocchi alle app: niente tastiera finche' non si riaccende.
+        - Con lo schermo del telefono spento Android 11 non fa arrivare i tocchi alle app: niente tastiera finche' non si riaccende.
         - Prove: `TextFieldTest`; il 24/12 sul Realme col DHU: ricerca delle Impostazioni e Chrome (campo, password, chat con
           Invia, barra degli indirizzi, annullamento, schermo diviso), accenti ed emoji con `DebugVoiceActivity --es keys`.
-          **Non provati**: in auto, il microfono della tastiera, il blocco in movimento, Android 12.
+          Sul Pixel 7 bloccato: ricerca delle Impostazioni e di Maps, accenti, avviso per le emoji, anche a schermo spento.
+          **Non provati**: in auto, il microfono della tastiera, il blocco in movimento, Android 12-16.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

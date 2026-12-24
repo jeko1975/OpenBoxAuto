@@ -1,5 +1,6 @@
 package dev.openboxauto.car
 
+import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -8,19 +9,21 @@ import android.os.Looper
 import android.view.KeyEvent
 import dev.openboxauto.Diag
 import dev.openboxauto.IOpenBoxService
+import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
 import java.util.concurrent.Executors
 
 /**
- * La tastiera di Android Auto al posto di quella del telefono, dove Android non permette quella vera sui
- * riquadri. Dopo ogni tocco chiede al servizio se l'app ha un campo attivo; [open] mostra la tastiera e il testo
+ * La tastiera di Android Auto al posto di quella del telefono, dove quella vera sui riquadri non si vede
+ * (Android 11, o telefono bloccato). Dopo ogni tocco chiede al servizio se l'app ha un campo attivo; [open] mostra la tastiera e il testo
  * torna con [type]. Il testo non va MAI nel registro. Dal thread principale.
  */
-class CarKeyboard(private val context: Context, private val onPassword: () -> Unit) {
+class CarKeyboard(private val context: Context, private val notify: (Int) -> Unit) {
 
     var open: ((TextField, Int) -> Unit)? = null
 
     private val main = Handler(Looper.getMainLooper())
+    private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val worker = Executors.newSingleThreadExecutor()
     private val trigger = KeyboardTrigger(24 * context.resources.displayMetrics.density)
     private var turn = 0
@@ -36,15 +39,19 @@ class CarKeyboard(private val context: Context, private val onPassword: () -> Un
             if (turn != mine || worker.isShutdown) return@postDelayed
             worker.execute {
                 val s = ServiceBridge.service
-                val needed = runCatching { s?.needsCarKeyboard(displayId) == true }.getOrDefault(false)
-                val field = if (needed) runCatching { TextField.unpack(s?.textField(displayId)) }.getOrNull() else null
+                val locked = keyguard?.isKeyguardLocked == true
+                val needed = runCatching { s?.needsCarKeyboard(displayId, locked) == true }.getOrDefault(false)
+                val field = (if (needed) runCatching { TextField.unpack(s?.textField(displayId)) }.getOrNull() else null)
+                    // Il cruscotto si dichiara visibile sopra il blocco: li' la tastiera del telefono si vede.
+                    ?.takeUnless { locked && it.fieldId.startsWith(context.packageName + "/") }
                 main.post {
-                    if (turn != mine || !needed) return@post
+                    // Bloccato, la tastiera puo' arrivare sul riquadro solo dopo: si continua a guardare.
+                    if (turn != mine || !needed && !locked) return@post
                     if (!trigger.seen(field)) {
                         if (step + 1 < WAITS.size) check(displayId, mine, step + 1)
                     } else if (field!!.password) {
                         Diag.log("Tastiera dell'auto: campo password, resta quella del telefono")
-                        onPassword()
+                        notify(R.string.car_keyboard_password)
                     } else {
                         Diag.log("Tastiera dell'auto per il display $displayId")
                         open?.invoke(field, displayId)
@@ -60,8 +67,15 @@ class CarKeyboard(private val context: Context, private val onPassword: () -> Un
         worker.execute {
             val s = ServiceBridge.service ?: return@execute
             runCatching {
-                // Lettere che i tasti virtuali non hanno (cirillico, emoji): si incollano.
-                if (!s.typeText(displayId, text)) paste(s, displayId, text)
+                // Lettere che i tasti virtuali non hanno (cirillico, emoji): si incollano. Col telefono bloccato
+                // Android nega gli appunti alle app: meglio dirlo che perdere il testo.
+                if (!s.typeText(displayId, text)) {
+                    if (keyguard?.isDeviceLocked == true) {
+                        main.post { notify(R.string.car_keyboard_locked) }
+                        return@execute
+                    }
+                    paste(s, displayId, text)
+                }
                 if (field.enter) {
                     Thread.sleep(ENTER_MS)
                     s.injectKey(displayId, KeyEvent.KEYCODE_ENTER)

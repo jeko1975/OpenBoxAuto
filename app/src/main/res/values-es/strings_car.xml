@@ -140,4 +140,5 @@
     </plurals>
     <string name="car_keyboard_hint">Escribe aquí</string>
     <string name="car_keyboard_password">Escribe las contraseñas en el teléfono</string>
+    <string name="car_keyboard_locked">Desbloquea el teléfono para escribir estos caracteres</string>
 </resources>

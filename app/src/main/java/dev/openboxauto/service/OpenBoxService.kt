@@ -162,12 +162,17 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         }
     }
 
-    override fun needsCarKeyboard(displayId: Int): Boolean = displayId in noIme
+    override fun needsCarKeyboard(displayId: Int, locked: Boolean): Boolean =
+        displayId in noIme || locked && dumpsys("window", "InputMethod") { TextField.hiddenByLock(it, displayId) }
 
-    override fun textField(displayId: Int): String? {
-        val p = ProcessBuilder("dumpsys", "input_method").redirectErrorStream(true).start()
+    override fun textField(displayId: Int): String? =
+        dumpsys("input_method") { TextField.parse(it, displayId)?.pack() }
+
+    /** [read] puo' fermarsi prima della fine: il resto non si aspetta. */
+    private fun <T> dumpsys(vararg args: String, read: (Sequence<String>) -> T): T {
+        val p = ProcessBuilder("dumpsys", *args).redirectErrorStream(true).start()
         return try {
-            p.inputStream.bufferedReader().useLines { TextField.parse(it, displayId)?.pack() }
+            p.inputStream.bufferedReader().useLines(read)
         } finally {
             p.destroy()
         }

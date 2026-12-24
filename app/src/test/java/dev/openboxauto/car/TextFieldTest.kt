@@ -46,6 +46,45 @@ class TextFieldTest {
         assertEquals(search, TextField.parse(lines, 78))
     }
 
+    /** Android 17 (Pixel 7): il campo viene prima di «mInputShown», con altri nomi. */
+    private fun dump17(display: Int = 805, shown: Boolean = true) = """
+        |  mClientController:
+        |    ClientState{89a81d7 mUid=10187 mPid=30981 mSelfReportedDisplayId=505}:
+        |      curSession=null
+        |  mUserDataRepository:
+        |      curClient=ClientState{dfa40f7 mUid=10113 mPid=32255 mSelfReportedDisplayId=$display}
+        |      curEditorInfo:
+        |        inputType=0x300001 imeOptions=0x10000003 privateImeOptions=null
+        |        hintText=Cerca label=null
+        |        packageName=com.example.app autofillId=1073741824 fieldId=2131428011 fieldName=null
+        |  mStartInputHistory:
+        |      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+        |    mCurClient=ClientState{dfa40f7 mUid=10113 mPid=32255 mSelfReportedDisplayId=$display}
+        |      mInputShown=$shown
+    """.trimMargin().lineSequence()
+
+    @Test fun android17() {
+        val f = TextField(0x300001, 0x10000003, "com.example.app/2131428011")
+        assertEquals(f, TextField.parse(dump17() + sequence { error("letto troppo") }, 805))
+        assertTrue(f.enter)
+        assertNull(TextField.parse(dump17(shown = false), 805))
+        assertNull(TextField.parse(dump17(display = 0), 805))
+    }
+
+    @Test fun nascostaDalBlocco() {
+        fun windows(display: Int, visible: Boolean) = """
+            |WINDOW MANAGER WINDOWS (dumpsys window windows)
+            |  Window #0 Window{91472fc u0 InputMethod}:
+            |    mDisplayId=$display mSession=Session{477b195 30981:u0a10187}
+            |    mPolicyVisibility=$visible mLegacyPolicyVisibilityAfterAnim=$visible mAppOpVisibility=true
+        """.trimMargin().lineSequence()
+        assertTrue(TextField.hiddenByLock(windows(805, false), 805))
+        assertFalse(TextField.hiddenByLock(windows(805, true), 805))
+        assertFalse(TextField.hiddenByLock(windows(0, false), 805))
+        assertTrue(TextField.hiddenByLock(windows(0, true) + windows(805, false), 805))
+        assertFalse(TextField.hiddenByLock(emptySequence(), 805))
+    }
+
     @Test fun andataERitorno() {
         assertEquals(search, TextField.unpack(search.pack()))
         for (s in listOf(null, "", "1 2", "a b c")) assertNull(TextField.unpack(s))
