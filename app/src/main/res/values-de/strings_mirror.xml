@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Schermo di un altro telefono (mirror/). -->
+<resources>
+    <string name="mirror_app">Anderes Handy</string>
+    <string name="mirror_send_title">Dieses Handy im Auto zeigen</string>
+    <string name="mirror_send_row">Sendet diesen Bildschirm an das mit dem Auto verbundene Handy</string>
+    <string name="mirror_send_sub">Auch das andere, mit dem Auto verbundene Handy braucht OpenBoxAuto und dasselbe WLAN: Der Hotspot eines der beiden genügt.</string>
+    <string name="mirror_send_state">Jetzt</string>
+    <string name="mirror_send_cars">Gefundene Autos</string>
+    <string name="mirror_send_searching">Suche…</string>
+    <string name="mirror_send_searching_sub">Auf dem Autobildschirm im App-Raster «Anderes Handy» öffnen</string>
+    <string name="mirror_send_manual">Adresse eingeben</string>
+    <string name="mirror_send_manual_sub">Die auf dem Autobildschirm angezeigte</string>
+    <string name="mirror_send_audio">Auch den Ton senden</string>
+    <string name="mirror_send_audio_off">Aus: nur das Bild</string>
+    <string name="mirror_send_audio_on">Ein, bei Apps, die es erlauben. Es ist die Mikrofonberechtigung, das Mikrofon bleibt ungenutzt</string>
+    <string name="mirror_send_info">Der Bildschirm lässt sich nur ansehen: Bedient wird er auf diesem Handy. Alles, was hier zu sehen ist, sieht man auch im Auto, auch Benachrichtigungen. Geschützte Videos (Netflix und ähnliche) bleiben schwarz. Die Verbindung ist verschlüsselt und bleibt in eurem Netz.</string>
+    <string name="mirror_send_connecting">Verbinde…</string>
+    <string name="mirror_send_live">«%1$s» zeigt diesen Bildschirm</string>
+    <string name="mirror_send_waiting">Warte auf «%1$s»: Es geht weiter, wenn die Ansicht im Auto wieder geöffnet wird</string>
+    <string name="mirror_send_stop">Stopp</string>
+    <string name="mirror_send_code_title">Code im Auto</string>
+    <string name="mirror_send_code_hint">Gib die 6 Ziffern vom Autobildschirm ein: nur beim ersten Mal nötig.</string>
+    <string name="mirror_send_connect">Verbinden</string>
+    <string name="mirror_forget">Gekoppelte Handys vergessen</string>
+    <string name="mirror_forget_sub">Beim nächsten Mal wird der Code wieder verlangt</string>
+    <string name="mirror_forget_yes">Vergessen</string>
+    <string name="mirror_car_unnamed">Handy im Auto</string>
+    <string name="mirror_car_title">Bildschirm eines anderen Handys</string>
+    <string name="mirror_car_steps">1. Beide Handys mit demselben WLAN verbinden, oder eines mit dem Hotspot des anderen\n2. Auf dem anderen Handy OpenBoxAuto öffnen und «Dieses Handy im Auto zeigen» antippen\n3. «%1$s» wählen</string>
+    <string name="mirror_car_address">Falls es nicht in der Liste steht: %1$s eingeben</string>
+    <string name="mirror_car_no_net">Dieses Handy ist in keinem WLAN: Hotspot einschalten oder mit einem Netz verbinden</string>
+    <string name="mirror_car_code">Diesen Code auf «%1$s» eingeben</string>
+    <string name="mirror_car_code_warning">Falls unerwartet, einfach ignorieren: Ohne Code verbindet sich niemand</string>
+    <string name="mirror_car_code_again">Das Handy fragt noch einmal, mit einem neuen Code</string>
+    <string name="mirror_car_loading">«%1$s» ist verbunden…</string>
+    <string name="mirror_err_code">Falscher Code</string>
+    <string name="mirror_err_connect">Das Auto antwortet nicht. Prüfe, ob dort «Anderes Handy» geöffnet ist und beide Handys im selben Netz sind.</string>
+    <string name="mirror_err_lost">Die Verbindung zum Auto wurde unterbrochen.</string>
+    <string name="mirror_err_capture">Android hat die Bildschirmaufnahme nicht erlaubt.</string>
+    <string name="mirror_err_address">Das ist keine Adresse im lokalen Netz, wie 192.168.1.20.</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Schermo di un altro telefono (mirror/). -->
+<resources>
+    <string name="mirror_app">Altro telefono</string>
+    <string name="mirror_send_title">Mostra questo telefono su un\'auto</string>
+    <string name="mirror_send_row">Manda questo schermo al telefono collegato all\'auto</string>
+    <string name="mirror_send_sub">Anche l\'altro telefono, quello collegato all\'auto, deve avere OpenBoxAuto e stare sullo stesso Wi-Fi: basta l\'hotspot di uno dei due.</string>
+    <string name="mirror_send_state">Adesso</string>
+    <string name="mirror_send_cars">Auto trovate</string>
+    <string name="mirror_send_searching">Cerco…</string>
+    <string name="mirror_send_searching_sub">Sullo schermo dell\'auto apri «Altro telefono» dalla griglia delle app</string>
+    <string name="mirror_send_manual">Scrivi l\'indirizzo</string>
+    <string name="mirror_send_manual_sub">Quello mostrato sullo schermo dell\'auto</string>
+    <string name="mirror_send_audio">Manda anche l\'audio</string>
+    <string name="mirror_send_audio_off">Spento: solo l\'immagine</string>
+    <string name="mirror_send_audio_on">Acceso, per le app che lo permettono. È il permesso del microfono, ma il microfono non si usa</string>
+    <string name="mirror_send_info">Lo schermo si può solo guardare: si comanda da questo telefono. Tutto quello che si vede qui si vede anche in auto, notifiche comprese. I video protetti (Netflix e simili) restano neri. Il collegamento è cifrato e resta nella vostra rete.</string>
+    <string name="mirror_send_connecting">Mi collego…</string>
+    <string name="mirror_send_live">«%1$s» mostra questo schermo</string>
+    <string name="mirror_send_waiting">Aspetto «%1$s»: riparte quando in auto si riapre la schermata</string>
+    <string name="mirror_send_stop">Ferma</string>
+    <string name="mirror_send_code_title">Codice mostrato in auto</string>
+    <string name="mirror_send_code_hint">Scrivi le 6 cifre che vedi sullo schermo dell\'auto: serve solo la prima volta.</string>
+    <string name="mirror_send_connect">Collega</string>
+    <string name="mirror_forget">Dimentica i telefoni abbinati</string>
+    <string name="mirror_forget_sub">La prossima volta il codice verrà chiesto di nuovo</string>
+    <string name="mirror_forget_yes">Dimentica</string>
+    <string name="mirror_car_unnamed">Telefono in auto</string>
+    <string name="mirror_car_title">Schermo di un altro telefono</string>
+    <string name="mirror_car_steps">1. Collega i due telefoni allo stesso Wi-Fi, o uno all\'hotspot dell\'altro\n2. Sull\'altro telefono apri OpenBoxAuto e tocca «Mostra questo telefono su un\'auto»\n3. Scegli «%1$s»</string>
+    <string name="mirror_car_address">Se non è nell\'elenco, scrivi %1$s</string>
+    <string name="mirror_car_no_net">Questo telefono non è su nessun Wi-Fi: accendi l\'hotspot o collegati a una rete</string>
+    <string name="mirror_car_code">Scrivi questo codice su «%1$s»</string>
+    <string name="mirror_car_code_warning">Se non te lo aspettavi, ignoralo: senza codice non si collega nessuno</string>
+    <string name="mirror_car_code_again">Il telefono lo chiederà di nuovo, con un codice nuovo</string>
+    <string name="mirror_car_loading">«%1$s» è collegato…</string>
+    <string name="mirror_err_code">Codice sbagliato</string>
+    <string name="mirror_err_connect">L\'auto non risponde. Controlla che sul suo schermo sia aperto «Altro telefono» e che i due telefoni siano sulla stessa rete.</string>
+    <string name="mirror_err_lost">Il collegamento con l\'auto si è interrotto.</string>
+    <string name="mirror_err_capture">Android non ha permesso di catturare lo schermo.</string>
+    <string name="mirror_err_address">Non è un indirizzo della rete locale, come 192.168.1.20.</string>
+</resources>

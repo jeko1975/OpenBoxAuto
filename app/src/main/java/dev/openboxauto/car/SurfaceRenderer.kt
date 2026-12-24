@@ -181,7 +181,8 @@ class SurfaceRenderer(
         val restricted = videoRestricted
         for (pane in 0 until c.paneCount()) {
             val pkg = byDisplay[c.displayId(pane)] ?: continue
-            val cover = restricted && dev.openboxauto.DrivingPrefs.isVideoApp(carContext, pkg)
+            val cover = restricted && (dev.openboxauto.DrivingPrefs.isVideoApp(carContext, pkg) ||
+                pkg == carContext.packageName && CarMirrorActivity.showsOn(c.displayId(pane)))
             if (cover == c.isCovered(pane)) continue
             val message = if (cover && !guardMessageSent) coverMessage().also { guardMessageSent = true } else null
             c.setCovered(pane, cover, message)
@@ -666,8 +667,9 @@ class SurfaceRenderer(
     private fun launchOn(displayId: Int, component: String) {
         mainHandler.post { keyboard.close() } // un'altra schermata: il campo di prima non c'e' piu'
         val service = ServiceBridge.service ?: return
+        val target = CarMirrorActivity.forPane(component, if (compositor?.displayId(1) == displayId) 1 else 0)
         launcher.execute {
-            runCatching { service.launch(displayId, component) }
+            runCatching { service.launch(displayId, target) }
                 .onFailure { Diag.error("avvio di $component", it) }
         }
     }

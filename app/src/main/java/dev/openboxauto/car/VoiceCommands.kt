@@ -183,6 +183,7 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
         )
             .filter { it.activityInfo.packageName != context.packageName }
             .map { "${it.activityInfo.packageName}/${it.activityInfo.name}" to it.loadLabel(pm).toString() }
+            .plus(CarMirrorActivity.COMPONENT to context.getString(R.string.mirror_app))
         var best: Pair<String, String>? = null
         var bestScore = 0.0
         for (a in apps) {

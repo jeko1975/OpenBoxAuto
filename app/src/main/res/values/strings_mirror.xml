@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Schermo di un altro telefono (mirror/). -->
+<resources>
+    <string name="mirror_app">Another phone</string>
+    <string name="mirror_send_title">Show this phone on a car</string>
+    <string name="mirror_send_row">Sends this screen to the phone connected to the car</string>
+    <string name="mirror_send_sub">The other phone, connected to the car, also needs OpenBoxAuto and the same Wi-Fi: one phone\'s hotspot is enough.</string>
+    <string name="mirror_send_state">Now</string>
+    <string name="mirror_send_cars">Cars found</string>
+    <string name="mirror_send_searching">Searching…</string>
+    <string name="mirror_send_searching_sub">On the car screen open «Another phone» from the app grid</string>
+    <string name="mirror_send_manual">Type the address</string>
+    <string name="mirror_send_manual_sub">The one shown on the car screen</string>
+    <string name="mirror_send_audio">Send the sound too</string>
+    <string name="mirror_send_audio_off">Off: only the picture</string>
+    <string name="mirror_send_audio_on">On, for apps that allow it. It is the microphone permission, but the microphone is not used</string>
+    <string name="mirror_send_info">The screen can only be watched: it is controlled from this phone. Everything visible here is seen in the car too, notifications included. Protected videos (Netflix and similar) stay black. The connection is encrypted and stays on your network.</string>
+    <string name="mirror_send_connecting">Connecting…</string>
+    <string name="mirror_send_live">«%1$s» is showing this screen</string>
+    <string name="mirror_send_waiting">Waiting for «%1$s»: it resumes when the screen is opened again in the car</string>
+    <string name="mirror_send_stop">Stop</string>
+    <string name="mirror_send_code_title">Code shown in the car</string>
+    <string name="mirror_send_code_hint">Type the 6 digits shown on the car screen: only needed the first time.</string>
+    <string name="mirror_send_connect">Connect</string>
+    <string name="mirror_forget">Forget paired phones</string>
+    <string name="mirror_forget_sub">Next time the code will be asked again</string>
+    <string name="mirror_forget_yes">Forget</string>
+    <string name="mirror_car_unnamed">Phone in the car</string>
+    <string name="mirror_car_title">Another phone\'s screen</string>
+    <string name="mirror_car_steps">1. Connect both phones to the same Wi-Fi, or one to the other\'s hotspot\n2. On the other phone open OpenBoxAuto and tap «Show this phone on a car»\n3. Choose «%1$s»</string>
+    <string name="mirror_car_address">If it is not in the list, type %1$s</string>
+    <string name="mirror_car_no_net">This phone is not on any Wi-Fi: turn on the hotspot or connect to a network</string>
+    <string name="mirror_car_code">Type this code on «%1$s»</string>
+    <string name="mirror_car_code_warning">If you were not expecting it, ignore it: nothing connects without the code</string>
+    <string name="mirror_car_code_again">The phone will ask again, with a new code</string>
+    <string name="mirror_car_loading">«%1$s» is connected…</string>
+    <string name="mirror_err_code">Wrong code</string>
+    <string name="mirror_err_connect">The car does not answer. Check that «Another phone» is open on its screen and that both phones are on the same network.</string>
+    <string name="mirror_err_lost">The connection to the car was lost.</string>
+    <string name="mirror_err_capture">Android did not allow the screen to be captured.</string>
+    <string name="mirror_err_address">This is not a local network address, such as 192.168.1.20.</string>
+</resources>

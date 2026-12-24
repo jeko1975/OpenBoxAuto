@@ -117,6 +117,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   locked), another keyboard opens and the text goes to the app: Android Auto's own, full screen, or
   OpenBoxAuto's, which keeps the app visible above the keys but takes one key at a time. Pick it in
   Settings. OpenBoxAuto's stays closed while the car moves; passwords are typed on the phone.
+- **Another Android phone's screen.** Open «Another phone» from the car's app grid: a second Android phone (10 or
+  later) with OpenBoxAuto, on the same Wi-Fi or on the hotspot of either phone, shows its screen in the pane, with
+  the sound of the apps that allow it. The first time it asks for a six-digit code shown in the car. The connection is
+  encrypted and goes straight from phone to phone. View only: the other phone is controlled from the phone itself.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
@@ -451,6 +455,9 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
 - **No DRM video without root.** Without root the service runs as the shell user: apps that
   protect their window (Netflix, Prime Video, Disney+) show black: the menus appear, the
   video turns black as soon as it starts (seen in a real car too).
+- **Another phone's screen:** protected windows (Netflix, banking apps) come out black and some apps refuse to share their
+  sound: Android decides. Android asks for consent at every start. iPhones are not supported. Wireless Android Auto
+  already uses the Wi-Fi of the phone in the car: with the hotspot the two may get in each other's way, so prefer the cable.
 - **The service needs Wi-Fi to start.** Android only runs Wireless debugging while the phone is
   on a Wi-Fi network, turns it off at every restart and when the phone leaves Wi-Fi. The
   service itself survives that, but after a restart it can only start again once the phone

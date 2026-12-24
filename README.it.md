@@ -2165,6 +2165,28 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           correggere l'ultima parola («ci» → «Ci»).
           **Non provati**: in auto, il microfono della tastiera, il blocco di quella di Android Auto in movimento, la nostra sul
           Pixel, Android 12-16.
+    - **0.29.0 (in corso, dopo la 0.28.0)**:
+      - **Schermo di un altro telefono Android** (`mirror/`, `car/CarMirrorActivity.kt`): «Altro telefono» nella griglia delle app
+        mostra in un riquadro lo schermo di un secondo telefono con OpenBoxAuto (Android 10 o successivo), sullo stesso
+        Wi-Fi o sull'hotspot di uno dei due. Di la' basta «Mostra questo telefono su un'auto»: niente servizio, Debug wireless o
+        Android Auto. Si guarda soltanto.
+        - **Perche' con la nostra app sui due lati**: Google Cast accetta solo ricevitori certificati da Google; Miracast manca
+          su molti telefoni (i Pixel) e usa il Wi-Fi Direct, che puo' dare fastidio ad Android Auto senza fili.
+        - **Collegamento** (`MirrorLink.kt`): la prima volta codice di 6 cifre mostrato in auto e chiave concordata con SPAKE2, un
+          tentativo per codice; poi la chiave resta sui due telefoni (`noBackupFilesDir`, fuori dai backup). Ogni pacchetto e'
+          AES-256-GCM, con chiavi nuove a ogni collegamento. L'auto ascolta solo a schermata aperta e solo dalla rete locale.
+        - **Come si trovano** (`MirrorNet.kt`): mDNS; se la rete e' l'hotspot dell'altro, il gateway; oppure l'indirizzo scritto a mano.
+          Il collegamento si lega al Wi-Fi anche quando non ha Internet, se no uscirebbe dai dati mobili.
+        - **Immagine e audio** (`MirrorCapture.kt`, `MirrorReceiver.kt`): H.264 fino a 1280 di lato lungo, 30 fotogrammi, 5 Mbit/s; con la
+          rete lenta si buttano i fotogrammi in coda e si riparte da uno intero. L'audio e' quello delle app che lo permettono.
+          Le finestre protette (Netflix) Android le da' nere.
+        - Uscendo dalla schermata il telefono aspetta 10 minuti e, tornandoci, si ricollega da solo. Una sola schermata per
+          volta: aperta nell'altro riquadro, si sposta. Con «Mostra video in movimento» spento si copre come le app video.
+        - 10 test in `MirrorLinkTest`: codice giusto e sbagliato, chiave persa, pacchetti rovinati, niente in chiaro, misure.
+        - Provato il 24/12 sul Realme X2 Pro (Android 11) col DHU, trasmettendo lo schermo del telefono a se stesso: ricerca,
+          codice sbagliato e giusto, ricollegamento senza codice, telefono girato, schermo diviso, copertura in movimento, Ferma;
+          video da 25 fotogrammi mostrato a circa 23. **Non provati**: due telefoni veri, l'hotspot, l'audio dalle casse, Android 14
+          e successivi (li' si puo' trasmettere anche una sola app), in auto con Android Auto senza fili.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

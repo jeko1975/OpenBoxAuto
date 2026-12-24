@@ -169,6 +169,8 @@ open class CarLauncherActivity : Activity() {
                     AppCategories.of(pm, it.activityInfo.packageName),
                 )
             }
+            .plus(App(CarMirrorActivity.COMPONENT, getString(R.string.mirror_app), getDrawable(R.drawable.ic_app_mirror)!!,
+                AppCategories.Cat.VIDEO))
             .sortedBy { it.label.lowercase() }
         byComponent = apps.associateBy { it.component }
     }
@@ -351,8 +353,9 @@ open class CarLauncherActivity : Activity() {
         }
         LauncherPrefs.addRecent(this, component)
         dev.openboxauto.AutoStartPrefs.recordLaunch(this, if (this is CarLauncherActivity2) 1 else 0, component)
+        val target = CarMirrorActivity.forPane(component, if (this is CarLauncherActivity2) 1 else 0)
         Thread {
-            val out = runCatching { service.launch(displayId, component) }
+            val out = runCatching { service.launch(displayId, target) }
                 .getOrElse { "errore: ${it.message}" }
             Diag.log("Apro $component su $displayId: $out")
         }.start()

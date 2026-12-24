@@ -51,6 +51,11 @@
     <!-- Sempre la sosta: ColorOS toglie suono e vibrazione alle nostre notifiche, li da' l'app. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Trasmettere lo schermo di questo telefono all'auto di un altro (mirror/): Android chiede il
+         consenso ogni volta e la notifica resta finche' dura. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
     <!-- Il launcher dell'auto elenca le app del telefono; i comandi vocali usano il
          riconoscimento vocale di sistema. -->
     <queries>
@@ -230,6 +235,16 @@
             android:name=".MessageVoiceActivity"
             android:exported="false" />
 
+        <!-- Questo telefono sull'auto di un altro: scelta dell'auto e trasmissione dello schermo. -->
+        <activity
+            android:name=".mirror.MirrorSendActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <service
+            android:name=".mirror.MirrorSendService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service
             android:name=".GarageReminderJob"
@@ -296,6 +311,29 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:taskAffinity="dev.openboxauto.car"
+            android:theme="@style/Theme.OpenBox.Car" />
+        <!-- Schermo di un altro telefono (mirror/), uno per riquadro come il meteo. -->
+        <activity
+            android:name=".car.CarMirrorActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:icon="@drawable/ic_app_mirror"
+            android:label="@string/mirror_app"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car"
+            android:theme="@style/Theme.OpenBox.Car" />
+        <activity
+            android:name=".car.CarMirrorActivity2"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:icon="@drawable/ic_app_mirror"
+            android:label="@string/mirror_app"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="dev.openboxauto.car2"
             android:theme="@style/Theme.OpenBox.Car" />
         <!-- Cruscotto OBD a tutto schermo, uno per riquadro come il meteo. -->
         <activity

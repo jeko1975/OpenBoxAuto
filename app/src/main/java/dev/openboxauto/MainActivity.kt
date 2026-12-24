@@ -307,6 +307,10 @@ class MainActivity : ComponentActivity() {
         dockRow = PhoneUi.row(car, R.drawable.ic_pin, PhoneUi.PINK, getString(R.string.setup_dock_title), dockLabel()) { chooseDock() }
         lateinit var keyboardRow: PhoneUi.Row
         keyboardRow = PhoneUi.row(car, R.drawable.ic_keyboard, PhoneUi.LAVENDER, getString(R.string.setup_keyboard_title), keyboardLabel()) { chooseKeyboard(keyboardRow) }
+        // Questo telefono sull'auto di un altro (mirror/).
+        PhoneUi.row(car, R.drawable.ic_send, PhoneUi.BLUE, getString(R.string.mirror_send_title), getString(R.string.mirror_send_row)) {
+            startActivity(Intent(this, dev.openboxauto.mirror.MirrorSendActivity::class.java))
+        }
         if (DrivingPrefs.SWITCH_AVAILABLE) {
             PhoneUi.switchRow(car, R.drawable.ic_movie, PhoneUi.CORAL, getString(R.string.setup_video_motion_title),
                 getString(R.string.setup_video_motion_off),
@@ -778,6 +782,7 @@ class MainActivity : ComponentActivity() {
         )
             .filter { it.activityInfo.packageName != packageName }
             .map { "${it.activityInfo.packageName}/${it.activityInfo.name}" to it.loadLabel(pm).toString() }
+            .plus(dev.openboxauto.car.CarMirrorActivity.COMPONENT to getString(R.string.mirror_app))
             .sortedBy { it.second.lowercase() }
         val current = LauncherPrefs.favorites(this)
         val checked = BooleanArray(apps.size) { apps[it].first in current }
