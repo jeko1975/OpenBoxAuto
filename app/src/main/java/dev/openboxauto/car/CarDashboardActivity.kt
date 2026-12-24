@@ -108,6 +108,7 @@ open class CarDashboardActivity : Activity() {
     private var phoneBatterySub: TextView? = null
     private var agendaList: LinearLayout? = null
     private var agendaShown = 0L
+    private var agendaGranted = false
     /** Agenda disegnata negli stili non elenco ([AgendaStyle]). */
     private var agendaView: AgendaView? = null
     private var status: StatusCard? = null
@@ -1374,11 +1375,15 @@ open class CarDashboardActivity : Activity() {
     private fun updateAgenda() {
         val list = agendaList ?: return
         val now = System.currentTimeMillis()
-        if (now - agendaShown < 60_000L && list.childCount > 0) return
+        // Il tick chiama ogni secondo; il calendario si rilegge al cambio di minuto. Non si guarda se la
+        // lista ha righe: con gli stili disegnati e' sempre vuota.
+        val granted = dev.openboxauto.Agenda.granted(this)
+        if (granted == agendaGranted && !dev.openboxauto.Agenda.due(agendaShown, now)) return
         agendaShown = now
+        agendaGranted = granted
         list.removeAllViews()
         val drawn = agendaView
-        if (!dev.openboxauto.Agenda.granted(this)) {
+        if (!granted) {
             drawn?.visibility = View.GONE
             list.addView(small().apply { text = getString(R.string.dash_allow_calendar_phone) })
             return

@@ -2305,6 +2305,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         Radio). Ora il primo tocco sveglia il telefono e poi arriva all'app, circa 0,2 s in piu'; lo schermo del telefono si accende e si
         rispegne col suo timeout. Da Android 13 il riquadro ha una veglia sua e non serve. Provato il 24/12 sul Realme col DHU: play,
         pausa, pagina Radio e Indietro. **Non provato** in auto, su Android 12, ne' con un blocco schermo (PIN).
+    - **Dopo la 0.31.1** (non ancora in una versione):
+      - **La scheda Agenda legge il calendario una volta al minuto con tutti gli stili** (`Agenda.due`): con quelli disegnati lo
+        leggeva ogni secondo. Rilegge al cambio di minuto, e subito se cambiano lo stile o il permesso o si ricostruisce il cruscotto;
+        un impegno aggiunto al calendario compare entro un minuto. Test `AgendaTest`. Provato il 24/12 sul Realme col DHU, contando le
+        letture nel registro: Linea del tempo ed Elenco, cambio di stile, conto alla rovescia di Prossimo con gli impegni finti.
+        **Non provati** in auto, sulla dashboard del telefono, ne' togliendo e ridando il permesso.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

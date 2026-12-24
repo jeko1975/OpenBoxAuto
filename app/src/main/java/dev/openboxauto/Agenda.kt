@@ -27,6 +27,12 @@ object Agenda {
     fun granted(context: Context) =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Da rileggere? Una volta al minuto, quando l'orologio passa al minuto dopo: gli impegni cominciano e
+     * finiscono li', e uno finito sparisce subito. [shown] = ultima lettura, 0 per rileggere comunque.
+     */
+    fun due(shown: Long, now: Long) = shown / 60_000L != now / 60_000L
+
     /** Impegni non ancora finiti, dal piu' vicino; [max] al massimo. */
     fun upcoming(context: Context, max: Int = 3): List<Event> {
         if (!granted(context)) return emptyList()
