@@ -457,6 +457,7 @@ class KittPanel(private val activity: Activity, private val pane: Int, private v
             return
         }
         note { "> ${home.label}" }
+        dev.openboxauto.drive.RouteWeather.destination(home.address)
         // Senza posizione il navigatore si apre ma non parte, e non dice perche'.
         val nav = Navigators.preferred(activity).pkg
         val located = LOCATION.any { activity.packageManager.checkPermission(it, nav) == PackageManager.PERMISSION_GRANTED }

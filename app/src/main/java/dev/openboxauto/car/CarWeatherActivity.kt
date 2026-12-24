@@ -38,6 +38,7 @@ import dev.openboxauto.TempUnit
 import dev.openboxauto.Temperature
 import dev.openboxauto.Weather
 import dev.openboxauto.WeatherKeeper
+import dev.openboxauto.drive.RouteWeather
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -100,11 +101,12 @@ open class CarWeatherActivity : Activity() {
             updateBackdrop()
             refresh(false)
             // Dato diventato vecchio, o unita' cambiata dal telefono.
-            if (oldShown != Weather.stale() || Temperature.unit(this@CarWeatherActivity) != unit) render()
+            if (oldShown != Weather.stale() || routeShown != RouteWeather.summary(this@CarWeatherActivity) || Temperature.unit(this@CarWeatherActivity) != unit) render()
             handler.postDelayed(this, 60_000L)
         }
     }
     private var oldShown = false
+    private var routeShown: String? = null
     /** Dato arrivato, chiesto da qui o no; se mancava l'aria, la si chiede adesso. */
     private val weatherListener: () -> Unit = { render(); refresh(false) }
 
@@ -274,6 +276,16 @@ open class CarWeatherActivity : Activity() {
         val chipsFit = (innerW / px(CHIP_MIN_DP)).coerceIn(2, chips.size)
         content.addView(chipsRow(chips.take(chipsFit)), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8f) })
+
+        // Viaggio in corso: quello che si trovera' lungo il percorso, se l'avviso e' acceso.
+        routeShown = RouteWeather.summary(this)
+        routeShown?.let { s ->
+            content.addView(text(s, 17f, Color.WHITE, MEDIUM).apply {
+                maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                background = panel()
+                setPadding(px(12f), px(6f), px(12f), px(6f))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8f) })
+        }
 
         // Prossime ore: grafico nello spazio che resta.
         val hoursFit = (innerW / px(HOUR_MIN_DP)).coerceIn(4, MAX_HOURS).coerceAtMost(f.hours.size)

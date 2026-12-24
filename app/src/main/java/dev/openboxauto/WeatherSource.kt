@@ -1,5 +1,6 @@
 package dev.openboxauto
 
+import dev.openboxauto.drive.RouteSky
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -24,6 +25,12 @@ interface WeatherSource {
 
     /** Qualita' dell'aria, se la sorgente la da': la chiede solo la schermata Meteo. Come [forecast]. */
     fun air(latitude: Double, longitude: Double): Weather.Air? = null
+
+    /**
+     * Prossime ore in piu' punti (gia' arrotondati), nello stesso ordine e in una richiesta sola: per il
+     * meteo lungo il percorso ([dev.openboxauto.drive.RouteWeather]). Vuoto se la sorgente non lo fa. Come [forecast].
+     */
+    fun route(places: List<WeatherSchedule.Place>): List<RouteSky> = emptyList()
 }
 
 /**
@@ -135,6 +142,29 @@ object OpenMeteoSource : WeatherSource {
     }
 
 
+    /** Le ore gia' passate servono per la strada bagnata; in avanti, il viaggio piu' lungo ([dev.openboxauto.drive.RoutePlan]). */
+    override fun route(places: List<WeatherSchedule.Place>): List<RouteSky> {
+        fun list(value: (WeatherSchedule.Place) -> Double) = places.joinToString(",") { String.format(Locale.US, "%.1f", value(it)) }
+        return routeOf(text("https://api.open-meteo.com/v1/forecast?latitude=${list { it.latitude }}&longitude=${list { it.longitude }}" +
+            "&hourly=temperature_2m,precipitation,snowfall,weather_code,precipitation_probability" +
+            "&past_hours=3&forecast_hours=11&timeformat=unixtime&timezone=GMT"))
+    }
+
+    /** Con piu' punti la risposta e' un elenco, con uno solo no. */
+    internal fun routeOf(text: String): List<RouteSky> {
+        val all = if (text.trimStart().startsWith("[")) JSONArray(text) else JSONArray().put(JSONObject(text))
+        return (0 until all.length()).map { i ->
+            val o = all.getJSONObject(i)
+            val h = o.getJSONObject("hourly")
+            val times = h.getJSONArray("time")
+            fun number(name: String, at: Int): Double? = h.optJSONArray(name)?.takeIf { !it.isNull(at) }?.optDouble(at)?.takeIf { !it.isNaN() }
+            RouteSky(o.optDouble("elevation").takeIf { !it.isNaN() }, (0 until times.length()).map {
+                RouteSky.Hour(times.getLong(it) * 1000, number("temperature_2m", it), number("precipitation", it), number("snowfall", it),
+                    number("weather_code", it)?.toInt(), number("precipitation_probability", it)?.toInt())
+            })
+        }
+    }
+
     /** "2026-12-21T07:42" -> "7:42". */
     private fun clock(iso: String): String? =
         iso.takeIf { it.length >= 16 }?.substring(11, 16)?.trimStart('0')?.let { if (it.startsWith(":")) "0$it" else it }
@@ -143,7 +173,9 @@ object OpenMeteoSource : WeatherSource {
     private fun JSONArray?.intOr(i: Int, def: Int) = if (this == null || isNull(i)) def else optInt(i, def)
     private fun JSONArray?.doubleOr(i: Int, def: Double) = if (this == null || isNull(i)) def else optDouble(i, def)
 
-    private fun get(url: String): JSONObject {
+    private fun get(url: String): JSONObject = JSONObject(text(url))
+
+    private fun text(url: String): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 8000
@@ -153,7 +185,7 @@ object OpenMeteoSource : WeatherSource {
                 val err = conn.errorStream?.bufferedReader()?.use { it.readText() }
                 throw IllegalStateException("HTTP ${conn.responseCode}: ${err?.take(200)}")
             }
-            return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
         }

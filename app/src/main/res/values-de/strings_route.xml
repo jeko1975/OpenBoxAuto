@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meteo lungo il percorso (drive/RouteWeather.kt). -->
+<resources>
+    <string name="route_set">Wetter auf der Strecke</string>
+    <string name="route_set_on">Starkregen, Schnee oder Glätte auf dem Weg zu hier gestarteten Zielen: Schätzung, mit Google Maps</string>
+    <string name="route_ask">Bei einem aus OpenBoxAuto gestarteten Ziel und Navigation mit Google Maps sagt die App, ob Starkregen, Schnee oder Glättegefahr zu erwarten sind und in etwa wann.\n\nEs ist eine Schätzung: Maps gibt die Route nicht weiter, daher werden Punkte auf der Luftlinie zum Ziel geprüft. Kann die Straße weit davon abweichen, über Meer oder Hochgebirge, kommt kein Hinweis.\n\nWas das Handy verlässt, nur während einer Fahrt:\n• an Open-Meteo (Vorhersagen), jede halbe Stunde: bis zu 10 Punkte zwischen dir und dem Ziel, beide eingeschlossen, auf etwa 10 km gerundet. Wie jede Website sieht der Dienst auch deine Internetadresse; er gibt an, Protokolle nach 90 Tagen zu löschen.\n• an den Adressdienst des Handys (Google), einmal pro Fahrt: die Adresse des Ziels, um zu wissen, wo es liegt.\n\nOpen-Meteo erhält nie die Adresse oder deine genaue Position.</string>
+    <string name="route_turn_on">Einschalten</string>
+    <string name="route_rain">Starkregen voraus</string>
+    <string name="route_snow">Schnee voraus</string>
+    <string name="route_ice">Glättegefahr voraus</string>
+    <string name="route_detail">Vorhersage auf der Strecke, Schätzung</string>
+    <string name="route_detail_temp">Vorhersage auf der Strecke, etwa %1$s</string>
+    <string name="route_say_rain">Möglicher Starkregen auf der Strecke, voraussichtliche Zeit bis dahin: etwa %1$s.</string>
+    <string name="route_say_snow">Möglicher Schnee auf der Strecke, voraussichtliche Zeit bis dahin: etwa %1$s.</string>
+    <string name="route_say_ice">Mögliche Glätte auf der Strecke, voraussichtliche Zeit bis dahin: etwa %1$s.</string>
+    <string name="route_sum">Auf der Strecke (Schätzung): %1$s</string>
+    <string name="route_sum_rain">Starkregen in %1$s</string>
+    <string name="route_sum_snow">Schnee in %1$s</string>
+    <string name="route_sum_ice">Glättegefahr in %1$s</string>
+    <string name="route_sum_clear">kein Starkregen, Schnee oder Eis erwartet</string>
+    <string name="route_sum_mountain">kein Starkregen; im Gebirge lassen sich Schnee und Eis nicht schätzen</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meteo lungo il percorso (drive/RouteWeather.kt). -->
+<resources>
+    <string name="route_set">Météo sur le trajet</string>
+    <string name="route_set_on">Forte pluie, neige ou verglas vers les destinations lancées d\'ici : une estimation, avec Google Maps</string>
+    <string name="route_ask">Avec une destination lancée depuis OpenBoxAuto et la navigation de Google Maps, indique si vous rencontrerez de la forte pluie, de la neige ou un risque de verglas, et dans combien de temps environ.\n\nC\'est une estimation : Maps ne donne pas l\'itinéraire, on regarde donc des points sur la ligne droite vers l\'arrivée. Si la route peut s\'en éloigner, en mer ou en haute montagne, aucune alerte.\n\nCe qui sort du téléphone, seulement pendant un trajet :\n• vers Open-Meteo (prévisions), toutes les demi-heures : jusqu\'à 10 points entre vous et la destination, extrémités comprises, arrondis à environ 10 km. Comme tout site, il voit aussi votre adresse internet ; il déclare effacer ses journaux après 90 jours.\n• vers le service d\'adresses du téléphone (Google), une fois par trajet : l\'adresse de la destination, pour savoir où elle se trouve.\n\nOpen-Meteo ne reçoit jamais l\'adresse ni votre position précise.</string>
+    <string name="route_turn_on">Activer</string>
+    <string name="route_rain">Forte pluie plus loin</string>
+    <string name="route_snow">Neige plus loin</string>
+    <string name="route_ice">Risque de verglas plus loin</string>
+    <string name="route_detail">Prévision sur le trajet, estimation</string>
+    <string name="route_detail_temp">Prévision sur le trajet, environ %1$s</string>
+    <string name="route_say_rain">Forte pluie possible sur le trajet, dans environ %1$s.</string>
+    <string name="route_say_snow">Neige possible sur le trajet, dans environ %1$s.</string>
+    <string name="route_say_ice">Verglas possible sur le trajet, dans environ %1$s.</string>
+    <string name="route_sum">Sur le trajet (estimation) : %1$s</string>
+    <string name="route_sum_rain">forte pluie dans %1$s</string>
+    <string name="route_sum_snow">neige dans %1$s</string>
+    <string name="route_sum_ice">risque de verglas dans %1$s</string>
+    <string name="route_sum_clear">ni forte pluie, ni neige, ni verglas prévus</string>
+    <string name="route_sum_mountain">pas de forte pluie ; en montagne, neige et verglas ne peuvent pas être estimés</string>
+</resources>

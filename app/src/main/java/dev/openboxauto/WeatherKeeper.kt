@@ -102,6 +102,12 @@ object WeatherKeeper {
             ?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < LAST_KNOWN_MS * 1_000_000 }
     }
 
+    /** Dove si e', senza un altro ascolto del GPS: per il meteo lungo il percorso. */
+    fun position(context: Context): WeatherSchedule.Place? = testPlace ?: (here ?: lastKnown(context))?.let(::place)
+
+    /** C'e' rete, e il risparmio dati non chiede di stare fermi. */
+    fun online(context: Context): Boolean = network(context) == WeatherSchedule.Net.OK
+
     // ---- schermate che lo mostrano ----
 
     /**

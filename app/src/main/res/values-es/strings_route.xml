@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meteo lungo il percorso (drive/RouteWeather.kt). -->
+<resources>
+    <string name="route_set">Tiempo en la ruta</string>
+    <string name="route_set_on">Lluvia fuerte, nieve o hielo hacia los destinos iniciados aquí: una estimación, con Google Maps</string>
+    <string name="route_ask">Con un destino iniciado desde OpenBoxAuto y la navegación de Google Maps, dice si encontrarás lluvia fuerte, nieve o riesgo de hielo, y dentro de cuánto, más o menos.\n\nEs una estimación: Maps no da la ruta, así que se miran puntos en la línea recta hacia la llegada. Si la carretera puede alejarse de ella, por el mar o la alta montaña, no dice nada.\n\nQué sale del teléfono, solo durante un viaje:\n• a Open-Meteo (previsiones), cada media hora: hasta 10 puntos entre tú y el destino, incluidos ambos, redondeados a unos 10 km. Como cualquier sitio, ve también tu dirección de internet; declara que borra sus registros a los 90 días.\n• al servicio de direcciones del teléfono (Google), una vez por viaje: la dirección del destino, para saber dónde está.\n\nOpen-Meteo nunca recibe la dirección ni tu posición exacta.</string>
+    <string name="route_turn_on">Activar</string>
+    <string name="route_rain">Lluvia fuerte más adelante</string>
+    <string name="route_snow">Nieve más adelante</string>
+    <string name="route_ice">Riesgo de hielo más adelante</string>
+    <string name="route_detail">Previsión en la ruta, estimación</string>
+    <string name="route_detail_temp">Previsión en la ruta, unos %1$s</string>
+    <string name="route_say_rain">Posible lluvia fuerte en la ruta, dentro de aproximadamente %1$s.</string>
+    <string name="route_say_snow">Posible nieve en la ruta, dentro de aproximadamente %1$s.</string>
+    <string name="route_say_ice">Posible hielo en la ruta, dentro de aproximadamente %1$s.</string>
+    <string name="route_sum">En la ruta (estimación): %1$s</string>
+    <string name="route_sum_rain">lluvia fuerte en %1$s</string>
+    <string name="route_sum_snow">nieve en %1$s</string>
+    <string name="route_sum_ice">riesgo de hielo en %1$s</string>
+    <string name="route_sum_clear">sin lluvia fuerte, nieve ni hielo previstos</string>
+    <string name="route_sum_mountain">sin lluvia fuerte; en la montaña no se pueden estimar nieve ni hielo</string>
+</resources>

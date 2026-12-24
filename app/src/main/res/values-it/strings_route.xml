@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meteo lungo il percorso (drive/RouteWeather.kt). -->
+<resources>
+    <string name="route_set">Meteo lungo il percorso</string>
+    <string name="route_set_on">Pioggia forte, neve o ghiaccio verso le destinazioni avviate da qui: una stima, con Google Maps</string>
+    <string name="route_ask">Con una destinazione avviata da OpenBoxAuto e la navigazione di Google Maps, dice se troverai pioggia forte, neve o rischio di ghiaccio, e fra quanto, circa.\n\nÈ una stima: Maps non dà il percorso, quindi si guardano dei punti sulla linea retta verso l\'arrivo. Se la strada può passarne lontano, sul mare o in alta montagna, tace.\n\nChe cosa esce dal telefono, solo durante un viaggio:\n• a Open-Meteo (previsioni), ogni mezz\'ora: fino a 10 punti fra te e la destinazione, estremi compresi, arrotondati a circa 10 km. Come ogni sito vede anche il tuo indirizzo internet; dichiara di cancellare i registri dopo 90 giorni.\n• al servizio indirizzi del telefono (Google), una volta per viaggio: l\'indirizzo della destinazione, per sapere dov\'è.\n\nA Open-Meteo non vanno mai l\'indirizzo né la tua posizione precisa.</string>
+    <string name="route_turn_on">Accendi</string>
+    <string name="route_rain">Pioggia forte più avanti</string>
+    <string name="route_snow">Neve più avanti</string>
+    <string name="route_ice">Rischio ghiaccio più avanti</string>
+    <string name="route_detail">Previsione lungo il percorso, stima</string>
+    <string name="route_detail_temp">Previsione lungo il percorso, circa %1$s</string>
+    <string name="route_say_rain">Possibile pioggia forte lungo il percorso, fra circa %1$s.</string>
+    <string name="route_say_snow">Possibile neve lungo il percorso, fra circa %1$s.</string>
+    <string name="route_say_ice">Possibile ghiaccio lungo il percorso, fra circa %1$s.</string>
+    <string name="route_sum">Lungo il percorso (stima): %1$s</string>
+    <string name="route_sum_rain">pioggia forte fra %1$s</string>
+    <string name="route_sum_snow">neve fra %1$s</string>
+    <string name="route_sum_ice">rischio ghiaccio fra %1$s</string>
+    <string name="route_sum_clear">niente pioggia forte, neve o ghiaccio previsti</string>
+    <string name="route_sum_mountain">niente pioggia forte; in montagna neve e ghiaccio non si possono stimare</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meteo lungo il percorso (drive/RouteWeather.kt). -->
+<resources>
+    <string name="route_set">Weather along the route</string>
+    <string name="route_set_on">Heavy rain, snow or ice towards destinations started here: an estimate, with Google Maps</string>
+    <string name="route_ask">With a destination started from OpenBoxAuto and navigation in Google Maps, it says whether you will find heavy rain, snow or ice risk, and in about how long.\n\nIt is an estimate: Maps does not share the route, so it checks points on the straight line towards the arrival. When the road goes too far from it, over the sea or high mountains, it says nothing.\n\nWhat leaves the phone, only during a trip:\n• to Open-Meteo (weather forecasts), every half hour: up to 10 points between you and the destination, both included, rounded to about 10 km. Like any website it also sees your internet address; it states that it deletes its logs after 90 days.\n• to the phone\'s address service (Google), once per trip: the address of the destination, to know where it is.\n\nOpen-Meteo never receives the address or your exact position.</string>
+    <string name="route_turn_on">Turn on</string>
+    <string name="route_rain">Heavy rain ahead</string>
+    <string name="route_snow">Snow ahead</string>
+    <string name="route_ice">Ice risk ahead</string>
+    <string name="route_detail">Forecast along the route, estimate</string>
+    <string name="route_detail_temp">Forecast along the route, about %1$s</string>
+    <string name="route_say_rain">Possible heavy rain along the route, in about %1$s.</string>
+    <string name="route_say_snow">Possible snow along the route, in about %1$s.</string>
+    <string name="route_say_ice">Possible ice along the route, in about %1$s.</string>
+    <string name="route_sum">Along the route (estimate): %1$s</string>
+    <string name="route_sum_rain">heavy rain in %1$s</string>
+    <string name="route_sum_snow">snow in %1$s</string>
+    <string name="route_sum_ice">ice risk in %1$s</string>
+    <string name="route_sum_clear">no heavy rain, snow or ice expected</string>
+    <string name="route_sum_mountain">no heavy rain; in the mountains snow and ice cannot be estimated</string>
+</resources>

@@ -1470,12 +1470,14 @@ open class CarDashboardActivity : Activity() {
 
     private fun navigate(p: dev.openboxauto.Destinations.Place) {
         Diag.log("Navigazione verso ${p.label}")
+        dev.openboxauto.drive.RouteWeather.destination(p.address)
         navigate({ dev.openboxauto.Navigators.intent(this, p.address) }) { dev.openboxauto.Navigators.amArgs(this, p.address) }
     }
 
     /** Distributore della scheda «Distributori»: verso le sue coordinate, che nel registro non vanno. */
     private fun navigate(s: dev.openboxauto.obd.FuelStop) {
         Diag.log("Navigazione verso un distributore")
+        dev.openboxauto.drive.RouteWeather.destination(s.station.lat, s.station.lon)
         navigate({ dev.openboxauto.Navigators.intent(this, s.station.lat, s.station.lon) }) {
             dev.openboxauto.Navigators.amArgs(this, s.station.lat, s.station.lon)
         }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nuvola con la pioggia, disegno proprio: meteo lungo il percorso. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M7,14.5H17.2A3.8,3.8 0 0 0 17.6,6.9A5.8,5.8 0 0 0 6.6,7.7A3.5,3.5 0 0 0 7,14.5ZM8.5,17.5L7.3,20.8M12.6,17.5L11.4,20.8M16.7,17.5L15.5,20.8" />
+</vector>

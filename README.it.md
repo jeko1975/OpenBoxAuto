@@ -2474,6 +2474,31 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           salvare il rifornimento); scheda, menu e fonti in inglese, francese, tedesco e spagnolo (la prima riga si taglia nelle schede strette
           in tedesco e spagnolo: quel testo c'era gia'). **Non provato**: all'estero e in auto, il paese preso davvero dalla
           rete, il roaming, la rete a consumo e il telefono senza rete, la navigazione con Waze, il Pixel 7 e Android diversi dall'11.
+      - **Meteo lungo il percorso** (`drive/RouteRule.kt` le regole, `drive/RouteWeather.kt` il resto, `strings_route.xml`; **di base
+        spento**, in Avvisi di viaggio): con una destinazione avviata da OpenBoxAuto e la navigazione di Google Maps dice se piu' avanti e'
+        prevista pioggia forte, neve o rischio di ghiaccio, e fra quanto, circa. Un avviso per fenomeno, ripetuto solo se peggiora, con
+        precedenza, voce e silenzio degli altri avvisi di viaggio; nella pagina Meteo a schermo intero una riga di riepilogo.
+        - **E' una stima**: Maps non da' il percorso, solo tempo e distanza che mancano. Si guardano fino a 10 punti sulla linea retta fra
+          l'auto e l'arrivo, e l'ora in cui ci si passa e' in proporzione all'arrivo previsto. Nessun servizio che calcola percorsi.
+        - **Quando tace**: meno di 25 km o 20 minuti, piu' di 600 km o 8 ore; strada molto piu' lunga della linea retta; tempo e distanza
+          che non tornano; troppi punti in mare; dati mancanti o piu' vecchi di 45 minuti. Di neve e ghiaccio non si dice niente per i
+          punti oltre 500 m piu' in alto dei vicini: in galleria o a fondovalle si passa altrove. Il riepilogo lo scrive.
+        - **Soglie**: pioggia da 4 mm/h (piu' grave da 10), temporale da 2; neve da 0,2 cm/h (da 1,5); ghiaccio a 0 °C o meno con strada
+          bagnata o nebbia, o pioggia che gela. Pioggia e neve solo con probabilita' di almeno il 40%. Se e' gia' stato detto «possibile ghiaccio»
+          per dove si e' adesso, quello lungo il percorso si trattiene, tranne la pioggia che gela.
+        - **Che cosa esce dal telefono**, solo in viaggio e solo se acceso; lo dice la finestra che lo accende. A Open-Meteo i punti, estremi
+          compresi, arrotondati a 0,1° (circa 10 km), in una richiesta sola ogni mezz'ora e al massimo 16 per viaggio. Al servizio
+          indirizzi di Android (Google) l'indirizzo della destinazione, una volta per viaggio. Niente nel registro.
+        - **Open-Meteo**: gratuito per uso non commerciale, sotto le 10.000 richieste al giorno, citando la fonte (CC BY 4.0), come gia' fa
+          la scheda Meteo.
+        - **Limiti**: con Waze non funziona, perche' non pubblica tempo e distanza; ne' con una destinazione scelta dentro Maps.
+        - Test `RouteRuleTest`. Prova in debug: `DebugRouteActivity --es sky rain|storm|snow|ice|clear|mountain|sea|offline|real`.
+          Provato il 24/12 sul Realme (Android 11) col DHU, viaggio finto Milano-Bologna: accensione solo dopo la spiegazione, Annulla,
+          spegnimento; previsioni finte di pioggia (detta una volta, ridetta quando peggiora), neve, ghiaccio (trattenuto con «possibile
+          ghiaccio» gia' attivo), sereno, montagna, mare e rete assente; tocco sulla striscia, riepilogo, °F. Poi una richiesta vera a
+          Open-Meteo e la ricerca di un indirizzo vero e di uno inventato. Nel registro nessun posto. **Non provati**: in auto, un viaggio vero
+          con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
+          dopo mezz'ora, le altre lingue sullo schermo.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

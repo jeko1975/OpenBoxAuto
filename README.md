@@ -297,6 +297,14 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   navigation voice and for the end of a phone call. No OBD adapter needed. Not yet tested in a car.
   While the car is connected the weather stays fresh whatever app is on screen (about every 15 minutes,
   sooner if you have travelled far); weather older than half an hour is marked and never triggers an alert.
+  *Weather along the route* (off by default): with a destination started from OpenBoxAuto and Google Maps
+  navigating, it says whether heavy rain, snow or ice risk is forecast ahead and in about how long; one alert
+  each, repeated only if it gets worse, plus a line in the full-screen weather. Maps does not share the route,
+  so this is an estimate on up to 10 points of the straight line, timed from the arrival time; it stays silent
+  when the road can be far from that line, over the sea, and about snow and ice on high mountains. While
+  it is on, those points go to Open-Meteo rounded to about 10 km, and the destination address goes once
+  per trip to Android's address service (Google). It does not work with Waze, which does not publish time and
+  distance. Tested with fake trips, not yet on a real one.
 - **OBD diagnosis.** On the second page of the OBD dashboard, with the car stopped: stored, pending
   and permanent codes, the values saved when the fault occurred (freeze frame), which emissions
   checks are done (petrol and diesel), and the control unit's self-tests with value, limits and

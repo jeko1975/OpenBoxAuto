@@ -33,7 +33,8 @@ import java.util.Locale
 
 /**
  * Avvisi di viaggio che non sono guasti dell'auto: possibile ghiaccio ([IceRule]), telefono caldo
- * ([HeatRule], che intanto ferma le animazioni con [AnimationSaver]) e pausa ([BreakRule]). Usano la striscia
+ * ([HeatRule], che intanto ferma le animazioni con [AnimationSaver]), pausa ([BreakRule]) e meteo lungo il
+ * percorso ([RouteWeather], spento di base). Usano la striscia
  * degli avvisi OBD ([ObdAlerts.post]) ma vengono dopo i guasti e dopo gli autovelox, aspettano la fine di
  * una telefonata e non coprono la voce del navigatore. Si fanno sentire con la voce dell'app
  * ([CarVoice]) o con un rintocco ([How]).
@@ -47,6 +48,7 @@ object DriveAlerts {
     const val KEY_PREFIX = "drive_alert_"
     private const val KEY_ICE_ON = "drive_alert_ice_on"
     private const val KEY_ICE = "drive_alert_ice"
+    private const val KEY_ROUTE_ON = "drive_alert_route_on"
     private const val KEY_HEAT_ON = "drive_alert_heat_on"
     private const val KEY_BREAK_ON = "drive_alert_break_on"
     private const val KEY_BREAK = "drive_alert_break_min"
@@ -74,6 +76,8 @@ object DriveAlerts {
     private const val VOICE_WAIT_MS = 30_000L
     private const val SOUND_RETRY_MS = 2_000L
     private const val SOUND_TRIES = 6
+    /** «Possibile ghiaccio» detto da poco: quello previsto sul percorso aspetta. */
+    private const val ICE_SAID_MS = 30 * 60_000L
 
     private fun prefs(context: Context) = LauncherPrefs.prefs(context)
 
@@ -86,6 +90,10 @@ object DriveAlerts {
     /** Soglie da proporre, in Celsius, nell'unita' scelta; quella in uso c'e' sempre. */
     fun iceChoices(context: Context): List<Double> =
         Temperature.unit(context).limits(ICE_CHOICES, ICE_FAHRENHEIT, ICE_DEFAULT, iceLimit(context))
+
+    /** Spento finche' non lo si accende: manda fuori alcuni punti del percorso ([RouteWeather]). */
+    fun routeOn(context: Context) = prefs(context).getBoolean(KEY_ROUTE_ON, false)
+    fun setRoute(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_ROUTE_ON, on).apply()
 
     fun heatOn(context: Context) = prefs(context).getBoolean(KEY_HEAT_ON, true)
     fun setHeat(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_HEAT_ON, on).apply()
@@ -118,6 +126,7 @@ object DriveAlerts {
     private var startedAt = 0L
     private var lastTick = 0L
     private var ice: IceRule? = null
+    private var iceSaidAt: Long? = null
     private var heat = HeatRule()
     private var pause = BreakRule()
     private var pauseSavedAt = 0L
@@ -161,8 +170,17 @@ object DriveAlerts {
         lastTick = now
         if (iceOn(context)) {
             val rule = ice?.takeIf { it.limit == iceLimit(context) } ?: IceRule(iceLimit(context)).also { ice = it }
-            rule.onTick(now, carTemperature(), waitingCar(context, now), weather(), moving())?.let { queue.add(now, it) }
+            rule.onTick(now, carTemperature(), waitingCar(context, now), weather(), moving())?.let {
+                iceSaidAt = now
+                queue.add(now, it)
+            }
         } else queue.remove(ObdAlertKind.ICE)
+
+        if (routeOn(context)) RouteWeather.onTick(context, now, iceHere(context, now)).forEach { queue.add(now, it) }
+        else {
+            RouteWeather.off()
+            ROUTE.forEach(queue::remove)
+        }
 
         if (heatOn(context)) {
             heat.onTick(now, thermalStatus(context), batteryCelsius(context))?.let {
@@ -200,6 +218,16 @@ object DriveAlerts {
             How.SILENT -> Unit
         }
     }
+
+    /** «Possibile ghiaccio» vale gia' qui, detto da poco o sul punto di dirlo. */
+    private fun iceHere(context: Context, now: Long): Boolean {
+        if (!iceOn(context)) return false
+        if (iceSaidAt?.let { now - it < ICE_SAID_MS } == true) return true
+        val celsius = (carTemperature() ?: weather()?.takeIf { now - it.at <= IceRule.WEATHER_FRESH_MS })?.celsius
+        return celsius != null && celsius <= iceLimit(context)
+    }
+
+    private val ROUTE = listOf(ObdAlertKind.ROUTE_RAIN, ObdAlertKind.ROUTE_SNOW, ObdAlertKind.ROUTE_ICE)
 
     private fun startChime() {
         soundTries = 0
@@ -258,10 +286,15 @@ object DriveAlerts {
         ObdAlertKind.PHONE_HOT -> R.string.drive_alert_heat
         ObdAlertKind.PHONE_HOTTER -> R.string.drive_alert_hotter
         ObdAlertKind.BREAK -> R.string.drive_alert_break
+        ObdAlertKind.ROUTE_RAIN -> R.string.route_rain
+        ObdAlertKind.ROUTE_SNOW -> R.string.route_snow
+        ObdAlertKind.ROUTE_ICE -> R.string.route_ice
         else -> R.string.drive_alert_ice
     })
 
-    fun detail(a: ObdAlert): String = tr(when {
+    fun detail(a: ObdAlert): String = if (a.kind in ROUTE) {
+        a.celsius?.let { tr(R.string.route_detail_temp, Temperature.unit.text(it)) } ?: tr(R.string.route_detail)
+    } else tr(when {
         a.kind == ObdAlertKind.PHONE_HOT -> R.string.drive_alert_heat_detail
         a.kind == ObdAlertKind.PHONE_HOTTER -> R.string.drive_alert_hotter_detail
         a.kind == ObdAlertKind.BREAK -> R.string.drive_alert_break_detail
@@ -272,7 +305,15 @@ object DriveAlerts {
     fun value(a: ObdAlert, temp: TempUnit = Temperature.unit): String = if (a.kind == ObdAlertKind.BREAK) {
         val min = a.value?.toInt() ?: 0
         if (min % 60 == 0) "${min / 60} h" else tr(R.string.trip_hm, min / 60, min % 60)
-    } else a.value?.let { ObdPid.AMBIENT.text(it, temp) }.orEmpty()
+    } else if (a.kind in ROUTE) shortTime(a.value?.toInt() ?: 0)
+    else a.value?.let { ObdPid.AMBIENT.text(it, temp) }.orEmpty()
+
+    /** "~40 min", "~1 h 30": i minuti del meteo lungo il percorso, una stima. */
+    fun shortTime(minutes: Int): String = "~" + when {
+        minutes < 60 -> "$minutes min"
+        minutes % 60 == 0 -> "${minutes / 60} h"
+        else -> tr(R.string.trip_hm, minutes / 60, minutes % 60)
+    }
 
     /** La frase detta a voce. */
     private fun spoken(a: ObdAlert): String = when (a.kind) {
@@ -280,6 +321,9 @@ object DriveAlerts {
             // «3 °C» le voci lo leggono bene; i Fahrenheit si scrivono per esteso.
             a.value?.takeIf { Temperature.unit == TempUnit.FAHRENHEIT }?.let(TempUnit.FAHRENHEIT::spoken) ?: value(a))
         ObdAlertKind.BREAK -> tr(R.string.drive_alert_break_say, duration(a.value?.toInt() ?: 0))
+        ObdAlertKind.ROUTE_RAIN -> tr(R.string.route_say_rain, duration(a.value?.toInt() ?: 0))
+        ObdAlertKind.ROUTE_SNOW -> tr(R.string.route_say_snow, duration(a.value?.toInt() ?: 0))
+        ObdAlertKind.ROUTE_ICE -> tr(R.string.route_say_ice, duration(a.value?.toInt() ?: 0))
         else -> "${title(a)}. ${detail(a)}."
     }
 
@@ -291,7 +335,8 @@ object DriveAlerts {
         ).toTypedArray())
 
     fun icon(a: ObdAlert): Int = when (a.kind) {
-        ObdAlertKind.ICE -> R.drawable.ic_snow
+        ObdAlertKind.ICE, ObdAlertKind.ROUTE_SNOW, ObdAlertKind.ROUTE_ICE -> R.drawable.ic_snow
+        ObdAlertKind.ROUTE_RAIN -> R.drawable.ic_rain
         ObdAlertKind.BREAK -> R.drawable.ic_break
         else -> R.drawable.ic_phone_hot
     }

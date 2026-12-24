@@ -369,6 +369,7 @@ class SurfaceRenderer(
         val id = compositor?.let { it.displayId(it.focusedPane) } ?: return
         val service = ServiceBridge.service ?: return
         if (id < 0) return
+        dev.openboxauto.drive.RouteWeather.destination(stop.station.lat, stop.station.lon)
         launcher.execute {
             val out = runCatching { service.start(id, dev.openboxauto.Navigators.amArgs(carContext, stop.station.lat, stop.station.lon)) }
                 .getOrElse { "errore: ${it.message}" }

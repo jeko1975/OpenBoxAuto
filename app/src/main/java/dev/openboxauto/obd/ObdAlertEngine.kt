@@ -23,6 +23,10 @@ enum class ObdAlertKind(val severe: Boolean, val car: Boolean = true) {
     MIL(false),
     /** Possibile ghiaccio: temperatura esterna bassa. */
     ICE(false, car = false),
+    /** Previsto lungo il percorso: pioggia forte, neve, rischio di ghiaccio (drive/RouteWeather). */
+    ROUTE_RAIN(false, car = false),
+    ROUTE_SNOW(false, car = false),
+    ROUTE_ICE(false, car = false),
     /** Telefono che comincia a rallentare per il caldo, e se peggiora. */
     PHONE_HOT(false, car = false),
     PHONE_HOTTER(false, car = false),
@@ -41,6 +45,8 @@ data class ObdAlert(
     val mil: Boolean = false,
     /** Solo per [ObdAlertKind.ICE]: da dove viene la temperatura. */
     val source: dev.openboxauto.drive.TempSource? = null,
+    /** Solo per il meteo lungo il percorso: la temperatura prevista li'; [value] sono i minuti. */
+    val celsius: Double? = null,
 )
 
 /**
