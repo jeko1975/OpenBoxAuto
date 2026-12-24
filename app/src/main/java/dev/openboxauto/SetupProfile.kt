@@ -114,7 +114,10 @@ object ProfileRules {
     }
 }
 
-/** Com'era prima di un profilo. [visible]: le schede lasciate dal profilo, per capire se poi sono state cambiate a mano. */
+/**
+ * Com'era prima di un profilo. [visible]: le schede lasciate dal profilo, per capire se poi sono state cambiate a mano.
+ * [car]: l'auto di cui era la schermata, con «Schermata diversa per ogni auto»; null = una per tutte.
+ */
 data class ProfileUndo(
     val profile: SetupProfile, val layout: List<Pair<String, Boolean>>, val alertsOn: Set<ProfileAlert>,
     val visible: List<String>, val at: Long, val car: String?,
@@ -147,7 +150,8 @@ object SetupProfiles {
 
     private fun prefs(context: Context): SharedPreferences = SetupGuideActivity.prefs(context)
 
-    private fun car(context: Context) = Garage.current(context)?.id
+    /** L'auto di cui e' la schermata che si vede ([CarScreens]); null = una per tutte le auto. */
+    fun screenOf(context: Context): String? = if (CarScreens.on(context)) Garage.current(context)?.id else null
 
     fun state(context: Context) = ProfileState(ProfileRules.onScreen(WidgetPrefs.layout(context), WidgetPrefs.enabledIds(context)),
         ProfileAlert.entries.filter { it.isOn(context) }.toSet())
@@ -155,11 +159,15 @@ object SetupProfiles {
     fun current(context: Context) = ProfileRules.current(state(context))
 
     /**
-     * Ultimo profilo applicato, se si puo' annullare: per l'auto di allora, che puo' avere schede sue. Se si vedono
-     * ancora quelle del profilo va bene anche un'altra auto: di solito e' quella appena aggiunta al garage.
+     * Ultimo profilo applicato, se si puo' annullare: solo sulla schermata a cui era stato applicato, mai su quella
+     * di un'altra auto. Se nel frattempo «Schermata diversa per ogni auto» e' stata accesa o spenta, la schermata
+     * e' la stessa solo se si vedono ancora le schede del profilo.
      */
-    fun undo(context: Context): ProfileUndo? = ProfileUndo.fromJson(prefs(context).getString(KEY_UNDO, null))
-        ?.takeIf { it.car == car(context) || it.visible == WidgetPrefs.enabledIds(context) }
+    fun undo(context: Context): ProfileUndo? = ProfileUndo.fromJson(prefs(context).getString(KEY_UNDO, null))?.takeIf {
+        val now = screenOf(context)
+        it.car == now || ((it.car == null || (now == null && it.car == Garage.current(context)?.id)) &&
+            it.visible == WidgetPrefs.enabledIds(context))
+    }
 
     /** Primo avvio e schede ancora di partenza, o lasciate cosi' da un profilo provato poco prima. */
     fun fresh(context: Context): Boolean = SetupGuideActivity.firstRun(context) &&
@@ -178,7 +186,7 @@ object SetupProfiles {
         // Al primo avvio, provandone piu' d'uno, si annulla fino a com'era prima del primo.
         val first = undo(context)?.takeIf { fresh(context) && it.visible == change.before.visible }
         val undo = ProfileUndo(p, first?.layout ?: change.before.layout, first?.alertsOn.orEmpty() + change.alertsOn,
-            change.after.visible, System.currentTimeMillis(), car(context))
+            change.after.visible, System.currentTimeMillis(), screenOf(context))
         prefs(context).edit().putString(KEY_UNDO, undo.toJson()).apply()
         write(context, change)
         Diag.log("Profilo ${p.name}: schede ${change.after.visible.joinToString()}, avvisi accesi ${change.alertsOn.joinToString().ifEmpty { "nessuno" }}")

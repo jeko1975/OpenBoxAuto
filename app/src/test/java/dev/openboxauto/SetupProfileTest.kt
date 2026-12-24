@@ -194,6 +194,68 @@ class SetupProfileTest {
         assertNotNull(SetupProfiles.undo(phone))
     }
 
+    /** Due auto finte, «a» in uso, con una schermata per tutte. */
+    private fun twoCars() {
+        Garage.put(phone, Garage.Car(id = "a", name = "Prima"))
+        Garage.put(phone, Garage.Car(id = "b", name = "Seconda"))
+    }
+
+    /** Una schermata per tutte: si annulla da qualunque auto, anche dopo aver toccato le schede. */
+    @Test fun schermataComuneSiAnnullaDaOgniAuto() {
+        twoCars()
+        val start = cards()
+        use(SetupProfile.TRAVEL)
+        Garage.switchTo(phone, "b")
+        WidgetPrefs.setEnabled(phone, cards() - "radio")
+        undo()
+        assertEquals(start, cards())
+    }
+
+    /** Una schermata per ogni auto: il profilo cambia solo quella in uso, e li' si annulla. */
+    @Test fun schermataPerAuto() {
+        twoCars()
+        val start = cards()
+        CarScreens.turnOn(phone)
+        use(SetupProfile.TRAVEL)
+        val travel = cards()
+        Garage.switchTo(phone, "b")
+        assertEquals(start, cards())
+        assertNull(SetupProfiles.current(phone))
+        assertNull(SetupProfiles.undo(phone))
+        // Neanche se le schede sono uguali: l'annullamento e' dell'altra auto.
+        CarScreens.copy(phone, "a", "b")
+        assertEquals(travel, cards())
+        assertNull(SetupProfiles.undo(phone))
+        Garage.switchTo(phone, "a")
+        assertEquals(SetupProfile.TRAVEL, SetupProfiles.current(phone))
+        undo()
+        assertEquals(start, cards())
+        Garage.switchTo(phone, "b")
+        assertEquals(travel, cards())
+    }
+
+    /** Accesa dopo il profilo: le schede partono uguali per tutte. Se poi si cambiano, non e' piu' la schermata di allora. */
+    @Test fun schermataPerAutoAccesaDopo() {
+        twoCars()
+        use(SetupProfile.ESSENTIAL)
+        CarScreens.turnOn(phone)
+        assertNotNull(SetupProfiles.undo(phone))
+        WidgetPrefs.setEnabled(phone, listOf("clock"))
+        assertNull(SetupProfiles.undo(phone))
+    }
+
+    /** Spenta mentre e' in uso l'altra auto: resta la sua schermata, che il profilo non ha mai toccato. */
+    @Test fun schermataPerAutoSpentaSullAltra() {
+        twoCars()
+        CarScreens.turnOn(phone)
+        use(SetupProfile.ESSENTIAL)
+        Garage.switchTo(phone, "b")
+        CarScreens.turnOff(phone)
+        assertNull(SetupProfiles.undo(phone))
+        Garage.switchTo(phone, "a")
+        assertNull(SetupProfiles.undo(phone))
+    }
+
     /** «Auto e OBD» manda ad aggiungere l'auto al garage: l'annullamento resta. */
     @Test fun annullaDopoAverAggiuntoLAuto() {
         val start = cards()

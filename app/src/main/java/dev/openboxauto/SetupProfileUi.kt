@@ -30,7 +30,7 @@ class SetupProfileUi(private val a: Activity, private val onChanged: () -> Unit)
 
     /** Cambia quando la pagina va ridisegnata. */
     fun key(): String = SetupProfiles.state(a).let { "${it.visible}${it.alerts}" } + SetupProfiles.undo(a)?.at +
-        ProfilePermission.entries.map(::granted) + obdMissing() + (Garage.current(a) == null)
+        ProfilePermission.entries.map(::granted) + obdMissing() + (Garage.current(a) == null) + SetupProfiles.screenOf(a)
 
     fun view(): View = LinearLayout(a).apply {
         orientation = LinearLayout.VERTICAL
@@ -150,7 +150,7 @@ class SetupProfileUi(private val a: Activity, private val onChanged: () -> Unit)
     private fun choose(p: SetupProfile) {
         val change = SetupProfiles.change(a, p)
         if (!SetupProfiles.mustAsk(a, change)) apply(p, change)
-        else ask(s(R.string.profile_confirm_title, s(p.title)), change, s(R.string.profile_use)) { apply(p, change) }
+        else ask(s(R.string.profile_confirm_title, s(p.title)), change, s(R.string.profile_use), { choose(p) }) { apply(p, change) }
     }
 
     private fun apply(p: SetupProfile, change: ProfileChange) {
@@ -161,7 +161,7 @@ class SetupProfileUi(private val a: Activity, private val onChanged: () -> Unit)
     private fun revert(undo: ProfileUndo) {
         val change = SetupProfiles.undoChange(a, undo)
         val go = { SetupProfiles.undo(a, change); done(s(R.string.profile_undone)) }
-        if (SetupProfiles.fresh(a)) go() else ask(s(R.string.profile_undo_title), change, s(R.string.profile_custom_back), go)
+        if (SetupProfiles.fresh(a)) go() else ask(s(R.string.profile_undo_title), change, s(R.string.profile_custom_back), { SetupProfiles.undo(a)?.let(::revert) }, go)
     }
 
     private fun done(message: String) {
@@ -169,8 +169,14 @@ class SetupProfileUi(private val a: Activity, private val onChanged: () -> Unit)
         onChanged()
     }
 
-    private fun ask(title: String, c: ProfileChange, ok: String, go: () -> Unit) {
+    /**
+     * [again]: se intanto le schede sono altre si ridisegna e si chiede di nuovo. Succede con una schermata per ogni
+     * auto: l'OBD riconosce l'auto e cambia quella in uso da solo, e la conferma era per l'altra.
+     */
+    private fun ask(title: String, c: ProfileChange, ok: String, again: () -> Unit, go: () -> Unit) {
+        val car = SetupProfiles.screenOf(a)
         val lines = listOfNotNull(
+            CarScreensUi.whose(a),
             s(R.string.profile_diff_none).takeIf { c.none },
             s(R.string.profile_diff_shown, names(c.shown)).takeIf { c.shown.isNotEmpty() },
             s(R.string.profile_diff_hidden, names(c.hidden)).takeIf { c.hidden.isNotEmpty() },
@@ -182,7 +188,10 @@ class SetupProfileUi(private val a: Activity, private val onChanged: () -> Unit)
         AlertDialog.Builder(a)
             .setTitle(title)
             .setMessage(lines.joinToString("\n\n"))
-            .setPositiveButton(ok) { _, _ -> go() }
+            .setPositiveButton(ok) { _, _ ->
+                if (SetupProfiles.screenOf(a) == car && SetupProfiles.state(a) == c.before) go()
+                else { onChanged(); again() }
+            }
             .setNegativeButton(R.string.setup_cancel, null)
             .show()
     }

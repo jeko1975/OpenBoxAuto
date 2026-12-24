@@ -2395,11 +2395,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Il profilo in uso si riconosce dalle schede, non si salva: vale anche dopo un ripristino dal backup, che cancella
           l'annullamento (`setup_guide`, fuori dal file) perche' le schede sono altre.
         - Il calendario si chiede solo se la scheda Agenda e' accesa: i profili non la mostrano.
-        - 24 test in `SetupProfileTest`. Prova in debug: `MainActivity --es debug_profile TRAVEL` (senza conferma; "" annulla).
+        - **Con «Schermata diversa per ogni auto»** il profilo cambia solo la schermata dell'auto in uso, e la pagina e la conferma
+          dicono quale. L'annullamento c'e' solo su quella schermata. Se l'OBD cambia auto con la conferma aperta, si chiede di nuovo.
+        - 28 test in `SetupProfileTest`. Prova in debug: `MainActivity --es debug_profile TRAVEL` (senza conferma; "" annulla).
           Provato il 24/12 sul Realme (Android 11). Installazione nuova con un'app a parte, in italiano e in inglese: la guida si
           apre da sola, il profilo si applica senza chiedere, «Rimettile com'erano», anteprima, riepilogo. Nell'app vera, gia'
           configurata: conferma con le differenze, rinuncia, applicazione e annullamento, con le schede tornate nello stesso ordine.
-          Sul DHU le schede dei tre profili. **Non provati** in auto, da Android 12 in su (permesso «Dispositivi vicini»), con un
+          Sul DHU le schede dei tre profili, e due auto finte con una schermata per ciascuna: auto cambiata con la conferma aperta,
+          annullamento solo sulla sua. **Non provati** in auto, da Android 12 in su (permesso «Dispositivi vicini»), con un
           adattatore OBD, in francese, tedesco e spagnolo sullo schermo, e con un ripristino vero dal backup (solo nei test).
       - **Schermata diversa per ogni auto** (`CarScreens.kt`, `CarScreensUi.kt`, `strings_carscreens.xml`; interruttore nel garage,
         **di base spento**): accendendola ogni auto parte dalla configurazione di adesso e da li' ognuna tiene la sua; cambiando auto,

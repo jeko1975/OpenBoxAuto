@@ -1,5 +1,6 @@
 package dev.openboxauto
 
+import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.os.Bundle
 import android.widget.LinearLayout
@@ -27,9 +28,20 @@ class SetupProfileActivity : ComponentActivity() {
         })
     }
 
+    /** Altra auto in uso con la pagina aperta: la schermata e' un'altra ([CarScreens]). */
+    private val carListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Garage.KEY_CURRENT && CarScreens.on(this)) draw()
+    }
+
     override fun onResume() {
         super.onResume()
         draw()
+        LauncherPrefs.prefs(this).registerOnSharedPreferenceChangeListener(carListener)
+    }
+
+    override fun onPause() {
+        LauncherPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(carListener)
+        super.onPause()
     }
 
     private fun draw() {
@@ -41,7 +53,7 @@ class SetupProfileActivity : ComponentActivity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
         page.addView(TextView(this).apply {
-            text = getString(R.string.profile_intro_later)
+            text = listOfNotNull(CarScreensUi.whose(context), getString(R.string.profile_intro_later)).joinToString("\n")
             textSize = 14f
             setTextColor(PhoneUi.MUTED)
             setPadding(0, dp(context, 4), 0, 0)
