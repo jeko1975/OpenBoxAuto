@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-24 — La scheda Meteo teneva il cruscotto a 30 fotogrammi al secondo (commit 1793841)
+
+- **Sintomo**: trovato misurando le schede. Col Meteo in vista il telefono spendeva piu' di un core in piu', quasi tutto fuori dall'app:
+  composizione dello schermo e invio del video all'auto.
+- **Causa**: le icone delle ore si muovevano a 30 fotogrammi al secondo, ognuna col suo tempo. Disegnarle costa poco, ma ogni
+  fotogramma rifa' tutto lo schermo.
+- **Correzione**: sul cruscotto si muovono a 10 fotogrammi al secondo e nello stesso istante (`IconClock.calm`).
+- **Prova**: Realme (Android 11) sul DHU, stile Ore con nebbia, 10 secondi prima e dopo: da 30 a 12 fotogrammi al secondo; Meteo e
+  Agenda da sole da 140% a 82% di un core, cruscotto intero da 133% a 98%. Test `IconClockTest`. Non provati auto, pioggia, neve,
+  temporale, altri stili, dashboard del telefono.
+
 ## 2026-12-24 — Profili delle schede: con una schermata per ogni auto si poteva cambiare quella sbagliata (commit fe9054b)
 
 - **Sintomo**: trovato rileggendo i profili insieme a «Schermata diversa per ogni auto», non segnalato. L'annullamento poteva comparire
