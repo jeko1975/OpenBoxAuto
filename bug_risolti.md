@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-24 — RADAR di K.I.T.T. apriva un altro navigatore, o Maps su un'altra citta' (commit 3881197)
+
+- **Sintomo**: come per la scheda Navigazione (sotto): RADAR non apriva sempre il navigatore scelto, e Maps tornava avanti
+  con l'ultima mappa guardata.
+- **Causa**: RADAR aveva un'apertura sua, rimasta quella vecchia.
+- **Correzione**: una sola apertura per scheda e RADAR, `Navigators.launch`. AUTO CRUISE con un viaggio in corso mostra quello,
+  anche se il navigatore scelto e' un altro.
+- **Prova**: Realme (Android 11) sul DHU, schermo acceso: Maps lasciato su Roma; viaggio di Maps in corso con Maps scelto (torna
+  avanti) e con Waze scelto (RADAR apre Waze, AUTO CRUISE torna a Maps), viaggio sempre attivo; scheda Navigazione ricontrollata.
+  Non provati dashboard del telefono, Pixel 7 e auto.
+
 ## 2026-12-24 — Con lo schermo del telefono spento la navigazione di Maps non partiva (commit ec9a30d)
 
 - **Sintomo**: verso una destinazione Maps si apriva nel riquadro, ma restava sulla mappa. A schermo acceso partiva.
