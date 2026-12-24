@@ -42,26 +42,43 @@ object MirrorNet {
             ?.createMulticastLock("openboxauto-mirror")?.apply { setReferenceCounted(false); acquire() }
     }.getOrNull()
 
-    /** Annuncia l'auto finche' non si chiude. */
-    class Announce(context: Context, name: String, port: Int) {
+    /** Senza, il Wi-Fi dorme fra un pacchetto e l'altro e l'immagine arriva a scatti. */
+    @Suppress("DEPRECATION")
+    private fun awake(context: Context) = listOf(WifiManager.WIFI_MODE_FULL_HIGH_PERF, WifiManager.WIFI_MODE_FULL_LOW_LATENCY).mapNotNull { mode ->
+        runCatching {
+            context.applicationContext.getSystemService(WifiManager::class.java)
+                ?.createWifiLock(mode, "openboxauto-mirror")?.apply { setReferenceCounted(false); acquire() }
+        }.getOrNull()
+    }
+
+    /** Annuncia l'auto finche' non si chiude. [txt]: chiave, valore, chiave, valore... */
+    class Announce(context: Context, name: String, port: Int, type: String = TYPE, txt: List<String> = emptyList(),
+        private val log: (String) -> Unit = { Diag.log("Altro schermo: $it") }) {
         private val nsd = context.getSystemService(NsdManager::class.java)
         private val lock = lock(context)
+        private val awake = awake(context)
         private val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) = Unit
-            override fun onRegistrationFailed(info: NsdServiceInfo, error: Int) = Diag.log("Altro schermo: annuncio non riuscito ($error)")
+            override fun onRegistrationFailed(info: NsdServiceInfo, error: Int) = log("annuncio non riuscito ($error)")
             override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
             override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) = Unit
         }
 
         init {
             runCatching {
-                nsd?.registerService(NsdServiceInfo().apply { serviceName = name; serviceType = TYPE; setPort(port) },
+                nsd?.registerService(NsdServiceInfo().apply { 
+                    serviceName = name
+                    serviceType = type
+                    setPort(port)
+                    txt.chunked(2).forEach { (k, v) -> setAttribute(k, v) }
+                },
                     NsdManager.PROTOCOL_DNS_SD, listener)
-            }.onFailure { Diag.log("Altro schermo: annuncio non riuscito (${it.javaClass.simpleName})") }
+            }.onFailure { log("annuncio non riuscito (${it.javaClass.simpleName})") }
         }
 
         fun close() {
             runCatching { nsd?.unregisterService(listener) }
+            awake.forEach { runCatching { it.release() } }
             runCatching { lock?.release() }
         }
     }

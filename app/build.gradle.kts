@@ -13,7 +13,12 @@ android {
         targetSdk = 34
         versionCode = 34
         versionName = "0.28.0"
+        // Il ricevitore AirPlay (src/main/cpp): telefoni a 64 e 32 bit, ed emulatore.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
+
+    ndkVersion = "27.0.12077973"
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
 
     buildFeatures {
         aidl = true

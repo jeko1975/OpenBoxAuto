@@ -10,3 +10,4 @@ captures/
 # Worktree e file locali delle sessioni di Claude Code
 .claude/
 .kotlin/
+.cxx/

@@ -27,12 +27,13 @@
     <string name="mirror_forget_yes">Forget</string>
     <string name="mirror_car_unnamed">Phone in the car</string>
     <string name="mirror_car_title">Another phone\'s screen</string>
-    <string name="mirror_car_steps">1. Connect both phones to the same Wi-Fi, or one to the other\'s hotspot\n2. On the other phone open OpenBoxAuto and tap «Show this phone on a car»\n3. Choose «%1$s»</string>
-    <string name="mirror_car_address">If it is not in the list, type %1$s</string>
+    <string name="mirror_car_steps">Connect both phones to the same Wi-Fi, or one to the other\'s hotspot\n\niPhone or iPad: Control Center → «Screen Mirroring» → «%1$s»\nAndroid: in OpenBoxAuto tap «Show this phone on a car», then «%1$s»</string>
+    <string name="mirror_car_address">On Android, if it is not in the list, type %1$s</string>
     <string name="mirror_car_no_net">This phone is not on any Wi-Fi: turn on the hotspot or connect to a network</string>
     <string name="mirror_car_code">Type this code on «%1$s»</string>
     <string name="mirror_car_code_warning">If you were not expecting it, ignore it: nothing connects without the code</string>
     <string name="mirror_car_code_again">The phone will ask again, with a new code</string>
+    <string name="mirror_car_code_blocked">Too many wrong codes: close this screen and open it again to get a new one</string>
     <string name="mirror_car_loading">«%1$s» is connected…</string>
     <string name="mirror_err_code">Wrong code</string>
     <string name="mirror_err_connect">The car does not answer. Check that «Another phone» is open on its screen and that both phones are on the same network.</string>

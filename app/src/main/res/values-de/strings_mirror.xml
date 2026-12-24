@@ -27,12 +27,13 @@
     <string name="mirror_forget_yes">Vergessen</string>
     <string name="mirror_car_unnamed">Handy im Auto</string>
     <string name="mirror_car_title">Bildschirm eines anderen Handys</string>
-    <string name="mirror_car_steps">1. Beide Handys mit demselben WLAN verbinden, oder eines mit dem Hotspot des anderen\n2. Auf dem anderen Handy OpenBoxAuto öffnen und «Dieses Handy im Auto zeigen» antippen\n3. «%1$s» wählen</string>
-    <string name="mirror_car_address">Falls es nicht in der Liste steht: %1$s eingeben</string>
+    <string name="mirror_car_steps">Beide Handys mit demselben WLAN verbinden, oder eines mit dem Hotspot des anderen\n\niPhone oder iPad: Kontrollzentrum → «Bildschirmsynchronisierung» → «%1$s»\nAndroid: in OpenBoxAuto «Dieses Handy im Auto zeigen» antippen, dann «%1$s»</string>
+    <string name="mirror_car_address">Auf Android, falls es nicht in der Liste steht: %1$s eingeben</string>
     <string name="mirror_car_no_net">Dieses Handy ist in keinem WLAN: Hotspot einschalten oder mit einem Netz verbinden</string>
     <string name="mirror_car_code">Diesen Code auf «%1$s» eingeben</string>
     <string name="mirror_car_code_warning">Falls unerwartet, einfach ignorieren: Ohne Code verbindet sich niemand</string>
     <string name="mirror_car_code_again">Das Handy fragt noch einmal, mit einem neuen Code</string>
+    <string name="mirror_car_code_blocked">Zu viele falsche Codes: Diesen Bildschirm schließen und wieder öffnen, um einen neuen zu erhalten</string>
     <string name="mirror_car_loading">«%1$s» ist verbunden…</string>
     <string name="mirror_err_code">Falscher Code</string>
     <string name="mirror_err_connect">Das Auto antwortet nicht. Prüfe, ob dort «Anderes Handy» geöffnet ist und beide Handys im selben Netz sind.</string>

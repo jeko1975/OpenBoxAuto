@@ -117,9 +117,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   locked), another keyboard opens and the text goes to the app: Android Auto's own, full screen, or
   OpenBoxAuto's, which keeps the app visible above the keys but takes one key at a time. Pick it in
   Settings. OpenBoxAuto's stays closed while the car moves; passwords are typed on the phone.
-- **Another Android phone's screen.** Open «Another phone» from the car's app grid: a second Android phone (10 or
-  later) with OpenBoxAuto, on the same Wi-Fi or on the hotspot of either phone, shows its screen in the pane, with
-  the sound of the apps that allow it. The first time it asks for a six-digit code shown in the car. The connection is
+- **Another phone's screen, iPhone included.** Open «Another phone» from the car's app grid. An iPhone or iPad needs nothing
+  installed: Control Center → Screen Mirroring (AirPlay), and a four-digit code shown in the car the first time. A second Android
+  phone (10 or later) with OpenBoxAuto, on the same Wi-Fi or on the hotspot of either phone, shows its screen in the pane, with
+  the sound of the apps that allow it, after a six-digit code the first time. That connection is
   encrypted and goes straight from phone to phone. View only: the other phone is controlled from the phone itself.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
@@ -456,7 +457,8 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   protect their window (Netflix, Prime Video, Disney+) show black: the menus appear, the
   video turns black as soon as it starts (seen in a real car too).
 - **Another phone's screen:** protected windows (Netflix, banking apps) come out black and some apps refuse to share their
-  sound: Android decides. Android asks for consent at every start. iPhones are not supported. Wireless Android Auto
+  sound: Android decides. Android asks for consent at every start. On the iPhone only screen mirroring is supported, not sending
+  a single video or music. AirPlay is not an Apple-certified implementation: an iOS update may break it. Wireless Android Auto
   already uses the Wi-Fi of the phone in the car: with the hotspot the two may get in each other's way, so prefer the cable.
 - **The service needs Wi-Fi to start.** Android only runs Wireless debugging while the phone is
   on a Wi-Fi network, turns it off at every restart and when the phone leaves Wi-Fi. The
@@ -520,7 +522,11 @@ SPAKE2, no code copied),
 [dtc-database](https://github.com/Wal33D/dtc-database), checked against
 [OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,
 [notice](app/src/main/resources/dev/openboxauto/obd/NOTICE-dtc.txt)). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
-contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). On Android 11 the pairing uses
+contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). The AirPlay receiver is built from
+[UxPlay](https://github.com/FDH2/UxPlay) and [android-airplay-server](https://github.com/jqssun/android-airplay-server) (GPL-3.0),
+[libplist](https://github.com/libimobiledevice/libplist) (LGPL-2.1+), llhttp (MIT) and [OpenSSL](https://www.openssl.org) (Apache-2.0):
+versions, changes and licences in [app/src/main/cpp](app/src/main/cpp/README.md). AirPlay, iPhone and iPad are trademarks of Apple
+Inc.; this project is not affiliated with Apple. On Android 11 the pairing uses
 [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0) to read the
 TLS keying material from the system's Conscrypt: that call only became public in Android 12.
 

@@ -244,6 +244,11 @@
             android:name=".mirror.MirrorSendService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+        <!-- Lo schermo di un iPhone via AirPlay: in un processo suo, che puo' cadere senza fermare l'auto. -->
+        <service
+            android:name=".mirror.AirPlayService"
+            android:exported="false"
+            android:process=":airplay" />
 
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service

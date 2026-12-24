@@ -15,6 +15,9 @@ import java.util.Base64
  */
 class MirrorPeers private constructor(private val file: File, name: String) : MirrorKeys {
 
+    /** Gli iPhone, che si abbinano con AirPlay. */
+    private val iphones = AirPlayClients.of(file.parentFile!!)
+
     private val json = runCatching { JSONObject(file.readText()) }.getOrDefault(JSONObject())
 
     val me: MirrorId = MirrorId(
@@ -43,11 +46,12 @@ class MirrorPeers private constructor(private val file: File, name: String) : Mi
     }
 
     @Synchronized
-    fun count(): Int = peers().length()
+    fun count(): Int = peers().length() + iphones.count()
 
     @Synchronized
     fun clear() {
         json.remove("peers")
+        iphones.clear()
         save()
     }
 

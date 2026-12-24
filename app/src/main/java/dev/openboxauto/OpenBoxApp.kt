@@ -5,14 +5,19 @@ import android.content.Context
 import dev.openboxauto.crash.CrashLog
 
 class OpenBoxApp : Application() {
+    /** Il processo del ricevitore AirPlay (mirror/AirPlayService.kt): li' non serve niente del resto. */
+    private val airPlay by lazy { getProcessName().endsWith(":airplay") }
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        if (airPlay) return
         CrashLog.install(base)
     }
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        if (airPlay) return
         CrashLog.start(this)
         // «Dove ho parcheggiato»: salva la posizione quando l'auto si scollega.
         Parking.init(this)

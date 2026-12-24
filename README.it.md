@@ -2187,6 +2187,26 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           codice sbagliato e giusto, ricollegamento senza codice, telefono girato, schermo diviso, copertura in movimento, Ferma;
           video da 25 fotogrammi mostrato a circa 23. **Non provati**: due telefoni veri, l'hotspot, l'audio dalle casse, Android 14
           e successivi (li' si puo' trasmettere anche una sola app), in auto con Android Auto senza fili.
+      - **Schermo di un iPhone o iPad** (`mirror/AirPlay*.kt`, `src/main/cpp`): stessa schermata «Altro telefono», sull'iPhone Centro di
+        Controllo → «Duplica schermo». Niente da installare, ne' sull'iPhone ne' sul telefono dell'auto: il ricevitore AirPlay sta
+        nell'APK (`libairplay.so`, 5 MB fra le tre architetture) e funziona senza Internet, anche sull'hotspot.
+        - **Da dove viene** (`src/main/cpp/README.md`: versioni, modifiche, licenze): UxPlay, GPL-3.0 come noi, con libplist e OpenSSL.
+          Contiene `playfair`, che rifa' la FairPlay di Apple usata per la chiave della duplicazione: e' il punto delicato di
+          pubblicarlo. I video protetti restano neri lo stesso.
+        - **Processo suo** (`:airplay`, `AirPlayService.kt`): la libreria e' in C e legge dalla rete. Se cade, l'auto resta com'e' e il
+          ricevitore riparte. Vive solo mentre la schermata e' aperta. `OpenBoxApp` li' non avvia nient'altro.
+        - **Codice** di 4 cifre, nuovo a ogni apertura; l'iPhone abbinato non lo chiede piu' (chiave pubblica in `noBackupFilesDir`,
+          si dimentica con gli altri telefoni). Dopo 5 sbagliati si ferma fino alla riapertura. In UxPlay il codice si poteva
+          saltare: corretto (vedi il README della cartella).
+        - **Immagine** (`AirPlayPlayer.kt`): H.264 fino a 1920×1080, 30 fotogrammi. Un fotogramma intero non si puo' chiedere, percio' il
+          decodificatore resta vivo quando la superficie cambia (schermo diviso). **Audio** AAC-ELD col volume dell'iPhone. Se l'iPhone
+          sparisce per 12 s si torna alle istruzioni. Il Wi-Fi resta sveglio (`WifiLock`), anche per l'altro Android.
+        - **Solo la duplicazione**: i video passati per indirizzo (YouTube e simili col tasto AirPlay) sono tolti, facevano cadere
+          l'app di prova. Se trasmettono in due si vede l'ultimo.
+        - 6 test in `AirPlayRulesTest`. Provato il 24/12 sul Realme (Android 11) col DHU e un iPhone finto dal PC: codice giusto,
+          sbagliato, ripetuto e aggirato, ricollegamento, immagine cifrata in verticale e orizzontale, schermo diviso, fine, rete
+          caduta, processo caduto, schermo del telefono spento. Poi con un iPhone vero, immagine e audio
+          per mezzo minuto, senza cadute. **Non provati**: trasmissioni lunghe, l'hotspot, il Pixel, in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
@@ -2198,7 +2218,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
 
 ## Compilare
 
-Strumenti su `E:\Android` (SDK, cache di Gradle, chiave di debug), JDK 21 di sistema.
+Strumenti su `E:\Android` (SDK, cache di Gradle, chiave di debug), JDK 21 di sistema. Per il ricevitore AirPlay servono NDK
+27.0.12077973 e CMake 3.22.1 dentro l'SDK; il sorgente di OpenSSL lo scarica la prima compilazione, in `app\.cxx`.
 
 ```powershell
 .\build.ps1

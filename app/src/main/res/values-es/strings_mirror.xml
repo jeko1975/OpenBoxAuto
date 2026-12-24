@@ -27,12 +27,13 @@
     <string name="mirror_forget_yes">Olvidar</string>
     <string name="mirror_car_unnamed">Teléfono en el coche</string>
     <string name="mirror_car_title">Pantalla de otro teléfono</string>
-    <string name="mirror_car_steps">1. Conecta los dos teléfonos a la misma Wi-Fi, o uno al punto de acceso del otro\n2. En el otro teléfono abre OpenBoxAuto y toca «Mostrar este teléfono en un coche»\n3. Elige «%1$s»</string>
-    <string name="mirror_car_address">Si no está en la lista, escribe %1$s</string>
+    <string name="mirror_car_steps">Conecta los dos teléfonos a la misma Wi-Fi, o uno al punto de acceso del otro\n\niPhone o iPad: Centro de control → «Duplicar pantalla» → «%1$s»\nAndroid: en OpenBoxAuto toca «Mostrar este teléfono en un coche» y luego «%1$s»</string>
+    <string name="mirror_car_address">En Android, si no está en la lista, escribe %1$s</string>
     <string name="mirror_car_no_net">Este teléfono no está en ninguna Wi-Fi: activa el punto de acceso o conéctate a una red</string>
     <string name="mirror_car_code">Escribe este código en «%1$s»</string>
     <string name="mirror_car_code_warning">Si no lo esperabas, ignóralo: sin el código no se conecta nadie</string>
     <string name="mirror_car_code_again">El teléfono lo pedirá otra vez, con un código nuevo</string>
+    <string name="mirror_car_code_blocked">Demasiados códigos incorrectos: cierra esta pantalla y vuelve a abrirla para obtener otro</string>
     <string name="mirror_car_loading">«%1$s» está conectado…</string>
     <string name="mirror_err_code">Código incorrecto</string>
     <string name="mirror_err_connect">El coche no responde. Comprueba que en su pantalla esté abierto «Otro teléfono» y que los dos teléfonos estén en la misma red.</string>

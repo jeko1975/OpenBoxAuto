@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -16,26 +17,33 @@ import android.widget.TextView
 import dev.openboxauto.Diag
 import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
+import dev.openboxauto.mirror.AirPlayLink
 import dev.openboxauto.mirror.MirrorNet
 import dev.openboxauto.mirror.MirrorPeers
 import dev.openboxauto.mirror.MirrorReceiver
 import dev.openboxauto.mirror.MirrorSize
+import dev.openboxauto.mirror.MirrorStage
+import dev.openboxauto.mirror.MirrorStage.Source
 
 /**
- * Lo schermo di un altro telefono Android in un riquadro dell'auto: si guarda soltanto. Di la' serve OpenBoxAuto
- * ([dev.openboxauto.mirror.MirrorSendActivity]) e la stessa rete. Riceve solo mentre e' aperta: uscendo si chiude, e
- * tornando il telefono si ricollega da solo.
+ * Lo schermo di un altro telefono in un riquadro dell'auto: si guarda soltanto. Un Android lo manda con OpenBoxAuto
+ * ([dev.openboxauto.mirror.MirrorSendActivity]), un iPhone con AirPlay ([AirPlayLink]) e senza installare niente. Riceve
+ * solo mentre e' aperta: uscendo si chiude, e tornando il telefono Android si ricollega da solo.
  *
  * Con «Mostra video in movimento» spento e l'auto in moto la copre [SurfaceRenderer], come le app video ([showsOn]).
  */
-open class CarMirrorActivity : Activity(), MirrorReceiver.Ui {
+open class CarMirrorActivity : Activity(), MirrorReceiver.Ui, AirPlayLink.Ui {
 
     private lateinit var root: FrameLayout
     private lateinit var video: SurfaceView
     private lateinit var info: LinearLayout
     private var receiver: MirrorReceiver? = null
-    private var width = 0
-    private var height = 0
+    private var airPlay: AirPlayLink? = null
+    private val stage = MirrorStage()
+    private val sizes = HashMap<Source, Pair<Int, Int>>()
+    private val names = HashMap<Source, String>()
+    private var port = 0
+    private var surface: Surface? = null
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
 
@@ -49,8 +57,8 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui {
             visibility = View.INVISIBLE
             holder.addCallback(object : SurfaceHolder.Callback {
                 override fun surfaceCreated(h: SurfaceHolder) = Unit
-                override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hh: Int) { receiver?.setSurface(h.surface) }
-                override fun surfaceDestroyed(h: SurfaceHolder) { receiver?.setSurface(null) }
+                override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hh: Int) { surface = h.surface; route() }
+                override fun surfaceDestroyed(h: SurfaceHolder) { surface = null; route() }
             })
         }
         info = LinearLayout(this).apply {
@@ -72,7 +80,10 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui {
         write(getString(R.string.mirror_car_title), null)
         // Una sola alla volta: aperta nell'altro riquadro, si sposta di qui.
         synchronized(shown) { shown.keys.filter { it !== this } }.forEach { it.stopReceiving(); it.close("aperta nell'altro riquadro") }
+        stage.clear()
+        sizes.clear()
         receiver = MirrorReceiver(applicationContext, this).also { it.start() }
+        airPlay = AirPlayLink(applicationContext, MirrorPeers.get(this).me.name, this).also { it.start() }
         showing(true)
     }
 
@@ -86,6 +97,8 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui {
         showing(false)
         receiver?.close()
         receiver = null
+        airPlay?.close()
+        airPlay = null
     }
 
     private fun showing(on: Boolean) {
@@ -93,24 +106,95 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui {
         synchronized(shown) { if (on) shown[this] = id else shown.remove(this) }
     }
 
-    // ---- MirrorReceiver.Ui ----
+    /** La superficie va a chi si vede; prima la lascia l'altro, perche' in due non la possono usare. */
+    private fun route() {
+        val s = surface
+        if (stage.active == Source.AIRPLAY) {
+            receiver?.setSurface(null)
+            airPlay?.setSurface(s)
+        } else {
+            airPlay?.setSurface(null)
+            receiver?.setSurface(s)
+        }
+    }
+
+    // ---- MirrorReceiver.Ui: un Android ----
 
     override fun waiting(port: Int) {
-        video.visibility = View.INVISIBLE
-        info.visibility = View.VISIBLE
+        this.port = port
+        ended(Source.PHONE)
+    }
+
+    override fun code(code: String, name: String) = askCode(code.chunked(3).joinToString(" "), name)
+
+    override fun wrongCode() {
+        if (stage.active == null) write(getString(R.string.mirror_err_code), getString(R.string.mirror_car_code_again))
+    }
+
+    override fun showing(name: String) = started(Source.PHONE, name)
+
+    override fun size(width: Int, height: Int) = sized(Source.PHONE, width, height)
+
+    // ---- AirPlayLink.Ui: un iPhone ----
+
+    override fun airReady() { if (stage.active == null && port > 0) steps() }
+
+    override fun airCode(code: String) {
+        if (code.isNotEmpty()) askCode(code, "iPhone")
+        else if (stage.active == null) write(getString(R.string.mirror_err_code), getString(R.string.mirror_car_code_blocked))
+    }
+
+    override fun airShowing(name: String) = started(Source.AIRPLAY, name)
+
+    override fun airSize(width: Int, height: Int) = sized(Source.AIRPLAY, width, height)
+
+    override fun airFinished() = ended(Source.AIRPLAY)
+
+    // ---- cosa si vede ----
+
+    private fun started(who: Source, name: String) {
+        stage.started(who)
+        sizes.remove(who)
+        names[who] = name
+        show()
+    }
+
+    private fun sized(who: Source, width: Int, height: Int) {
+        sizes[who] = width to height
+        if (stage.active == who) show()
+    }
+
+    private fun ended(who: Source) {
+        stage.ended(who)
+        sizes.remove(who)
+        show()
+    }
+
+    private fun show() {
+        route()
+        val who = stage.active
+        when {
+            who == null -> { video.visibility = View.INVISIBLE; steps() }
+            sizes[who] == null -> { video.visibility = View.INVISIBLE; write(getString(R.string.mirror_car_loading, names[who]), null) }
+            else -> { info.visibility = View.GONE; video.visibility = View.VISIBLE; fit() }
+        }
+    }
+
+    private fun steps() {
         val where = MirrorNet.addresses().joinToString("  ·  ") { if (port == MirrorNet.PORT) it else "$it:$port" }
         write(getString(R.string.mirror_car_title),
             getString(R.string.mirror_car_steps, MirrorPeers.get(this).me.name),
             if (where.isEmpty()) getString(R.string.mirror_car_no_net) else getString(R.string.mirror_car_address, where))
     }
 
-    override fun code(code: String, name: String) {
-        video.visibility = View.INVISIBLE
+    /** Chi guarda gia' uno schermo non lo perde perche' un altro telefono chiede il codice. */
+    private fun askCode(code: String, name: String) {
+        if (stage.active != null) return
         info.visibility = View.VISIBLE
         info.removeAllViews()
         line(getString(R.string.mirror_car_code, name), 18f, Color.WHITE)
         info.addView(TextView(this).apply {
-            text = code.chunked(3).joinToString(" ")
+            text = code
             textSize = 52f
             letterSpacing = 0.08f
             typeface = Typeface.DEFAULT_BOLD
@@ -123,21 +207,10 @@ open class CarMirrorActivity : Activity(), MirrorReceiver.Ui {
         line(getString(R.string.mirror_car_code_warning), 14f, MUTED)
     }
 
-    override fun wrongCode() = write(getString(R.string.mirror_err_code), getString(R.string.mirror_car_code_again))
-
-    override fun showing(name: String) = write(getString(R.string.mirror_car_loading, name), null)
-
-    override fun size(width: Int, height: Int) {
-        this.width = width
-        this.height = height
-        info.visibility = View.GONE
-        video.visibility = View.VISIBLE
-        fit()
-    }
-
     /** L'altro schermo intero, al centro, senza deformarlo. */
     private fun fit() {
-        if (width == 0 || root.width == 0) return
+        val (width, height) = sizes[stage.active ?: return] ?: return
+        if (root.width == 0) return
         val (w, h) = MirrorSize.inside(width, height, root.width, root.height)
         if (video.layoutParams.width == w && video.layoutParams.height == h) return
         video.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)

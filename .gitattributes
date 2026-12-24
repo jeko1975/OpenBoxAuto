@@ -1,0 +1,2 @@
+# CMake legge questi elenchi anche su Windows: niente CRLF.
+app/src/main/cpp/** text eol=lf
