@@ -46,7 +46,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0 e della 0.27.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0 e della 0.28.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2090,7 +2090,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           prezzo dei distributori, grafici, CSV, backup fino al riepilogo del ripristino, miglia e galloni, auto elettrica) e sul DHU col simulatore OBD:
           «Media corretta» nella scheda e domanda a fine sessione col livello dal 20 all'88 %. **Non provato su un'auto**:
           il livello vero, che non tutte danno, e la correzione con viaggi veri.
-    - **0.28.0** (in corso, dopo la 0.27.0):
+    - **0.28.0** (24/12/2026; tastiera sull'auto con Android 11 e a telefono bloccato, meteo sempre fresco, gradi Fahrenheit;
+      provata col DHU, le novita' non ancora in auto):
       - **Meteo fresco per tutto il viaggio** (`WeatherKeeper.kt`, regole in `WeatherSchedule.kt`): con l'auto collegata
         il meteo si aggiorna anche se sullo schermo c'e' un'altra app, cosi' l'avviso del ghiaccio dal meteo non tace piu'
         dopo mezz'ora. Un posto solo lo scarica, e scheda, schermata Meteo e avviso usano lo stesso dato.
