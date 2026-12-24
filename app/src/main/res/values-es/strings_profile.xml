@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profili delle schede (SetupProfile.kt, SetupProfileUi.kt). -->
+<resources>
+    <string name="profile_title">Perfil de tarjetas</string>
+    <string name="profile_intro">¿Qué quieres ver en la pantalla del coche? Elige un punto de partida: después puedes cambiarlo cuando quieras, tarjeta por tarjeta.</string>
+    <string name="profile_intro_later">Qué tarjetas mostrar en la pantalla del coche. Antes de aplicar un perfil ves qué cambia, y después puedes deshacerlo.</string>
+    <string name="profile_essential">Esencial</string>
+    <string name="profile_essential_sub">Hora, tiempo, música, navegación y apps favoritas.</string>
+    <string name="profile_travel">Viaje</string>
+    <string name="profile_travel_sub">Todo lo Esencial, más velocidad, viaje, radio, aparcamiento y avisos de viaje.</string>
+    <string name="profile_obd">Coche y OBD</string>
+    <string name="profile_obd_sub">Todo lo de Viaje, más los datos del coche y el consumo con un adaptador OBD, y tu coche en el garaje.</string>
+    <string name="profile_custom">Elijo yo</string>
+    <string name="profile_custom_sub">No cambia nada: las tarjetas se quedan como están y las eliges una por una.</string>
+    <string name="profile_custom_back">Dejarlas como antes</string>
+    <string name="profile_cards">Tarjetas: %1$s</string>
+    <string name="profile_alerts">Avisos: %1$s</string>
+    <string name="profile_permissions">Permisos: %1$s</string>
+    <string name="profile_perm_nearby">Dispositivos cercanos (solo con un adaptador Bluetooth)</string>
+    <string name="profile_note_voice">Los avisos de viaje hablan en voz alta: se cambia en «Cómo avisan».</string>
+    <string name="profile_note_radio">La radio usa internet solo cuando eliges o escuchas una emisora.</string>
+    <string name="profile_note_fuel">En Italia la tarjeta Consumo descarga los precios de los carburantes, también con datos móviles: unos 7,5 MB, como máximo una vez al día. Se desactiva en los ajustes de la tarjeta.</string>
+    <string name="profile_use">Usar este</string>
+    <string name="profile_preview">Vista previa</string>
+    <string name="profile_preview_note">Datos de ejemplo, tres tarjetas por fila como en una pantalla ancha.</string>
+    <string name="profile_never">Ningún perfil activa los avisos de radares, la búsqueda de actualizaciones, la lectura automática de mensajes ni la tarjeta Gasolineras: eso lo activas tú en la configuración.</string>
+    <string name="profile_next">Para terminar</string>
+    <string name="profile_next_garage">Añade tu coche: modelo, combustible y depósito</string>
+    <string name="profile_next_obd">Elige el adaptador: sin él, las tarjetas OBD y Consumo se quedan vacías</string>
+    <string name="profile_confirm_title">¿Usar «%1$s»?</string>
+    <string name="profile_applied">«%1$s» aplicado</string>
+    <string name="profile_undo_title">Deshacer el último perfil</string>
+    <string name="profile_undo_sub">Vuelve a como estaba antes de «%1$s» (%2$s).</string>
+    <string name="profile_undo">Deshacer</string>
+    <string name="profile_undone">Todo como antes</string>
+    <string name="profile_diff_none">Las tarjetas y los avisos ya están así.</string>
+    <string name="profile_diff_shown">Aparecen en el coche: %1$s</string>
+    <string name="profile_diff_hidden">Se ocultan, pero siguen en la lista: %1$s</string>
+    <string name="profile_diff_order">Cambia el orden de las tarjetas.</string>
+    <string name="profile_diff_on">Avisos que se activan: %1$s</string>
+    <string name="profile_diff_off">Avisos que se desactivan: %1$s</string>
+    <string name="profile_diff_same">Lo demás no cambia: widgets de Android, destinos, favoritos, garaje, historiales, estilos y panel del teléfono.</string>
+</resources>

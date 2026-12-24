@@ -840,12 +840,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
            servizio attivo; su Android 10 il comando da lanciare dal PC.
         2. Android Auto: installato, poi i passi per modalita' sviluppatore e «Origini
            sconosciute» (non verificabili) con il pulsante per le sue impostazioni.
-        3. Permessi spiegati: posizione, microfono, accesso alle notifiche, notifiche dell'app
+        3. Profilo delle schede (dopo la 0.31.1, vedi sotto).
+        4. Permessi spiegati: posizione, microfono, accesso alle notifiche, notifiche dell'app
            (per l'avviso «servizio fermo» e per scrivere il codice d'accoppiamento), calendario facoltativo. Negato due volte, il pulsante apre la pagina dell'app nelle Impostazioni.
-        4. Opzioni sviluppatore: attive, «Rimani attivo», «Forza attivita' ridimensionabili».
+        5. Opzioni sviluppatore: attive, «Rimani attivo», «Forza attivita' ridimensionabili».
            Con il servizio pronto le ultime due si accendono dalla guida (`putGlobalSetting` del
            servizio, solo quelle due chiavi), senza aprono le Opzioni sviluppatore.
-        5. Fine: riepilogo dei passi e cosa fare in auto.
+        6. Fine: riepilogo dei passi e cosa fare in auto.
         Si salta in ogni momento («Salta», o Indietro dal primo passo) e si riapre da Diagnosi →
         «Configurazione guidata». Chi aveva gia' impostazioni salvate non la vede da sola.
         «Da sistemare» resta e usa le stesse verifiche. Prova in debug, senza cancellare i dati:
@@ -2338,6 +2339,28 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           scaduta, «Inviato» e «Non partito», Chiudi, partenza da casa (niente), autovelox che passa davanti; sul telefono accensione,
           indirizzo trovato, posizione imprecisa rifiutata, punto cancellato. **Non provato** in auto col GPS vero, con un comando vero, a
           telefono bloccato, navigando, ne' «Sono a casa adesso» fino in fondo (in casa la posizione era troppo imprecisa).
+      - **Profili delle schede al primo avvio** (`SetupProfile.kt`, `SetupProfileUi.kt`): un passo della configurazione guidata chiede
+        che cosa vedere sull'auto. Ogni profilo contiene quello prima:
+        «Essenziale» (ora, meteo, musica, navigazione, destinazioni, preferiti), «Viaggio» (velocita', viaggio, radio,
+        parcheggio, avvisi di ghiaccio, telefono caldo e pausa), «Auto e OBD» (OBD, consumi, avviso dei codici guasto, e la strada
+        per garage e adattatore). «Scelgo io» lascia tutto com'e'. Ognuno dice schede, avvisi, permessi e rete; «Anteprima» mostra le
+        schede vere con dati finti.
+        - **Installazione nuova**: il tocco applica subito, e provandone piu' d'uno si torna sempre a com'era all'inizio. Se intanto si e'
+          toccato l'elenco delle schede o spento un avviso, chiede.
+        - **App gia' configurata**: configurazione → «Profilo delle schede». Prima della conferma si legge cosa compare, cosa si nasconde e
+          quali avvisi si accendono; dopo, «Annulla l'ultimo profilo». L'ordine resta, le schede nuove vanno in fondo.
+        - **Cosa cambia**: solo l'elenco delle schede dell'auto e quei quattro avvisi, che si accendono e non si spengono mai. Widget Android,
+          Domotica e Distributori restano come li ha messi l'utente. Autovelox, aggiornamenti e lettura automatica dei messaggi non li
+          accende nessun profilo. La scheda Consumi in Italia scarica circa 7,5 MB al giorno: e' scritto nel profilo.
+        - Il profilo in uso si riconosce dalle schede, non si salva: vale anche dopo un ripristino dal backup, che cancella
+          l'annullamento (`setup_guide`, fuori dal file) perche' le schede sono altre.
+        - Il calendario si chiede solo se la scheda Agenda e' accesa: i profili non la mostrano.
+        - 24 test in `SetupProfileTest`. Prova in debug: `MainActivity --es debug_profile TRAVEL` (senza conferma; "" annulla).
+          Provato il 24/12 sul Realme (Android 11). Installazione nuova con un'app a parte, in italiano e in inglese: la guida si
+          apre da sola, il profilo si applica senza chiedere, «Rimettile com'erano», anteprima, riepilogo. Nell'app vera, gia'
+          configurata: conferma con le differenze, rinuncia, applicazione e annullamento, con le schede tornate nello stesso ordine.
+          Sul DHU le schede dei tre profili. **Non provati** in auto, da Android 12 in su (permesso «Dispositivi vicini»), con un
+          adattatore OBD, in francese, tedesco e spagnolo sullo schermo, e con un ripristino vero dal backup (solo nei test).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

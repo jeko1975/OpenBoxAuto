@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profili delle schede (SetupProfile.kt, SetupProfileUi.kt). -->
+<resources>
+    <string name="profile_title">Card profile</string>
+    <string name="profile_intro">What do you want to see on the car screen? Pick a starting point: you can change it whenever you like, card by card.</string>
+    <string name="profile_intro_later">Which cards to show on the car screen. Before applying a profile you see what changes, and you can undo it afterwards.</string>
+    <string name="profile_essential">Essential</string>
+    <string name="profile_essential_sub">Time, weather, music, navigation and your favorite apps.</string>
+    <string name="profile_travel">Travel</string>
+    <string name="profile_travel_sub">Everything in Essential, plus speed, trip, radio, parking and travel alerts.</string>
+    <string name="profile_obd">Car and OBD</string>
+    <string name="profile_obd_sub">Everything in Travel, plus the car\'s data and fuel use from an OBD adapter, and your car in the garage.</string>
+    <string name="profile_custom">I\'ll choose</string>
+    <string name="profile_custom_sub">Nothing changes: the cards stay as they are and you pick them one by one.</string>
+    <string name="profile_custom_back">Put them back</string>
+    <string name="profile_cards">Cards: %1$s</string>
+    <string name="profile_alerts">Alerts: %1$s</string>
+    <string name="profile_permissions">Permissions: %1$s</string>
+    <string name="profile_perm_nearby">Nearby devices (only with a Bluetooth adapter)</string>
+    <string name="profile_note_voice">Travel alerts speak out loud: change it in «How they alert».</string>
+    <string name="profile_note_radio">The radio uses the internet only when you choose or play a station.</string>
+    <string name="profile_note_fuel">In Italy the Fuel card downloads fuel prices, also over mobile data: about 7.5 MB, once a day at most. You can turn it off in the card settings.</string>
+    <string name="profile_use">Use this</string>
+    <string name="profile_preview">Preview</string>
+    <string name="profile_preview_note">Sample data, three cards per row as on a wide car screen.</string>
+    <string name="profile_never">No profile turns on speed camera alerts, update checks, reading messages automatically or the Fuel stations card: you turn those on yourself in the setup.</string>
+    <string name="profile_next">To finish</string>
+    <string name="profile_next_garage">Add your car: model, fuel and tank</string>
+    <string name="profile_next_obd">Choose the adapter: without it the OBD and Fuel cards stay empty</string>
+    <string name="profile_confirm_title">Use «%1$s»?</string>
+    <string name="profile_applied">«%1$s» applied</string>
+    <string name="profile_undo_title">Undo the last profile</string>
+    <string name="profile_undo_sub">Goes back to before «%1$s» (%2$s).</string>
+    <string name="profile_undo">Undo</string>
+    <string name="profile_undone">Everything is as it was before</string>
+    <string name="profile_diff_none">The cards and alerts are already like this.</string>
+    <string name="profile_diff_shown">Will appear in the car: %1$s</string>
+    <string name="profile_diff_hidden">Will be hidden, but stay in the list: %1$s</string>
+    <string name="profile_diff_order">The order of the cards changes.</string>
+    <string name="profile_diff_on">Alerts turned on: %1$s</string>
+    <string name="profile_diff_off">Alerts turned off: %1$s</string>
+    <string name="profile_diff_same">Everything else stays the same: Android widgets, destinations, favorites, garage, history, styles and the phone dashboard.</string>
+</resources>

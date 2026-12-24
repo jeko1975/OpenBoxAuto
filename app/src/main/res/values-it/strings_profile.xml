@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profili delle schede (SetupProfile.kt, SetupProfileUi.kt). -->
+<resources>
+    <string name="profile_title">Profilo delle schede</string>
+    <string name="profile_intro">Che cosa vuoi vedere sullo schermo dell\'auto? Scegli da dove partire: poi cambi quando vuoi, scheda per scheda.</string>
+    <string name="profile_intro_later">Quali schede mostrare sullo schermo dell\'auto. Prima di applicare un profilo vedi cosa cambia, e dopo puoi annullare.</string>
+    <string name="profile_essential">Essenziale</string>
+    <string name="profile_essential_sub">Ora, meteo, musica, navigazione e app preferite.</string>
+    <string name="profile_travel">Viaggio</string>
+    <string name="profile_travel_sub">Tutto l\'Essenziale, più velocità, viaggio, radio, parcheggio e avvisi di viaggio.</string>
+    <string name="profile_obd">Auto e OBD</string>
+    <string name="profile_obd_sub">Tutto il Viaggio, più i dati dell\'auto e i consumi da un adattatore OBD, e la tua auto nel garage.</string>
+    <string name="profile_custom">Scelgo io</string>
+    <string name="profile_custom_sub">Non cambia niente: le schede restano come sono e le scegli una per una.</string>
+    <string name="profile_custom_back">Rimettile com\'erano</string>
+    <string name="profile_cards">Schede: %1$s</string>
+    <string name="profile_alerts">Avvisi: %1$s</string>
+    <string name="profile_permissions">Permessi: %1$s</string>
+    <string name="profile_perm_nearby">Dispositivi vicini (solo con un adattatore Bluetooth)</string>
+    <string name="profile_note_voice">Gli avvisi di viaggio parlano ad alta voce: si cambia in «Come avvisano».</string>
+    <string name="profile_note_radio">La radio usa internet solo quando scegli o ascolti una stazione.</string>
+    <string name="profile_note_fuel">In Italia la scheda Consumi scarica i prezzi dei carburanti, anche con i dati mobili: circa 7,5 MB, al massimo una volta al giorno. Si spegne dalle impostazioni della scheda.</string>
+    <string name="profile_use">Usa questo</string>
+    <string name="profile_preview">Anteprima</string>
+    <string name="profile_preview_note">Dati di esempio, tre schede per riga come su uno schermo largo.</string>
+    <string name="profile_never">Nessun profilo accende gli avvisi degli autovelox, la ricerca degli aggiornamenti, la lettura automatica dei messaggi o la scheda Distributori: quelli li accendi tu nella configurazione.</string>
+    <string name="profile_next">Per completare</string>
+    <string name="profile_next_garage">Aggiungi la tua auto: modello, carburante e serbatoio</string>
+    <string name="profile_next_obd">Scegli l\'adattatore: senza, le schede OBD e Consumi restano vuote</string>
+    <string name="profile_confirm_title">Usare «%1$s»?</string>
+    <string name="profile_applied">«%1$s» applicato</string>
+    <string name="profile_undo_title">Annulla l\'ultimo profilo</string>
+    <string name="profile_undo_sub">Torna a prima di «%1$s» (%2$s).</string>
+    <string name="profile_undo">Annulla il profilo</string>
+    <string name="profile_undone">Tutto come prima</string>
+    <string name="profile_diff_none">Le schede e gli avvisi sono già così.</string>
+    <string name="profile_diff_shown">Compaiono sull\'auto: %1$s</string>
+    <string name="profile_diff_hidden">Si nascondono, ma restano nell\'elenco: %1$s</string>
+    <string name="profile_diff_order">Cambia l\'ordine delle schede.</string>
+    <string name="profile_diff_on">Si accendono gli avvisi: %1$s</string>
+    <string name="profile_diff_off">Si spengono gli avvisi: %1$s</string>
+    <string name="profile_diff_same">Il resto non cambia: widget Android, destinazioni, preferiti, garage, storici, stili e dashboard del telefono.</string>
+</resources>

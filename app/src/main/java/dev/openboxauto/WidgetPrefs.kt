@@ -50,7 +50,7 @@ object WidgetPrefs {
      * Distributori solo in Italia (e scarica 7,5 MB al giorno), Radio a chi la ascolta (e' comunque fra le app),
      * Domotica solo a chi ha messo dei pulsanti.
      */
-    private val defaultOff = setOf("obd", "fuel", "stations", "radio", SMART_HOME)
+    internal val defaultOff = setOf("obd", "fuel", "stations", "radio", SMART_HOME)
 
     const val KEY_ENABLED = "widgets"
     const val KEY_ORDER = "widgets_order"
@@ -64,7 +64,7 @@ object WidgetPrefs {
      * Schede di partenza dell'auto: tutte, tranne «Parcheggio» (in auto la distanza e' zero;
      * serve soprattutto sul telefono). Si aggiunge comunque dal centro widget o da «＋ Aggiungi».
      */
-    private val carDefaults get() = all.map { it.id } - "parking" - defaultOff
+    internal val carDefaults get() = all.map { it.id } - "parking" - defaultOff
 
     private fun keyEnabled(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ENABLED else KEY_ENABLED
     private fun keyOrder(phone: Boolean) = if (phone) PHONE_PREFIX + KEY_ORDER else KEY_ORDER

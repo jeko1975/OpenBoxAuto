@@ -62,7 +62,7 @@
     <string name="guide_end_how2">On the car screen, open the Android Auto app launcher.</string>
     <string name="guide_end_how3">Tap OpenBoxAuto: you\'ll find your widgets and all your phone\'s apps.</string>
     <string name="guide_reopen_title">Guided setup</string>
-    <string name="guide_reopen_sub">Go through the steps again: service, Android Auto, permissions, developer options</string>
+    <string name="guide_reopen_sub">Go through the steps again: service, Android Auto, cards, permissions, developer options</string>
     <string name="guide_service_wifi_title">Wi-Fi on</string>
     <string name="guide_service_wifi_sub">Needed to pair and to start the service: any network, even another phone\'s hotspot</string>
     <string name="guide_service_pair_title">Pair with Wireless debugging</string>

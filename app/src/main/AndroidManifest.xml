@@ -112,6 +112,10 @@
         <activity
             android:name=".SetupGuideActivity"
             android:exported="false" />
+        <!-- Profili delle schede (SetupProfile.kt), dalla configurazione. -->
+        <activity
+            android:name=".SetupProfileActivity"
+            android:exported="false" />
 
         <!-- Dashboard del telefono. Niente icona propria sulla home (prima "OpenBox Dashboard",
              con la stessa immagine dell'app sembrava un doppione): si apre dalla casella

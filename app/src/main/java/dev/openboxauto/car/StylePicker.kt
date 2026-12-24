@@ -80,24 +80,12 @@ object StylePicker {
             isFillViewport = true
             addView(grid)
         }
-        // Un battito al secondo per le anteprime che lo chiedono, solo finche' la finestra c'e'.
-        val handler = Handler(Looper.getMainLooper())
-        val beat = object : Runnable {
-            override fun run() {
-                previews.forEach { it.tick?.invoke() }
-                handler.postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
-            }
-        }
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) { handler.removeCallbacks(beat); handler.post(beat) }
-            override fun onViewDetachedFromWindow(v: View) { handler.removeCallbacks(beat) }
-        })
+        tickWhileShown(scroll, previews)
         dialog = AlertDialog.Builder(a)
             .setTitle(title)
             .setView(scroll)
             .setNegativeButton(R.string.dash_cancel, null)
             .create()
-        dialog.setOnDismissListener { handler.removeCallbacks(beat) }
         dialog.show()
         dialog.window?.setLayout(dp(winDp), ViewGroup.LayoutParams.WRAP_CONTENT)
         // Lo stile scelto in vista anche quando e' in fondo a una griglia che scorre.
@@ -106,6 +94,24 @@ object StylePicker {
             scroll.scrollTo(0, (row.top - dp(8)).coerceAtLeast(0))
         }
     }
+
+    /** Un battito al secondo per le anteprime che lo chiedono, solo finche' [view] e' in una finestra. */
+    fun tickWhileShown(view: View, previews: List<Preview>) {
+        val handler = Handler(Looper.getMainLooper())
+        val beat = object : Runnable {
+            override fun run() {
+                previews.forEach { it.tick?.invoke() }
+                handler.postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+            }
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { handler.removeCallbacks(beat); handler.post(beat) }
+            override fun onViewDetachedFromWindow(v: View) { handler.removeCallbacks(beat) }
+        })
+    }
+
+    /** L'anteprima rimpicciolita nella larghezza che le si da'. */
+    fun scaled(a: Context, p: Preview): View = a.resources.displayMetrics.density.let { ScaledFrame(a, p.view, (p.baseW * it).toInt(), (p.baseH * it).toInt()) }
 
     /** Anteprima in un pozzetto scuro (il fondo del cruscotto) e nome sotto. */
     private fun tile(a: Context, p: Preview, label: String, chosen: Boolean, onClick: () -> Unit): View {
@@ -123,7 +129,7 @@ object StylePicker {
             isFocusable = true
             foreground = a.getDrawable(android.R.drawable.list_selector_background)?.mutate()?.also { it.alpha = 90 }
             setOnClickListener { onClick() }
-            addView(ScaledFrame(a, p.view, dp(p.baseW), dp(p.baseH)))
+            addView(scaled(a, p))
             addView(TextView(a).apply {
                 text = if (chosen) "✓ $label" else label
                 setTextColor(if (chosen) ACCENT else Color.WHITE)

@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private var autoStartRow: PhoneUi.Row? = null
     private var msgVoiceRow: PhoneUi.Row? = null
     private var garageRow: PhoneUi.Row? = null
+    private var profileRow: PhoneUi.Row? = null
     private var tripLogRow: PhoneUi.Row? = null
     private var refuelRow: PhoneUi.Row? = null
     private var crashRow: PhoneUi.Row? = null
@@ -190,6 +191,10 @@ class MainActivity : ComponentActivity() {
         PhoneUi.row(car, R.drawable.ic_widgets, PhoneUi.BLUE, getString(R.string.setup_car_widgets_title),
             getString(R.string.setup_car_widgets_sub)) {
             startActivity(Intent(this, WidgetCenterActivity::class.java))
+        }
+        // Profili del primo avvio (SetupProfile): qui chiedono sempre conferma.
+        profileRow = PhoneUi.row(car, R.drawable.ic_widgets, PhoneUi.GREEN, getString(R.string.profile_title), profileLabel()) {
+            startActivity(Intent(this, SetupProfileActivity::class.java))
         }
         PhoneUi.row(car, R.drawable.ic_obd, dev.openboxauto.obd.ObdUi.ACCENT, getString(R.string.obd_settings_title),
             getString(R.string.obd_settings_row)) {
@@ -565,6 +570,8 @@ class MainActivity : ComponentActivity() {
         if (!ok) android.widget.Toast.makeText(this, R.string.setup_dashboard_pin_unsupported, android.widget.Toast.LENGTH_LONG).show()
     }
 
+    private fun profileLabel() = getString(SetupProfiles.current(this)?.title ?: R.string.profile_custom)
+
     private fun dockLabel() = getString(if (DockPrefs.enabled(this)) R.string.setup_dock_on else R.string.setup_dock_off)
 
     // ---- scelte ----
@@ -621,6 +628,7 @@ class MainActivity : ComponentActivity() {
      *   --es debug_widgets "calendar,nav"                 (le aggiunge ad auto e telefono)
      *   --es debug_music_app com.spotify.music            (app musicale predefinita; "" = nessuna)
      *   --ez debug_guide true                             (configurazione guidata come la prima volta)
+     *   --es debug_profile TRAVEL                         (profilo delle schede senza conferma; "" = annulla l'ultimo)
      */
     private fun debugExtras(i: Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
@@ -632,6 +640,11 @@ class MainActivity : ComponentActivity() {
         }
         i.getStringExtra("debug_dest")?.split("=", limit = 2)?.takeIf { it.size == 2 }
             ?.let { (id, addr) -> Destinations.save(this, id, null, addr) }
+        i.getStringExtra("debug_profile")?.let { name ->
+            val p = SetupProfile.entries.firstOrNull { it.name == name }
+            if (p != null) SetupProfiles.apply(this, p, SetupProfiles.change(this, p))
+            else SetupProfiles.undo(this)?.let { SetupProfiles.undo(this, SetupProfiles.undoChange(this, it)) }
+        }
         i.getStringExtra("debug_clock")?.let { dev.openboxauto.car.ClockStyle.set(this, it) }
         i.getStringExtra("debug_battery")?.let { dev.openboxauto.car.BatteryStyle.set(this, it) }
         i.getStringExtra("debug_speed")?.let { dev.openboxauto.car.SpeedStyle.set(this, it) }
@@ -891,6 +904,7 @@ class MainActivity : ComponentActivity() {
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)
         msgVoiceRow?.subtitle?.text = MessageVoicePrefs.describe(this)
         garageRow?.subtitle?.text = GarageUi.mainSubtitle(this)
+        profileRow?.subtitle?.text = profileLabel()
         tripLogRow?.subtitle?.text = TripLogUi.mainSubtitle(this)
         refuelRow?.subtitle?.text = RefuelUi.mainSubtitle(this)
         crashRow?.let { dev.openboxauto.crash.CrashUi.updateRow(this, it) }

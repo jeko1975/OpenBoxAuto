@@ -62,7 +62,7 @@
     <string name="guide_end_how2">Sullo schermo dell\'auto apri l\'elenco delle app di Android Auto.</string>
     <string name="guide_end_how3">Tocca OpenBoxAuto: trovi i tuoi widget e tutte le app del telefono.</string>
     <string name="guide_reopen_title">Configurazione guidata</string>
-    <string name="guide_reopen_sub">Ripercorri i passi: servizio, Android Auto, permessi, opzioni sviluppatore</string>
+    <string name="guide_reopen_sub">Ripercorri i passi: servizio, Android Auto, schede, permessi, opzioni sviluppatore</string>
     <string name="guide_service_wifi_title">Wi-Fi acceso</string>
     <string name="guide_service_wifi_sub">Serve per accoppiare e avviare il servizio: va bene qualsiasi rete, anche l\'hotspot di un altro telefono</string>
     <string name="guide_service_pair_title">Accoppia con il Debug wireless</string>

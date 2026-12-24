@@ -219,7 +219,7 @@ class WidgetCenterActivity : Activity() {
         val iconView: View = if (info != null) ImageView(this).apply {
             setImageDrawable(runCatching { info.loadIcon(this@WidgetCenterActivity, resources.displayMetrics.densityDpi) }.getOrNull())
             layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
-        } else PhoneUi.icon(this, ICONS[key] ?: R.drawable.ic_widgets, COLORS[key] ?: PhoneUi.GREY)
+        } else PhoneUi.icon(this, icon(key), color(key))
         line.addView(iconView)
         val check = CheckBox(this).apply {
             text = label
@@ -447,6 +447,9 @@ class WidgetCenterActivity : Activity() {
         const val PARK_COLOR = 0xFFFFA94D.toInt()
         /** Scheda «Viaggio»: verde lime. */
         const val TRIP_COLOR = 0xFFD4E157.toInt()
+
+        fun icon(id: String) = ICONS[id] ?: R.drawable.ic_widgets
+        fun color(id: String) = COLORS[id] ?: PhoneUi.GREY
 
         /** Icone e colori delle nostre schede, come i titoli sull'auto. */
         private val ICONS = mapOf(

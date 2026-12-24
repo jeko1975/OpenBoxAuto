@@ -27,7 +27,7 @@ import java.io.File
 
 /**
  * Configurazione guidata, alla prima apertura dell'app sul telefono: un passo per schermata
- * (servizio, Android Auto, permessi, opzioni sviluppatore, fine), con la spunta verde dove
+ * (servizio, Android Auto, profilo delle schede, permessi, opzioni sviluppatore, fine), con la spunta verde dove
  * l'app puo' verificare da sola e un pulsante che porta all'impostazione giusta. Si salta in
  * ogni momento e si riapre dalla configurazione (Diagnosi → Configurazione guidata).
  * Le verifiche sono quelle di "Da sistemare" ([SetupChecks]).
@@ -43,12 +43,16 @@ class SetupGuideActivity : ComponentActivity() {
     private lateinit var nextButton: TextView
     private var step = 0
     private var stateKey = ""
+    private val profiles = SetupProfileUi(this) { refresh(force = true) }
 
     /** Una voce di un passo: [ok] true = fatto, false = da fare, null = non verificabile. */
     private class Item(
         val icon: Int, val color: Int, val title: String, val sub: String?, val ok: Boolean?,
         val actionLabel: String? = null, val action: (() -> Unit)? = null,
-    )
+    ) {
+        /** Manca e va bene lo stesso: non conta nel riepilogo. */
+        var optional = false
+    }
 
     private class Step(
         val icon: Int, val title: String, val intro: String,
@@ -177,8 +181,9 @@ class SetupGuideActivity : ComponentActivity() {
     private fun stepAt(i: Int): Step = when (i) {
         0 -> serviceStep()
         1 -> androidAutoStep()
-        2 -> permissionsStep()
-        3 -> developerStep()
+        PROFILE_STEP -> Step(R.drawable.ic_widgets, getString(R.string.profile_title), getString(R.string.profile_intro), emptyList())
+        3 -> permissionsStep()
+        4 -> developerStep()
         else -> finalStep()
     }
 
@@ -240,7 +245,7 @@ class SetupGuideActivity : ComponentActivity() {
     }
 
     private fun permissionsStep(): Step {
-        val items = listOf(
+        val items = listOfNotNull(
             permissionItem(R.drawable.ic_navigation, PhoneUi.GREEN, R.string.guide_perm_location_title,
                 R.string.guide_perm_location_sub, SetupChecks.location(this),
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)),
@@ -256,8 +261,9 @@ class SetupGuideActivity : ComponentActivity() {
                     askPermission(arrayOf("android.permission.POST_NOTIFICATIONS"))
                 else SetupChecks.open(this, ServiceWatch.notificationSettingsIntent(this))
             },
-            permissionItem(R.drawable.ic_event, PhoneUi.AMBER, R.string.guide_perm_calendar_title,
-                R.string.guide_perm_calendar_sub, SetupChecks.calendar(this), arrayOf(Manifest.permission.READ_CALENDAR)),
+            // Solo con la scheda Agenda: i profili non la mostrano.
+            if (SetupChecks.calendarCardOn(this)) permissionItem(R.drawable.ic_event, PhoneUi.AMBER, R.string.guide_perm_calendar_title,
+                R.string.guide_perm_calendar_sub, SetupChecks.calendar(this), arrayOf(Manifest.permission.READ_CALENDAR)).apply { optional = true } else null,
         )
         return Step(R.drawable.ic_mic, getString(R.string.guide_perm_title), getString(R.string.guide_perm_intro), items)
     }
@@ -299,12 +305,14 @@ class SetupGuideActivity : ComponentActivity() {
     }
 
     private fun finalStep(): Step {
-        val all = steps0to3()
         val items = listOf(
-            summaryItem(0, R.drawable.ic_link, PhoneUi.LAVENDER, getString(R.string.guide_service_title), all[0]),
-            summaryItem(1, R.drawable.ic_car, PhoneUi.BLUE, getString(R.string.guide_aa_title), all[1]),
-            summaryItem(2, R.drawable.ic_mic, PhoneUi.BLUE, getString(R.string.guide_perm_title), all[2]),
-            summaryItem(3, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.guide_dev_title), all[3]),
+            summaryItem(0, R.drawable.ic_link, PhoneUi.LAVENDER, getString(R.string.guide_service_title), complete(serviceStep())),
+            // Android Auto non si verifica del tutto.
+            summaryItem(1, R.drawable.ic_car, PhoneUi.BLUE, getString(R.string.guide_aa_title), if (complete(androidAutoStep())) null else false),
+            Item(R.drawable.ic_widgets, PhoneUi.GREEN, getString(R.string.profile_title),
+                getString(SetupProfiles.current(this)?.title ?: R.string.profile_custom), true),
+            summaryItem(3, R.drawable.ic_mic, PhoneUi.BLUE, getString(R.string.guide_perm_title), complete(permissionsStep())),
+            summaryItem(4, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.guide_dev_title), complete(developerStep())),
             Item(R.drawable.ic_play, PhoneUi.CORAL, getString(R.string.guide_end_restart_title),
                 getString(R.string.guide_end_restart_sub), null),
         )
@@ -312,13 +320,8 @@ class SetupGuideActivity : ComponentActivity() {
             howTo = listOf(getString(R.string.guide_end_how1), getString(R.string.guide_end_how2), getString(R.string.guide_end_how3)))
     }
 
-    /** Stato dei primi quattro passi: true se tutte le voci verificabili (non facoltative) sono fatte. */
-    private fun steps0to3(): List<Boolean?> = listOf(serviceStep(), androidAutoStep(), permissionsStep(), developerStep())
-        .mapIndexed { i, s ->
-            // Il calendario e' facoltativo; Android Auto non si verifica del tutto.
-            val checked = s.items.filterIndexed { j, _ -> !(i == 2 && j == s.items.lastIndex) }.mapNotNull { it.ok }
-            if (i == 1) (if (checked.all { it }) null else false) else checked.all { it }
-        }
+    /** Tutte le voci verificabili e non facoltative sono fatte. */
+    private fun complete(s: Step): Boolean = s.items.none { it.ok == false && !it.optional }
 
     private fun summaryItem(target: Int, icon: Int, color: Int, title: String, ok: Boolean?) = Item(
         icon, color, title,
@@ -360,7 +363,7 @@ class SetupGuideActivity : ComponentActivity() {
 
     private fun refresh(force: Boolean) {
         val s = stepAt(step)
-        val key = "$step|" + s.items.joinToString(",") { "${it.ok}:${it.actionLabel}:${it.sub}" } + "|" + s.howToAction?.first
+        val key = "$step|" + (if (step == PROFILE_STEP) profiles.key() else "") + s.items.joinToString(",") { "${it.ok}:${it.actionLabel}:${it.sub}" } + "|" + s.howToAction?.first
         if (!force && key == stateKey) return
         stateKey = key
         drawProgress()
@@ -389,6 +392,10 @@ class SetupGuideActivity : ComponentActivity() {
     private fun draw(s: Step) {
         content.removeAllViews()
         content.addView(heroCard(s))
+        if (step == PROFILE_STEP) {
+            content.addView(profiles.view())
+            return
+        }
 
         // "Tutto fatto" solo se ogni voce si e' potuta verificare (Android Auto non si verifica del tutto).
         if (step < STEPS - 1 && s.items.all { it.ok == true }) {
@@ -498,18 +505,23 @@ class SetupGuideActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val STEPS = 5
+        private const val STEPS = 6
+        private const val PROFILE_STEP = 2
         private const val STATE_STEP = "step"
         private const val PREFS = "setup_guide"
         private const val KEY_DONE = "done"
+        private const val KEY_FIRST = "first_run"
 
-        private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        internal fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         fun done(context: Context) = prefs(context).getBoolean(KEY_DONE, false)
 
         fun setDone(context: Context, done: Boolean) {
-            prefs(context).edit().putBoolean(KEY_DONE, done).apply()
+            prefs(context).edit().putBoolean(KEY_DONE, done).apply { if (done) remove(KEY_FIRST) else putBoolean(KEY_FIRST, true) }.apply()
         }
+
+        /** Installazione nuova con la guida ancora da finire: i profili si applicano senza chiedere. */
+        fun firstRun(context: Context) = prefs(context).getBoolean(KEY_FIRST, false)
 
         /**
          * true se la guida va aperta da sola: prima apertura dell'app. Chi aveva gia' usato
@@ -523,6 +535,7 @@ class SetupGuideActivity : ComponentActivity() {
                 setDone(context, true)
                 return false
             }
+            prefs(context).edit().putBoolean(KEY_FIRST, true).apply()
             return true
         }
     }

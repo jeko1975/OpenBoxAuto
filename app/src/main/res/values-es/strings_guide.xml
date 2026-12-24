@@ -62,7 +62,7 @@
     <string name="guide_end_how2">En la pantalla del coche, abre la lista de apps de Android Auto.</string>
     <string name="guide_end_how3">Toca OpenBoxAuto: encontrarás tus widgets y todas las apps del teléfono.</string>
     <string name="guide_reopen_title">Configuración guiada</string>
-    <string name="guide_reopen_sub">Repite los pasos: servicio, Android Auto, permisos, opciones para desarrolladores</string>
+    <string name="guide_reopen_sub">Repite los pasos: servicio, Android Auto, tarjetas, permisos, opciones para desarrolladores</string>
     <string name="guide_service_wifi_title">Wi-Fi activado</string>
     <string name="guide_service_wifi_sub">Necesario para vincular e iniciar el servicio: cualquier red, incluso el punto de acceso de otro teléfono</string>
     <string name="guide_service_pair_title">Vincular con la Depuración inalámbrica</string>

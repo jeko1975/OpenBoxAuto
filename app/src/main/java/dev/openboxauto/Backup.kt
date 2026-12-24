@@ -650,6 +650,7 @@ object Backup {
             }
             e.commit()
         }
+        SetupProfiles.forget(context)
         CarTheme.imagesReplaced(context)
         val trips = if (p.trips.isEmpty()) 0 else TripLog.restore(context, p.trips)
         val faults = if (p.faults.isEmpty()) 0 else FaultHistory.restore(context, p.faults) // dopo il garage: vale per le sue auto

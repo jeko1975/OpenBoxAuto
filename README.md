@@ -411,6 +411,11 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   pairing, Android Auto's developer mode, permissions and the recommended developer options, one step per screen, with
   a green tick for what it can check and a button to the right setting. Skip it any time and
   reopen it from Diagnostics.
+- **Card profiles.** A step of the guided setup asks what you want to see in the car: *Essential* (time,
+  weather, music, navigation, favourites), *Travel* (plus speed, trip, radio, parking and travel alerts),
+  *Car and OBD* (plus car data and fuel use) or *I'll choose*. Each one lists its cards, alerts and
+  permissions, with a preview. Later you find them under *Card profile* in the setup: you see what changes
+  before you confirm, and you can undo it.
 - **Unexpected closures.** When the app or its service closes by itself (an error, a freeze, the system
   short of memory), a readable log stays on the phone under *Diagnostics → Unexpected closures*. Nothing
   is sent: you read it, share it or delete it. Addresses, places, Wi-Fi, Bluetooth, plate, VIN and

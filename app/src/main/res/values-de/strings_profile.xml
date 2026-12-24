@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profili delle schede (SetupProfile.kt, SetupProfileUi.kt). -->
+<resources>
+    <string name="profile_title">Kartenprofil</string>
+    <string name="profile_intro">Was möchtest du auf dem Bildschirm im Auto sehen? Wähle einen Ausgangspunkt: Später kannst du jede Karte einzeln ändern.</string>
+    <string name="profile_intro_later">Welche Karten auf dem Bildschirm im Auto erscheinen. Vor dem Anwenden siehst du, was sich ändert, und danach kannst du es rückgängig machen.</string>
+    <string name="profile_essential">Basis</string>
+    <string name="profile_essential_sub">Uhrzeit, Wetter, Musik, Navigation und Lieblings-Apps.</string>
+    <string name="profile_travel">Reise</string>
+    <string name="profile_travel_sub">Alles aus Basis, dazu Tempo, Fahrt, Radio, Parkplatz und Fahrthinweise.</string>
+    <string name="profile_obd">Auto und OBD</string>
+    <string name="profile_obd_sub">Alles aus Reise, dazu Fahrzeugdaten und Verbrauch über einen OBD-Adapter und dein Auto in der Garage.</string>
+    <string name="profile_custom">Ich wähle selbst</string>
+    <string name="profile_custom_sub">Nichts ändert sich: Die Karten bleiben, wie sie sind, und du wählst sie einzeln aus.</string>
+    <string name="profile_custom_back">Zurücksetzen</string>
+    <string name="profile_cards">Karten: %1$s</string>
+    <string name="profile_alerts">Hinweise: %1$s</string>
+    <string name="profile_permissions">Berechtigungen: %1$s</string>
+    <string name="profile_perm_nearby">Geräte in der Nähe (nur mit Bluetooth-Adapter)</string>
+    <string name="profile_note_voice">Die Fahrthinweise werden vorgelesen: Ändern unter „Art des Hinweises“.</string>
+    <string name="profile_note_radio">Das Radio nutzt das Internet nur, wenn du einen Sender auswählst oder hörst.</string>
+    <string name="profile_note_fuel">In Italien lädt die Karte Verbrauch die Kraftstoffpreise herunter, auch über mobile Daten: etwa 7,5 MB, höchstens einmal am Tag. Abschalten kannst du das in den Einstellungen der Karte.</string>
+    <string name="profile_use">Verwenden</string>
+    <string name="profile_preview">Vorschau</string>
+    <string name="profile_preview_note">Beispieldaten, drei Karten pro Zeile wie auf einem breiten Bildschirm.</string>
+    <string name="profile_never">Kein Profil schaltet Blitzerwarnungen, die Suche nach Updates, das automatische Vorlesen von Nachrichten oder die Karte Tankstellen ein: Das machst du selbst in der Konfiguration.</string>
+    <string name="profile_next">Noch zu tun</string>
+    <string name="profile_next_garage">Füge dein Auto hinzu: Modell, Kraftstoff und Tank</string>
+    <string name="profile_next_obd">Wähle den Adapter: Ohne ihn bleiben die Karten OBD und Verbrauch leer</string>
+    <string name="profile_confirm_title">„%1$s“ verwenden?</string>
+    <string name="profile_applied">„%1$s“ angewendet</string>
+    <string name="profile_undo_title">Letztes Profil rückgängig machen</string>
+    <string name="profile_undo_sub">Zurück zum Stand vor „%1$s“ (%2$s).</string>
+    <string name="profile_undo">Rückgängig</string>
+    <string name="profile_undone">Alles wie vorher</string>
+    <string name="profile_diff_none">Karten und Hinweise sind schon so eingestellt.</string>
+    <string name="profile_diff_shown">Erscheinen im Auto: %1$s</string>
+    <string name="profile_diff_hidden">Werden ausgeblendet, bleiben aber in der Liste: %1$s</string>
+    <string name="profile_diff_order">Die Reihenfolge der Karten ändert sich.</string>
+    <string name="profile_diff_on">Hinweise eingeschaltet: %1$s</string>
+    <string name="profile_diff_off">Hinweise ausgeschaltet: %1$s</string>
+    <string name="profile_diff_same">Alles andere bleibt gleich: Android-Widgets, Ziele, Favoriten, Garage, Verläufe, Stile und das Dashboard auf dem Telefon.</string>
+</resources>

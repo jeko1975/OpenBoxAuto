@@ -62,7 +62,7 @@
     <string name="guide_end_how2">Öffne auf dem Autobildschirm die App-Liste von Android Auto.</string>
     <string name="guide_end_how3">Tippe auf OpenBoxAuto: Dort findest du deine Widgets und alle Apps des Handys.</string>
     <string name="guide_reopen_title">Geführte Einrichtung</string>
-    <string name="guide_reopen_sub">Die Schritte erneut durchgehen: Dienst, Android Auto, Berechtigungen, Entwickleroptionen</string>
+    <string name="guide_reopen_sub">Die Schritte erneut durchgehen: Dienst, Android Auto, Karten, Berechtigungen, Entwickleroptionen</string>
     <string name="guide_service_wifi_title">WLAN an</string>
     <string name="guide_service_wifi_sub">Nötig zum Koppeln und Starten des Dienstes: jedes Netz, auch der Hotspot eines anderen Handys</string>
     <string name="guide_service_pair_title">Mit „Debugging über WLAN“ koppeln</string>

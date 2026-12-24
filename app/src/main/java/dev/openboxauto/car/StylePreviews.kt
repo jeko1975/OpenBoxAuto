@@ -68,6 +68,26 @@ object StylePreviews {
     private const val PHONE = 0xFFB59CFF.toInt()
     private const val FAVORITES = 0xFFFF9BD2.toInt()
 
+    /** La scheda [id] nello stile scelto adesso; null se non ha un'anteprima (widget Android, Domotica, Distributori). */
+    fun card(c: Context, id: String): Preview? = when (id) {
+        "clock" -> clock(c, ClockStyle.get(c))
+        "weather" -> weather(c, WeatherStyle.get(c))
+        "media" -> media(c, MediaStyle.get(c))
+        "speed" -> speed(c, SpeedStyle.get(c))
+        "trip" -> trip(c, TripStyle.get(c))
+        "favorites" -> favorites(c, FavoritesStyle.get(c))
+        "phone" -> battery(c, BatteryStyle.get(c))
+        "status" -> status(c, StatusStyle.get(c))
+        "calendar" -> agenda(c, AgendaStyle.get(c))
+        "nav" -> destinations(c, DestinationsStyle.get(c))
+        "navinfo" -> nav(c, NavStyle.get(c))
+        "parking" -> parking(c, ParkingStyle.get(c))
+        "obd" -> obdCard(c, ObdCardStyle.get(c))
+        "fuel" -> fuel(c, FuelStyle.get(c))
+        "radio" -> radio(c, RadioStyle.card(c))
+        else -> null
+    }
+
     private fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     // ---- scheda e testi come sul cruscotto ----

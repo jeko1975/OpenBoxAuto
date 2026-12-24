@@ -267,7 +267,9 @@ class BackupTest {
         val before = tmp.root.walk().filter { it.isFile }.map { it.path }.toSet()
         read(b).let { assertTrue(it.images.isEmpty()); assertTrue(it.sounds.isEmpty()) }
         restore(b)
-        assertEquals(emptySet<String>(), tmp.root.walk().filter { it.isFile }.map { it.path }.toSet() - before - File(tmp.root, "nuovo/shared_prefs/openbox.xml").path)
+        // Scritti dal ripristino: le impostazioni e l'annullamento dei profili, che non vale piu'.
+        val ours = listOf("openbox", "setup_guide").map { File(tmp.root, "nuovo/shared_prefs/$it.xml").path }.toSet()
+        assertEquals(emptySet<String>(), tmp.root.walk().filter { it.isFile }.map { it.path }.toSet() - before - ours)
         assertFalse("paired" in new.prefs("service_starter").map)
     }
 
