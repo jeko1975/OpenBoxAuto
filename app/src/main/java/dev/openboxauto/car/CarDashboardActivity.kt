@@ -1570,7 +1570,7 @@ open class CarDashboardActivity : Activity() {
                 waze -> R.string.nav_waze_no_turns
                 phone -> R.string.dash_nav_start_phone
                 else -> R.string.dash_nav_start_car
-            }), "", turn(Color.WHITE))
+            }), "", null, still = off)
             return
         }
         val d = s.arrow?.let { runCatching { it.loadDrawable(this) }.getOrNull() }?.mutate()
@@ -1601,12 +1601,14 @@ open class CarDashboardActivity : Activity() {
             })
             arrival.visibility = View.GONE
             arrow.active = false
-            arrow.setImageResource(dev.openboxauto.R.drawable.ic_turn)
-            arrow.imageTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
+            arrow.idle = !off
+            arrow.setImageResource(dev.openboxauto.R.drawable.ic_navigation)
+            arrow.imageTintList = android.content.res.ColorStateList.valueOf(if (off) 0x66FFFFFF else dev.openboxauto.WidgetCenterActivity.NAVINFO_COLOR)
             return
         }
         distance.text = s.distance.ifEmpty { "—" }
         arrow.setDistanceText(s.distance)
+        arrow.idle = false
         arrow.active = true
         street.text = s.street
         arrival.text = s.arrival

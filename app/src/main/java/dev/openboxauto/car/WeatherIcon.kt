@@ -75,6 +75,8 @@ class IconClock(private val view: View) {
     /** Secondi di animazione, avvolti su un'ora (i float restano precisi dopo giorni). */
     var t = 0f
         private set
+    /** Millisecondi fra due fotogrammi: di piu' per i movimenti lenti che restano a lungo sullo schermo. */
+    var frameMs = FRAME_MS
     private var animator: TimeAnimator? = null
     private var active = false
     private val onScreen: () -> Unit = { sync() }
@@ -95,7 +97,7 @@ class IconClock(private val view: View) {
                 setTimeListener { _, total, _ ->
                     // 30 fotogrammi al secondo bastano per icone piccole e dimezzano il lavoro
                     // di disegno e di codifica video per l'auto rispetto ai 60 dello schermo.
-                    if (total - drawn < FRAME_MS) return@setTimeListener
+                    if (total - drawn < frameMs) return@setTimeListener
                     drawn = total
                     t = (from + total / 1000f) % 3600f
                     view.invalidate()

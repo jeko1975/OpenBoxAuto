@@ -68,8 +68,9 @@ object NavStyle {
  * - Display: la distanza grande e luminosa come un head-up display, con una barra a tacche
  *   che si riempie avvicinandosi alla svolta.
  * L'avvicinamento si misura dalla distanza piu' lunga vista per la stessa via (ricordata fuori
- * dalla vista: il cruscotto si ricostruisce, la manovra no). Senza navigazione
- * mostra i due testi di [set] con la freccia spenta. Si anima solo mentre si naviga ([IconClock]).
+ * dalla vista: il cruscotto si ricostruisce, la manovra no). Senza navigazione la scena e' la
+ * stessa ma in attesa ([NavIdle]): l'insegna prova le svolte, l'anello gira attorno al puntatore,
+ * la strada curva verso un segnaposto, la luce del display va e torna; con i due testi di [set].
  */
 class NavStyleView(context: Context, private val kind: String, private val accent: Int) : View(context) {
 
@@ -82,6 +83,7 @@ class NavStyleView(context: Context, private val kind: String, private val accen
     private val path = Path()
 
     private var active = false
+    private var still = false
     private var distance = ""
     private var street = ""
     private var arrival = ""
@@ -91,10 +93,12 @@ class NavStyleView(context: Context, private val kind: String, private val accen
 
     /**
      * Manovra in corso ([active]) con distanza, via, arrivo e freccia (gia' colorata), oppure,
-     * senza navigazione, [distance] e [street] sono il titolo e la spiegazione da mostrare.
+     * senza navigazione, [distance] e [street] sono il titolo e la spiegazione da mostrare
+     * ([still]: manca il permesso, la scena resta ferma).
      */
-    fun set(active: Boolean, distance: String, street: String, arrival: String, arrow: Drawable?) {
+    fun set(active: Boolean, distance: String, street: String, arrival: String, arrow: Drawable?, still: Boolean = false) {
         this.active = active
+        this.still = still
         this.distance = distance
         this.street = street
         this.arrival = arrival
@@ -105,12 +109,17 @@ class NavStyleView(context: Context, private val kind: String, private val accen
             if (street != startStreet || m > startM) { startStreet = street; startM = max(m, 50.0) }
             progress = (1 - m / startM).toFloat().coerceIn(0f, 1f)
         }
-        clock.update(active && kind != "banner")
+        sync()
         invalidate()
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); clock.update(active && kind != "banner") }
-    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); clock.update(active && kind != "banner") }
+    private fun sync() {
+        clock.frameMs = if (active) 33L else NavIdle.FRAME_MS
+        clock.update(if (active) kind != "banner" else !still)
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
     override fun onDetachedFromWindow() { clock.stop(); super.onDetachedFromWindow() }
 
     // ---- aiuti ----
@@ -143,7 +152,15 @@ class NavStyleView(context: Context, private val kind: String, private val accen
 
     override fun onDraw(c: Canvas) {
         if (width < 20 || height < 20) return
-        if (!active) { drawIdle(c); return }
+        if (!active) {
+            when (kind) {
+                "banner" -> idleBanner(c)
+                "ring" -> idleRing(c)
+                "road" -> idleRoad(c)
+                else -> idleHud(c)
+            }
+            return
+        }
         when (kind) {
             "banner" -> drawBanner(c)
             "ring" -> drawRing(c)
@@ -152,16 +169,212 @@ class NavStyleView(context: Context, private val kind: String, private val accen
         }
     }
 
-    /** Senza navigazione: freccia spenta e i due testi (nessuna navigazione / come avviarla). */
-    private fun drawIdle(c: Canvas) {
-        val side = min(height * 0.6f, 48 * d)
-        drawArrow(c, side / 2 + 4 * d, height / 2f, side, 110)
-        val tx = side + 16 * d
-        val w = width - tx
-        val big = min(20 * d, height * 0.24f)
-        line(c, distance, tx, height / 2f - big * 0.1f, big, w, Color.WHITE, Typeface.DEFAULT_BOLD, minSize = 12 * d)
-        line(c, street, tx, height / 2f + big * 0.95f, big * 0.62f, w, MUTED)
+    // ---- Senza navigazione: le stesse scene, in attesa ----
+
+    /** Titolo e spiegazione (su due righe se serve) centrati in altezza fra [top] e [bottom]. */
+    private fun idleTexts(c: Canvas, tx: Float, w: Float, top: Float, bottom: Float, color: Int = MUTED) {
+        val h = bottom - top
+        val big = min(22 * d, h * 0.26f)
+        val small = max(10 * d, big * 0.6f)
+        text.typeface = Typeface.DEFAULT; text.textSize = small
+        var first = street
+        var second = ""
+        if (w > 0 && text.measureText(street) > w) {
+            val cut = street.lastIndexOf(' ', text.breakText(street, true, w, null))
+            if (cut > 0) { first = street.substring(0, cut); second = street.substring(cut + 1) }
+        }
+        val step = small * 1.25f
+        val block = big + step * (if (second.isEmpty()) 1 else 2) + small * 0.2f
+        var y = top + (h - block) / 2 + big * 0.85f
+        line(c, distance, tx, y, big, w, Color.WHITE, Typeface.DEFAULT_BOLD, minSize = 12 * d)
+        y += step + small * 0.2f
+        line(c, first, tx, y, small, w, color)
+        line(c, second, tx, y + step, small, w, color)
     }
+
+    private fun idleBanner(c: Canvas) {
+        val t = clock.t
+        val stripH = min(22 * d, height * 0.22f)
+        val r = 12 * d
+        rect.set(0f, 0f, width.toFloat(), height.toFloat())
+        path.reset(); path.addRoundRect(rect, r, r, Path.Direction.CW)
+        c.save()
+        c.clipPath(path)
+        c.drawColor(dark(accent, 0.46f))
+        // Riflesso che ogni tanto attraversa l'insegna.
+        val p = (t % 6f) / 2f
+        if (p < 1f) {
+            val bw = width * 0.3f
+            val sheen = sheen?.takeIf { sheenW == bw } ?: LinearGradient(0f, 0f, bw, 0f,
+                intArrayOf(0x00FFFFFF, 0x2EFFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP).also { sheen = it; sheenW = bw }
+            c.save()
+            c.translate(-bw * 1.5f + (width + bw * 2.5f) * p, 0f)
+            c.skew(-0.35f, 0f)
+            fill.shader = sheen
+            c.drawRect(0f, 0f, bw, height.toFloat() * 1.5f, fill)
+            fill.shader = null
+            c.restore()
+        }
+        // Striscia in fondo, dove in viaggio sta l'arrivo: frecce che corrono.
+        val top = height - stripH
+        fill.color = dark(accent, 0.24f)
+        c.drawRect(0f, top, width.toFloat(), height.toFloat(), fill)
+        c.restore()
+        val step = 13 * d
+        val ch = stripH * 0.2f
+        stroke.color = Color.WHITE
+        stroke.strokeWidth = 2 * d
+        val n = ((width - 24 * d) / step).toInt()
+        for (i in 0..n) {
+            val wave = (i / 9f - t * 0.5f).let { it - kotlin.math.floor(it) }
+            stroke.alpha = (28 + 170 * wave * wave * wave).toInt()
+            val x = 12 * d + i * step
+            c.drawLine(x, top + stripH / 2 - ch, x + ch, top + stripH / 2, stroke)
+            c.drawLine(x + ch, top + stripH / 2, x, top + stripH / 2 + ch, stroke)
+        }
+        // Al posto della freccia le svolte possibili, una per volta.
+        val side = min(top * 0.6f, 50 * d)
+        val (kind, seen) = NavIdle.turn(t, NavIdle.TURNS)
+        stroke.color = Color.WHITE
+        stroke.alpha = if (still) 90 else (225 * seen).toInt()
+        NavIdle.drawTurn(c, kind, 12 * d + side / 2, top / 2 + (1 - seen) * 5 * d, side, path, stroke)
+        stroke.alpha = 255
+        val tx = 24 * d + side
+        idleTexts(c, tx, width - tx - 10 * d, 0f, top, 0xDDFFFFFF.toInt())
+    }
+
+    private fun idleRing(c: Canvas) {
+        val t = clock.t
+        val size = min(height * 0.92f, 84 * d)
+        val cx = size / 2 + 2 * d
+        val cy = height / 2f
+        val sw = max(4 * d, size * 0.07f)
+        val rr = size / 2 - sw / 2
+        rect.set(cx - rr, cy - rr, cx + rr, cy + rr)
+        stroke.strokeWidth = sw
+        stroke.color = 0x26FFFFFF
+        c.drawArc(rect, 0f, 360f, false, stroke)
+        // Onda che parte dal puntatore, e una scia che gira nell'anello.
+        if (!still) {
+            val p = (t / 3f) % 1f
+            fill.color = ((46 * (1 - p)).toInt() shl 24) or (accent and 0xFFFFFF)
+            c.drawCircle(cx, cy, rr * (0.3f + 0.6f * p), fill)
+            stroke.strokeCap = Paint.Cap.BUTT
+            val head = t * 100f % 360f
+            for (i in 0 until TAIL) {
+                stroke.color = accent
+                stroke.alpha = 255 * (i + 1) * (i + 1) / (TAIL * TAIL)
+                c.drawArc(rect, head - 130f + i * 130f / TAIL, 130f / TAIL + 0.8f, false, stroke)
+            }
+            stroke.strokeCap = Paint.Cap.ROUND
+            stroke.alpha = 255
+        }
+        c.save()
+        c.rotate(if (still) 0f else NavIdle.heading(t), cx, cy)
+        NavIdle.pointer(path, cx, cy, size * 0.42f)
+        fill.color = if (still) 0x66FFFFFF else Color.WHITE
+        c.drawPath(path, fill)
+        c.restore()
+        val tx = size + 14 * d
+        idleTexts(c, tx, width - tx, 0f, height.toFloat())
+    }
+
+    private fun idleRoad(c: Canvas) {
+        val t = clock.t
+        val roadW = min(width * 0.42f, height * 1.4f)
+        val bottom = height.toFloat()
+        val horizon = height * 0.36f
+        val near0 = roadW * 0.5f
+        val far0 = roadW * 0.05f
+        val bend = NavIdle.bend(t) * roadW * 0.3f
+        // Centro e mezza larghezza della strada: [a] va da 0 (orizzonte) a 1 (in basso).
+        fun mid(a: Float) = roadW / 2 + bend * (1 - a) * (1 - a)
+        fun half(a: Float) = far0 + (near0 - far0) * a
+        fun y(a: Float) = horizon + (bottom - horizon) * a
+        path.reset()
+        for (i in 0..SLICES) { val a = i / SLICES.toFloat(); if (i == 0) path.moveTo(mid(a) - half(a), y(a)) else path.lineTo(mid(a) - half(a), y(a)) }
+        for (i in SLICES downTo 0) { val a = i / SLICES.toFloat(); path.lineTo(mid(a) + half(a), y(a)) }
+        path.close()
+        fill.shader = asphalt?.takeIf { asphaltH == height } ?: LinearGradient(0f, horizon, 0f, bottom, 0xFF22282F.toInt(), 0xFF3A424C.toInt(),
+            Shader.TileMode.CLAMP).also { asphalt = it; asphaltH = height }
+        c.drawPath(path, fill)
+        fill.shader = null
+        stroke.color = accent
+        stroke.strokeWidth = 2 * d
+        for (side in intArrayOf(-1, 1)) for (i in 0 until SLICES) {
+            val a = i / SLICES.toFloat(); val b = (i + 1) / SLICES.toFloat()
+            c.drawLine(mid(a) + side * half(a), y(a), mid(b) + side * half(b), y(b), stroke)
+        }
+        // Mezzeria che scorre piano, e segue la curva.
+        val shift = (t * 0.45f) % 1f
+        fill.color = 0xDDFFFFFF.toInt()
+        for (i in 0 until 6) {
+            val a = (i + shift) / 6f
+            val b = a + 0.08f
+            if (b > 1f) continue
+            val aa = a * a; val bb = b * b
+            val wa = 0.6f * d + 2.4f * d * a
+            val wb = 0.6f * d + 2.4f * d * b
+            path.reset()
+            path.moveTo(mid(aa) - wa, y(aa)); path.lineTo(mid(aa) + wa, y(aa)); path.lineTo(mid(bb) + wb, y(bb)); path.lineTo(mid(bb) - wb, y(bb)); path.close()
+            c.drawPath(path, fill)
+        }
+        // In fondo, il posto dove andare: un segnaposto che saltella e la sua onda per terra.
+        val hop = if (still) 0f else kotlin.math.abs(sin(t * PI / 1.1)).toFloat()
+        val size = min(horizon * 0.86f, 34 * d)
+        val p = (t / 1.1f) % 1f
+        stroke.strokeWidth = 1.5f * d
+        stroke.color = accent
+        stroke.alpha = if (still) 0 else (190 * (1 - p)).toInt()
+        val rx = size * (0.15f + 0.4f * p)
+        rect.set(mid(0f) - rx, horizon - rx * 0.35f, mid(0f) + rx, horizon + rx * 0.35f)
+        c.drawOval(rect, stroke)
+        stroke.alpha = 255
+        NavIdle.drawPin(c, mid(0f), horizon - hop * horizon * 0.12f, size, if (still) MUTED else accent, path, fill)
+        val tx = roadW + 12 * d
+        idleTexts(c, tx, width - tx, 0f, height.toFloat())
+    }
+
+    private fun idleHud(c: Canvas) {
+        val t = clock.t
+        val barH = min(8 * d, height * 0.09f)
+        val bottom = height - barH - 6 * d
+        val side = min(height * 0.44f, 40 * d)
+        val cx = side / 2 + 2 * d
+        val cy = bottom / 2
+        // Puntatore luminoso che respira, come i numeri del display in viaggio.
+        val glow = if (still) 0 else (120 + 80 * sin(t * 2 * PI / 2.8)).toInt()
+        c.save()
+        c.rotate(if (still) 0f else NavIdle.heading(t) * 0.6f, cx, cy)
+        NavIdle.pointer(path, cx, cy, side * 0.86f)
+        glowPaint.color = (glow shl 24) or (accent and 0xFFFFFF)
+        c.drawPath(path, glowPaint)
+        fill.color = if (still) 0x66FFFFFF else Color.WHITE
+        c.drawPath(path, fill)
+        c.restore()
+        val tx = side + 14 * d
+        idleTexts(c, tx, width - tx, 0f, bottom)
+        // Tacche: una luce va e torna finche' non c'e' una svolta da contare.
+        val n = 12
+        val gap = 3 * d
+        val segW = (width - gap * (n - 1)) / n
+        for (i in 0 until n) {
+            val x = i * (segW + gap)
+            rect.set(x, height - barH, x + segW, height.toFloat())
+            fill.color = 0x22FFFFFF
+            c.drawRoundRect(rect, barH / 2, barH / 2, fill)
+            val on = if (still) 0f else NavIdle.scan(t, i, n)
+            if (on > 0) {
+                fill.color = ((235 * on).toInt() shl 24) or (accent and 0xFFFFFF)
+                c.drawRoundRect(rect, barH / 2, barH / 2, fill)
+            }
+        }
+    }
+
+    private var sheen: LinearGradient? = null
+    private var sheenW = 0f
+    private var asphalt: LinearGradient? = null
+    private var asphaltH = 0
 
     // ---- Insegna ----
 
@@ -306,6 +519,8 @@ class NavStyleView(context: Context, private val kind: String, private val accen
 
     private companion object {
         const val MUTED = 0xFF9AA3AD.toInt()
+        const val TAIL = 14
+        const val SLICES = 14
         var startM = 0.0
         var startStreet = ""
     }

@@ -13,8 +13,9 @@ import kotlin.math.sin
  * Freccia della prossima manovra nella scheda «Navigazione», animata durante la navigazione:
  * la freccia "respira" e dietro parte un'onda circolare che si allarga e sfuma. Quando la
  * manovra e' vicina ([near], meno di [NEAR_M] metri) il ritmo raddoppia e l'onda e' piu'
- * marcata, per richiamare l'occhio senza dover leggere la distanza. Senza navigazione la
- * freccia resta ferma (e spenta, la colora la scheda).
+ * marcata, per richiamare l'occhio senza dover leggere la distanza. Senza navigazione ([idle])
+ * il puntatore si gira piano a destra e a sinistra, come se cercasse la strada, con la stessa
+ * onda ma lenta; se manca il permesso resta fermo e spento.
  *
  * La freccia puo' essere quella di Google Maps (una bitmap qualsiasi, girata nel verso della
  * manovra) o la nostra: per questo l'animazione non ha una direzione. Il tempo lo da'
@@ -30,9 +31,22 @@ class NavArrowView(context: Context) : ImageView(context) {
         set(v) {
             if (field == v) return
             field = v
-            clock.update(v)
-            invalidate()
+            sync()
         }
+
+    /** Nessuna navigazione: il puntatore cerca la strada. */
+    var idle = false
+        set(v) {
+            if (field == v) return
+            field = v
+            sync()
+        }
+
+    private fun sync() {
+        clock.frameMs = if (active) 33L else NavIdle.FRAME_MS
+        clock.update(active || idle)
+        invalidate()
+    }
 
     /** Manovra vicina: ritmo doppio e onda piu' marcata. */
     var near = false
@@ -47,12 +61,12 @@ class NavArrowView(context: Context) : ImageView(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        clock.update(active)
+        clock.update(active || idle)
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        clock.update(active)
+        clock.update(active || idle)
     }
 
     override fun onDetachedFromWindow() {
@@ -61,7 +75,7 @@ class NavArrowView(context: Context) : ImageView(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (!active) { super.onDraw(canvas); return }
+        if (!active) { if (idle) drawIdle(canvas) else super.onDraw(canvas); return }
         val period = if (near) 0.8f else 1.6f
         val p = (clock.t / period) % 1f
         val size = min(width, height).toFloat()
@@ -76,6 +90,21 @@ class NavArrowView(context: Context) : ImageView(context) {
         val k = 1f + (if (near) 0.08f else 0.045f) * sin(p * 2 * PI).toFloat()
         canvas.save()
         canvas.scale(k, k, cx, cy)
+        super.onDraw(canvas)
+        canvas.restore()
+    }
+
+    private fun drawIdle(canvas: Canvas) {
+        val size = min(width, height).toFloat()
+        val cx = width / 2f
+        val cy = height / 2f
+        val p = (clock.t / 3.6f) % 1f
+        ring.color = ((90 * (1f - p)).toInt().coerceIn(0, 255) shl 24) or (ringColor and 0xFFFFFF)
+        ring.strokeWidth = size * 0.035f
+        canvas.drawCircle(cx, cy, size * (0.28f + 0.2f * p), ring)
+        canvas.save()
+        canvas.rotate(NavIdle.heading(clock.t), cx, cy)
+        canvas.scale(0.72f, 0.72f, cx, cy)
         super.onDraw(canvas)
         canvas.restore()
     }
