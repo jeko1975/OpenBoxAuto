@@ -71,7 +71,7 @@ open class CarDashboardActivity : Activity() {
     private var clockSeconds = false
     private var weatherMain: TextView? = null
     private var weatherIcon: WeatherIconView? = null
-    private var weatherSub: TextView? = null
+    private var weatherSub: PartsLine? = null
     private var mediaTitle: TextView? = null
     private var mediaArtist: TextView? = null
     private var mediaArt: ImageView? = null
@@ -984,7 +984,9 @@ open class CarDashboardActivity : Activity() {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun small(color: Int = MUTED) = TextView(this).apply {
+    private fun small(color: Int = MUTED) = TextView(this).also { small(it, color) }
+
+    private fun <T : TextView> small(v: T, color: Int): T = v.apply {
         textSize = 13f
         setTextColor(color)
         maxLines = 2
@@ -1089,7 +1091,7 @@ open class CarDashboardActivity : Activity() {
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     weatherMain = big(46f).also { shade(it); addView(it) }
-                    weatherSub = small(SKY_TEXT).also { shade(it); addView(it) }
+                    weatherSub = small(PartsLine(context), SKY_TEXT).also { shade(it); addView(it) }
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             "chart" -> {
@@ -1097,7 +1099,7 @@ open class CarDashboardActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL
                     iconView(30, 6).let { (v, lp) -> addView(v, lp) }
                     weatherMain = big(24f).also { shade(it); addView(it) }
-                    weatherSub = small(SKY_TEXT).apply { maxLines = 1; setPadding(dp(8), 0, 0, 0); shade(this) }
+                    weatherSub = small(PartsLine(context), SKY_TEXT).apply { maxLines = 1; setPadding(dp(8), 0, 0, 0); shade(this) }
                         .also { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
                 })
                 weatherChart = WeatherChartView(context).also {
@@ -1110,7 +1112,7 @@ open class CarDashboardActivity : Activity() {
                 weatherHours = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }.also {
                     addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
                 }
-                weatherSub = small(SKY_TEXT).also { it.maxLines = 1; it.gravity = Gravity.CENTER; shade(it); addView(it) }
+                weatherSub = small(PartsLine(context), SKY_TEXT).also { it.maxLines = 1; it.gravity = Gravity.CENTER; shade(it); addView(it) }
             }
             "minimal" -> addView(LinearLayout(context).apply {
                 // Sobria: niente cielo ne' ore, temperatura e due righe.
@@ -1119,7 +1121,7 @@ open class CarDashboardActivity : Activity() {
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     weatherMain = big(36f).also { addView(it) }
-                    weatherSub = small().also { addView(it) }
+                    weatherSub = small(PartsLine(context), MUTED).also { addView(it) }
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             else -> {
@@ -1129,7 +1131,7 @@ open class CarDashboardActivity : Activity() {
                     iconView(50, 8).let { (v, lp) -> addView(v, lp) }
                     weatherMain = big(34f).also { shade(it); addView(it) }
                 })
-                weatherSub = small(SKY_TEXT).also { it.maxLines = 1; shade(it); addView(it) }
+                weatherSub = small(PartsLine(context), SKY_TEXT).also { it.maxLines = 1; shade(it); addView(it) }
                 // Prossime ore: colonnine "16" sopra "☁ 8°".
                 weatherHours = LinearLayout(context).also {
                     addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
@@ -2030,7 +2032,7 @@ open class CarDashboardActivity : Activity() {
         if (w == null) {
             weatherIcon?.visibility = View.GONE
             weatherMain?.text = "--°"
-            weatherSub?.text = getString(if (hasLocation()) R.string.dash_waiting_location else R.string.dash_allow_location_phone)
+            weatherSub?.parts = listOf(getString(if (hasLocation()) R.string.dash_waiting_location else R.string.dash_allow_location_phone))
             weatherHours?.removeAllViews()
             updateSky()
             return
@@ -2038,13 +2040,12 @@ open class CarDashboardActivity : Activity() {
         weatherIcon?.let { it.visibility = View.VISIBLE; it.setWeather(w.code, w.isDay) }
         val unit = dev.openboxauto.Temperature.unit(this)
         weatherMain?.text = unit.degrees(w.temperature)
-        weatherSub?.text = listOfNotNull(
-            w.description, unit.range(w.min, w.max), w.place
-        ).joinToString(" · ")
+        val parts = listOfNotNull(w.description, unit.range(w.min, w.max), w.place)
+        weatherSub?.parts = parts
         // Vecchio (senza rete): prima di tutto di quando e', in ambra come nella schermata Meteo.
         weatherSubColor = weatherSubColor ?: weatherSub?.textColors
         if (Weather.stale()) weatherSub?.let {
-            it.text = getString(R.string.info_weather_updated, Weather.timeLabel(w.time)) + " · " + it.text
+            it.parts = listOf(getString(R.string.info_weather_updated, Weather.timeLabel(w.time))) + parts
             it.setTextColor(CarWeatherActivity.OLD)
         } else weatherSubColor?.let { weatherSub?.setTextColor(it) }
         updateSky()

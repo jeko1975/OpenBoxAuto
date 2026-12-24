@@ -94,7 +94,9 @@ object StylePreviews {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun small(c: Context, color: Int = MUTED) = TextView(c).apply {
+    private fun small(c: Context, color: Int = MUTED) = small(TextView(c), color)
+
+    private fun <T : TextView> small(v: T, color: Int): T = v.apply {
         textSize = 13f
         setTextColor(color)
         maxLines = 2
@@ -186,7 +188,7 @@ object StylePreviews {
     fun weather(c: Context, style: String): Preview {
         val w = fakeWeather(c)
         var hourIcon = 22; var hourText = 12f; var hourNow = false
-        var main: TextView? = null; var sub: TextView? = null; var hours: LinearLayout? = null
+        var main: TextView? = null; var sub: PartsLine? = null; var hours: LinearLayout? = null
         var icon: WeatherIconView? = null
         val card = card(c, R.string.dash_card_weather, WEATHER)
         if (style != "minimal") {
@@ -207,7 +209,7 @@ object StylePreviews {
                 addView(LinearLayout(c).apply {
                     orientation = LinearLayout.VERTICAL
                     main = big(c, 46f).also { shade(c, it); addView(it) }
-                    sub = small(c, SKY_TEXT).also { shade(c, it); addView(it) }
+                    sub = small(PartsLine(c), SKY_TEXT).also { shade(c, it); addView(it) }
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }, fill())
             "chart" -> {
@@ -215,7 +217,7 @@ object StylePreviews {
                     gravity = Gravity.CENTER_VERTICAL
                     iconView(30, 6).let { (v, lp) -> addView(v, lp) }
                     main = big(c, 24f).also { shade(c, it); addView(it) }
-                    sub = small(c, SKY_TEXT).apply { maxLines = 1; setPadding(c.dp(8), 0, 0, 0); shade(c, this) }
+                    sub = small(PartsLine(c), SKY_TEXT).apply { maxLines = 1; setPadding(c.dp(8), 0, 0, 0); shade(c, this) }
                         .also { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
                 })
                 card.addView(WeatherChartView(c).apply { set(w) }, fill().apply { topMargin = c.dp(2) })
@@ -223,7 +225,7 @@ object StylePreviews {
             "hours" -> {
                 hourIcon = 34; hourText = 16f; hourNow = true
                 hours = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }.also { card.addView(it, fill()) }
-                sub = small(c, SKY_TEXT).also { it.maxLines = 1; it.gravity = Gravity.CENTER; shade(c, it); card.addView(it) }
+                sub = small(PartsLine(c), SKY_TEXT).also { it.maxLines = 1; it.gravity = Gravity.CENTER; shade(c, it); card.addView(it) }
             }
             "minimal" -> card.addView(LinearLayout(c).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -231,7 +233,7 @@ object StylePreviews {
                 addView(LinearLayout(c).apply {
                     orientation = LinearLayout.VERTICAL
                     main = big(c, 36f).also { addView(it) }
-                    sub = small(c).also { addView(it) }
+                    sub = small(PartsLine(c), MUTED).also { addView(it) }
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }, fill())
             else -> {
@@ -240,14 +242,14 @@ object StylePreviews {
                     iconView(50, 8).let { (v, lp) -> addView(v, lp) }
                     main = big(c, 34f).also { shade(c, it); addView(it) }
                 })
-                sub = small(c, SKY_TEXT).also { it.maxLines = 1; shade(c, it); card.addView(it) }
+                sub = small(PartsLine(c), SKY_TEXT).also { it.maxLines = 1; shade(c, it); card.addView(it) }
                 hours = LinearLayout(c).also { card.addView(it, wrap().apply { topMargin = c.dp(4) }) }
             }
         }
         icon?.setWeather(w.code, w.isDay)
         val unit = dev.openboxauto.Temperature.unit(c)
         main?.text = unit.degrees(w.temperature)
-        sub?.text = listOf(w.description, unit.range(w.min, w.max)).joinToString(" · ")
+        sub?.parts = listOf(w.description, unit.range(w.min, w.max))
         hours?.let { row ->
             val now = if (hourNow) listOf(Weather.Hour(c.getString(R.string.info_weather_now), w.temperature, w.code, -1, w.isDay)) else emptyList()
             (now + w.hours).forEach { h ->
