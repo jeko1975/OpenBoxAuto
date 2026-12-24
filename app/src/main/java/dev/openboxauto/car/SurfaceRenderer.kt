@@ -225,10 +225,20 @@ class SurfaceRenderer(
     /** Chiamato quando lo schermo diviso cambia, per aggiornare i pulsanti. */
     var onSplitChanged: (() -> Unit)? = null
 
-    /** Widget/griglia/modifica cambiati in un riquadro: pulsanti App/Widget e Modifica. */
-    private val paneListener: () -> Unit = {
+    private val refreshPane = Runnable {
         rail.refresh()
         onSplitChanged?.invoke()
+    }
+
+    /**
+     * Widget/griglia/modifica cambiati in un riquadro: pulsanti App/Widget e Modifica. Fra il cruscotto e
+     * la griglia per un attimo non c'e' nessuno dei due («altra app»): si aspetta che la schermata nuova
+     * compaia, se no i pulsanti cambiano due volte per un tocco.
+     */
+    private val paneListener: () -> Unit = {
+        mainHandler.removeCallbacks(refreshPane)
+        if (focusedShown() == CarPaneState.Shown.OTHER) mainHandler.postDelayed(refreshPane, PANE_SETTLE_MS)
+        else refreshPane.run()
     }
 
     private val serviceListener: () -> Unit = {
@@ -383,6 +393,7 @@ class SurfaceRenderer(
     override fun onDestroy(owner: LifecycleOwner) {
         ServiceBridge.removeListener(serviceListener)
         CarPaneState.removeListener(paneListener)
+        mainHandler.removeCallbacks(refreshPane)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(zoomListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(scaleListener)
         LauncherPrefs.prefs(carContext).unregisterOnSharedPreferenceChangeListener(dockListener)
@@ -522,7 +533,7 @@ class SurfaceRenderer(
             c.focusedPane = 1 - c.focusedPane
             c.flashFocus()
             Diag.log("Volante: riquadro ${if (c.focusedPane == 0) "sinistro" else "destro"}")
-            paneListener() // App/Widget e Modifica seguono il riquadro attivo
+            refreshPane.run() // App/Widget e Modifica seguono il riquadro attivo
             return true
         }
         if (focusedShown() != CarPaneState.Shown.WIDGETS) return false
@@ -776,6 +787,8 @@ class SurfaceRenderer(
         /** Un avviso OBD arrivato con un'altra app di Android Auto davanti vale ancora per cosi'. */
         private const val OBD_WAIT_MS = 5 * 60_000L
         private const val MAX_COMPOSITOR_RETRIES = 2
+        /** Quanto puo' durare il passaggio fra cruscotto e griglia. */
+        private const val PANE_SETTLE_MS = 600L
 
         /** Sessione dell'auto attiva, per DebugVoiceActivity. */
         @Volatile
@@ -841,7 +854,7 @@ class SurfaceRenderer(
             val pane = c.paneAt(x)
             if (pane != c.focusedPane) {
                 c.focusedPane = pane
-                paneListener() // il riquadro attivo puo' mostrare altro: App o Widget
+                refreshPane.run() // il riquadro attivo puo' mostrare altro: App o Widget
             }
         }
         if (c != null && c.isCovered(c.paneAt(x))) {

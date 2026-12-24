@@ -21,7 +21,8 @@ import dev.openboxauto.R
  *
  * In modalita' dock ([setDock], scelta sul telefono) e' invece una colonna stretta sempre
  * visibile con gli stessi pulsanti, in stile Ottocast: non copre le app, perche' il compositore
- * le stringe per lasciarle il posto ([dockWidth]).
+ * le stringe per lasciarle il posto ([dockWidth]). I suoi pulsanti sono sempre gli stessi, allo stesso
+ * posto: quelli che non servono sono spenti, non tolti ([commands]).
  *
  * Sostituisce i pulsanti grandi di Android Auto, che coprivano la parte alta delle app.
  * Lavora in pixel della superficie dell'auto; le misure seguono i dpi dello schermo.
@@ -52,7 +53,12 @@ class NavRail(
         val ratio: Float
     }
 
-    private class Item(val id: String, val icon: Int, val label: String)
+    /** [on] falso: al suo posto ma spento (dock), non fa niente. */
+    internal data class Item(val id: String, val icon: Int, val label: String, val on: Boolean = true)
+
+    /** Tutto quello che si vede: se non cambia non si ridisegna. */
+    private data class Look(val items: List<Item>, val ratio: Float, val dock: Boolean, val open: Boolean, val night: Boolean)
+    private var shown: Look? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val autoClose = Runnable { setOpen(false) }
@@ -87,6 +93,7 @@ class NavRail(
         this.dpi = dpi
         this.scale = dpi / 160f
         this.top = top.coerceIn(0, height / 3)
+        shown = null // misure o compositore nuovi: si ridisegna comunque
         render()
     }
 
@@ -105,7 +112,7 @@ class NavRail(
         render()
     }
 
-    /** Ridisegna (per esempio cambiate le etichette Dividi/Intero o il rapporto). */
+    /** Ridisegna se qualcosa e' cambiato (per esempio le etichette Dividi/Intero o il rapporto). */
     fun refresh() = render()
 
     /**
@@ -117,7 +124,7 @@ class NavRail(
         if (dock) {
             if (x < width - dockW) return false
             val i = itemRects.indexOfFirst { y >= it.top && y < it.bottom }
-            if (i >= 0) {
+            if (i >= 0 && items[i].on) {
                 Diag.log("Dock: ${items[i].id}")
                 perform(items[i].id)
             }
@@ -199,12 +206,15 @@ class NavRail(
 
     private fun render() {
         if (width == 0 || height == 0) return
+        val look = Look(commands(actions, dock), actions.ratio, dock, open, CarTheme.dimmed(context))
+        if (look == shown) return
+        shown = look
         val w = if (dock) dockW else railW
         val bmp = Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         when {
-            dock -> drawDock(c, w)
-            open -> drawRail(c, w)
+            dock -> drawDock(c, w, look.items)
+            open -> drawRail(c, w, look.items)
             else -> drawTab(c, w)
         }
         // Tema notte del cruscotto: stessi colori attenuati delle schermate.
@@ -212,34 +222,6 @@ class NavRail(
             Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(bmp, 0f, 0f, Paint().apply { colorFilter = f }) }
         } ?: bmp
         onRender(out, width - w)
-    }
-
-    /** Pulsanti dei comandi, uguali nella linguetta e nel dock. */
-    private fun commandItems(): List<Item> = buildList {
-        add(Item("home", R.drawable.ic_home, tr(R.string.car_rail_home)))
-        add(
-            if (actions.otherIsApps) Item("other", R.drawable.ic_apps, tr(R.string.car_rail_apps))
-            else Item("other", R.drawable.ic_widgets, tr(R.string.car_rail_widgets))
-        )
-        add(Item("back", R.drawable.ic_back, tr(R.string.car_rail_back)))
-        add(
-            if (actions.isSplit) Item("split", R.drawable.ic_fullscreen, tr(R.string.car_rail_full))
-            else Item("split", R.drawable.ic_split, tr(R.string.car_rail_split))
-        )
-        // Il rapporto ha senso solo con due riquadri; l'icona si disegna (mostra le proporzioni).
-        if (actions.isSplit) add(Item("ratio", 0, Compositor.ratioLabel(actions.ratio)))
-        add(Item("voice", R.drawable.ic_mic, tr(R.string.car_rail_voice)))
-        // Modifica solo sopra i widget, dopo i comandi di sempre (che restano al loro posto): le schede si configurano, spostano o tolgono.
-        when (actions.editState) {
-            false -> add(Item("edit", R.drawable.ic_edit, tr(R.string.car_rail_edit)))
-            true -> add(Item("edit", R.drawable.ic_edit, tr(R.string.car_rail_done)))
-            null -> {}
-        }
-        // Scelta a scomparsa / sempre visibile anche dall'auto (sul telefono c'e' la casella).
-        add(
-            if (dock) Item("pin", R.drawable.ic_unpin, tr(R.string.car_rail_hide))
-            else Item("pin", R.drawable.ic_pin, tr(R.string.car_rail_pin))
-        )
     }
 
     private fun drawTab(c: Canvas, w: Int) {
@@ -260,8 +242,7 @@ class NavRail(
         itemRects = emptyList()
     }
 
-    private fun drawRail(c: Canvas, w: Int) {
-        val commands = commandItems()
+    private fun drawRail(c: Canvas, w: Int, commands: List<Item>) {
         items = listOf(Item("close", 0, "")) + commands
         val y0 = top + px(4f)
         val y1 = height - px(4f)
@@ -289,8 +270,7 @@ class NavRail(
     }
 
     /** Dock: colonna piena alta quanto lo schermo, pulsanti sotto l'angolo di Android Auto. */
-    private fun drawDock(c: Canvas, w: Int) {
-        val commands = commandItems()
+    private fun drawDock(c: Canvas, w: Int, commands: List<Item>) {
         items = commands
         c.drawRect(0f, 0f, w.toFloat(), height.toFloat(), dockBg)
         c.drawRect(0f, 0f, 1f, height.toFloat(), sep) // filo che separa il dock dalle app
@@ -314,6 +294,8 @@ class NavRail(
             val rect = RectF(0f, y, w.toFloat(), y + each)
             rects.add(rect)
             c.drawRect(px(10f), y, w - px(10f), y + 1, sep)
+            // Spento: tutto il pulsante attenuato, al suo posto.
+            val layer = if (item.on) -1 else c.saveLayerAlpha(rect, OFF_ALPHA)
             val iy = (y + (each - icon - labelH) / 2).toInt()
             if (item.id == "ratio") {
                 drawRatioIcon(c, w / 2f, iy + icon / 2f, icon.toFloat())
@@ -331,6 +313,7 @@ class NavRail(
             if (textW > room) text.textSize = size * room / textW
             c.drawText(item.label, w / 2f, iy + icon + px(3f) + size, text)
             text.textSize = size
+            if (layer >= 0) c.restoreToCount(layer)
             y += each
         }
         return rects
@@ -357,6 +340,39 @@ class NavRail(
         // In auto si guarda la strada fra un tocco e l'altro: 6 s erano pochi.
         private const val AUTO_CLOSE_MS = 12_000L
         private const val DOCK_DP = 56f
+        /** Pulsante spento del dock: si riconosce ma non attira l'occhio. */
+        private const val OFF_ALPHA = 70
+
+        /**
+         * Pulsanti dei comandi. Nel dock sono sempre otto, nello stesso ordine: aprendo la griglia o un'app
+         * cambiano solo icona ed etichetta, la colonna non si sposta sotto il dito. La linguetta, che si apre
+         * e si chiude, mostra solo quelli che servono.
+         */
+        internal fun commands(actions: Actions, dock: Boolean): List<Item> = buildList {
+            add(Item("home", R.drawable.ic_home, tr(R.string.car_rail_home)))
+            add(
+                if (actions.otherIsApps) Item("other", R.drawable.ic_apps, tr(R.string.car_rail_apps))
+                else Item("other", R.drawable.ic_widgets, tr(R.string.car_rail_widgets))
+            )
+            add(Item("back", R.drawable.ic_back, tr(R.string.car_rail_back)))
+            val split = actions.isSplit
+            add(
+                if (split) Item("split", R.drawable.ic_fullscreen, tr(R.string.car_rail_full))
+                else Item("split", R.drawable.ic_split, tr(R.string.car_rail_split))
+            )
+            // Il rapporto ha senso solo con due riquadri; l'icona si disegna (mostra le proporzioni).
+            if (split || dock) add(Item("ratio", 0, Compositor.ratioLabel(actions.ratio), on = split))
+            add(Item("voice", R.drawable.ic_mic, tr(R.string.car_rail_voice)))
+            // Modifica solo sopra i widget: le schede si configurano, spostano o tolgono.
+            val edit = actions.editState
+            if (edit != null || dock) add(Item("edit", R.drawable.ic_edit,
+                tr(if (edit == true) R.string.car_rail_done else R.string.car_rail_edit), on = edit != null))
+            // Scelta a scomparsa / sempre visibile anche dall'auto (sul telefono c'e' la casella).
+            add(
+                if (dock) Item("pin", R.drawable.ic_unpin, tr(R.string.car_rail_hide))
+                else Item("pin", R.drawable.ic_pin, tr(R.string.car_rail_pin))
+            )
+        }
 
         /** Larghezza del dock in pixel per uno schermo dell'auto a [dpi] (densita' vera). */
         fun dockWidth(dpi: Int): Int = (DOCK_DP * dpi / 160f).toInt()
