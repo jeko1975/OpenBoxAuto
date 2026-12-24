@@ -210,6 +210,9 @@ class WeatherIconPainter {
     private fun cloud(cv: Canvas, s: Float, x0: Float, y: Float, r: Float, color: Int) {
         val x = x0 + sin(t * 1.4f + x0) * s * 0.035f
         path.reset()
+        // Path.op della luna lascia il riempimento pari-dispari e reset() non lo azzera: senza questa
+        // riga i cerchi sovrapposti della nuvola si bucano.
+        path.fillType = Path.FillType.WINDING
         rect.set(x - r * 1.9f, y - r * 0.1f, x + r * 1.9f, y + r * 0.95f)
         path.addRoundRect(rect, r * 0.52f, r * 0.52f, Path.Direction.CW)
         path.addCircle(x - r * 0.75f, y, r * 0.7f, Path.Direction.CW)
