@@ -251,6 +251,9 @@ class MainActivity : ComponentActivity() {
             override fun onViewAttachedToWindow(v: View) = dev.openboxauto.radio.Radio.addListener(paint)
             override fun onViewDetachedFromWindow(v: View) = dev.openboxauto.radio.Radio.removeListener(paint)
         })
+        PhoneUi.row(car, R.drawable.ic_smart_home, PhoneUi.GREEN, getString(R.string.smart_card), getString(R.string.smart_row_sub)) {
+            startActivity(Intent(this, SmartHomeActivity::class.java))
+        }
         lateinit var tripRow: PhoneUi.Row
         tripRow = PhoneUi.row(car, R.drawable.ic_trip, dev.openboxauto.WidgetCenterActivity.TRIP_COLOR, getString(R.string.setup_trip_style_title),
             dev.openboxauto.car.TripStyle.label(this)) {

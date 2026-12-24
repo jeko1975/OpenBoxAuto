@@ -20,6 +20,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.car.app.CarToast
+import dev.openboxauto.smarthome.SmartHome
+import dev.openboxauto.smarthome.SmartRules
 import dev.openboxauto.tr
 import dev.openboxauto.Diag
 import dev.openboxauto.DockPrefs
@@ -789,6 +791,18 @@ class SurfaceRenderer(
         override fun back() = this@SurfaceRenderer.back()
         override fun phonePanel(on: Boolean) = PhonePanel.set(on)
         override fun assistant() = openAssistant()
+        override fun smartHome(phrase: String): Boolean {
+            val a = SmartRules.match(phrase, SmartHome.actions(carContext), ::voiceWords) ?: return false
+            when (SmartHome.run(carContext, a.id) { notify(tr(R.string.smart_outcome, a.name, tr(it.label))) }) {
+                SmartHome.Start.STARTED -> notify(tr(R.string.smart_outcome, a.name, tr(R.string.smart_sending)))
+                // Cancelli e portoni non partono a voce: si tocca il pulsante e si conferma.
+                SmartHome.Start.NEEDS_CONFIRM -> { widgets(); notify(tr(R.string.smart_voice_touch, a.name)) }
+                SmartHome.Start.LOCKED -> notify(tr(R.string.smart_locked))
+                SmartHome.Start.BUSY -> notify(tr(R.string.smart_busy))
+                SmartHome.Start.MISSING -> {}
+            }
+            return true
+        }
         override fun notify(text: String) {
             mainHandler.post {
                 runCatching { CarToast.makeText(carContext, text, CarToast.LENGTH_SHORT).show() }

@@ -2273,6 +2273,21 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           7 rispondono senza audio (flusso sparito, certificato non valido, accesso con password). Vale per la rete e il momento della prova.
         - 19 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
           DHU: schede, categorie, scorrimento, Stati Uniti, Germania, ritorno all'Italia, aggiornamento, schermo diviso, Italia con Regno Unito e Francia. **Non provato** in auto.
+      - **Domotica** (`smarthome/`, `car/SmartHomeCard.kt`, `SmartHomeActivity.kt`): scheda di pulsanti, di base spenta. Ogni pulsante chiama un indirizzo
+        https: webhook di una scena eWeLink (piano Advanced), servizio ponte per le routine di Alexa, webhook di Home Assistant. Fino a 12
+        pulsanti; se non ci stanno, «Altri» gira le pagine.
+        - **Perche' cosi'**: «Accedi con Amazon» da' solo nome, email e CAP, e i trigger ufficiali delle routine sono solo per Stati Uniti e Canada
+          (24/12/2026); l'API di eWeLink vuole un segreto dell'app, che in un repo pubblico non puo' stare. Niente accessi non ufficiali.
+        - **Segreti** (`SmartStore.kt`): chi ha l'indirizzo comanda il dispositivo. Cifrato con una chiave del Keystore, in `no_backup`: non nelle
+          preferenze «openbox*», che finiscono tutte nel file di backup. Dopo il salvataggio si vede solo il sito; nel registro solo il numero del
+          pulsante e il codice di risposta. La finestra dove si scrive non si puo' fotografare.
+        - **Invio** (`SmartCall.kt`): una volta sola. Niente nuovi tentativi (un secondo comando puo' richiudere un cancello) e niente rinvii ad altri
+          siti. «Inviato» vuol dire ricevuto dal servizio, non eseguito; se la risposta non arriva l'esito e' «Incerto».
+        - **Cancelli, portoni, allarmi**: conferma sullo schermo (si chiude da sola dopo 10 s), telefono sbloccato, mai a voce.
+        - **Voce**: il nome esatto del pulsante, da solo o dopo «attiva»; solo dalla frase capita meglio. Niente somiglianze: con «Luci» che accende,
+          «spegni luci» non fa niente.
+        - Test in `SmartRulesTest` e `SmartCallTest` (server https sul PC). **Non provato** su un telefono, sul DHU, in auto, ne' con eWeLink,
+          Alexa o Home Assistant veri.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -26,6 +26,7 @@ import java.util.Locale
  * - rapporti dello schermo diviso: "meta'", "sette a tre" / "7 a 3", "tre a sette" / "3 a 7"
  * - "home" / "menu", "indietro", "widget" / "cruscotto", "app"
  * - "spegni lo schermo del telefono", "accendi lo schermo del telefono"
+ * - il nome di un pulsante della Domotica, da solo o dopo "attiva" / "avvia"
  * - "assistente" / "Gemini" / qualsiasi altra frase: si apre l'assistente AI scelto.
  *
  * Il microfono usato e' quello del telefono: Android Auto passa il microfono dell'auto solo
@@ -44,6 +45,8 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
         fun back()
         fun phonePanel(on: Boolean)
         fun assistant()
+        /** Pulsante della Domotica con questo nome (parole gia' normalizzate); false se non c'e'. */
+        fun smartHome(phrase: String): Boolean
         fun notify(text: String)
     }
 
@@ -116,13 +119,14 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
 
     /** Prova le ipotesi del riconoscimento nell'ordine; la prima che e' un comando vince. */
     fun handle(heard: List<String>) {
-        for (h in heard) if (tryCommand(normalize(h))) return
+        // La Domotica solo dall'ipotesi piu' sicura: fra le altre puo' esserci «accendi» al posto di «spegni».
+        heard.forEachIndexed { i, h -> if (tryCommand(normalize(h), smart = i == 0)) return }
         // Nessun comando: la frase e' per l'assistente AI.
         actions.notify(context.getString(R.string.car_voice_opening_assistant))
         actions.assistant()
     }
 
-    private fun tryCommand(t: String): Boolean {
+    private fun tryCommand(t: String, smart: Boolean): Boolean {
         if (t.isBlank()) return false
         when {
             FULL_RE.matches(t) -> { actions.setSplit(false); return true }
@@ -143,6 +147,7 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
             }
             ASSISTANT_RE.matches(t) -> { actions.assistant(); return true }
         }
+        if (smart && actions.smartHome(t)) return true
 
         // "apri X [a destra|a sinistra]", "open X on the right", "X rechts öffnen"...
         var rest = t
@@ -219,13 +224,7 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
         return prev[b.length]
     }
 
-    /** Minuscole, senza accenti, ß -> ss, apostrofi/trattini/punteggiatura come spazi. */
-    private fun normalize(s: String): String =
-        Normalizer.normalize(s.lowercase().replace("ß", "ss").replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}"), "")
-            .replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
+    private fun normalize(s: String): String = voiceWords(s)
 
     private companion object {
         // ---- parole chiave nelle cinque lingue (it, en, fr, de, es), gia' normalizzate ----
@@ -390,3 +389,11 @@ class VoiceCommands(private val context: Context, private val actions: Actions) 
         val APP_WORD_SUFFIX_RE = Regex(" (?:${alt(APP_WORDS)})$")
     }
 }
+
+/** Minuscole, senza accenti, ß -> ss, apostrofi/trattini/punteggiatura come spazi. */
+internal fun voiceWords(s: String): String =
+    Normalizer.normalize(s.lowercase().replace("ß", "ss").replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}"), "")
+        .replace(Regex("[^a-z0-9 ]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()

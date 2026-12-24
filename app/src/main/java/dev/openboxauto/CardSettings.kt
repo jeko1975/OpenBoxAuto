@@ -11,7 +11,9 @@ import android.text.style.RelativeSizeSpan
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import dev.openboxauto.car.CarDashboardActivity
 import dev.openboxauto.car.CarWidgetHost
+import dev.openboxauto.car.PhoneDashboardActivity
 import dev.openboxauto.car.BatteryStyle
 import dev.openboxauto.car.AgendaStyle
 import dev.openboxauto.car.ClockStyle
@@ -71,6 +73,7 @@ object CardSettings {
             "fuel" -> a.getString(R.string.fuel_set_card)
             "stations" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.stations_set_card else R.string.dash_set_location)
             "radio" -> a.getString(R.string.radio_country)
+            WidgetPrefs.SMART_HOME -> a.getString(R.string.smart_set_card)
             "status" -> a.getString(R.string.dash_set_status_style)
             else -> null
         }
@@ -129,6 +132,10 @@ object CardSettings {
             else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
             "radio" -> chooseRadioCountry(a) { onChanged() }
+            // Gli indirizzi si scrivono sul telefono: la finestra non si vede sullo schermo dell'auto (FLAG_SECURE).
+            WidgetPrefs.SMART_HOME -> if (a is CarDashboardActivity && a !is PhoneDashboardActivity)
+                Toast.makeText(a, a.getString(R.string.smart_empty_car), Toast.LENGTH_LONG).show()
+            else a.startActivity(Intent(a, SmartHomeActivity::class.java))
             "status" -> chooseStatus(a) { onChanged() }
         }
         return true

@@ -166,6 +166,10 @@
             android:name=".ObdSettingsActivity"
             android:exported="false" />
 
+        <!-- Pulsanti della domotica: non esportata, nessun'altra app puo' comandarli. -->
+        <activity
+            android:name=".SmartHomeActivity"
+            android:exported="false" />
         <activity
             android:name=".GarageActivity"
             android:exported="false" />

@@ -690,6 +690,9 @@ open class CarDashboardActivity : Activity() {
                 "fuel" -> FuelCard(this, card(getString(R.string.fuel_card), FuelStyle.ACCENT), phone).also { fuel = it }.view
                 "stations" -> FuelStopsCard(this, card(getString(R.string.stations_card), FuelStopsCard.ACCENT), phone) { navigate(it) }.also { stations = it }.view
                 "radio" -> RadioCard(this, card(getString(R.string.radio_name), RadioCard.ACCENT)) { openRadio() }.also { radio = it }.view
+                WidgetPrefs.SMART_HOME -> SmartHomeCard(this, card(getString(R.string.smart_card), dev.openboxauto.smarthome.SmartHomeUi.ACCENT), phone) {
+                    startActivity(Intent(this, dev.openboxauto.SmartHomeActivity::class.java))
+                }.view
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -2215,7 +2218,7 @@ open class CarDashboardActivity : Activity() {
         private const val FAV_BAR_H_DP = 96
         /** Posti al massimo nelle barre e nelle schede che si adattano (quanti ne stanno). */
         private const val FAV_MAX_SLOTS = 16
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel", "stations", "radio")
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel", "stations", "radio", WidgetPrefs.SMART_HOME)
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()
