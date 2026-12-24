@@ -12,8 +12,8 @@ object SmartHomeUi {
     /** Colore della scheda: verde menta. */
     const val ACCENT = 0xFF6EE7A8.toInt()
 
-    /** Una conferma dimenticata aperta si chiude da sola: un tocco piu' tardi non deve aprire il cancello. */
-    private const val CONFIRM_MS = 10_000L
+    /** Una conferma dimenticata aperta si chiude da sola: un tocco piu' tardi non deve aprire il cancello. Vale anche per la striscia. */
+    const val CONFIRM_MS = 10_000L
 
     fun press(a: Activity, action: SmartAction, askAlways: Boolean = false) {
         if (askAlways && !action.sensitive) return confirm(a, action)

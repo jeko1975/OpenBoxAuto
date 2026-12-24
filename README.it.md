@@ -2311,6 +2311,26 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         un impegno aggiunto al calendario compare entro un minuto. Test `AgendaTest`. Provato il 24/12 sul Realme col DHU, contando le
         letture nel registro: Linea del tempo ed Elenco, cambio di stile, conto alla rovescia di Prossimo con gli impegni finti.
         **Non provati** in auto, sulla dashboard del telefono, ne' togliendo e ridando il permesso.
+      - **Domotica: il pulsante compare arrivando a casa** (`smarthome/SmartNear.kt`, `smarthome/HomeNear.kt`, `car/HomeStrip.kt`,
+        `SmartNearUi.kt`; di base spento). In Domotica, «Vicino a casa»: quale pulsante, il punto di casa, la distanza (100, 200 o 500 m).
+        Arrivando, sulla striscia degli avvisi compare il pulsante, sopra qualsiasi app, per 90 secondi o finche' non si chiude.
+        - **Non parte mai niente da solo.** Il tocco passa da `SmartHome.run` come quello sulla scheda: per cancelli e portoni telefono
+          sbloccato e conferma, che qui si fa sulla striscia stessa e scade dopo 10 s. «Si', invia» sta dove prima c'era «Chiudi», cosi' un
+          doppio tocco annulla; i tocchi arrivati appena la striscia compare non contano (erano per cio' che c'era sotto).
+        - **Quando** (`HomeRule`): una volta per arrivo, venendo da almeno il doppio della distanza e comunque 300 m oltre (400, 500, 1000 m).
+          Non compare partendo da casa, ne' passando avanti e indietro sul confine; una posizione sola non basta mai. Una sosta sotto la mezz'ora
+          vicino a casa non fa dimenticare il viaggio. Compare anche se ci si passa soltanto davanti, e allontanandosi va via.
+        - **Precedenze**: guasti, autovelox e avvisi di viaggio passano davanti e poi il pulsante torna; i messaggi nuovi aspettano. Navigando sta
+          in basso, per non coprire la manovra.
+        - **Il punto di casa** si prende con «Sono a casa adesso» (una ricerca sola, rifiutata se peggiore di 50 m) o dall'indirizzo Casa delle
+          Destinazioni: in questo caso l'indirizzo va al servizio di Android che cerca gli indirizzi, di solito quello di Google, e la finestra
+          lo dice prima. Resta cifrato come i pulsanti (`SmartStore`), fuori dal backup e dal registro. In viaggio si usa il GPS che l'app
+          ascolta gia', nessun altro e niente posizione in background.
+        - Test in `SmartNearTest` e `BannerPriorityTest`. Provato il 24/12 sul Realme e sul DHU con pulsanti finti e un percorso inventato
+          (`DebugHomeNearActivity`): comparsa sopra il cruscotto e la pagina Meteo, schermo intero e diviso, conferma, Annulla, conferma
+          scaduta, «Inviato» e «Non partito», Chiudi, partenza da casa (niente), autovelox che passa davanti; sul telefono accensione,
+          indirizzo trovato, posizione imprecisa rifiutata, punto cancellato. **Non provato** in auto col GPS vero, con un comando vero, a
+          telefono bloccato, navigando, ne' «Sono a casa adesso» fino in fondo (in casa la posizione era troppo imprecisa).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

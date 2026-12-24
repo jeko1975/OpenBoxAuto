@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bouton domotique en arrivant à la maison (car/HomeStrip.kt, SmartNearUi.kt). -->
+<resources>
+    <string name="smart_near_section">Près de la maison</string>
+    <string name="smart_near_switch">Afficher un bouton quand j\'arrive à la maison</string>
+    <string name="smart_near_switch_sub">Apparaît dans la voiture, par-dessus les applis, en arrivant de loin. N\'envoie rien tout seul.</string>
+    <string name="smart_near_button">Bouton</string>
+    <string name="smart_near_missing">À choisir</string>
+    <string name="smart_near_place">Position de la maison</string>
+    <string name="smart_near_place_set">Enregistrée, chiffrée, seulement sur ce téléphone</string>
+    <string name="smart_near_radius">Distance</string>
+    <string name="smart_near_radius_sub">Apparaît à moins de %1$s de la maison, après t\'en être éloigné d\'au moins %2$s</string>
+    <string name="smart_near_no_buttons">Ajoute d\'abord un bouton</string>
+    <string name="smart_near_here">Je suis à la maison</string>
+    <string name="smart_near_address">Utiliser l\'adresse Domicile des Destinations</string>
+    <string name="smart_near_forget">Effacer la position enregistrée</string>
+    <string name="smart_near_permission">Autorise la position précise, puis réessaie</string>
+    <string name="smart_near_gps_off">Active la localisation du téléphone, puis réessaie</string>
+    <string name="smart_near_locating">Recherche de la position…</string>
+    <string name="smart_near_not_found">La position manque ou n\'est pas assez précise. Va près d\'une fenêtre ou dehors et réessaie.</string>
+    <string name="smart_near_saved">Position enregistrée, précise à environ %1$d m. Elle reste chiffrée sur ce téléphone et n\'est pas dans la sauvegarde.</string>
+    <string name="smart_near_no_address">Il n\'y a pas d\'adresse Domicile dans les Destinations. Écris-la là-bas, ou utilise « Je suis à la maison ».</string>
+    <string name="smart_near_address_ask">%1$s\n\nPour trouver la position, cette adresse est envoyée au service d\'adresses d\'Android (en général celui de Google).</string>
+    <string name="smart_near_address_go">Chercher</string>
+    <string name="smart_near_searching">Recherche de l\'adresse…</string>
+    <string name="smart_near_address_none">Adresse introuvable. Vérifie-la, ainsi que la connexion, ou utilise « Je suis à la maison ».</string>
+    <string name="smart_near_address_found">Est-ce chez toi ?</string>
+    <string name="smart_near_address_check">%1$s\n\nSi le numéro manque ou est faux, la position peut être loin.</string>
+    <string name="smart_near_address_yes">Oui, enregistrer</string>
+    <string name="smart_near_strip">Presque à la maison</string>
+    <string name="smart_near_press">Envoyer</string>
+    <string name="smart_near_close">Fermer</string>
+</resources>

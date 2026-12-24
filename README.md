@@ -149,6 +149,11 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   unlocked and never start by voice. The addresses are secrets: they stay encrypted on the phone, out of the backup file and the log.
   «Sent» means the service received the command, not that the device obeyed; a command is never sent twice by itself. Tested on a phone
   and on the simulator with made-up buttons, not yet in a car or with the real services.
+  Optionally (off by default), the button you choose appears by itself over any app when you get home, 100, 200 or 500 m away. It never
+  sends anything on its own: it waits for your tap, and gates still ask to confirm. It shows once per arrival, not when you set off from
+  home, and vehicle and speed camera alerts go first. The location of your home stays encrypted on the phone, out of the backup and the
+  log; if you pick it from the address in Destinations, that address goes to Android's address service (usually Google's), and the app
+  says so first. Tested on the simulator with a made-up route, not yet in a car.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's

@@ -34,6 +34,7 @@ class SmartHomeActivity : Activity() {
 
     private lateinit var page: LinearLayout
     private val changed: () -> Unit = { build() }
+    private val near = SmartNearUi(this) { build() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +49,7 @@ class SmartHomeActivity : Activity() {
 
     override fun onStop() {
         SmartHome.removeListener(changed)
+        near.release()
         super.onStop()
     }
 
@@ -73,6 +75,8 @@ class SmartHomeActivity : Activity() {
             getString(if (phone) R.string.smart_show_phone else R.string.smart_show_car), null,
             WidgetPrefs.SMART_HOME in WidgetPrefs.enabledIds(this, phone)) { on -> show(phone, on) }
         PhoneUi.addSection(page, where)
+
+        near.section(page)
 
         val how = PhoneUi.section(this, getString(R.string.smart_section_how))
         fun guide(icon: SmartIcon, title: Int, text: Int) = PhoneUi.row(how, icon.res, PhoneUi.GREY, getString(title)) {

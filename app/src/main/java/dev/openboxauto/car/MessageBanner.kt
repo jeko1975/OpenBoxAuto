@@ -18,6 +18,7 @@ import dev.openboxauto.cams.CamAhead
 import dev.openboxauto.cams.SpeedCams
 import dev.openboxauto.obd.ObdAlert
 import dev.openboxauto.obd.ObdAlerts
+import dev.openboxauto.smarthome.SmartHomeUi
 import dev.openboxauto.tr
 
 /**
@@ -36,7 +37,8 @@ import dev.openboxauto.tr
  *
  * Un messaggio puo' avere dei pulsanti ([buttonsFor]: Leggi, Rispondi) e al suo posto puo' starci il
  * pannello della risposta ([panel], [MessageVoice]), che resta finche' non lo si toglie: i messaggi nuovi
- * aspettano, avvisi e autovelox gli passano davanti e poi torna.
+ * aspettano, avvisi e autovelox gli passano davanti e poi torna. Il pulsante vicino a casa ([home], [HomeStrip]) usa lo
+ * stesso pannello: viene dopo la risposta che si sta dando e prima dei messaggi nuovi.
  *
  * In movimento ([moving]) niente testo: solo app e mittente. Prende solo i tocchi dentro la
  * striscia; tutto il resto va ai riquadri. Lavora in pixel della superficie dell'auto.
@@ -76,8 +78,8 @@ class MessageBanner(
     /** Pulsante di un messaggio o del pannello, disegnato e toccato da [BannerButtons]. */
     class Button(val id: String, val label: String, val icon: Int = 0, val primary: Boolean = false)
 
-    /** Pannello della risposta: a chi, cosa fare adesso e i pulsanti. */
-    class Panel(val pkg: String, val title: String, val detail: () -> String, val buttons: List<Button>)
+    /** Pannello della risposta: a chi, cosa fare adesso e i pulsanti. [icon]: al posto di quella dell'app [pkg]. */
+    class Panel(val pkg: String, val title: String, val detail: () -> String, val buttons: List<Button>, val icon: Int = 0)
 
     /** Pulsanti del messaggio mostrato (nessuno = la striscia di sempre). */
     var buttonsFor: (MessageAlerts.Message) -> List<Button> = { emptyList() }
@@ -94,6 +96,28 @@ class MessageBanner(
                 else -> later()
             }
         }
+
+    /** Pulsante della domotica vicino a casa. Un messaggio che si sta leggendo ad alta voce finisce prima. */
+    var home: Panel? = null
+        set(v) {
+            if (field == null && v == null) return
+            field = v
+            when {
+                alert != null || cam != null || panel != null || (hold && message != null) -> Unit
+                v != null -> {
+                    handler.removeCallbacks(autoHide)
+                    message?.let { laterMessage = it }
+                    message = null
+                    render()
+                }
+                else -> later()
+            }
+        }
+    /** Tocco sulla striscia di [home]: l'id del pulsante, null se accanto. */
+    var onHome: (String?) -> Unit = {}
+    /** [home] disegnata adesso, e da quando i tocchi sono per lei: uno partito verso l'app sotto o un altro avviso no. */
+    private var homeDrawn: Panel? = null
+    private var homeFrom = 0L
 
     /** Il messaggio mostrato resta fermo (si sta leggendo) finche' [hold] e' vero, poi ancora un po'. */
     var hold = false
@@ -137,10 +161,10 @@ class MessageBanner(
     }
 
     /** Cosa si vede adesso (per i test). */
-    internal val shown: Any? get() = alert ?: cam ?: panel ?: message
+    internal val shown: Any? get() = alert ?: cam ?: panel ?: message ?: home
 
     fun show(msg: MessageAlerts.Message) {
-        if (alert != null || cam != null || panel != null || (hold && message != null)) {
+        if (alert != null || cam != null || panel != null || home != null || (hold && message != null)) {
             laterMessage = msg
             return
         }
@@ -219,9 +243,10 @@ class MessageBanner(
         later()
     }
 
-    /** Dopo avvisi e autovelox: il pannello della risposta, se no il messaggio in attesa, se no niente. */
+    /** Dopo avvisi e autovelox: il pannello della risposta o di [home], se no il messaggio in attesa, se no niente. */
     private fun later() {
-        if (panel != null) return render()
+        homeDrawn = null
+        if (panel != null || home != null) return render()
         laterMessage?.let { laterMessage = null; return show(it) }
         spot.forget()
         onRender(null, 0, 0)
@@ -229,18 +254,22 @@ class MessageBanner(
 
     /** Auto partita o fermata, o lingua cambiata: si ridisegna se c'e' un avviso. */
     fun refresh() {
-        if (message != null || alert != null || cam != null || panel != null) render()
+        if (message != null || alert != null || cam != null || panel != null || home != null) render()
     }
 
     /** Tocco sullo schermo dell'auto: true se era sulla striscia (non va alle app). */
     fun onClick(x: Float, y: Float): Boolean {
         val msg = message
         val obd = alert
-        if (msg == null && obd == null && cam == null && panel == null) return false
+        if (msg == null && obd == null && cam == null && panel == null && home == null) return false
         // Un po' di margine: in auto si tocca al volo.
         val (bx, by) = spot.local(x, y, px(6f), android.os.SystemClock.uptimeMillis()) ?: return false
         if (cam != null) { // niente da aprire: si toglie e basta
             next()
+            return true
+        }
+        if (obd == null && msg == null && panel == null) {
+            if (homeDrawn != null && android.os.SystemClock.uptimeMillis() >= homeFrom) onHome(drawer.hit(bx, by))
             return true
         }
         if (obd == null) {
@@ -272,6 +301,7 @@ class MessageBanner(
         cam = null
         laterCam = null
         panel = null
+        home = null
         hold = false
     }
 
@@ -298,10 +328,16 @@ class MessageBanner(
         val msg = message
         val obd = alert
         val cam = cam
-        val panel = panel.takeIf { obd == null && cam == null }
+        val panel = (panel ?: home.takeIf { msg == null }).takeIf { obd == null && cam == null }
         if (msg == null && obd == null && cam == null && panel == null) return
         if (width == 0 || height == 0) return
         val v = visible
+        val isHome = panel != null && panel === home
+        if (isHome && panel !== homeDrawn) {
+            homeFrom = android.os.SystemClock.uptimeMillis() + if (homeDrawn == null) BannerSpot.KEEP_MS else HOME_NEXT_MS
+            if (homeDrawn == null) spot.forget()
+        }
+        homeDrawn = panel.takeIf { isHome }
         val left = (v?.left ?: 0).coerceIn(0, width - 1)
         val right = minOf(v?.right ?: width, width - reserveRight).coerceAtLeast(left + 1)
         val top = (v?.top ?: 0).coerceIn(0, height - 1)
@@ -311,12 +347,12 @@ class MessageBanner(
         val buttons = panel?.buttons ?: if (msg != null && obd == null && cam == null) buttonsFor(msg) else emptyList()
         val w = minOf(px(if (buttons.isEmpty()) 440f else 560f), area - px(32f)).toInt().coerceAtLeast(1)
         // Pulsanti accanto al testo se ci sta un nome, se no in una fila sotto; quelli del pannello sempre sotto.
-        val beside = panel == null && buttons.isNotEmpty() && w - px(58f) - buttons.size * px(BESIDE_DP) >= px(130f)
+        val beside = (panel == null || isHome) && buttons.isNotEmpty() && w - px(58f) - buttons.size * px(BESIDE_DP) >= px(130f)
         val line = px(if (msg == null && panel == null) 70f else if (buttons.isEmpty()) 58f else 64f).toInt()
         val h = line + if (buttons.isEmpty() || beside) 0 else px(56f).toInt()
         val x = left + (area - w) / 2
-        // Navigando la manovra sta in alto: un avviso di viaggio non la copre, va in basso.
-        val low = obd != null && !obd.kind.car && (NavInfo.current != null || NavInfo.wazeOpen)
+        // Navigando la manovra sta in alto: un avviso di viaggio e il pulsante di casa non la coprono, vanno in basso.
+        val low = (isHome || (obd != null && !obd.kind.car)) && (NavInfo.current != null || NavInfo.wazeOpen)
         val y = if (low) ((v?.bottom ?: height).coerceIn(top + 1, height) - h - px(8f)).toInt().coerceAtLeast(top) else top + px(8f).toInt()
         spot.place(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat(), android.os.SystemClock.uptimeMillis())
 
@@ -326,7 +362,7 @@ class MessageBanner(
         if (panel != null || buttons.isNotEmpty()) {
             box(c, w, h)
             val textW = if (beside) w - (buttons.size * px(BESIDE_DP)).toInt() else w
-            if (panel != null) drawText(c, panel.pkg, panel.title, panel.detail(), null, textW, line)
+            if (panel != null) drawText(c, panel.pkg, panel.title, panel.detail(), null, textW, line, panel.icon)
             else if (msg != null) drawMessage(c, msg, textW, line)
             val area = if (beside) RectF(textW.toFloat(), 0f, w - px(6f), h.toFloat())
                 else RectF(px(8f), line.toFloat() - px(2f), w - px(8f), h - px(6f))
@@ -419,13 +455,14 @@ class MessageBanner(
     }
 
     /** Icona dell'app [pkg], una riga in grassetto, una sotto; [label] piccolo a destra della prima. */
-    private fun drawText(c: Canvas, pkg: String, name: String, detail: String, label: String?, w: Int, h: Int) {
+    private fun drawText(c: Canvas, pkg: String, name: String, detail: String, label: String?, w: Int, h: Int, iconRes: Int = 0) {
         val pm = context.packageManager
         // Icona dell'app a sinistra.
         val icon = px(34f).toInt()
         val pad = px(12f)
         // App non installata (o icona illeggibile): la nuvoletta dei messaggi.
-        val appIcon = runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+        val appIcon = (if (iconRes != 0) context.getDrawable(iconRes)?.mutate()?.apply { setTint(SmartHomeUi.ACCENT) }
+            else runCatching { pm.getApplicationIcon(pkg) }.getOrNull())
             ?: context.getDrawable(R.drawable.ic_message)?.mutate()?.apply { setTint(0xFF3D8BFF.toInt()) }
         appIcon?.let { d ->
             val iy = (h - icon) / 2
@@ -460,6 +497,8 @@ class MessageBanner(
         const val SHOW_BUTTONS_MS = 12_000L
         /** Larghezza di un pulsante accanto al testo. */
         private const val BESIDE_DP = 76f
+        /** Da un passo all'altro di [home] (conferma): il secondo di due tocchi veloci non conta. */
+        private const val HOME_NEXT_MS = 500L
         const val SHOW_ALERT_MS = 9_000L
         const val SHOW_CAM_MS = 12_000L
         const val SHOW_SEVERE_MS = 14_000L

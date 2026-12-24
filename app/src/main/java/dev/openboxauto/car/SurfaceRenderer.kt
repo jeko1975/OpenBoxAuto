@@ -296,6 +296,9 @@ class SurfaceRenderer(
     /** Leggi e Rispondi sulla striscia dei messaggi. */
     private val messageVoice = MessageVoice(carContext, banner) { motion.moving }
 
+    /** Il pulsante della domotica che compare arrivando a casa. */
+    private val homeStrip = HomeStrip(carContext, banner)
+
     /** Messaggio nuovo: la striscia compare solo con le app vere (compositore pronto). */
     private val messageListener: (dev.openboxauto.MessageAlerts.Message) -> Unit = { msg ->
         // In inseguimento (K.I.T.T.) tacciono i messaggi; gli avvisi dei guasti no.
@@ -412,6 +415,7 @@ class SurfaceRenderer(
         dev.openboxauto.obd.ObdAlerts.removeListener(obdAlertListener)
         dev.openboxauto.cams.SpeedCams.removeListener(camListener)
         messageVoice.release()
+        homeStrip.release()
         keyboard.release()
         banner.release()
         guardActive = false

@@ -31,6 +31,7 @@ import dev.openboxauto.obd.ObdAlerts
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.ObdPrefs
 import dev.openboxauto.obd.ObdRecorder
+import dev.openboxauto.smarthome.HomeNear
 
 /**
  * Auto in movimento o ferma, dalla velocita' del GPS del telefono (Android Auto non da' la
@@ -43,7 +44,7 @@ import dev.openboxauto.obd.ObdRecorder
  * velocita' dell'auto ([Obd.speedKmh]) vale al posto di quella del GPS finche' arriva; con la
  * scheda Consumi accesa legge anche i valori del consumo e alimenta [FuelTrip]. Con gli avvisi alla
  * guida accesi ([ObdAlerts]) aggiunge le loro letture lente. Le stesse posizioni servono agli avvisi
- * autovelox ([SpeedCams]) e al meteo ([WeatherKeeper]).
+ * autovelox ([SpeedCams]), al meteo ([WeatherKeeper]) e al pulsante vicino a casa ([HomeNear]).
  * In prova ([DrivingPrefs.KEY_SIM_ROUTE]) finge un percorso alla velocita'
  * simulata, con qualche posizione imprecisa e qualche salto per provare i filtri del viaggio.
  */
@@ -64,6 +65,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
             Trip.onLocation(context, location)
             SpeedCams.onLocation(context, location)
             WeatherKeeper.onLocation(location)
+            HomeNear.onLocation(location)
         }
         @Deprecated("Deprecated in Java")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -140,6 +142,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         SpeedCams.start(context)
         DriveAlerts.start(context, movingNow)
         WeatherKeeper.start(context, this)
+        HomeNear.start(context)
         FuelTrip.onSessionStart(context)
         RefuelReminder.onSessionStart()
         LauncherPrefs.prefs(context).registerOnSharedPreferenceChangeListener(simListener)
@@ -170,6 +173,7 @@ class MotionMonitor(private val context: Context, private val onChange: (Boolean
         SpeedCams.stop(context)
         DriveAlerts.stop(movingNow)
         WeatherKeeper.stop(this)
+        HomeNear.stop()
         FuelTrip.onSessionStop(context)
         RefuelReminder.onSessionStop(context)
     }

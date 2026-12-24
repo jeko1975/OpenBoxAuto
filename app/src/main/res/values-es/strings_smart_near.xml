@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Botón de domótica al llegar a casa (car/HomeStrip.kt, SmartNearUi.kt). -->
+<resources>
+    <string name="smart_near_section">Cerca de casa</string>
+    <string name="smart_near_switch">Mostrar un botón al llegar a casa</string>
+    <string name="smart_near_switch_sub">Aparece en el coche, sobre las apps, al llegar desde lejos. No envía nada solo.</string>
+    <string name="smart_near_button">Botón</string>
+    <string name="smart_near_missing">Por elegir</string>
+    <string name="smart_near_place">Punto de casa</string>
+    <string name="smart_near_place_set">Guardado, cifrado, solo en este teléfono</string>
+    <string name="smart_near_radius">Distancia</string>
+    <string name="smart_near_radius_sub">Aparece a menos de %1$s de casa, después de haberte alejado al menos %2$s</string>
+    <string name="smart_near_no_buttons">Primero añade un botón</string>
+    <string name="smart_near_here">Estoy en casa ahora</string>
+    <string name="smart_near_address">Usar la dirección Casa de Destinos</string>
+    <string name="smart_near_forget">Borrar el punto guardado</string>
+    <string name="smart_near_permission">Permite la ubicación precisa y vuelve a intentarlo</string>
+    <string name="smart_near_gps_off">Activa la ubicación del teléfono y vuelve a intentarlo</string>
+    <string name="smart_near_locating">Buscando la posición…</string>
+    <string name="smart_near_not_found">Falta la posición o no es bastante precisa. Acércate a una ventana o sal fuera y vuelve a intentarlo.</string>
+    <string name="smart_near_saved">Punto guardado, con una precisión de unos %1$d m. Queda cifrado en este teléfono y no entra en la copia de seguridad.</string>
+    <string name="smart_near_no_address">En Destinos no hay dirección de Casa. Escríbela allí o usa «Estoy en casa ahora».</string>
+    <string name="smart_near_address_ask">%1$s\n\nPara encontrar el punto, esta dirección se envía al servicio de direcciones de Android (normalmente el de Google).</string>
+    <string name="smart_near_address_go">Buscar</string>
+    <string name="smart_near_searching">Buscando la dirección…</string>
+    <string name="smart_near_address_none">Dirección no encontrada. Compruébala, comprueba la conexión o usa «Estoy en casa ahora».</string>
+    <string name="smart_near_address_found">¿Es tu casa?</string>
+    <string name="smart_near_address_check">%1$s\n\nSi falta el número o no es correcto, el punto puede quedar lejos.</string>
+    <string name="smart_near_address_yes">Sí, guardar</string>
+    <string name="smart_near_strip">Casi en casa</string>
+    <string name="smart_near_press">Enviar</string>
+    <string name="smart_near_close">Cerrar</string>
+</resources>

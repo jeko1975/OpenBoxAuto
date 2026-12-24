@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart-Home-Taste beim Heimkommen (car/HomeStrip.kt, SmartNearUi.kt). -->
+<resources>
+    <string name="smart_near_section">In der Nähe von Zuhause</string>
+    <string name="smart_near_switch">Taste zeigen, wenn ich nach Hause komme</string>
+    <string name="smart_near_switch_sub">Erscheint im Auto über den Apps, wenn du von weiter weg kommst. Sendet nichts von allein.</string>
+    <string name="smart_near_button">Taste</string>
+    <string name="smart_near_missing">Noch nicht gewählt</string>
+    <string name="smart_near_place">Ort von Zuhause</string>
+    <string name="smart_near_place_set">Gespeichert, verschlüsselt, nur auf diesem Telefon</string>
+    <string name="smart_near_radius">Entfernung</string>
+    <string name="smart_near_radius_sub">Erscheint höchstens %1$s von Zuhause, nachdem du mindestens %2$s entfernt warst</string>
+    <string name="smart_near_no_buttons">Füge zuerst eine Taste hinzu</string>
+    <string name="smart_near_here">Ich bin jetzt zu Hause</string>
+    <string name="smart_near_address">Adresse „Zuhause“ aus den Zielen nehmen</string>
+    <string name="smart_near_forget">Gespeicherten Ort löschen</string>
+    <string name="smart_near_permission">Erlaube den genauen Standort und versuche es dann erneut</string>
+    <string name="smart_near_gps_off">Schalte den Standort des Telefons ein und versuche es dann erneut</string>
+    <string name="smart_near_locating">Standort wird gesucht…</string>
+    <string name="smart_near_not_found">Der Standort fehlt oder ist nicht genau genug. Geh ans Fenster oder nach draußen und versuche es erneut.</string>
+    <string name="smart_near_saved">Ort gespeichert, auf etwa %1$d m genau. Er bleibt verschlüsselt auf diesem Telefon und kommt nicht ins Backup.</string>
+    <string name="smart_near_no_address">In den Zielen steht keine Adresse für „Zuhause“. Trage sie dort ein oder nutze „Ich bin jetzt zu Hause“.</string>
+    <string name="smart_near_address_ask">%1$s\n\nUm den Ort zu finden, wird diese Adresse an den Adressdienst von Android gesendet (meist der von Google).</string>
+    <string name="smart_near_address_go">Suchen</string>
+    <string name="smart_near_searching">Adresse wird gesucht…</string>
+    <string name="smart_near_address_none">Adresse nicht gefunden. Prüfe sie und die Verbindung oder nutze „Ich bin jetzt zu Hause“.</string>
+    <string name="smart_near_address_found">Ist das dein Zuhause?</string>
+    <string name="smart_near_address_check">%1$s\n\nFehlt die Hausnummer oder ist sie falsch, kann der Ort weit daneben liegen.</string>
+    <string name="smart_near_address_yes">Ja, speichern</string>
+    <string name="smart_near_strip">Fast zu Hause</string>
+    <string name="smart_near_press">Senden</string>
+    <string name="smart_near_close">Schließen</string>
+</resources>

@@ -250,12 +250,21 @@ object Parking {
     }
 
     /**
+     * Dove si trova adesso il telefono, cercato apposta con l'app aperta: per [maxMs] al massimo, o finche' non si sa entro
+     * [goodM] metri. [onDone] riceve il meglio trovato, null se niente. Non si salva e non si segna niente.
+     */
+    fun locate(context: Context, maxMs: Long, goodM: Float, onDone: (Location?) -> Unit) =
+        FreshFix(context.applicationContext, null, maxMs, goodM, onDone).start()
+
+    /**
      * Fix fresco da GPS e rete, per [FRESH_MS] al massimo o finche' non ne arriva uno buono;
      * poi [onDone] col migliore visto (anche quello di partenza).
      */
     private class FreshFix(
         private val context: Context,
         private var candidate: Location?,
+        private val maxMs: Long = FRESH_MS,
+        private val goodM: Float = GOOD_ACC_M,
         private val onDone: (Location?) -> Unit,
     ) : LocationListener {
         private var done = false
@@ -270,12 +279,12 @@ object Parking {
                         .onFailure { Diag.error("parcheggio: posizione da $provider", it) }
                 }
             }
-            handler.postDelayed(timeout, FRESH_MS)
+            handler.postDelayed(timeout, maxMs)
         }
 
         override fun onLocationChanged(location: Location) {
             candidate = better(candidate, location)
-            if (candidate?.let { isGood(it) } == true) finish()
+            if (candidate?.let { isGood(it) && accuracy(it) <= goodM } == true) finish()
         }
 
         private fun finish() {

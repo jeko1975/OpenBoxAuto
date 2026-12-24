@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pulsante della domotica arrivando a casa: la striscia sullo schermo dell'auto (car/HomeStrip.kt) e le impostazioni (SmartNearUi.kt). -->
+<resources>
+    <string name="smart_near_section">Vicino a casa</string>
+    <string name="smart_near_switch">Mostra un pulsante quando arrivo a casa</string>
+    <string name="smart_near_switch_sub">Compare in auto, sopra le app, arrivando da lontano. Non invia niente da solo.</string>
+    <string name="smart_near_button">Pulsante</string>
+    <string name="smart_near_missing">Da scegliere</string>
+    <string name="smart_near_place">Punto di casa</string>
+    <string name="smart_near_place_set">Salvato, cifrato, solo su questo telefono</string>
+    <string name="smart_near_radius">Distanza</string>
+    <string name="smart_near_radius_sub">Compare entro %1$s da casa, dopo un viaggio ad almeno %2$s di distanza</string>
+    <string name="smart_near_no_buttons">Prima aggiungi un pulsante</string>
+    <string name="smart_near_here">Sono a casa adesso</string>
+    <string name="smart_near_address">Usa l\'indirizzo Casa delle Destinazioni</string>
+    <string name="smart_near_forget">Cancella il punto salvato</string>
+    <string name="smart_near_permission">Consenti la posizione precisa, poi riprova</string>
+    <string name="smart_near_gps_off">Accendi la posizione del telefono, poi riprova</string>
+    <string name="smart_near_locating">Cerco la posizione…</string>
+    <string name="smart_near_not_found">La posizione manca o non è abbastanza precisa. Vai vicino a una finestra o fuori e riprova.</string>
+    <string name="smart_near_saved">Punto salvato, preciso a circa %1$d m. Resta cifrato su questo telefono e non entra nel backup.</string>
+    <string name="smart_near_no_address">Nelle Destinazioni non c\'è l\'indirizzo Casa. Scrivilo lì, oppure usa «Sono a casa adesso».</string>
+    <string name="smart_near_address_ask">%1$s\n\nPer trovare il punto, questo indirizzo viene mandato al servizio di Android che cerca gli indirizzi (di solito quello di Google).</string>
+    <string name="smart_near_address_go">Cerca</string>
+    <string name="smart_near_searching">Cerco l\'indirizzo…</string>
+    <string name="smart_near_address_none">Indirizzo non trovato. Controllalo, controlla la connessione, oppure usa «Sono a casa adesso».</string>
+    <string name="smart_near_address_found">È casa tua?</string>
+    <string name="smart_near_address_check">%1$s\n\nSe il numero civico manca o è sbagliato, il punto può essere lontano.</string>
+    <string name="smart_near_address_yes">Sì, salva</string>
+    <string name="smart_near_strip">Sei quasi a casa</string>
+    <string name="smart_near_press">Invia</string>
+    <string name="smart_near_close">Chiudi</string>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart home button on arriving home: the strip on the car screen (car/HomeStrip.kt) and its settings (SmartNearUi.kt). -->
+<resources>
+    <string name="smart_near_section">Near home</string>
+    <string name="smart_near_switch">Show a button when I get home</string>
+    <string name="smart_near_switch_sub">Appears on the car, over any app, arriving from farther away. Sends nothing by itself.</string>
+    <string name="smart_near_button">Button</string>
+    <string name="smart_near_missing">Not chosen yet</string>
+    <string name="smart_near_place">Where home is</string>
+    <string name="smart_near_place_set">Saved, encrypted, only on this phone</string>
+    <string name="smart_near_radius">Distance</string>
+    <string name="smart_near_radius_sub">Appears within %1$s of home, after you have been at least %2$s away</string>
+    <string name="smart_near_no_buttons">Add a button first</string>
+    <string name="smart_near_here">I am at home now</string>
+    <string name="smart_near_address">Use the Home address in Destinations</string>
+    <string name="smart_near_forget">Delete the saved point</string>
+    <string name="smart_near_permission">Allow the precise location, then try again</string>
+    <string name="smart_near_gps_off">Turn on the phone\'s location, then try again</string>
+    <string name="smart_near_locating">Looking for the position…</string>
+    <string name="smart_near_not_found">The position is missing or not precise enough. Go near a window or outside and try again.</string>
+    <string name="smart_near_saved">Point saved, accurate to about %1$d m. It stays encrypted on this phone and is not in the backup.</string>
+    <string name="smart_near_no_address">There is no Home address in Destinations. Write it there, or use “I am at home now”.</string>
+    <string name="smart_near_address_ask">%1$s\n\nTo find the point, this address is sent to the phone\'s Android address service (usually Google\'s).</string>
+    <string name="smart_near_address_go">Search</string>
+    <string name="smart_near_searching">Looking for the address…</string>
+    <string name="smart_near_address_none">Address not found. Check it and the connection, or use “I am at home now”.</string>
+    <string name="smart_near_address_found">Is this your home?</string>
+    <string name="smart_near_address_check">%1$s\n\nIf the house number is missing or wrong, the point may be far off.</string>
+    <string name="smart_near_address_yes">Yes, save</string>
+    <string name="smart_near_strip">Almost home</string>
+    <string name="smart_near_press">Send</string>
+    <string name="smart_near_close">Close</string>
+</resources>
