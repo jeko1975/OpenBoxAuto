@@ -46,7 +46,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0 e della 0.31.1 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1 e della 0.32.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -840,7 +840,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
            servizio attivo; su Android 10 il comando da lanciare dal PC.
         2. Android Auto: installato, poi i passi per modalita' sviluppatore e «Origini
            sconosciute» (non verificabili) con il pulsante per le sue impostazioni.
-        3. Profilo delle schede (dopo la 0.31.1, vedi sotto).
+        3. Profilo delle schede (dalla 0.32.0, vedi sotto).
         4. Permessi spiegati: posizione, microfono, accesso alle notifiche, notifiche dell'app
            (per l'avviso «servizio fermo» e per scrivere il codice d'accoppiamento), calendario facoltativo. Negato due volte, il pulsante apre la pagina dell'app nelle Impostazioni.
         5. Opzioni sviluppatore: attive, «Rimani attivo», «Forza attivita' ridimensionabili».
@@ -2306,7 +2306,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         Radio). Ora il primo tocco sveglia il telefono e poi arriva all'app, circa 0,2 s in piu'; lo schermo del telefono si accende e si
         rispegne col suo timeout. Da Android 13 il riquadro ha una veglia sua e non serve. Provato il 24/12 sul Realme col DHU: play,
         pausa, pagina Radio e Indietro. **Non provato** in auto, su Android 12, ne' con un blocco schermo (PIN).
-    - **Dopo la 0.31.1** (non ancora in una versione):
+    - **0.32.0** (24/12/2026; radio in viaggio, pulsante di casa, una schermata per auto, distributori in Francia e Spagna, meteo lungo il percorso, profili; provata col DHU, non ancora in auto):
+      - **Da sapere per le prove**: installando l'app ad auto collegata e telefono addormentato, sul Realme ColorOS puo' congelarla per 30 secondi
+        (`ColorHansManager: freeze uid`) e Android Auto scrive «non risponde». Visto una volta il 24/12; quattro avvii dopo erano normali.
       - **La radio riparte da sola in auto** (`radio/RadioResume.kt`; radio, «Ascolto», di base spento): ricollegando l'auto riprende l'ultima
         stazione, solo se suonava quando ci si era scollegati. Non parte se l'aveva fermata chi guida o un'altra app, ne' sopra ad altra musica.
         - Aspetta che la connessione regga 4 secondi: se balla parte una volta sola. Senza rete, o con una telefonata, aspetta fino a 15 minuti.
