@@ -151,4 +151,24 @@ class RadioRulesTest {
         assertTrue(again.remove("a"))
         assertEquals(0, MuteList("rovinato").size)
     }
+
+    @Test fun `le icone di un sito, la piu' grande prima`() {
+        val html = """<link rel="shortcut icon" href="/f.png"><link rel='mask-icon' href='/m.png'><LINK href=//cdn.x.it/a.png rel=apple-touch-icon>
+            <link rel="icon" sizes="512x512" href="g.png?a=1&amp;b=2"><link rel="icon" href="v.svg"><link rel="stylesheet" href="icon.css">"""
+        assertEquals(listOf("https://r.it/x/g.png?a=1&b=2", "https://cdn.x.it/a.png", "https://r.it/f.png", "https://r.it/favicon.ico"),
+            RadioRules.icons(html, "https://r.it/x/"))
+        assertEquals(listOf("http://r.it/favicon.ico"), RadioRules.icons("", "http://r.it/"))
+    }
+
+    @Test fun `il logo si prende anche dal doppione`() {
+        val l = RadioRules.parse("""[{"stationuuid":"a","name":"A","url":"http://a"},{"stationuuid":"b","name":"a","url":"http://b","favicon":"http://b/l.png","homepage":"https://www.a.it/"}]""")
+        assertEquals(listOf("a", "http://b/l.png", "a.it"), l.single().let { listOf(it.id, it.logo, it.site) })
+    }
+
+    @Test fun `piu' nazioni, senza ripetizioni`() {
+        assertEquals(listOf("IT"), RadioRules.countries(listOf(""), "IT"))
+        assertEquals(listOf("IT", "FR"), RadioRules.countries(listOf("", "IT", "FR"), "IT"))
+        assertEquals(listOf("DE", ""), RadioRules.countries(listOf("DE", RadioRules.WORLD), "IT"))
+        assertEquals(listOf("IT"), RadioRules.countries(emptyList(), "IT"))
+    }
 }

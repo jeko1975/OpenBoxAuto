@@ -40,7 +40,7 @@ import dev.openboxauto.radio.StationList
 
 /**
  * La pagina della radio via internet: a sinistra (in alto dove e' stretto) quella che suona coi comandi, accanto l'elenco:
- * preferite, popolari, una scheda per categoria ([Genre]), tutte in ordine alfabetico, ricerca. Il paese si cambia da qui o dalle impostazioni ([RadioPrefs]).
+ * con piu' nazioni la fila per passare dall'una all'altra, poi preferite, popolari, una scheda per categoria ([Genre]), tutte in ordine alfabetico, ricerca. Il paese si cambia da qui o dalle impostazioni ([RadioPrefs]).
  * Uscendo la radio continua. Una per riquadro, e sul telefono [PhoneRadioActivity].
  */
 open class CarRadioActivity : Activity() {
@@ -62,6 +62,11 @@ open class CarRadioActivity : Activity() {
     private lateinit var tabs: LinearLayout
     private lateinit var search: ImageView
     private lateinit var country: TextView
+    /** Ricerca e categorie, e sopra, con piu' di una nazione, le nazioni. */
+    private lateinit var genreRow: LinearLayout
+    private lateinit var nationRow: LinearLayout
+    private lateinit var nations: LinearLayout
+    private val flags = LinkedHashMap<String, TextView>()
     private lateinit var field: EditText
     private lateinit var list: ListView
     private lateinit var note: TextView
@@ -193,16 +198,28 @@ open class CarRadioActivity : Activity() {
             setOnClickListener { choose(SEARCH) }
         }
         row.addView(search, LinearLayout.LayoutParams(dp(46), dp(42)).apply { marginEnd = dp(6) })
+        genreRow = row
         country = chip("") { CardSettings.chooseRadioCountry(this@CarRadioActivity) { lists = null; load() } }
         country.background = chipShape(0xFF1C222B.toInt())
-        row.addView(country, LinearLayout.LayoutParams(WRAP, dp(42)).apply { marginEnd = dp(6) })
-        tabs = LinearLayout(context).apply { setPadding(0, 0, dp(64), 0) } // l'ultima scheda esce da sotto la freccia
-        row.addView(HorizontalScrollView(context).apply {
+        fun strip() = LinearLayout(context).apply { setPadding(0, 0, dp(64), 0) } // l'ultima scheda esce da sotto la freccia
+        fun scroll(inside: View) = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
             isHorizontalFadingEdgeEnabled = true
             setFadingEdgeLength(dp(24))
-            addView(tabs)
-        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(inside)
+        }
+        tabs = strip()
+        nations = strip()
+        nationRow = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            addView(scroll(nations), LinearLayout.LayoutParams(0, WRAP, 1f))
+        }
+        flags.clear()
+        addView(nationRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(6) })
+        row.addView(country, LinearLayout.LayoutParams(WRAP, dp(42)).apply { marginEnd = dp(6) })
+        row.addView(scroll(tabs), LinearLayout.LayoutParams(0, WRAP, 1f))
+        newFlag = { label, c -> chip(label) { RadioPrefs.show(this@CarRadioActivity, c); load() } }
         newChip = { label, t -> chip(label) { choose(t) } }
         fillTabs()
         addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
@@ -242,7 +259,33 @@ open class CarRadioActivity : Activity() {
         addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
     }
 
+    private var newFlag: (String, String) -> TextView = { _, _ -> TextView(this) }
     private var newChip: (String, Tab) -> TextView = { _, _ -> TextView(this) }
+
+    /** Con piu' di una nazione, la fila sopra: ognuna ha le sue categorie. Con una sola resta il codice accanto alla ricerca. */
+    private fun fillNations() {
+        val codes = RadioPrefs.countries(this)
+        val many = codes.size > 1
+        nationRow.visibility = if (many) View.VISIBLE else View.GONE
+        val home = if (many) nationRow else genreRow
+        if (country.parent !== home) {
+            (country.parent as? ViewGroup)?.removeView(country)
+            home.addView(country, if (many) 0 else 1)
+        }
+        if (codes != flags.keys.toList()) {
+            flags.clear()
+            nations.removeAllViews()
+            for (c in codes) newFlag(listOf(RadioUi.flag(c), RadioPrefs.countryName(c)).filter { it.isNotEmpty() }.joinToString(" "), c).let {
+                flags[c] = it
+                nations.addView(it, LinearLayout.LayoutParams(WRAP, dp(42)).apply { marginEnd = dp(6) })
+            }
+        }
+        for ((c, v) in flags) {
+            v.background = chipShape(if (c == countryShown) 0xFFE6EBF2.toInt() else 0xFF1C222B.toInt())
+            v.setTextColor(if (c == countryShown) INK else Color.WHITE)
+        }
+        flags[countryShown]?.let { c -> c.post { c.requestRectangleOnScreen(android.graphics.Rect(-dp(40), 0, c.width + dp(40), c.height)) } }
+    }
 
     /** Le schede fisse e, con l'elenco, le categorie che hanno qualcosa. */
     private fun fillTabs() {
@@ -291,6 +334,7 @@ open class CarRadioActivity : Activity() {
         val code = RadioPrefs.country(this)
         if (code != countryShown) { lists = null; shown = emptyList() }
         countryShown = code
+        fillNations()
         paintCountry()
         country.contentDescription = RadioPrefs.countryName(code)
         field.visibility = if (tab == SEARCH) View.VISIBLE else View.GONE
@@ -305,7 +349,7 @@ open class CarRadioActivity : Activity() {
         }
     }
 
-    private fun paintCountry() { country.text = countryShown.ifEmpty { "\uD83C\uDF10" } + (if (RadioCheck.running) " ${RadioCheck.percent}%" else if (RadioDirectory.downloading) " \u21BB" else "") }
+    private fun paintCountry() { country.text = (if (flags.size > 1) "" else countryShown).ifEmpty { "\uD83C\uDF10" } + (if (RadioCheck.running) " ${RadioCheck.percent}%" else if (RadioDirectory.downloading) " \u21BB" else "") }
 
     private fun favorites() = RadioPrefs.favorites(this).let { show(it, if (it.isEmpty()) R.string.radio_no_favorites else null) }
 
@@ -323,7 +367,7 @@ open class CarRadioActivity : Activity() {
             tab == MUTE -> show(l.all.filter(RadioHealth::muted), null)
             tab.genre != null -> show(l.byGenre[tab.genre].orEmpty(), null)
             text.isEmpty() -> show(l.all, null)
-            else -> RadioDirectory.search(this, countryShown, text) { found ->
+            else -> RadioDirectory.search(this, RadioPrefs.countries(this), text) { found ->
                 if (n == asked && !isDestroyed) show(found.orEmpty(),
                     if (found == null) R.string.radio_no_list else if (found.isEmpty()) R.string.radio_none else null)
             }
@@ -352,7 +396,7 @@ open class CarRadioActivity : Activity() {
         song.setTextColor(if (Radio.state == Radio.State.FAILED) FuelView.AMBER else 0xFFC8D0DA.toInt())
         RadioUi.playing(play)
         paintCountry()
-        if (tab == FAVORITES || countryShown != RadioPrefs.country(this)) load() else { fillTabs(); paintTabs(); adapter.notifyDataSetChanged() }
+        if (tab == FAVORITES || countryShown != RadioPrefs.country(this) || flags.keys.toList() != RadioPrefs.countries(this)) load() else { fillTabs(); paintTabs(); adapter.notifyDataSetChanged() }
     }
 
     private inner class Row {
@@ -405,8 +449,8 @@ open class CarRadioActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         // Sulla fila delle schede lo scorrimento e' il suo, non quello che chiude.
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onTabs = ::tabs.isInitialized && android.graphics.Rect().let {
-            (tabs.parent as View).getGlobalVisibleRect(it) && it.contains(ev.x.toInt(), ev.y.toInt()) }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onTabs = ::tabs.isInitialized && android.graphics.Rect().let { r ->
+            listOf(tabs, nations).any { (it.parent as View).getGlobalVisibleRect(r) && r.contains(ev.x.toInt(), ev.y.toInt()) } }
         if (!phone && !onTabs) swipe.onTouch(ev)
         return super.dispatchTouchEvent(ev)
     }

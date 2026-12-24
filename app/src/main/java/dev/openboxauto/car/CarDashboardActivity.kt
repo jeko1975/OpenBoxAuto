@@ -1894,7 +1894,7 @@ open class CarDashboardActivity : Activity() {
         }
         mediaIdleApp = null
         if (!MediaListener.isEnabled(this)) { idle(getString(R.string.dash_music_off), getString(R.string.dash_music_enable)); return }
-        val c = MediaListener.activeController(this)
+        val c = player()
         val md = c?.metadata
         // Sessioni senza brano (es. l'app Google) non contano: niente "—" come titolo.
         if (c == null || md == null || md.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank()) {
@@ -2026,7 +2026,7 @@ open class CarDashboardActivity : Activity() {
     /** Apre l'app che sta suonando (sull'auto nel riquadro, sul telefono sul telefono). */
     private fun openMediaApp() {
         // A riposo con un'app predefinita: quella; se no l'app che suona (o l'ultima sessione).
-        val pkg = mediaIdleApp ?: MediaListener.activeController(this)?.packageName
+        val pkg = mediaIdleApp ?: player()?.packageName
             ?: dev.openboxauto.MusicApp.get(this) ?: return
         if (pkg == packageName) return openRadio()
         val cn = packageManager.getLaunchIntentForPackage(pkg)?.component ?: return
@@ -2040,8 +2040,11 @@ open class CarDashboardActivity : Activity() {
         for (ms in longArrayOf(800, 2_000, 4_000)) handler.postDelayed({ updateMedia() }, ms)
     }
 
+    /** Il lettore della scheda Musica. Con la scheda Radio accesa la radio sta li', qui resta l'app di musica. */
+    private fun player() = MediaListener.activeController(this, radio = "radio" !in WidgetPrefs.enabledIds(this, phone))
+
     private fun media(action: (android.media.session.MediaController) -> Unit) {
-        val c = MediaListener.activeController(this) ?: return
+        val c = player() ?: return
         runCatching { action(c) }.onFailure { Diag.error("comando musica", it) }
         handler.postDelayed({ updateMedia() }, 300)
     }

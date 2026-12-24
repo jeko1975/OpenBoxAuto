@@ -60,7 +60,7 @@ enum class Genre(val label: Int, words: String) {
  */
 internal object Categorizer {
     /** Siti che ospitano radio di tutti: non dicono niente su chi ci sta. */
-    private val SHARED = setOf("facebook.com", "instagram.com", "youtube.com", "twitter.com", "x.com", "google.com", "linktr.ee", "wikipedia.org",
+    internal val SHARED = setOf("facebook.com", "instagram.com", "youtube.com", "twitter.com", "x.com", "google.com", "linktr.ee", "wikipedia.org",
         "tunein.com", "radio.it", "radio.net", "radio.garden", "streema.com", "onlineradiobox.com", "zeno.fm", "xdevel.com", "fluidstream.net",
         "fluidstream.it", "newradio.it", "listen2myradio.com", "caster.fm", "radioking.com", "airtime.pro", "github.com", "t.me")
     /** Un sito con piu' radio di cosi' e' un catalogo, non un gruppo. */

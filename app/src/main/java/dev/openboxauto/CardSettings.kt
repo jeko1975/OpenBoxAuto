@@ -667,54 +667,71 @@ object CardSettings {
             .show()
     }
 
-    /** Paese delle stazioni della radio (di base quello impostato in Android): scegliendolo se ne scarica l'elenco; «Aggiorna» rifa' quello in uso. */
+    /** La radio: di quali nazioni, aggiornare gli elenchi, provare le stazioni. */
     fun chooseRadioCountry(a: Activity, onChosen: () -> Unit) {
         val prefs = dev.openboxauto.radio.RadioPrefs
-        val directory = dev.openboxauto.radio.RadioDirectory
-        val (choices, current) = prefs.choices(a)
         val testing = dev.openboxauto.radio.RadioCheck.running
-        val app = a.applicationContext
-        fun toast(text: String) = android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_SHORT).show()
-        fun fetched(code: String, l: dev.openboxauto.radio.StationList?) {
-            toast(if (l == null) app.getString(R.string.radio_no_update) else app.getString(R.string.radio_updated, prefs.countryName(code), l.all.size))
-            if (!a.isDestroyed) onChosen()
-        }
         AlertDialog.Builder(a)
-            .setTitle(R.string.radio_country)
-            .setSingleChoiceItems(choices.map { it.second }.toTypedArray(), current) { d, which ->
-                prefs.setCountry(a, choices[which].first)
-                d.dismiss()
-                onChosen()
-                val code = prefs.country(a)
-                directory.lists(app, code) { fetched(code, it) }
+            .setTitle(prefs.countries(a).joinToString { prefs.countryName(it) })
+            .setItems(arrayOf(a.getString(R.string.radio_country),
+                a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: ""),
+                a.getString(if (testing) R.string.radio_check_stop else R.string.radio_check))) { _, which ->
+                when (which) {
+                    0 -> chooseCountries(a, onChosen)
+                    1 -> { radioToast(a.getString(R.string.radio_loading)); fetchRadios(a, true, onChosen) }
+                    else -> if (testing) dev.openboxauto.radio.RadioCheck.stop() else checkRadios(a) // quello che dice la riga
+                }
             }
-            .setNeutralButton(a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: "")) { _, _ ->
-                val code = prefs.country(a)
-                toast(app.getString(R.string.radio_loading))
-                directory.update(app, code) { fetched(code, it) }
-            }
-            .setPositiveButton(if (testing) R.string.radio_check_stop else R.string.radio_check) { _, _ ->
-                if (testing) dev.openboxauto.radio.RadioCheck.stop() else checkRadios(a) // quello che dice il pulsante
-            } // niente «Annulla»: tre pulsanti si impilano, e sull'auto l'ultimo restava tagliato
+            .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }
 
-    /** Prova tutte le stazioni del paese, o solo quelle che l'ultima volta non hanno suonato. */
+    private fun radioToast(text: String) = android.widget.Toast.makeText(dev.openboxauto.OpenBoxApp.instance, text, android.widget.Toast.LENGTH_LONG).show()
+
+    /** Una o piu' nazioni (di base quella di Android): quelle nuove si scaricano subito. Nessuna = come Android. */
+    private fun chooseCountries(a: Activity, onChosen: () -> Unit) {
+        val prefs = dev.openboxauto.radio.RadioPrefs
+        val (choices, on) = prefs.choices(a)
+        AlertDialog.Builder(a)
+            .setTitle(R.string.radio_country)
+            .setMultiChoiceItems(choices.map { it.second }.toTypedArray(), on) { _, i, yes -> on[i] = yes }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                prefs.setCountries(a, choices.filterIndexed { i, _ -> on[i] }.map { it.first }.ifEmpty { listOf(dev.openboxauto.radio.RadioRules.AUTO) })
+                onChosen()
+                fetchRadios(a, false, onChosen)
+            }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    private fun fetchRadios(a: Activity, update: Boolean, onChosen: () -> Unit) {
+        val app = a.applicationContext
+        val prefs = dev.openboxauto.radio.RadioPrefs
+        val codes = prefs.countries(a)
+        dev.openboxauto.radio.RadioDirectory.many(app, codes, update) { got ->
+            radioToast(codes.joinToString("\n") { c -> got[c]?.let { app.getString(R.string.radio_updated, prefs.countryName(c), it.all.size) }
+                ?: "${prefs.countryName(c)}: ${app.getString(R.string.radio_no_update)}" })
+            if (!a.isDestroyed) onChosen()
+        }
+    }
+
+    /** Prova tutte le stazioni delle nazioni scelte, o solo quelle che l'ultima volta non hanno suonato. */
     private fun checkRadios(a: Activity) {
         val app = a.applicationContext
         val prefs = dev.openboxauto.radio.RadioPrefs
-        val code = prefs.country(a)
-        dev.openboxauto.radio.RadioDirectory.lists(app, code) { l ->
-            if (a.isDestroyed || a.isFinishing) return@lists
-            if (l == null) { android.widget.Toast.makeText(app, R.string.radio_no_update, android.widget.Toast.LENGTH_SHORT).show(); return@lists }
-            val mute = l.all.filter(dev.openboxauto.radio.RadioHealth::muted)
+        val codes = prefs.countries(a)
+        dev.openboxauto.radio.RadioDirectory.many(app, codes, false) { got ->
+            if (a.isDestroyed || a.isFinishing) return@many
+            val all = got.values.flatMap { it.all }.distinctBy { it.id }
+            if (all.isEmpty()) { radioToast(app.getString(R.string.radio_no_update)); return@many }
+            val mute = all.filter(dev.openboxauto.radio.RadioHealth::muted)
             fun go(list: List<dev.openboxauto.radio.Station>) = dev.openboxauto.radio.RadioCheck.start(app, list) { n ->
-                if (n != null) android.widget.Toast.makeText(app, app.getString(R.string.radio_check_done, list.size, n), android.widget.Toast.LENGTH_LONG).show()
+                if (n != null) radioToast(app.getString(R.string.radio_check_done, list.size, n))
             }
             AlertDialog.Builder(a)
                 .setTitle(R.string.radio_check)
-                .setMessage(a.getString(R.string.radio_check_text, l.all.size, prefs.countryName(code), maxOf(1, l.all.size * dev.openboxauto.radio.RadioCheck.KB_EACH / 1000)))
-                .setPositiveButton(R.string.radio_check_start) { _, _ -> go(l.all) }
+                .setMessage(a.getString(R.string.radio_check_text, all.size, got.keys.joinToString { prefs.countryName(it) }, maxOf(1, all.size * dev.openboxauto.radio.RadioCheck.KB_EACH / 1000)))
+                .setPositiveButton(R.string.radio_check_start) { _, _ -> go(all) }
                 .apply { if (mute.isNotEmpty()) setNeutralButton(a.getString(R.string.radio_check_mute, mute.size)) { _, _ -> go(mute) } }
                 .setNegativeButton(R.string.dash_cancel, null)
                 .show()

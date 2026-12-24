@@ -129,13 +129,15 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 - **Internet radio.** «Radio» in the car's app grid, by voice ("open radio") or as a card (off by default): the stations of your
   country (the 5,000 most played, where there are more), in tabs: favorites, popular and one per category (news, pop, rock, sport...), filled in
   automatically from each station's tags, name and website. Search by name, area or genre; song title when the station sends it. The country is
-  the one set in Android; pick another in Settings or on the page, where you can also update the list (otherwise once a week). «Test stations» opens them all without sound: those that don't
+  the one set in Android; in Settings or on the page you can pick others, even several: each one then gets a tab above its categories. There
+  you can also update the lists (otherwise once a week). Logos come from the list or, where it has none, from the station's own website: on Wi-Fi
+  they are downloaded by themselves after the list, otherwise as you see them. «Test stations» opens them all without sound: those that don't
   play stay in the list, dimmed, with the date, and a tap tries them again. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
   favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
   [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told
   what you listen to, except when a station stops answering and the app asks for its new address; the text you search leaves the
-  phone only if your country has no match. Many stations and logos still use
+  phone only if the countries you picked have no match. Many stations and logos still use
   plain HTTP, which is not encrypted.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.

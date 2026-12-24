@@ -7,7 +7,7 @@
     <string name="radio_all">Alle</string>
     <string name="radio_search">Suchen</string>
     <string name="radio_search_hint">%1$d Sender nach Name, Region oder Genre durchsuchen</string>
-    <string name="radio_country">Land der Sender</string>
+    <string name="radio_country">Länder</string>
     <string name="radio_country_auto">Wie Android (%1$s)</string>
     <string name="radio_world">Alle Länder</string>
     <string name="radio_pick">Tippen, um einen Sender zu wählen</string>

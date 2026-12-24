@@ -148,7 +148,7 @@ object Radio {
         val wanted = RadioRules.plain(text)
         val fav = RadioPrefs.favorites(app)
         fav.firstOrNull { val n = RadioRules.plain(it.name); n.contains(wanted) || wanted.contains(n) }?.let { return play(it, fav) }
-        RadioDirectory.search(app, RadioPrefs.country(app), text) { found -> found?.firstOrNull()?.let { play(it, found) } }
+        RadioDirectory.search(app, RadioPrefs.countries(app), text) { found -> found?.firstOrNull()?.let { play(it, found) } }
     }
 
     // ---- riproduttore ----

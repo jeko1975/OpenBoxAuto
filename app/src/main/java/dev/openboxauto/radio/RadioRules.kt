@@ -11,6 +11,9 @@ internal object RadioRules {
     /** Tutti i paesi. */
     const val WORLD = "*"
 
+    /** Le nazioni delle [chosen], senza ripetizioni: «come Android» e quella stessa nazione sono una. */
+    fun countries(chosen: List<String>, system: String): List<String> = chosen.ifEmpty { listOf(AUTO) }.map { country(it, system) }.distinct()
+
     /** Il paese in cui cercare: quello scelto o, senza una scelta, quello di Android ([system], anche vuoto). */
     fun country(chosen: String?, system: String): String = when {
         chosen == WORLD -> ""
@@ -47,10 +50,15 @@ internal object RadioRules {
             if (id.isEmpty() || name.isEmpty() || !playable(url)) return@forEach
             val tags = o.optString("tags").trim()
             val key = plain(name) + "/" + o.optString("countrycode")
-            // Di un doppione si tengono le etichette: spesso le ha solo lui.
-            seen[key]?.let { if (tags.isNotEmpty()) seen[key] = it.copy(tags = listOf(it.tags, tags).filter(String::isNotEmpty).joinToString(",")); return@forEach }
+            val logo = o.optString("favicon").trim().takeIf(::playable) ?: ""
+            // Di un doppione si tengono le etichette, e il logo e il sito se mancavano: spesso li ha solo lui.
+            seen[key]?.let {
+                seen[key] = it.copy(tags = listOf(it.tags, tags).filter(String::isNotEmpty).joinToString(","),
+                    logo = it.logo.ifEmpty { logo }, site = it.site.ifEmpty { site(o.optString("homepage")) })
+                return@forEach
+            }
             seen[key] = Station(id, name, url, o.optInt("hls") == 1 || url.substringBefore('?').endsWith(".m3u8", true),
-                o.optString("favicon").trim().takeIf(::playable) ?: "", o.optString("countrycode"), o.optString("state").trim(),
+                logo, o.optString("countrycode"), o.optString("state").trim(),
                 o.optString("codec"), o.optInt("bitrate"), tags, site(o.optString("homepage")))
         }
         return a.length()
@@ -58,6 +66,24 @@ internal object RadioRules {
 
     /** Il sito di una pagina, senza "www."; "" se non c'e' o non si capisce. */
     fun site(page: String): String = page.trim().substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore(':').lowercase().removePrefix("www.")
+
+    /** Le icone dichiarate da una pagina, la piu' grande prima; in fondo quella di sempre, /favicon.ico. */
+    fun icons(html: String, page: String): List<String> {
+        val found = LINK.findAll(html).mapNotNull { m ->
+            val rel = attribute(m.value, "rel").lowercase()
+            val href = attribute(m.value, "href").replace("&amp;", "&")
+            // Il disegno monocromatico di Safari non e' il logo, e gli SVG Android non li legge da solo.
+            if ("icon" !in rel || "mask" in rel || href.isEmpty() || href.substringBefore('?').endsWith(".svg", true)) return@mapNotNull null
+            val side = Regex("""(\d+)x\d+""").find(attribute(m.value, "sizes"))?.groupValues?.get(1)?.toIntOrNull()
+            (side ?: if ("apple" in rel) 180 else 16) to href
+        }.sortedByDescending { it.first }.map { it.second }.take(3).toList()
+        return (found + "/favicon.ico").mapNotNull { h -> runCatching { java.net.URL(java.net.URL(page), h).toString() }.getOrNull() }.filter(::playable).distinct()
+    }
+
+    private val LINK = Regex("""<link\b[^>]*>""", RegexOption.IGNORE_CASE)
+
+    private fun attribute(tag: String, name: String): String =
+        Regex("""\b$name\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", RegexOption.IGNORE_CASE).find(tag)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }?.trim().orEmpty()
 
     /** Senza accenti, maiuscole e segni: per confrontare i nomi. */
     fun plain(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).lowercase().filter { it.isLetterOrDigit() }

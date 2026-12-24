@@ -7,7 +7,7 @@
     <string name="radio_all">Tutte</string>
     <string name="radio_search">Cerca</string>
     <string name="radio_search_hint">Cerca fra %1$d stazioni, per nome, provincia o genere</string>
-    <string name="radio_country">Paese delle stazioni</string>
+    <string name="radio_country">Nazioni</string>
     <string name="radio_country_auto">Come Android (%1$s)</string>
     <string name="radio_world">Tutti i paesi</string>
     <string name="radio_pick">Tocca per scegliere una stazione</string>

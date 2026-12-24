@@ -27,6 +27,10 @@ class DebugRadioActivity : Activity() {
             "avanti" -> Radio.step(1)
             "indietro" -> Radio.step(-1)
             "prova" -> RadioDirectory.lists(this, RadioPrefs.country(this)) { l -> dev.openboxauto.radio.RadioCheck.start(this, l?.all.orEmpty().let { a -> intent.getIntExtra("n", 0).let { n -> if (n > 0) a.take(n) else a } }) {} }
+            "loghi" -> RadioDirectory.lists(this, RadioPrefs.country(this)) { l ->
+                val from = intent.getIntExtra("da", 0)
+                l?.all.orEmpty().drop(from).take(intent.getIntExtra("n", 200)).forEach { dev.openboxauto.radio.Radio.art(it) {} }
+            }
             "ferma" -> dev.openboxauto.radio.RadioCheck.stop()
             "spegni" -> Radio.stop("prova")
         }

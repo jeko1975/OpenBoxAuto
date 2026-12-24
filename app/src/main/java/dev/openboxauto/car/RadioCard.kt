@@ -127,6 +127,9 @@ internal object RadioUi {
         setOnClickListener { onClick() }
     }
 
+    /** "IT" → 🇮🇹; "" se non e' una nazione. */
+    fun flag(code: String): String = if (code.length != 2) "" else code.uppercase().map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+
     fun playing(b: ImageView) {
         b.setImageResource(if (Radio.on) R.drawable.ic_radio_pause else R.drawable.ic_radio_play)
         b.contentDescription = b.context.getString(if (Radio.on) R.string.radio_pause else R.string.radio_play)

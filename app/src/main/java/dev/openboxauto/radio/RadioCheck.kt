@@ -79,9 +79,9 @@ object RadioCheck {
 
     fun stop() { handler?.post { finish("fermata") } }
 
-    /** Con internet davvero: un Wi-Fi collegato ma senza uscita non basta. */
-    private fun online() = app?.getSystemService(ConnectivityManager::class.java)?.let { it.getNetworkCapabilities(it.activeNetwork) }
-        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    /** Con internet davvero: un Wi-Fi collegato ma senza uscita non basta. [free]: e senza consumare il traffico dati. */
+    internal fun online(free: Boolean = false) = dev.openboxauto.OpenBoxApp.instance.getSystemService(ConnectivityManager::class.java)?.let { it.getNetworkCapabilities(it.activeNetwork) }
+        ?.let { it.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) && (!free || it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) } == true
 
     private fun finish(why: String?) {
         if (!running) return

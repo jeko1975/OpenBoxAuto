@@ -2252,6 +2252,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           fanno le radio dello stesso sito; poi quelle con lo stesso nome di base; se no «Locali e altre». Dei doppioni di nome si
           tengono le etichette. In Italia 1224 stazioni su 1638 hanno una categoria vera. Qualcuna sara' nel posto sbagliato: le etichette
           le scrive chi vuole.
+        - **Piu' nazioni**: il codice accanto alla ricerca (o l'icona del mondo) apre «Nazioni», «Aggiorna elenco» e «Prova le stazioni»; se ne
+          spuntano quante si vuole. Con piu' di una compare sopra le categorie la fila delle nazioni, e ognuna ha le sue schede; «Preferite» resta
+          una sola, con quelle di tutte. Cerca, voce, aggiornamento e prova valgono per tutte quelle scelte.
+        - **Loghi** (`RadioLogos.kt`): quelli dell'elenco (anche da un doppione della stazione) o, se mancano o non si aprono, l'icona del sito della
+          radio, uno solo per sito; mai quella di Facebook e simili. Si scaricano da soli dopo l'elenco e dopo gli aggiornamenti, solo in Wi-Fi e
+          per le 2000 piu' ascoltate di ogni nazione; coi dati mobili, quando si vedono. In Italia, 24/12: 1293 su 1616 provate (prima circa 770), 20 MB in
+          cache. Chi non ne ha tiene le iniziali; si riprova dopo due settimane o con «Aggiorna elenco».
+        - **Radio e musica si fermano a vicenda** (provato con YouTube Music, nei due versi). Con la scheda Radio accesa la scheda Musica non mostra
+          piu' la radio: resta l'app di musica, da riprendere con un tocco.
         - **Paese ed elenco**: in cima alla scelta i paesi delle lingue dell'app; «Aggiorna elenco» (con la data) lo riscarica subito, se no una volta
           a settimana. Ogni paese scaricato resta in cache. Si scarica a blocchi di 1000, fino alle 5000 piu' ascoltate: solo Stati Uniti e
           Germania ne hanno di piu'. Sul Realme 16 s per gli Stati Uniti, 19 s per la Germania.
@@ -2262,8 +2271,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           l'audio scorra; chi non parte si riprova alla fine con piu' tempo. Tutte, o solo quelle che non vanno. Senza internet si ferma.
           Italia, 24/12, Realme in Wi-Fi: 1606 su 1638 suonano, 32 mute, 6 minuti, 231 MB; delle 32, dal PC 25 non rispondono nemmeno li' e
           7 rispondono senza audio (flusso sparito, certificato non valido, accesso con password). Vale per la rete e il momento della prova.
-        - 15 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
-          DHU: schede, categorie, scorrimento, Stati Uniti, Germania, ritorno all'Italia, aggiornamento, schermo diviso. **Non provato** in auto.
+        - 19 test in `RadioRulesTest` (uno coi dati veri, se `OPENBOX_RADIO_JSON` indica una risposta salvata). Provato il 24/12 sul Realme col
+          DHU: schede, categorie, scorrimento, Stati Uniti, Germania, ritorno all'Italia, aggiornamento, schermo diviso, Italia con Regno Unito e Francia. **Non provato** in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

@@ -7,7 +7,7 @@
     <string name="radio_all">Todas</string>
     <string name="radio_search">Buscar</string>
     <string name="radio_search_hint">Busca entre %1$d emisoras, por nombre, zona o género</string>
-    <string name="radio_country">País de las emisoras</string>
+    <string name="radio_country">Países</string>
     <string name="radio_country_auto">Como Android (%1$s)</string>
     <string name="radio_world">Todos los países</string>
     <string name="radio_pick">Toca para elegir una emisora</string>

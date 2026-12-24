@@ -9,10 +9,12 @@ import dev.openboxauto.R
 import java.text.Collator
 import java.util.Locale
 
-/** Paese dell'elenco, preferiti e ultima radio ascoltata. */
+/** Nazioni degli elenchi, preferiti e ultima radio ascoltata. */
 object RadioPrefs {
     const val KEY_COUNTRY = "radio_country"
     const val KEY_FAVORITES = "radio_favorites"
+    /** Quella che si sta guardando, se sono piu' di una. */
+    private const val KEY_NOW = "radio_country_now"
     private const val KEY_LAST = "radio_last"
 
     private fun prefs(context: Context) = LauncherPrefs.prefs(context)
@@ -26,23 +28,30 @@ object RadioPrefs {
         return (0 until locales.size()).map { locales[it].country }.firstOrNull { it.length == 2 } ?: ""
     }
 
-    private fun chosen(context: Context): String = prefs(context).getString(KEY_COUNTRY, null) ?: RadioRules.AUTO
+    /** Le scelte, separate da virgole ([RadioRules.AUTO] compreso); fino alla 0.30.0 era una sola, si legge uguale. */
+    private fun chosen(context: Context): List<String> = (prefs(context).getString(KEY_COUNTRY, null) ?: RadioRules.AUTO).split(',')
 
-    /** Codice del paese in cui si cerca, "" = tutti. */
-    fun country(context: Context): String = RadioRules.country(chosen(context), systemCountry())
+    /** Le nazioni scelte: codici, "" = tutto il mondo. Mai vuoto. */
+    fun countries(context: Context): List<String> = RadioRules.countries(chosen(context), systemCountry())
 
-    fun setCountry(context: Context, value: String) {
-        prefs(context).edit().apply { if (value == RadioRules.AUTO) remove(KEY_COUNTRY) else putString(KEY_COUNTRY, value) }.apply()
-        Diag.log("Radio: paese ${value.ifEmpty { "di Android" }}")
+    /** Quella che si guarda adesso. */
+    fun country(context: Context): String = countries(context).let { l -> prefs(context).getString(KEY_NOW, null)?.takeIf { it in l } ?: l.first() }
+
+    fun setCountries(context: Context, values: List<String>) {
+        val v = values.joinToString(",")
+        prefs(context).edit().apply { if (v == RadioRules.AUTO) remove(KEY_COUNTRY) else putString(KEY_COUNTRY, v) }.apply()
+        Diag.log("Radio: nazioni ${values.joinToString { it.ifEmpty { "di Android" } }}")
         Radio.changed()
     }
+
+    fun show(context: Context, code: String) { prefs(context).edit().putString(KEY_NOW, code).apply(); Radio.changed() }
 
     fun countryName(code: String): String =
         if (code.isEmpty()) dev.openboxauto.tr(R.string.radio_world) else Locale("", code).getDisplayCountry(Locale.getDefault())
 
     /** La scelta in vigore, per le impostazioni; con la data dell'elenco, se c'e', o la prova in corso. */
     fun countryLabel(context: Context): String = if (RadioCheck.running) context.getString(R.string.radio_check_running, RadioCheck.done, RadioCheck.total, RadioCheck.mute)
-        else listOfNotNull(choices(context).let { (list, i) -> list[i].second },
+        else listOfNotNull(choices(context).let { (list, on) -> list.filterIndexed { i, _ -> on[i] }.joinToString { it.second } },
         listDate(context)?.let { context.getString(R.string.radio_list_of, it) }).joinToString(" · ")
 
     /** Il giorno in cui e' stato scaricato l'elenco in uso. */
@@ -52,15 +61,16 @@ object RadioPrefs {
     /** I paesi delle lingue dell'app: in cima alla scelta. */
     private val MAIN = listOf("IT", "GB", "US", "FR", "DE", "ES")
 
-    /** Le scelte: come Android, i paesi delle lingue dell'app, tutti, poi gli altri per nome. Con l'indice di quella in vigore. */
-    fun choices(context: Context): Pair<List<Pair<String, String>>, Int> {
+    /** Le scelte: come Android, i paesi delle lingue dell'app, tutti, poi gli altri per nome. Con quelle in vigore. */
+    fun choices(context: Context): Pair<List<Pair<String, String>>, BooleanArray> {
         val order = Collator.getInstance()
         val auto = RadioRules.country(RadioRules.AUTO, systemCountry())
         val list = listOf(RadioRules.AUTO to context.getString(R.string.radio_country_auto, countryName(auto))) +
             MAIN.map { it to countryName(it) } +
             (RadioRules.WORLD to context.getString(R.string.radio_world)) +
             (Locale.getISOCountries().toList() - MAIN).map { it to countryName(it) }.sortedWith { a, b -> order.compare(a.second, b.second) }
-        return list to list.indexOfFirst { it.first == chosen(context) }.coerceAtLeast(0)
+        val now = chosen(context)
+        return list to BooleanArray(list.size) { list[it].first in now }
     }
 
     // Letti ogni secondo dalla scheda: il JSON si rilegge solo se cambia.
