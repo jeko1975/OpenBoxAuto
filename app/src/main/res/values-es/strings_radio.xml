@@ -85,4 +85,14 @@
     <string name="radio_listen">Escucha</string>
     <string name="radio_auto_resume">Seguir sola en el coche, si sonaba al desconectarse</string>
     <string name="radio_waiting_net">Espero la red…</string>
+    <string name="radio_light">Versión más ligera con poca red, si la emisora la tiene</string>
+    <string name="radio_net_weak">Red débil: versión ligera a %1$d kbit/s</string>
+    <string name="radio_net_good">La red aguanta: vuelvo a %1$d kbit/s</string>
+    <string name="radio_kbit">%1$d kbit/s</string>
+    <string name="radio_data">Datos: hoy %1$s, este mes %2$s</string>
+    <string name="radio_data_title">Datos usados por la radio</string>
+    <string name="radio_data_text">Hoy: %1$s, de ellos %2$s con datos móviles.
+Este mes: %3$s, de ellos %4$s con datos móviles.
+
+Son los bytes recibidos de verdad: escucha, prueba de emisoras, listas y logos.</string>
 </resources>

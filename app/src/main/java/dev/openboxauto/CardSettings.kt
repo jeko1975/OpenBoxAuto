@@ -730,6 +730,9 @@ object CardSettings {
         }
         // Avvia o ferma: quello che dice la riga, anche se intanto la prova e' finita.
         rows += a.getString(if (testing) R.string.radio_check_stop else R.string.radio_check) to { if (testing) dev.openboxauto.radio.RadioCheck.stop() else checkRadios(a) }
+        rows += dev.openboxauto.radio.RadioData.label(a) to {
+            AlertDialog.Builder(a).setTitle(R.string.radio_data_title).setMessage(dev.openboxauto.radio.RadioData.detail(a)).setPositiveButton(android.R.string.ok, null).show()
+        }
         AlertDialog.Builder(a)
             .setTitle(prefs.countries(a).joinToString { prefs.countryName(it) })
             .setItems(rows.map { it.first }.toTypedArray()) { _, which -> rows[which].second() }
@@ -740,8 +743,10 @@ object CardSettings {
     /** Come si comporta la radio in viaggio: interruttori, di base spenti. */
     private fun chooseRadioListening(a: Activity) {
         val resume = dev.openboxauto.radio.RadioResume
+        val light = dev.openboxauto.radio.RadioLight
         val rows = listOf<Triple<Int, Boolean, (Boolean) -> Unit>>(
             Triple(R.string.radio_auto_resume, resume.enabled(a)) { resume.enable(a, it) },
+            Triple(R.string.radio_light, light.enabled(a)) { light.enable(a, it) },
         )
         AlertDialog.Builder(a)
             .setTitle(R.string.radio_listen)

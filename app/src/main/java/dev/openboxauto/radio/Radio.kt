@@ -18,20 +18,20 @@ import androidx.annotation.StringRes
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import dev.openboxauto.Diag
 import dev.openboxauto.OpenBoxApp
 import dev.openboxauto.R
@@ -45,7 +45,8 @@ import kotlin.concurrent.thread
  * i tasti del volante, la scheda Musica, l'autoradio Bluetooth e l'assistente.
  *
  * E' una diretta: in pausa si stacca (niente dati consumati) e ripartendo riprende da adesso. Se cade la rete finisce
- * quello che ha gia' ricevuto e intanto riprova, per [GIVE_UP_MS]. Si usa dal thread principale.
+ * quello che ha gia' ricevuto e intanto riprova sotto ([RadioRetry]), per [GIVE_UP_MS]; se la rete non regge passa alla
+ * versione leggera della stessa stazione ([RadioLight]), se si vuole e se c'e'. Si usa dal thread principale.
  */
 @OptIn(UnstableApi::class)
 object Radio {
@@ -57,6 +58,11 @@ object Radio {
     private const val GIVE_UP_MS = 5 * 60_000L
     /** Se la radio non e' mai partita si rinuncia prima: quasi sempre e' lei che non trasmette. */
     private const val GIVE_UP_START_MS = 25_000L
+    /** Se la versione leggera non parte in tanto, si torna alla solita. */
+    private const val LIGHT_START_MS = 15_000L
+    private const val NOTE_MS = 10_000L
+    /** Le HLS hanno gia' pronti gli ultimi pezzi: si parte da cosi' indietro e la scorta c'e' subito. */
+    private const val HLS_BEHIND_MS = 45_000L
 
     var state = State.OFF
         private set
@@ -93,6 +99,27 @@ object Radio {
     private var netWorks = false
     private val retry = Runnable { connect() }
 
+    /** Da dove arriva davvero il suono: la stazione, o la sua versione leggera. */
+    private var source: Station? = null
+    private var sourceSince = 0L
+    /** La versione leggera in uso, se la rete non regge quella scelta. */
+    val light: Station? get() = source?.takeIf { on && it.url != station?.url }
+    /** Questo collegamento ha gia' suonato: da qui in poi se cade si riprende in coda. Letto anche da chi scarica. */
+    @Volatile private var fed = false
+    /** Collegamento numero: un titolo arrivato tardi non e' di quello dopo. */
+    private var turn = 0
+    private var judge = NetJudge()
+    @Volatile private var stalls = 0
+    private var noLight = false
+    private var asking = false
+    /** La partenza da indietro di una HLS non e' andata: si parte dal bordo, come fa Media3. */
+    private var edge = false
+    private val titles = TitleLine()
+    /** Che cosa e' appena successo alla rete, da dire a schermo per un po'. */
+    private var note: Int? = null
+    private var noteUntil = 0L
+    private val tick = Runnable { tick() }
+
     val on: Boolean get() = state == State.PLAYING || state == State.CONNECTING
 
     // ---- comandi ----
@@ -108,6 +135,12 @@ object Radio {
         refreshed = false
         netWorks = false
         problem = null
+        source = s
+        judge = NetJudge()
+        stalls = 0
+        noLight = false
+        edge = false
+        note = null
         pausedBy = null
         main.removeCallbacks(retry)
         Diag.log("Radio: ${s.name} (${if (s.hls) "HLS" else s.quality})")
@@ -170,18 +203,27 @@ object Radio {
 
     // ---- riproduttore ----
 
-    internal fun sources() = DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
-        .setUserAgent(RadioDirectory.agent).setAllowCrossProtocolRedirects(true)
-        .setConnectTimeoutMs(10_000).setReadTimeoutMs(10_000))
+    private val http = DefaultHttpDataSource.Factory().setUserAgent(RadioDirectory.agent).setAllowCrossProtocolRedirects(true)
+        .setConnectTimeoutMs(10_000).setReadTimeoutMs(10_000).setTransferListener(RadioData.listener)
+
+    /** Per la prova delle stazioni: il lettore com'e'. */
+    internal fun sources() = DefaultMediaSourceFactory(http)
 
     internal fun item(s: Station): MediaItem =
         MediaItem.Builder().setUri(Uri.parse(s.url)).apply { if (s.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }.build()
 
+    private fun stream(s: Station): MediaSource {
+        val policy = RadioRetry(s.hls) { fed }
+        val n = ++turn
+        if (s.hls) return HlsMediaSource.Factory(http).setLoadErrorHandlingPolicy(policy).createMediaSource(
+            if (edge) item(s) else item(s).buildUpon().setLiveConfiguration(MediaItem.LiveConfiguration.Builder()
+                .setTargetOffsetMs(HLS_BEHIND_MS).setMinPlaybackSpeed(1f).setMaxPlaybackSpeed(1f).build()).build())
+        return ProgressiveMediaSource.Factory({ LiveSource(http.createDataSource()) { t -> main.post { if (n == turn) heard(t) } } }, LiveExtractors)
+            .setLoadErrorHandlingPolicy(policy).createMediaSource(item(s))
+    }
+
     private fun openPlayer(): ExoPlayer = player ?: ExoPlayer.Builder(app, WithBeat(app))
-        .setMediaSourceFactory(sources())
-        // Mezzo minuto da parte: passa sopra a una galleria corta, se la radio lo manda.
-        .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 60_000, 1_500, 3_000)
-            .setPrioritizeTimeOverSizeThresholds(true).build())
+        .setLoadControl(RadioLoad { stalls })
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -195,9 +237,12 @@ object Radio {
     }
 
     private fun connect() {
-        val s = station ?: return
+        val s = source ?: return
+        fed = false
+        sourceSince = SystemClock.elapsedRealtime()
+        titles.clear()
         val p = openPlayer()
-        p.setMediaItem(item(s))
+        p.setMediaSource(stream(s))
         p.prepare()
         p.play()
     }
@@ -206,8 +251,17 @@ object Radio {
         override fun onPlaybackStateChanged(s: Int) {
             if (!on) return
             when (s) {
-                Player.STATE_BUFFERING -> { if (silentSince == 0L) silentSince = SystemClock.elapsedRealtime(); set(State.CONNECTING) }
-                Player.STATE_READY -> { silentSince = 0L; tries = 0; everPlayed = true; station?.let(RadioHealth::works); set(State.PLAYING) }
+                Player.STATE_BUFFERING -> {
+                    if (silentSince == 0L) silentSince = SystemClock.elapsedRealtime()
+                    if (fed) stall()
+                    set(State.CONNECTING)
+                }
+                Player.STATE_READY -> {
+                    if (fed) Diag.log("Radio: riparte dopo ${(SystemClock.elapsedRealtime() - silentSince) / 1000} s, scorta ${reserve() / 1000} s")
+                    silentSince = 0L; tries = 0; everPlayed = true; fed = true
+                    if (light == null) station?.let(RadioHealth::works)
+                    set(State.PLAYING)
+                }
                 Player.STATE_ENDED -> again("flusso finito")
             }
         }
@@ -223,19 +277,108 @@ object Radio {
                 pause(if (other) By.OTHER_APP else By.NOISY)
             }
         }
+    }
 
-        override fun onMetadata(metadata: Metadata) {
-            for (i in 0 until metadata.length()) (metadata[i] as? IcyInfo)?.let { info ->
-                val t = RadioRules.song(info.title)
-                if (t != song && on) { song = t; publish() }
-            }
+    /** Un titolo appena scaricato: si mostra quando ci arriva il suono. */
+    private fun heard(raw: String) {
+        titles.add(player?.bufferedPosition ?: return, RadioRules.song(raw))
+        showTitle()
+    }
+
+    private fun showTitle() {
+        val t = titles.at(player?.currentPosition ?: return) ?: return
+        if (t != song && on) { song = t; publish() }
+    }
+
+    /** Suono gia' ricevuto e non ancora uscito, in ms. */
+    private fun reserve() = player?.let { it.bufferedPosition - it.currentPosition } ?: 0
+
+    // ---- rete debole ----
+
+    private fun stall() {
+        val now = SystemClock.elapsedRealtime()
+        val down = judge.stall(now)
+        stalls = judge.recent(now)
+        Diag.log("Radio: scorta finita ($stalls)")
+        if (down) goLight()
+    }
+
+    /** Una connessione caduta mentre suona (dal thread che scarica). */
+    internal fun dropped(e: Exception, n: Int) {
+        if (n == 1 || n % 5 == 0) Diag.log("Radio: connessione caduta (${e.message?.take(80)}), riprovo sotto ($n)")
+    }
+
+    /** Ogni secondo, solo finche' suona. */
+    private fun tick() {
+        main.removeCallbacks(tick)
+        if (!on) return
+        main.postDelayed(tick, 1000)
+        val now = SystemClock.elapsedRealtime()
+        stalls = judge.recent(now)
+        showTitle()
+        if (note != null && now > noteUntil) { note = null; publish() }
+        if (everPlayed && silentSince > 0 && now - silentSince > GIVE_UP_MS) return fail()
+        if (light != null) {
+            if (!fed && now - sourceSince > LIGHT_START_MS) { Diag.log("Radio: la versione leggera non parte"); noLight = true; use(station ?: return, null) }
+            else if (state == State.PLAYING && judge.steady(now)) goBest()
+        } else if (state == State.PLAYING) judge.fine(now)
+        else if (everPlayed && !noLight && !asking && silentSince > 0 && judge.long(now - silentSince, true) && RadioCheck.online()) goLight()
+    }
+
+    private fun goLight() {
+        val s = station ?: return
+        if (noLight || asking || light != null || !RadioLight.enabled(app)) return
+        asking = true
+        RadioLight.find(app, s) { found ->
+            asking = false
+            if (station?.id != s.id || !on) return@find
+            if (found == null) { noLight = true; Diag.log("Radio: nessuna versione leggera di ${s.name}"); return@find }
+            Diag.log("Radio: rete debole, da ${s.bitrate} a ${found.bitrate} kbit/s (${found.name})")
+            judge.light(SystemClock.elapsedRealtime())
+            use(found, R.string.radio_net_weak)
         }
+    }
+
+    private fun goBest() {
+        val s = station ?: return
+        if (asking) return
+        asking = true
+        RadioLight.probe(s) { ok ->
+            asking = false
+            if (station?.id != s.id || light == null) return@probe
+            val now = SystemClock.elapsedRealtime()
+            if (!ok) { judge.notYet(now); return@probe }
+            Diag.log("Radio: la rete regge, torno a ${s.bitrate} kbit/s")
+            judge.best(now)
+            use(s, R.string.radio_net_good)
+        }
+    }
+
+    /** Cambia versione della stazione che suona, e lo dice. */
+    private fun use(s: Station, say: Int?) {
+        source = s
+        note = say
+        noteUntil = SystemClock.elapsedRealtime() + NOTE_MS
+        if (silentSince == 0L) silentSince = SystemClock.elapsedRealtime()
+        tries = 0
+        main.removeCallbacks(retry)
+        set(State.CONNECTING)
+        connect()
+    }
+
+    /** Il brano, e se la rete e' debole con che versione si ascolta. */
+    fun text(context: Context): String {
+        val kbit = source?.bitrate ?: 0
+        note?.let { return context.getString(it, kbit) }
+        val s = song.ifEmpty { context.getString(R.string.radio_on_air) }
+        return if (light == null) s else context.getString(R.string.radio_kbit, kbit) + " · " + s
     }
 
     private fun again(why: String) {
         val now = SystemClock.elapsedRealtime()
         if (silentSince == 0L) silentSince = now
         tries++
+        if (!fed && source?.hls == true) edge = true
         Diag.log("Radio: $why, riprovo ($tries)")
         if (now - silentSince > if (everPlayed) GIVE_UP_MS else GIVE_UP_START_MS) return fail()
         set(State.CONNECTING)
@@ -255,6 +398,7 @@ object Radio {
                 netWorks = answer.isSuccess
                 if (now != null && now.url != old.url) {
                     Diag.log("Radio: indirizzo nuovo per ${old.name}")
+                    if (source?.url == old.url) source = now
                     station = now
                     RadioPrefs.refresh(app, now)
                     RadioPrefs.setLast(app, now)
@@ -278,6 +422,8 @@ object Radio {
     private fun set(s: State) {
         val was = state
         state = s
+        main.removeCallbacks(tick)
+        if (on) main.postDelayed(tick, 1000)
         if (was != s) { RadioService.stateChanged(); RadioResume.radioChanged() }
         publish()
     }

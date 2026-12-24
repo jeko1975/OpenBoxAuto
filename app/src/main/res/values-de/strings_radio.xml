@@ -85,4 +85,14 @@
     <string name="radio_listen">Wiedergabe</string>
     <string name="radio_auto_resume">Im Auto von selbst weiterspielen, wenn es beim Trennen lief</string>
     <string name="radio_waiting_net">Warte auf das Netz…</string>
+    <string name="radio_light">Sparsamere Version bei schwachem Netz, wenn der Sender eine hat</string>
+    <string name="radio_net_weak">Schwaches Netz: sparsame Version, %1$d kbit/s</string>
+    <string name="radio_net_good">Netz wieder gut: %1$d kbit/s</string>
+    <string name="radio_kbit">%1$d kbit/s</string>
+    <string name="radio_data">Daten: heute %1$s, diesen Monat %2$s</string>
+    <string name="radio_data_title">Datenverbrauch des Radios</string>
+    <string name="radio_data_text">Heute: %1$s, davon %2$s über mobile Daten.
+Diesen Monat: %3$s, davon %4$s über mobile Daten.
+
+Tatsächlich empfangen: Hören, Sendertest, Listen und Logos.</string>
 </resources>

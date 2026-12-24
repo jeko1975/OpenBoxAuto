@@ -139,6 +139,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
   Under «Listening» (all off by default): it can resume by itself in the car, only if it was playing when the car disconnected and
   nothing else is playing;
+  with a weak network it can switch to a lighter version of the same station, when the list has one, and says so. The menu also shows the
+  data used by the radio today and this month.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
   [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told
   what you listen to, except when a station stops answering and the app asks for its new address; the text you search leaves the

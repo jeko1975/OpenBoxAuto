@@ -39,8 +39,8 @@ internal object RadioRules {
     /** La risposta dell'elenco; le radio ripetute con lo stesso nome restano una volta, la piu' ascoltata. */
     fun parse(json: String): List<Station> = LinkedHashMap<String, Station>().also { parse(json, it) }.values.toList()
 
-    /** Aggiunge a [seen] un blocco della risposta, e a [ids] tutte le voci, doppioni compresi; torna quante erano. */
-    fun parse(json: String, seen: LinkedHashMap<String, Station>, ids: MutableSet<String> = HashSet()): Int {
+    /** Aggiunge a [seen] un blocco della risposta, e a [ids] e [every] tutte le voci, doppioni compresi; torna quante erano. */
+    fun parse(json: String, seen: LinkedHashMap<String, Station>, ids: MutableSet<String> = HashSet(), every: MutableList<Station> = ArrayList()): Int {
         val a = JSONArray(json)
         (0 until a.length()).forEach { i ->
             val o = a.optJSONObject(i) ?: return@forEach
@@ -51,15 +51,17 @@ internal object RadioRules {
             val tags = o.optString("tags").trim()
             val key = plain(name) + "/" + o.optString("countrycode")
             val logo = o.optString("favicon").trim().takeIf(::playable) ?: ""
+            val s = Station(id, name, url, o.optInt("hls") == 1 || url.substringBefore('?').endsWith(".m3u8", true),
+                logo, o.optString("countrycode"), o.optString("state").trim(),
+                o.optString("codec"), o.optInt("bitrate"), tags, site(o.optString("homepage")))
+            every += s
             // Di un doppione si tengono le etichette, e il logo e il sito se mancavano: spesso li ha solo lui.
             seen[key]?.let {
                 seen[key] = it.copy(tags = listOf(it.tags, tags).filter(String::isNotEmpty).joinToString(","),
-                    logo = it.logo.ifEmpty { logo }, site = it.site.ifEmpty { site(o.optString("homepage")) })
+                    logo = it.logo.ifEmpty { logo }, site = it.site.ifEmpty { s.site })
                 return@forEach
             }
-            seen[key] = Station(id, name, url, o.optInt("hls") == 1 || url.substringBefore('?').endsWith(".m3u8", true),
-                logo, o.optString("countrycode"), o.optString("state").trim(),
-                o.optString("codec"), o.optInt("bitrate"), tags, site(o.optString("homepage")))
+            seen[key] = s
         }
         return a.length()
     }
@@ -116,4 +118,20 @@ internal object RadioRules {
 
     /** Attesa prima del tentativo [n] (da 1): 1, 2, 4, 8 e poi 15 secondi. */
     fun retryMs(n: Int): Long = minOf(1000L shl (n - 1).coerceIn(0, 4), 15_000L)
+}
+
+/** I titoli dei brani e da che punto del suono valgono: arrivano con quello che si scarica, si mostrano con quello che si sente. */
+internal class TitleLine {
+    private val list = ArrayDeque<Pair<Long, String>>()
+
+    fun clear() = list.clear()
+
+    fun add(at: Long, text: String) {
+        if (list.lastOrNull()?.second == text) return
+        list += at to text
+        if (list.size > 200) list.removeFirst()
+    }
+
+    /** Quello che si sente a [position]; prima di tutti vale il primo, null se non ce n'e'. */
+    fun at(position: Long): String? = (list.lastOrNull { it.first <= position } ?: list.firstOrNull())?.second
 }

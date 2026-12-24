@@ -96,7 +96,7 @@ internal object RadioUi {
 
     /** Il brano in onda, o a che punto e' il collegamento. */
     fun status(context: Context): String = if (dev.openboxauto.radio.RadioResume.waiting) context.getString(R.string.radio_waiting_net) else when (Radio.state) {
-        Radio.State.PLAYING -> Radio.song.ifEmpty { context.getString(R.string.radio_on_air) }
+        Radio.State.PLAYING -> Radio.text(context)
         Radio.State.CONNECTING -> context.getString(R.string.radio_connecting)
         Radio.State.PAUSED -> context.getString(R.string.radio_paused)
         Radio.State.FAILED -> context.getString(Radio.problem ?: R.string.radio_not_answering)

@@ -85,4 +85,14 @@
     <string name="radio_listen">Listening</string>
     <string name="radio_auto_resume">Resume by itself in the car, if it was playing when the car disconnected</string>
     <string name="radio_waiting_net">Waiting for the internet…</string>
+    <string name="radio_light">Lighter version when the network is weak, if the station has one</string>
+    <string name="radio_net_weak">Weak network: lighter version, %1$d kbit/s</string>
+    <string name="radio_net_good">Network is good again: %1$d kbit/s</string>
+    <string name="radio_kbit">%1$d kbit/s</string>
+    <string name="radio_data">Data: %1$s today, %2$s this month</string>
+    <string name="radio_data_title">Data used by the radio</string>
+    <string name="radio_data_text">Today: %1$s, of which %2$s on mobile data.
+This month: %3$s, of which %4$s on mobile data.
+
+Counted as received: listening, station test, lists and logos.</string>
 </resources>

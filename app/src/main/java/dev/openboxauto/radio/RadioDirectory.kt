@@ -90,15 +90,17 @@ object RadioDirectory {
         val t0 = System.currentTimeMillis()
         val found = LinkedHashMap<String, Station>()
         val ids = HashSet<String>()
+        val every = ArrayList<Station>()
         var offset = 0
         do {
-            val n = RadioRules.parse(get(RadioRules.query(country, offset = offset)), found, ids)
+            val n = RadioRules.parse(get(RadioRules.query(country, offset = offset)), found, ids, every)
             offset += n
         } while (country.isNotEmpty() && n == RadioRules.PAGE && offset < RadioRules.MOST)
         val l = found.values.toList()
         if (l.isEmpty()) throw IOException("elenco vuoto ($country)")
         file(context, country).writeText(Station.write(l))
         RadioHealth.prune(country, ids)
+        RadioLight.save(context, country, every)
         File(context.cacheDir, "radio_${country.ifEmpty { "world" }}.json").delete() // quello della 0.30.0
         Diag.log("Radio: ${l.size} stazioni (${country.ifEmpty { "mondo" }}) in ${System.currentTimeMillis() - t0} ms")
         return keep(country, StationList(l), System.currentTimeMillis() + FRESH_MS)
@@ -154,8 +156,9 @@ object RadioDirectory {
             c.connectTimeout = 7000
             c.readTimeout = 20_000
             c.setRequestProperty("User-Agent", agent)
+            RadioData.ask(c)
             if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
-            return c.inputStream.bufferedReader().use { it.readText() }
+            return RadioData.body(c).bufferedReader().use { it.readText() }
         } finally { c.disconnect() }
     }
 }

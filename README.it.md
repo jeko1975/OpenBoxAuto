@@ -2315,6 +2315,18 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Test `RadioResumeTest`. Provato il 24/12 sul Realme col DHU: app reinstallata con l'auto collegata; con lo
           scollegamento simulato, connessione che balla, pausa a mano, altra musica, stazione che non risponde. **Non provati**: in auto,
           una telefonata vera, il telefono senza nessuna rete.
+      - **La radio regge meglio con poca rete, e conta i dati** (`radio/RadioStream.kt`, `RadioLight.kt`, `RadioData.kt`).
+        - **Scorta**: se il flusso cade si continua a sentire quella che c'e' mentre si riapre sotto; prima si buttava. Riaprendo si puo' risentire
+          qualche secondo. Le stazioni HLS partono 45 secondi indietro. Dopo un vuoto si riparte con 3, 6 o 10 secondi da parte. Avvio non
+          peggiorato: mediana di 25 stazioni 1,1-1,3 s, prima 1,3.
+        - **Versione leggera** («Ascolto», di base spento): dopo un vuoto passa a un flusso piu' leggero della stessa stazione, e a schermo si legge
+          «64 kbit/s». Vale solo se nell'elenco ce n'e' uno con stesso nome di base, stesso sito e stessa nazione (Italia: 19 stazioni, Francia 113);
+          si sa dal primo aggiornamento dell'elenco in poi. Torna alla migliore dopo 3 minuti senza vuoti, misurando prima la rete; se inciampa
+          di nuovo l'attesa raddoppia, fino a 24 minuti.
+        - **Dati**: nel menu della radio, oggi e mese, coi dati mobili a parte. Sono i byte arrivati per ascolto, prove, elenchi e loghi.
+        - Test `RadioNetTest`. Provato il 24/12 sul Realme col DHU, con una radio finta sul PC: flusso tagliato, muto per 12 e 35 secondi, lento, passaggio
+          alla leggera e ritorno. Il conto e' vicino a quello di Android, che ci mette anche le intestazioni. **Non provati**: in auto con una rete
+          debole vera, il passaggio con una stazione vera, i dati mobili.
       - **Navigazione animata anche senza un viaggio** (`car/NavIdle.kt`, `NavStyleView`, `NavArrowView`): la scena e' quella dello stile scelto, in
         attesa. Classico: il puntatore cerca la strada, con la sua onda; Insegna: prova le svolte, con un riflesso e le frecce che corrono;
         Avvicinamento: una scia gira nell'anello; Strada: curva piano verso un segnaposto; Display: la luce va e torna sulle tacche. I due

@@ -159,6 +159,7 @@ internal object RadioLogos {
                 c.connectTimeout = 5000
                 c.readTimeout = 5000
                 c.instanceFollowRedirects = false
+                RadioData.ask(c)
                 c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) ${RadioDirectory.agent}")
                 val code = c.responseCode
                 if (code in 300..399) {
@@ -168,7 +169,7 @@ internal object RadioLogos {
                 if (code != 200) return null
                 val out = ByteArrayOutputStream()
                 val b = ByteArray(8192)
-                c.inputStream.use { i ->
+                RadioData.body(c).use { i ->
                     while (true) {
                         val n = i.read(b)
                         if (n < 0) break
