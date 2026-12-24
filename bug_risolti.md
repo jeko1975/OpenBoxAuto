@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-24 — Minima e massima spezzate su due righe nella scheda Meteo (commit 27b62db)
+
+- **Sintomo**: negli stili «grande» e «minimale», con una descrizione lunga, si leggeva «27°/» e sotto «29°».
+- **Causa**: Android va a capo anche dopo una barra.
+- **Correzione**: `TempUnit.range` mette attorno alla barra due caratteri invisibili (U+2060) che lo vietano: se non c'e'
+  posto scendono insieme. Vale per la scheda e per le anteprime degli stili.
+- **Prova**: Realme (Android 11) sul DHU, cinque stili: sempre insieme, nessun segno visibile. Test
+  `TemperatureTest.minimaEMassimaInsieme`.
+
 ## 2026-12-24 — Col telefono bloccato la tastiera non si vedeva nelle app sull'auto (commit f544f7d)
 
 - **Sintomo**: sul Pixel 7 bloccato, toccando un campo in un'app il cursore c'era ma la tastiera no; nel cruscotto si'.
