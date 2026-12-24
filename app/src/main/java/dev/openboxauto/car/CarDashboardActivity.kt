@@ -2037,9 +2037,9 @@ open class CarDashboardActivity : Activity() {
         }
         weatherIcon?.let { it.visibility = View.VISIBLE; it.setWeather(w.code, w.isDay) }
         val unit = dev.openboxauto.Temperature.unit(this)
-        weatherMain?.text = unit.cardDegrees(w.temperature)
+        weatherMain?.text = unit.degrees(w.temperature)
         weatherSub?.text = listOfNotNull(
-            w.description, "${unit.cardDegrees(w.min)}/${unit.cardDegrees(w.max)}", w.place
+            w.description, "${unit.degrees(w.min)}/${unit.degrees(w.max)}", w.place
         ).joinToString(" · ")
         // Vecchio (senza rete): prima di tutto di quando e', in ambra come nella schermata Meteo.
         weatherSubColor = weatherSubColor ?: weatherSub?.textColors
@@ -2065,7 +2065,7 @@ open class CarDashboardActivity : Activity() {
                     addView(WeatherIconView(context).apply { setWeather(h.code, h.isDay) },
                         LinearLayout.LayoutParams(dp(weatherHourIcon), dp(weatherHourIcon)).apply { rightMargin = dp(3) })
                     addView(TextView(context).apply {
-                        text = unit.cardDegrees(h.temperature)
+                        text = unit.degrees(h.temperature)
                         // Pioggia probabile: temperatura in azzurro.
                         setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
                         textSize = weatherHourText

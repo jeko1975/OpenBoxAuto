@@ -2117,6 +2117,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         °F, Regno Unito e Italia in °C.
         - **Un formato solo**: schede, schermata Meteo, quadro OBD in tutti gli stili, K.I.T.T., avvisi scritti e a voce, storico
           guasti, grafici delle registrazioni, rapporto PDF. Un test cerca nel codice i «°C» scritti a mano altrove.
+        - **Un arrotondamento solo**: al grado piu' vicino, il mezzo grado verso l'alto. Prima la scheda Meteo in °C tagliava i
+          decimali (5,8 → 5, mentre la schermata Meteo scriveva 6) e a -10,5 l'avviso ghiaccio diceva -11 e il meteo -10. Le
+          soglie si confrontano sempre col valore letto, decimali compresi: gli avvisi scattano quando scattavano prima.
         - **La conversione e' solo in uscita**: soglie, registri, storico, registrazioni e backup restano in Celsius. Il CSV
           e' uguale a prima, in °C, con l'unita' nell'intestazione.
         - **Soglie**: in °F il ghiaccio va da 32 a 40, il liquido da 210 a 250. Cambiare unita' non le sposta: 40 °F

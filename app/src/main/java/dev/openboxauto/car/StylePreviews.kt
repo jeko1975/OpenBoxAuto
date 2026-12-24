@@ -246,8 +246,8 @@ object StylePreviews {
         }
         icon?.setWeather(w.code, w.isDay)
         val unit = dev.openboxauto.Temperature.unit(c)
-        main?.text = unit.cardDegrees(w.temperature)
-        sub?.text = listOf(w.description, "${unit.cardDegrees(w.min)}/${unit.cardDegrees(w.max)}").joinToString(" · ")
+        main?.text = unit.degrees(w.temperature)
+        sub?.text = listOf(w.description, "${unit.degrees(w.min)}/${unit.degrees(w.max)}").joinToString(" · ")
         hours?.let { row ->
             val now = if (hourNow) listOf(Weather.Hour(c.getString(R.string.info_weather_now), w.temperature, w.code, -1, w.isDay)) else emptyList()
             (now + w.hours).forEach { h ->
@@ -264,7 +264,7 @@ object StylePreviews {
                         addView(WeatherIconView(c).apply { setWeather(h.code, h.isDay) },
                             LinearLayout.LayoutParams(c.dp(hourIcon), c.dp(hourIcon)).apply { rightMargin = c.dp(3) })
                         addView(TextView(c).apply {
-                            text = unit.cardDegrees(h.temperature)
+                            text = unit.degrees(h.temperature)
                             setTextColor(if (h.rain >= 40) 0xFF8CC8FF.toInt() else Color.WHITE)
                             textSize = hourText
                             if (hourNow) gravity = Gravity.CENTER

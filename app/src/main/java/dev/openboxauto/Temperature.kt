@@ -22,13 +22,17 @@ enum class TempUnit(val symbol: String) {
 
     fun from(celsius: Double): Double = if (this == FAHRENHEIT) celsius * 9 / 5 + 32 else celsius
 
-    /** Gradi interi. */
+    /**
+     * Gradi interi: il piu' vicino, il mezzo grado verso l'alto (-10,5 → -10). E' l'unico arrotondamento
+     * agli interi: schede, schermata Meteo, avvisi e voce scrivono lo stesso numero.
+     */
     fun whole(celsius: Double): Int = from(celsius).roundToInt()
 
     /** "212": solo il numero, nel formato della lingua. */
     fun number(celsius: Double, decimals: Int = 0): String {
+        if (decimals == 0) return String.format(Locale.getDefault(), "%d", whole(celsius))
         val v = from(celsius)
-        // Poco sotto zero si leggerebbe "-0".
+        // Poco sotto zero si leggerebbe "-0,0".
         return String.format(Locale.getDefault(), "%.${decimals}f", if (abs(v) < 0.5 * 10.0.pow(-decimals)) 0.0 else v)
     }
 
@@ -37,9 +41,6 @@ enum class TempUnit(val symbol: String) {
 
     /** "72°": per il meteo, dove l'unita' si capisce da sola. */
     fun degrees(celsius: Double): String = "${whole(celsius)}°"
-
-    /** Come [degrees] nelle schede del cruscotto, che i Celsius li hanno sempre troncati e cosi' restano. */
-    fun cardDegrees(celsius: Double): String = if (this == FAHRENHEIT) degrees(celsius) else "${celsius.toInt()}°"
 
     /** Gradi da dire a voce, da soli in una frase: "110 gradi", "230 gradi Fahrenheit". */
     fun spoken(celsius: Double): String =

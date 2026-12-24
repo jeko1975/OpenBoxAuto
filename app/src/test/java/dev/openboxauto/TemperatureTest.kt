@@ -62,11 +62,24 @@ class TemperatureTest {
         assertEquals("-1 °F", FAHRENHEIT.text(-18.2))
     }
 
-    /** In Celsius le schede scrivono come hanno sempre fatto: gradi troncati. */
-    @Test fun leSchedeInCelsiusNonCambiano() {
-        for (c in listOf(8.7, 0.4, -0.7, -3.6, 21.0)) assertEquals("${c.toInt()}°", CELSIUS.cardDegrees(c))
-        assertEquals("48°", FAHRENHEIT.cardDegrees(8.7))
-        assertEquals("31°", FAHRENHEIT.cardDegrees(-0.7))
+    @Test fun gradoPiuVicino() {
+        for ((c, n) in listOf(5.8 to 6, 5.5 to 6, 5.4 to 5, 0.5 to 1, 0.4 to 0, -0.4 to 0, -0.5 to 0, -0.7 to -1, -3.6 to -4, -10.4 to -10, -10.5 to -10, -10.6 to -11))
+            assertEquals("$c", "$n°", CELSIUS.degrees(c))
+        assertEquals("48°", FAHRENHEIT.degrees(8.7))
+        assertEquals("31°", FAHRENHEIT.degrees(-0.7))
+    }
+
+    /** Meteo, avvisi e voce dicono lo stesso numero, anche sul mezzo grado e sotto zero. */
+    @Test fun unSoloArrotondamento() {
+        trForTests = { _, args -> args.joinToString(" ") }
+        for (u in TempUnit.entries) for (i in -450..1300) {
+            val c = i / 10.0
+            val n = u.whole(c).toString()
+            assertEquals("$c", "$n°", u.degrees(c))
+            assertEquals("$c", "$n ${u.symbol}", u.text(c))
+            assertEquals("$c", "$n ${u.symbol}", ObdAlerts.value(ObdAlert(ObdAlertKind.ICE, c, source = TempSource.WEATHER), u))
+            assertEquals("$c", n, u.spoken(c))
+        }
     }
 
     /** Un margine di 5 °C sono 9 °F, non 41: resta nel calcolo e non passa dalla conversione. */
