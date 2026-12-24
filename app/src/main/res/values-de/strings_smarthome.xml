@@ -38,7 +38,7 @@
     <string name="smart_name_hint">Gartenlicht an</string>
     <string name="smart_name_note">Per Sprache genau diesen Namen sagen. Für Ein und Aus zwei Tasten anlegen.</string>
     <string name="smart_url">Webadresse</string>
-    <string name="smart_url_keep">Gespeichert (%1$s): leer lassen zum Behalten</string>
+    <string name="smart_url_keep">Die Adresse ist schon gespeichert: Feld leer lassen, um sie zu behalten.</string>
     <string name="smart_url_note">Halte sie geheim: Wer sie hat, kann das Gerät steuern. Sie bleibt verschlüsselt auf diesem Telefon und kommt nicht ins Backup.</string>
     <string name="smart_sensitive">Tor, Tür oder Alarm</string>
     <string name="smart_sensitive_note">Fragt nach, braucht das entsperrte Telefon und startet nicht per Sprache.</string>

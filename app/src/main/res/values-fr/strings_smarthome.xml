@@ -38,7 +38,7 @@
     <string name="smart_name_hint">Allume le jardin</string>
     <string name="smart_name_note">À la voix, dis exactement ce nom. Pour allumer et éteindre, fais deux boutons.</string>
     <string name="smart_url">Adresse web</string>
-    <string name="smart_url_keep">Enregistrée (%1$s) : laisse vide pour la garder</string>
+    <string name="smart_url_keep">L\'adresse est déjà enregistrée : laisse le champ vide pour la garder.</string>
     <string name="smart_url_note">Garde-la secrète : qui la possède peut commander l\'appareil. Elle reste chiffrée sur ce téléphone et n\'est pas dans la sauvegarde.</string>
     <string name="smart_sensitive">Portail, porte ou alarme</string>
     <string name="smart_sensitive_note">Demande confirmation, exige le téléphone déverrouillé et ne part pas à la voix.</string>

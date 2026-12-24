@@ -2293,8 +2293,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - **Cancelli, portoni, allarmi**: conferma sullo schermo (si chiude da sola dopo 10 s), telefono sbloccato, mai a voce.
         - **Voce**: il nome esatto del pulsante, da solo o dopo «attiva»; solo dalla frase capita meglio. Niente somiglianze: con «Luci» che accende,
           «spegni luci» non fa niente.
-        - Test in `SmartRulesTest` e `SmartCallTest` (server https sul PC). **Non provato** su un telefono, sul DHU, in auto, ne' con eWeLink,
-          Alexa o Home Assistant veri.
+        - Test in `SmartRulesTest` e `SmartCallTest` (server https sul PC). Provato il 24/12 sul Realme e sul DHU con pulsanti finti
+          (`DebugSmartActivity --ei fill 5`, 0 li toglie): modulo, invio, esiti, conferma che si chiude da sola, «Altri», frasi a voce gia'
+          trascritte, schermo diviso, dashboard del telefono. **Non provato** in auto, a telefono bloccato, parlando davvero, ne' con
+          eWeLink, Alexa o Home Assistant veri.
+        - Per le prove: i tocchi di `adb shell input -d <display>` sul riquadro si perdono se lo schermo del telefono e' spento
+          (prima `input keyevent KEYCODE_WAKEUP`); quelli veri dell'auto passano dal servizio e non c'entrano.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

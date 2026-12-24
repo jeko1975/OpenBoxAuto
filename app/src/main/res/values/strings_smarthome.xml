@@ -38,7 +38,7 @@
     <string name="smart_name_hint">Turn on garden lights</string>
     <string name="smart_name_note">By voice, say exactly this name. For on and off, make two buttons.</string>
     <string name="smart_url">Web address</string>
-    <string name="smart_url_keep">Saved (%1$s): leave empty to keep it</string>
+    <string name="smart_url_keep">The address is already saved: leave the field empty to keep it.</string>
     <string name="smart_url_note">Keep it secret: whoever has it can use the device. It stays encrypted on this phone and is not in the backup.</string>
     <string name="smart_sensitive">Gate, door or alarm</string>
     <string name="smart_sensitive_note">Asks to confirm, needs the phone unlocked and does not start by voice.</string>

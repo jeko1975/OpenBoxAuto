@@ -38,7 +38,7 @@
     <string name="smart_name_hint">Enciende el jardín</string>
     <string name="smart_name_note">Por voz se dice exactamente este nombre. Para encender y apagar, haz dos botones.</string>
     <string name="smart_url">Dirección web</string>
-    <string name="smart_url_keep">Guardada (%1$s): déjala vacía para conservarla</string>
+    <string name="smart_url_keep">La dirección ya está guardada: deja el campo vacío para conservarla.</string>
     <string name="smart_url_note">Mantenla en secreto: quien la tenga puede controlar el dispositivo. Queda cifrada en este teléfono y no entra en la copia de seguridad.</string>
     <string name="smart_sensitive">Portón, puerta o alarma</string>
     <string name="smart_sensitive_note">Pide confirmación, necesita el teléfono desbloqueado y no se activa por voz.</string>

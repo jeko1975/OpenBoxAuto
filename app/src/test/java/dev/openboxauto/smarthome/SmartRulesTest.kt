@@ -94,7 +94,7 @@ class SmartRulesTest {
     // ---- pagine della scheda ----
 
     @Test fun `ogni pulsante compare una volta sola girando le pagine`() {
-        for (count in 1..SmartRules.MAX_ACTIONS) for (cols in 2..4) for (rows in 1..4) {
+        for (count in 1..SmartRules.MAX_ACTIONS) for (cols in 1..4) for (rows in (if (cols == 1) 2 else 1)..4) {
             val first = SmartPages.of(count, cols, rows, 0)
             val seen = mutableListOf<Int>()
             var p = 0

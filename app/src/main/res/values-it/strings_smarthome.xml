@@ -38,7 +38,7 @@
     <string name="smart_name_hint">Accendi luci giardino</string>
     <string name="smart_name_note">A voce si dice proprio questo nome. Per accendere e spegnere fai due pulsanti.</string>
     <string name="smart_url">Indirizzo web</string>
-    <string name="smart_url_keep">Salvato (%1$s): lascia vuoto per tenerlo</string>
+    <string name="smart_url_keep">L\'indirizzo è già salvato: lascia vuoto per tenerlo.</string>
     <string name="smart_url_note">È un segreto: chi lo ha può comandare il dispositivo. Resta cifrato su questo telefono e non entra nel backup.</string>
     <string name="smart_sensitive">Cancello, portone o allarme</string>
     <string name="smart_sensitive_note">Chiede conferma, vuole il telefono sbloccato e non parte a voce.</string>

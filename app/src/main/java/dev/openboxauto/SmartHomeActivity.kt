@@ -10,7 +10,6 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -137,7 +136,7 @@ class SmartHomeActivity : Activity() {
             filters = arrayOf(InputFilter.LengthFilter(SmartRules.MAX_NAME))
             setText(old?.name)
         }
-        val address = field(if (old == null) "https://…" else getString(R.string.smart_url_keep, SmartRules.host(old.url)),
+        val address = field(if (old == null) "https://…" else SmartRules.host(old.url),
             InputType.TYPE_TEXT_VARIATION_URI)
         val sensitive = switch(R.string.smart_sensitive, old?.sensitive ?: false)
         val post = switch(R.string.smart_post, old?.post ?: false)
@@ -161,7 +160,7 @@ class SmartHomeActivity : Activity() {
                     if (e == SmartIcon.GATE) sensitive.isChecked = true // un cancello parte gia' con la conferma
                     paint()
                 }
-            }, LinearLayout.LayoutParams(dp(this, 46), dp(this, 46)).apply { marginEnd = dp(this@SmartHomeActivity, 8) })
+            }, LinearLayout.LayoutParams(0, dp(this, 46), 1f).apply { if (e != SmartIcon.entries.last()) marginEnd = dp(this@SmartHomeActivity, 6) })
         }
         paint()
 
@@ -173,8 +172,9 @@ class SmartHomeActivity : Activity() {
             addView(note(R.string.smart_name_note))
             addView(caption(R.string.smart_url))
             addView(address)
+            if (old != null) addView(note(R.string.smart_url_keep))
             addView(note(R.string.smart_url_note))
-            addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(icons) },
+            addView(icons,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(this@SmartHomeActivity, 14) })
             addView(sensitive)
             addView(note(R.string.smart_sensitive_note))
@@ -197,15 +197,21 @@ class SmartHomeActivity : Activity() {
             val url = if (typed.isBlank() && old != null) old.url else SmartRules.cleanUrl(typed)
             val actions = SmartHome.actions(this)
             when {
-                n.isEmpty() -> name.error = getString(R.string.smart_err_name)
-                actions.any { it.id != old?.id && same(it.name, n) } -> name.error = getString(R.string.smart_err_double)
-                url == null -> address.error = getString(R.string.smart_err_url)
+                n.isEmpty() -> wrong(name, R.string.smart_err_name)
+                actions.any { it.id != old?.id && same(it.name, n) } -> wrong(name, R.string.smart_err_double)
+                url == null -> wrong(address, R.string.smart_err_url)
                 else -> {
                     val new = SmartAction(old?.id ?: UUID.randomUUID().toString(), n, icon, url, post.isChecked, sensitive.isChecked)
                     if (save(if (old == null) actions + new else actions.map { if (it.id == old.id) new else it })) dialog.dismiss()
                 }
             }
         }
+    }
+
+    /** Android scrive l'errore solo sul campo attivo: sugli altri si vedrebbe il segno rosso senza spiegazione. */
+    private fun wrong(field: EditText, text: Int) {
+        field.requestFocus()
+        field.error = getString(text)
     }
 
     /** Due nomi che a voce suonano uguali: non si saprebbe quale comando mandare. */

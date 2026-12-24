@@ -147,8 +147,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   webhook, or a third-party skill that bridges to Alexa routines, which Amazon does not open to other apps in most countries. No account is
   asked for. By voice, say the button's exact name. Buttons marked as gate, door or alarm ask to confirm on the screen, need the phone
   unlocked and never start by voice. The addresses are secrets: they stay encrypted on the phone, out of the backup file and the log.
-  «Sent» means the service received the command, not that the device obeyed; a command is never sent twice by itself. Not yet tested on a
-  phone, in a car or with the real services.
+  «Sent» means the service received the command, not that the device obeyed; a command is never sent twice by itself. Tested on a phone
+  and on the simulator with made-up buttons, not yet in a car or with the real services.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
