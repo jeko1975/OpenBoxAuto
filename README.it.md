@@ -2528,8 +2528,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         Visto il 24/12 sul Realme col DHU: tedesco, spagnolo, francese e inglese col giorno intero; italiano identico punto per punto, a 10 e a
         50 km. Vista anche la dashboard del telefono nelle cinque lingue: in verticale ci sta
         tutto e l'ordine resta «Selbstbedienung · 22.12.», in orizzontale il giorno passa davanti dove serve (tedesco, spagnolo, francese). Li' vanno
-        anche Francia e Spagna con la fonte, Configura coi dati e il tocco, che apre Maps verso Madrid. **Non provati** in auto e un elenco al
-        confine con distributori italiani in un'altra lingua.
+        anche Francia e Spagna con la fonte, Configura coi dati e il tocco, che apre Maps verso Madrid. Provato anche l'elenco
+        misto al confine di Ventimiglia col telefono in tedesco, sull'auto e sul telefono: «21.12. · IT Sel…» accanto a «24.12. · FR E10»; anche in
+        italiano li' il giorno passa davanti, perche' con la sigla «IT Servito · 21/12» non ci sta. **Non provato** in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
