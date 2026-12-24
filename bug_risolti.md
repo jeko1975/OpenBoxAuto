@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-24 — Nuvola coi buchi nelle icone del meteo di notte (commit ac28f2d)
+
+- **Sintomo**: di notte, con «parzialmente nuvoloso», la nuvola aveva spicchi vuoti a scacchi, nella scheda e nella
+  schermata Meteo. Nel grafico delle ore succedeva anche alle nuvole di giorno disegnate dopo una luna.
+- **Causa**: la falce di luna usa `Path.op`, che lascia il percorso condiviso col riempimento pari-dispari;
+  `Path.reset()` non lo azzera, e i cerchi sovrapposti della nuvola si annullavano a vicenda.
+- **Correzione**: `cloud` in `WeatherIcon.kt` imposta da se' il riempimento pieno.
+- **Prova**: icone disegnate sul Pixel 7 dal codice di prima e da quello nuovo: di notte e dopo una luna la nuvola
+  e' piena, di giorno le icone sono identiche. Non riprovato sul DHU.
+
 ## 2026-12-24 — Gradi diversi fra scheda Meteo, schermata Meteo e avviso ghiaccio (commit 11314a6)
 
 - **Sintomo**: con 5,8 °C la scheda Meteo scriveva 5° e la schermata 6°; con -10,5 °C l'avviso ghiaccio diceva -11 e
