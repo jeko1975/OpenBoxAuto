@@ -82,6 +82,16 @@ class TemperatureTest {
         }
     }
 
+    /** Minima e massima non si spezzano: nessun punto in cui andare a capo, neanche sotto zero. */
+    @Test fun minimaEMassimaInsieme() {
+        for (u in TempUnit.entries) for ((min, max) in listOf(27.0 to 29.0, -8.6 to -5.9, -30.0 to 45.0)) {
+            val s = u.range(min, max)
+            assertEquals("${u.degrees(min)}/${u.degrees(max)}", s.replace("\u2060", ""))
+            assertEquals("\u2060/\u2060", s.substring(s.indexOf('/') - 1, s.indexOf('/') + 2))
+            assertEquals(false, s.any { it.isWhitespace() })
+        }
+    }
+
     /** Un margine di 5 °C sono 9 °F, non 41: resta nel calcolo e non passa dalla conversione. */
     @Test fun leDifferenzeNonPrendonoI32() {
         val limits = ObdLimits(coolant = 110.0)

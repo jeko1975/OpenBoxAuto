@@ -42,6 +42,12 @@ enum class TempUnit(val symbol: String) {
     /** "72°": per il meteo, dove l'unita' si capisce da sola. */
     fun degrees(celsius: Double): String = "${whole(celsius)}°"
 
+    /**
+     * "27°/29°": minima e massima, sempre sulla stessa riga. Android va a capo anche dopo una barra: i due
+     * caratteri invisibili (U+2060) attorno glielo vietano, e se non c'e' posto scende tutto insieme.
+     */
+    fun range(min: Double, max: Double): String = "${degrees(min)}\u2060/\u2060${degrees(max)}"
+
     /** Gradi da dire a voce, da soli in una frase: "110 gradi", "230 gradi Fahrenheit". */
     fun spoken(celsius: Double): String =
         tr(if (this == FAHRENHEIT) R.string.temp_say_fahrenheit else R.string.temp_say_degrees, whole(celsius))

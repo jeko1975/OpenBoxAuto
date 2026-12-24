@@ -2039,7 +2039,7 @@ open class CarDashboardActivity : Activity() {
         val unit = dev.openboxauto.Temperature.unit(this)
         weatherMain?.text = unit.degrees(w.temperature)
         weatherSub?.text = listOfNotNull(
-            w.description, "${unit.degrees(w.min)}/${unit.degrees(w.max)}", w.place
+            w.description, unit.range(w.min, w.max), w.place
         ).joinToString(" · ")
         // Vecchio (senza rete): prima di tutto di quando e', in ambra come nella schermata Meteo.
         weatherSubColor = weatherSubColor ?: weatherSub?.textColors

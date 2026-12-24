@@ -247,7 +247,7 @@ object StylePreviews {
         icon?.setWeather(w.code, w.isDay)
         val unit = dev.openboxauto.Temperature.unit(c)
         main?.text = unit.degrees(w.temperature)
-        sub?.text = listOf(w.description, "${unit.degrees(w.min)}/${unit.degrees(w.max)}").joinToString(" · ")
+        sub?.text = listOf(w.description, unit.range(w.min, w.max)).joinToString(" · ")
         hours?.let { row ->
             val now = if (hourNow) listOf(Weather.Hour(c.getString(R.string.info_weather_now), w.temperature, w.code, -1, w.isDay)) else emptyList()
             (now + w.hours).forEach { h ->
