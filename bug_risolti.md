@@ -1,5 +1,20 @@
 # Bug risolti
 
+## 2026-12-24 — La scheda Navigazione apriva un altro navigatore, e Maps su Roma (commit 6511df5)
+
+- **Sintomo**: il tocco sulla scheda non apriva sempre il navigatore scelto nella configurazione; Google Maps si apriva su
+  un'altra citta' invece che dove si e'.
+- **Causa**: l'app che naviga, o Waze anche solo aperto in sottofondo, passava davanti a quella scelta. Maps gia' in memoria,
+  aperto come dall'icona, torna avanti con l'ultima mappa guardata: nel codice non c'era nessuna coordinata di Roma.
+- **Correzione**: si apre sempre il navigatore scelto. Maps riceve la mappa centrata sulla posizione attuale
+  (`Navigators.mapUrl`); senza una posizione degli ultimi 10 minuti riparte da capo, senza coordinate; se sta navigando torna
+  avanti e basta, perche' con una mappa nuova chiede «Uscire dal navigatore?».
+- **Attenzione**: Maps 26.50 sul Realme riceve `geo:lat,lon` ma non sposta la mappa: serve l'indirizzo
+  `https://www.google.com/maps/@?api=1&map_action=map&center=...`.
+- **Prova**: Realme (Android 11) sul DHU: Maps lasciato su Roma, Waze aperto ma non scelto, Waze scelto con Maps che naviga,
+  navigazione di Maps in corso. Senza posizione provato solo il comando, non il tocco. Test `NavigatorsTest`. Non provato sul
+  Pixel 7 ne' in auto.
+
 ## 2026-12-24 — Casella di ricerca al centro di Chrome senza tastiera sull'auto (commit d0d4066)
 
 - **Sintomo**: nella scheda nuova di Chrome, dopo aver annullato la tastiera dalla barra degli indirizzi, toccando la casella
