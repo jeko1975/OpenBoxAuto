@@ -168,6 +168,9 @@ class WeatherIconPainter {
 
     /** Sole: alone che respira, raggi che girano, disco caldo. */
     private fun sun(cv: Canvas, x: Float, y: Float, r: Float) {
+        // Le sfumature prendono la trasparenza del pennello: senza questa riga il sole disegnato
+        // dopo un fulmine resta sbiadito.
+        fill.alpha = 255
         fill.shader = RadialGradient(x, y, r * 2.2f, 0x66FFD54F, 0x00FFD54F, Shader.TileMode.CLAMP)
         cv.drawCircle(x, y, r * (2f + 0.15f * sin(t * 2.5f)), fill)
         fill.shader = null
