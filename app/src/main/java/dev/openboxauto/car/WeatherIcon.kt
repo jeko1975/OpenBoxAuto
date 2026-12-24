@@ -34,8 +34,8 @@ class WeatherIconView(context: Context) : View(context) {
     /** Sfasamento in secondi: icone vicine non si muovono tutte insieme. */
     var phase = 0f
 
-    /** Per la scheda del cruscotto, che resta sullo schermo per ore: vedi [IconClock.calm]. */
-    fun calm() = apply { clock.calm() }
+    /** Per la scheda del cruscotto, che resta sullo schermo per ore: vedi [IconClock.fps]. */
+    fun calm() = apply { clock.fps = IconClock.CALM_FPS }
 
     /** Tempo da mostrare (codice WMO). */
     fun setWeather(code: Int, isDay: Boolean) {
@@ -79,10 +79,14 @@ class IconClock(private val view: View) {
     /** Secondi di animazione, avvolti su un'ora (i float restano precisi dopo giorni). */
     var t = 0f
         private set
-    /** Millisecondi fra due fotogrammi: di piu' per i movimenti lenti che restano a lungo sullo schermo. */
-    var frameMs = FRAME_MS
+    /**
+     * Fotogrammi al secondo delle schede che restano a lungo sullo schermo ([CALM_FPS], [TRIP_FPS]), sullo
+     * stesso battito per tutte; 0 = 30, ognuna per conto suo. Ogni fotogramma, anche di un'icona piccola, fa
+     * ricomporre lo schermo al telefono e codificare il video per l'auto: cinque icone ognuna col suo tempo
+     * tenevano il cruscotto a 30. Si puo' cambiare mentre si muove, ma non da o verso 0.
+     */
+    var fps = 0
     private var animator: TimeAnimator? = null
-    private var calm = false
     private var ticking = false
     private var tickFrom = 0f
     private var tickStart = 0L
@@ -91,19 +95,12 @@ class IconClock(private val view: View) {
             val now = SystemClock.uptimeMillis()
             t = (tickFrom + (now - tickStart) / 1000f) % 3600f
             if (view.getGlobalVisibleRect(seen)) view.invalidate()
-            view.postDelayed(this, untilNext(now, CALM_MS))
+            view.postDelayed(this, untilNext(now, fps))
         }
     }
     private var active = false
     private val seen = android.graphics.Rect()
     private val onScreen: () -> Unit = { sync() }
-
-    /**
-     * 10 fotogrammi al secondo, e tutte le viste calme nello stesso istante. Ogni fotogramma, anche di
-     * un'icona piccola, fa ricomporre lo schermo al telefono e codificare il video per l'auto: cinque icone
-     * ognuna col suo tempo tenevano il cruscotto a 30. Da chiamare prima che la vista si attacchi.
-     */
-    fun calm() { calm = true }
 
     fun update(active: Boolean) {
         this.active = active
@@ -113,13 +110,13 @@ class IconClock(private val view: View) {
 
     private fun sync() {
         val run = active && view.isAttachedToWindow && view.windowVisibility == View.VISIBLE && !CarScreen.hides(view) && !AnimationSaver.on
-        if (run && calm) {
+        if (run && fps > 0) {
             if (ticking) return
             ticking = true
             // Il tempo riparte da dove era, come sotto.
             tickFrom = t
             tickStart = SystemClock.uptimeMillis()
-            view.postDelayed(tick, untilNext(tickStart, CALM_MS))
+            view.postDelayed(tick, untilNext(tickStart, fps))
         } else if (run && animator == null) {
             animator = TimeAnimator().apply {
                 // Il tempo riparte da dove era: niente salti quando la schermata torna visibile.
@@ -128,7 +125,7 @@ class IconClock(private val view: View) {
                 setTimeListener { _, total, _ ->
                     // 30 fotogrammi al secondo bastano per icone piccole e dimezzano il lavoro
                     // di disegno e di codifica video per l'auto rispetto ai 60 dello schermo.
-                    if (total - drawn < frameMs) return@setTimeListener
+                    if (total - drawn < FRAME_MS) return@setTimeListener
                     drawn = total
                     t = (from + total / 1000f) % 3600f
                     // Una scheda scorsa fuori dallo schermo non si ridisegna.
@@ -155,11 +152,13 @@ class IconClock(private val view: View) {
     internal companion object {
         /** Un fotogramma ogni 33 ms: circa 30 al secondo. */
         private const val FRAME_MS = 33L
-        /** Un fotogramma ogni 100 ms per le viste calme ([calm]). */
-        const val CALM_MS = 100L
+        /** Movimenti lenti che restano sullo schermo per ore: icone del Meteo, Navigazione in attesa. */
+        const val CALM_FPS = 10
+        /** Navigazione con un viaggio: la manovra si muove piu' in fretta. */
+        const val TRIP_FPS = 15
 
-        /** Millisecondi da [now] al prossimo multiplo di [every]: chi aspetta cosi' si sveglia insieme agli altri. */
-        fun untilNext(now: Long, every: Long) = every - now % every
+        /** Millisecondi da [now] al prossimo battito di [fps] al secondo: chi aspetta cosi' si sveglia insieme agli altri. */
+        fun untilNext(now: Long, fps: Int): Long = ((now * fps / 1000 + 1) * 1000 + fps - 1) / fps - now
     }
 }
 

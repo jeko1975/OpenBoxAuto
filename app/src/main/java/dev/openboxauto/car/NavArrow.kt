@@ -19,11 +19,11 @@ import kotlin.math.sin
  *
  * La freccia puo' essere quella di Google Maps (una bitmap qualsiasi, girata nel verso della
  * manovra) o la nostra: per questo l'animazione non ha una direzione. Il tempo lo da'
- * [IconClock]: 30 fotogrammi al secondo, solo mentre la finestra si vede.
+ * [IconClock]: 15 fotogrammi al secondo, 10 in attesa, solo mentre la finestra si vede.
  */
 class NavArrowView(context: Context) : ImageView(context) {
 
-    private val clock = IconClock(this)
+    private val clock = IconClock(this).apply { fps = IconClock.CALM_FPS }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     /** Navigazione in corso: si anima. */
@@ -43,7 +43,7 @@ class NavArrowView(context: Context) : ImageView(context) {
         }
 
     private fun sync() {
-        clock.frameMs = if (active) 33L else NavIdle.FRAME_MS
+        clock.fps = if (active) IconClock.TRIP_FPS else IconClock.CALM_FPS
         clock.update(active || idle)
         invalidate()
     }

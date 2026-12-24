@@ -76,7 +76,7 @@ object NavStyle {
 class NavStyleView(context: Context, private val kind: String, private val accent: Int) : View(context) {
 
     private val d = resources.displayMetrics.density
-    private val clock = IconClock(this)
+    private val clock = IconClock(this).apply { fps = IconClock.CALM_FPS }
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
@@ -115,7 +115,7 @@ class NavStyleView(context: Context, private val kind: String, private val accen
     }
 
     private fun sync() {
-        clock.frameMs = if (active) 33L else NavIdle.FRAME_MS
+        clock.fps = if (active) IconClock.TRIP_FPS else IconClock.CALM_FPS
         clock.update(if (active) kind != "banner" else !still)
     }
 

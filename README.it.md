@@ -2341,7 +2341,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Navigazione animata anche senza un viaggio** (`car/NavIdle.kt`, `NavStyleView`, `NavArrowView`): la scena e' quella dello stile scelto, in
         attesa. Classico: il puntatore cerca la strada, con la sua onda; Insegna: prova le svolte, con un riflesso e le frecce che corrono;
         Avvicinamento: una scia gira nell'anello; Strada: curva piano verso un segnaposto; Display: la luce va e torna sulle tacche. I due
-        testi vanno a capo invece di tagliarsi. Senza l'accesso alle notifiche la scena resta ferma e spenta. 15 fotogrammi al secondo: sul Realme
+        testi vanno a capo invece di tagliarsi. Senza l'accesso alle notifiche la scena resta ferma e spenta. 15 fotogrammi al secondo (10 dopo la 0.32.0): sul Realme
         pesa come la scheda Meteo animata, insieme a lei circa il 12% di un core in piu'. Ogni scheda animata scorsa fuori dallo schermo ora non si
         ridisegna. Provato il 24/12 sul Realme col DHU: i cinque stili, l'inizio e la fine di un viaggio finto. Test `NavIdleTest`. **Non provati**: in auto,
         con Waze aperto, senza l'accesso alle notifiche, la dashboard del telefono.
@@ -2509,7 +2509,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
           dopo mezz'ora, le altre lingue sullo schermo.
     - **Dopo la 0.32.0** (non ancora in una versione):
-      - **Scheda Meteo piu' leggera: le icone si muovono a 10 fotogrammi al secondo, tutte insieme** (`IconClock.calm`), solo sul cruscotto; la
+      - **Scheda Navigazione piu' leggera: 10 fotogrammi al secondo in attesa, 15 con un viaggio** (erano 15 e 30; `IconClock.CALM_FPS`,
+        `TRIP_FPS`), sugli stessi istanti delle icone del Meteo: insieme fanno 20 fotogrammi, non 25. Misurato il 24/12 sul Realme col DHU, stile
+        Strada, manovra finta (app, composizione dello schermo e Android Auto): in attesa da 105% a 80% di un core, in viaggio da 135% a 97%,
+        in viaggio col Meteo da 141% a 115%. Test `IconClockTest`. **Non provati**: in auto, con Google Maps che guida davvero, gli altri
+        stili, la dashboard del telefono.
+      - **Scheda Meteo piu' leggera: le icone si muovono a 10 fotogrammi al secondo, tutte insieme** (`IconClock.fps`), solo sul cruscotto; la
         pagina Meteo a tutto schermo resta a 30. Ogni fotogramma, anche di un'icona piccola, fa ricomporre lo schermo al telefono e
         ricodificare il video per l'auto: cinque icone ognuna col suo tempo tenevano il cruscotto a 30. Misurato il 24/12 sul Realme col DHU
         (app, composizione dello schermo e Android Auto, 10 secondi): Meteo e Agenda da sole da 140% a 82% di un core, il cruscotto con

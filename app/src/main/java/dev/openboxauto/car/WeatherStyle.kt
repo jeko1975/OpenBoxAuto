@@ -61,7 +61,7 @@ class WeatherChartView(context: Context) : View(context) {
     private class Point(val label: String, val temp: Double, val code: Int, val isDay: Boolean, val rain: Int)
 
     private val d = resources.displayMetrics.density
-    private val clock = IconClock(this).apply { calm() }
+    private val clock = IconClock(this).apply { fps = IconClock.CALM_FPS }
     private val painter = WeatherIconPainter()
     private var points: List<Point> = emptyList()
 

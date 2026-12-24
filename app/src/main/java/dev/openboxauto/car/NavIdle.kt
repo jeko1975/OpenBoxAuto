@@ -13,9 +13,6 @@ import kotlin.math.sin
  * [NavStyleView] li mette nella stessa scena che ha durante la navigazione.
  */
 object NavIdle {
-    /** Questa scena resta sullo schermo anche per ore: 15 fotogrammi al secondo, non 30. */
-    const val FRAME_MS = 66L
-
     /** Gradi del puntatore che cerca la strada: due onde lente, mai oltre 40. */
     fun heading(t: Float): Float = (26 * sin(t * 2 * PI / 6.5) + 14 * sin(t * 2 * PI / 3.7)).toFloat()
 
