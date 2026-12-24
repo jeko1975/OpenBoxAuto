@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Scheda Distributori del cruscotto (obd/FuelStops.kt, car/FuelStopsCard.kt). -->
 <resources>
-    <string name="stations_widget">Gasolineras (las más baratas cerca, solo Italia)</string>
+    <string name="stations_widget">Gasolineras (las más baratas cerca: Italia, Francia, España)</string>
     <string name="stations_card">Gasolineras</string>
-    <string name="stations_set_card">Orden y radio</string>
+    <string name="stations_set_card">Orden, radio, gasolina, fuentes</string>
     <string name="stations_set_order">Orden</string>
     <string name="stations_by_price">Primero las más baratas</string>
     <string name="stations_by_distance">Primero las más cercanas</string>
@@ -22,9 +22,15 @@
     <string name="stations_not_covered">No hay precios para este combustible: %1$s</string>
     <string name="stations_no_permission">Falta el permiso de ubicación: concédelo en el móvil</string>
     <string name="stations_no_position">Esperando la ubicación</string>
-    <string name="stations_outside">Solo hay precios para Italia</string>
+    <string name="stations_outside">No disponible aquí: hay precios para Italia, Francia y España</string>
     <string name="stations_no_network">Sin red: los precios aún no se han descargado</string>
     <string name="stations_downloading">Descargando los precios…</string>
     <string name="stations_no_data">Precios aún no disponibles: se reintenta en breve</string>
     <string name="stations_empty">Ninguna gasolinera con un precio reciente a menos de %1$s</string>
+    <string name="stations_set_petrol">Gasolina en Francia y España</string>
+    <string name="stations_petrol_95">95, también E10</string>
+    <string name="stations_petrol_95e5">95 sin E10</string>
+    <string name="stations_petrol_98">98</string>
+    <string name="stations_sources">Fuentes de los datos</string>
+    <string name="stations_sources_text">Tu ubicación se queda en el móvil: la aplicación descarga el archivo nacional del país (7,5 MB como máximo, una vez al día, menos a menudo con datos móviles) y calcula aquí las distancias.\n\nItalia: MIMIT, licencia IODL 2.0.\n\nFrancia: prix-carburants.gouv.fr, Licence Ouverte 2.0. No publica las marcas: se muestra la dirección.\n\nEspaña: Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico. Precios en vigor el día indicado.\n\nFrancia y España no dicen si el surtidor es de autoservicio. El día de cada precio está en la tarjeta. La aplicación elige y ordena los datos; los ministerios no participan en ello.\n\nFalta Alemania: las condiciones de sus datos no permiten una tarjeta que se actualiza sola.</string>
 </resources>

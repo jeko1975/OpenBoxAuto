@@ -17,10 +17,10 @@ import android.widget.TextView
 import android.widget.Toast
 import dev.openboxauto.PhoneUi.dp
 import dev.openboxauto.obd.FuelPrefs
+import dev.openboxauto.obd.FuelCountry
 import dev.openboxauto.obd.FuelPrices
 import dev.openboxauto.obd.FuelStops
 import dev.openboxauto.obd.FuelType
-import dev.openboxauto.obd.MimitData
 import dev.openboxauto.obd.Obd
 import java.time.LocalDate
 import java.time.ZoneId
@@ -156,7 +156,7 @@ class RefuelForm(private val a: Activity, private val carId: String, private val
             setPadding(dp(a, 4), dp(a, 8), dp(a, 4), dp(a, 10))
         }
         box.addView(stations)
-        fun canPropose() { stations.visibility = if (day == LocalDate.now() && FuelType.of(fuel)?.let { MimitData.covers(it) && hasPrices(it) } == true) View.VISIBLE else View.GONE }
+        fun canPropose() { stations.visibility = if (day == LocalDate.now() && FuelType.of(fuel)?.let { hasPrices(it) } == true) View.VISIBLE else View.GONE }
 
         val unitKm = if (miles) "mi" else "km"
         label(a.getString(R.string.refuel_field_km, unitKm))
@@ -220,7 +220,7 @@ class RefuelForm(private val a: Activity, private val carId: String, private val
 
     // ---- prezzo dai distributori ----
 
-    private fun hasPrices(type: FuelType) = FuelPrices.get(a, type) != null || FuelPrices.dataFile(a).exists()
+    private fun hasPrices(type: FuelType) = FuelPrices.get(a, type) != null || FuelCountry.entries.any { type in it.fuels && FuelPrices.has(a, it, type) }
 
     /** I distributori vicini e la mediana della zona, dai dati che ci sono gia'. [onPrice] riceve il prezzo al litro. */
     private fun prices(onPrice: (Double) -> Unit) {
@@ -229,7 +229,7 @@ class RefuelForm(private val a: Activity, private val carId: String, private val
             if (a.isFinishing || a.isDestroyed) return@nearest
             val items = stops.map { s ->
                 "${s.station.brand} · ${dev.openboxauto.car.FuelStopsCard.distance(a, s.km)}\n${FuelPrefs.money(s.offer.price, true, 3)}/l · " +
-                    "${a.getString(if (s.offer.self) R.string.stations_self else R.string.stations_served)} · ${FuelPrefs.shortDay(s.offer.day)}" to s.offer.price
+                    "${dev.openboxauto.car.FuelStopsCard.how(s.offer)} · ${FuelPrefs.shortDay(s.offer.day)}" to s.offer.price
             } + listOfNotNull(FuelPrices.get(a, type)?.let {
                 a.getString(R.string.refuel_price_median, FuelPrefs.money(it.perLiter, true, 3), FuelPrefs.shortDay(it.day)) to it.perLiter
             })

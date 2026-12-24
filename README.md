@@ -319,11 +319,13 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   mpg), fuel used, range and trip cost, in three styles (numbers, live bar, trip chart). It uses
   the fuel rate if the car gives it, otherwise the air flow, otherwise manifold pressure, RPM and
   air temperature with the engine displacement from the garage. Reset the trip
-  with *Configure* on the card; the range needs the tank capacity in the garage. In Italy the
-  price comes by itself from the ministry's open data (median self-service price within 10 km,
+  with *Configure* on the card; the range needs the tank capacity in the garage. In Italy, France and Spain the
+  price comes by itself from the governments' open data (median price within 10 km, self-service in Italy,
   with its date on the card); a price you type in always wins, and elsewhere it is the only way.
-  The whole national files are downloaded and distances are worked out on the phone: your
-  location is never sent. Source: MIMIT (Italian Ministry of Enterprises), IODL 2.0 licence.
+  Whole national files are downloaded and distances are worked out on the phone: your
+  location is never sent. Sources: MIMIT (Italian Ministry of Enterprises), IODL 2.0 licence;
+  [prix-carburants.gouv.fr](https://www.prix-carburants.gouv.fr/rubrique/opendata/), Licence Ouverte 2.0; Spain: "Origen de los
+  datos: Ministerio para la Transición Ecológica y el Reto Demográfico". France and Spain are not in a release yet.
 - **Celsius or Fahrenheit.** *Temperature* in the phone settings (also under *OBD adapter* and in *Configure* on
   the Fuel card): automatic, °C or °F, for weather, OBD values, gauges, alerts and their limits, the mechanic's
   report and the voice. Automatic follows Android's regional preferences (Android 14 and later), otherwise the
@@ -334,10 +336,13 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   flagged and left out of the averages. It is compared with the OBD estimate and, after three stretches between full tanks, can correct
   the Fuel card if you turn that on. An optional question (off by default) asks if you refuelled when the OBD fuel level
   has gone up a lot between two drives. CSV export, included in the backup; where you refuelled is not saved.
-- **Fuel stations card (Italy only, off by default).** The 3 to 5 cheapest stations nearby for the
+- **Fuel stations card (Italy, France and Spain, off by default).** The 3 to 5 cheapest stations nearby for the
   fuel of your car, with price, brand, self-service or attended, date of the price and distance as
   the crow flies. Sort by price or distance, choose the radius, tap one to navigate there with
-  Google Maps or Waze. Prices older than 8 days are marked. It uses the same daily download as the
+  Google Maps or Waze. Prices older than 8 days are marked. In France and Spain (not in a release yet) the data do not say
+  self-service or attended, so the card shows the fuel's name at the pump instead; France does not publish brands, so you see the
+  address. You choose the petrol: 95 with or without E10, or 98. The country follows the phone's network. Germany is
+  left out: its open price service forbids requests the user did not start and filtered results. It uses the same daily download as the
   Fuel card, filtered on the phone. With the card on, the low-fuel alert leads to the nearest
   station that is not expensive.
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD

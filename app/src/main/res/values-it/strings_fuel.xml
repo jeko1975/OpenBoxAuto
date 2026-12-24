@@ -52,8 +52,8 @@
     <string name="fuel_garage_cc_hint">Serve solo se l\'auto non dà né consumo né flusso d\'aria</string>
     <string name="fuel_garage_range">Fra %1$d e %2$d</string>
     <string name="fuel_price_waiting">in arrivo</string>
-    <string name="fuel_price_mimit">Automatico (Italia)</string>
-    <string name="fuel_price_mimit_hint">Mediana del self vicino a te, aggiornata ogni giorno (circa 7,5 MB; più di rado su rete mobile). La posizione resta sul telefono. Fonte: MIMIT, IODL 2.0</string>
+    <string name="fuel_price_mimit">Automatico (Italia, Francia, Spagna)</string>
+    <string name="fuel_price_mimit_hint">Mediana dei distributori vicini (in Italia del self), aggiornata ogni giorno (al massimo 7,5 MB; più di rado su rete mobile). La posizione resta sul telefono. Fonti: MIMIT, IODL 2.0; prix-carburants.gouv.fr, Licence Ouverte 2.0; MITECO (Spagna)</string>
     <string name="fuel_price_manual">A mano…</string>
     <string name="fuel_price_manual_hint">Vince sempre su quello automatico</string>
     <string name="fuel_price_none">Nessun prezzo</string>

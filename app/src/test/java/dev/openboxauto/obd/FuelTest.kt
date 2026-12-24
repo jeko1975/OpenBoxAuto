@@ -149,7 +149,7 @@ class FuelTest {
         assertNull(FuelPrefs.price(ctx, FuelType.PETROL))
         assertNull(FuelData.of(ctx, Obd.State()).cost) // senza prezzo niente costo, non «0,00»
         ctx.prefs().map[FuelPrices.KEY_DATA] = """{"petrol":{"p":1.8,"day":"2026-12-20","n":5,"km":10}}"""
-        assertEquals(FuelPrefs.Price(1.8, LocalDate.of(2026, 12, 20)), FuelPrefs.price(ctx, FuelType.PETROL))
+        assertEquals(FuelPrefs.Price(1.8, LocalDate.of(2026, 12, 20), "MIMIT"), FuelPrefs.price(ctx, FuelType.PETROL))
         assertNull(FuelPrefs.price(ctx, FuelType.DIESEL)) // non si usa il prezzo di un altro carburante
         FuelPrefs.setPricePerLiter(ctx, 1.95)
         assertEquals(1.95, FuelPrefs.price(ctx, FuelType.PETROL)!!.perLiter, 1e-6)

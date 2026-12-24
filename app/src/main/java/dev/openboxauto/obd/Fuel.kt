@@ -183,15 +183,15 @@ object FuelPrefs {
 
     private fun prefs(context: Context) = LauncherPrefs.prefs(context)
 
-    fun isKey(key: String?) = key == KEY_PRICE || key == KEY_UNIT || key == KEY_RESET || key == FuelPrices.KEY_ON
+    fun isKey(key: String?) = key == KEY_PRICE || key == KEY_UNIT || key == KEY_RESET || key == FuelPrices.KEY_ON || key == FuelCountries.KEY_PETROL
 
-    /** Prezzo al litro da usare; [day] = giorno dei dati MIMIT, null se scritto a mano. */
-    data class Price(val perLiter: Double, val day: java.time.LocalDate?)
+    /** Prezzo al litro da usare; [day] = giorno dei dati aperti e [source] chi li pubblica, null se scritto a mano. */
+    data class Price(val perLiter: Double, val day: java.time.LocalDate?, val source: String? = null)
 
-    /** Quello scritto a mano vince sempre; se no l'ultimo trovato dal MIMIT per il carburante. */
+    /** Quello scritto a mano vince sempre; se no l'ultimo trovato nei dati aperti per il carburante. */
     fun price(context: Context, type: FuelType): Price? =
         manualPerLiter(context)?.let { Price(it, null) }
-            ?: FuelPrices.get(context, type)?.let { Price(it.perLiter, it.day) }
+            ?: FuelPrices.get(context, type)?.let { Price(it.perLiter, it.day, it.country.source) }
 
     /** Prezzo al litro scritto a mano, null se non impostato. */
     fun manualPerLiter(context: Context): Double? =

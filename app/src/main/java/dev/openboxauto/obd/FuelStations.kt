@@ -14,17 +14,21 @@ import kotlin.math.hypot
  * con i test unitari (FuelStationsTest); lo usano [FuelPrices] e [FuelStops].
  */
 
-/** Prezzo al litro comunicato dal gestore il [day]. */
-data class FuelOffer(val type: FuelType, val self: Boolean, val price: Double, val day: LocalDate)
+/**
+ * Prezzo al litro comunicato dal gestore il [day]. [self] null dove i dati non lo dicono (Francia e
+ * Spagna): li' c'e' [grade], il nome alla pompa ([PumpFuel.label]).
+ */
+data class FuelOffer(val type: FuelType, val self: Boolean?, val price: Double, val day: LocalDate, val grade: String? = null)
 
 data class FuelStation(
     val lat: Double,
     val lon: Double,
-    /** Insegna ("Q8", "Pompe Bianche"...). */
+    /** Insegna ("Q8", "Pompe Bianche"...); in Francia via e paese, perche' l'insegna non c'e'. */
     val brand: String,
     /** In autostrada: da fuori non ci si arriva. */
     val highway: Boolean,
     val offers: List<FuelOffer>,
+    val country: FuelCountry = FuelCountry.IT,
 ) {
     /** Chilometri in linea d'aria (terra piatta: a queste distanze sbaglia di pochi metri). */
     fun km(lat: Double, lon: Double): Double =
@@ -35,7 +39,7 @@ data class FuelStation(
     }
 }
 
-/** I dati di un giorno: [day] e' quello dell'estrazione del ministero. */
+/** I dati di un giorno: [day] e' quello dell'estrazione (in Francia del prezzo piu' recente). */
 class FuelStationData(val day: LocalDate, val stations: List<FuelStation>)
 
 /** Un distributore scelto: la sua offerta migliore, quanto dista e quanti giorni ha il prezzo. */
@@ -54,8 +58,6 @@ object MimitData {
         DIESEL(FuelType.DIESEL, "Gasolio", true, 1.0..3.5),
         LPG(FuelType.LPG, "GPL", false, 0.4..2.0),
     }
-
-    fun covers(type: FuelType) = Fuel.entries.any { it.type == type }
 
     private val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
     private val DATE = Regex("^(\\d{2})/(\\d{2})/(\\d{4})")
@@ -109,7 +111,8 @@ object MimitData {
 
     // ---- copia sul telefono ----
     // Tutta Italia, senza sapere chi legge ne' da dove: "lat|lon|insegna|autostrada|offerta|...",
-    // con l'offerta "carburante;self;prezzo;giorno".
+    // con l'offerta "carburante;self;prezzo;giorno"; fuori dall'Italia self e' vuoto e in fondo c'e' il
+    // carburante alla pompa ([PumpFuel], il nome della costante: non va cambiato). Un file per paese.
 
     private const val VERSION = "obx1"
 
@@ -117,13 +120,13 @@ object MimitData {
         w.write("$VERSION|${data.day}\n")
         for (s in data.stations) {
             w.write("${s.lat}|${s.lon}|${s.brand.replace('|', ' ')}|${if (s.highway) 1 else 0}")
-            for (o in s.offers) w.write("|${o.type.key};${if (o.self) 1 else 0};${o.price};${o.day.toEpochDay()}")
+            for (o in s.offers) w.write("|${o.type.key};${when (o.self) { true -> 1; false -> 0; null -> "" }};${o.price};${o.day.toEpochDay()}${PumpFuel.ofLabel(o.grade)?.let { ";${it.name}" }.orEmpty()}")
             w.write("\n")
         }
     }
 
     /** Legge la copia, solo i distributori entro [km] da un punto (righe rovinate saltate). */
-    fun read(r: BufferedReader, lat: Double, lon: Double, km: Double): FuelStationData {
+    fun read(r: BufferedReader, lat: Double, lon: Double, km: Double, country: FuelCountry = FuelCountry.IT): FuelStationData {
         val head = r.readLine()?.split('|')
         if (head?.size != 2 || head[0] != VERSION) throw IOException("copia dei distributori non valida")
         val dLat = km / FuelStation.KM_PER_DEG
@@ -136,12 +139,14 @@ object MimitData {
             if (f.size < 5) return@forEachLine
             val offers = f.drop(4).mapNotNull { e ->
                 val o = e.split(';')
-                if (o.size != 4) return@mapNotNull null
-                FuelOffer(FuelType.of(o[0]) ?: return@mapNotNull null, o[1] == "1",
+                if (o.size !in 4..5) return@mapNotNull null
+                // Senza sapere quale benzina e' non si mostra: l'E10 non va bene per tutte le auto.
+                val grade = o.getOrNull(4)?.let { n -> (PumpFuel.entries.firstOrNull { it.name == n } ?: return@mapNotNull null).label }
+                FuelOffer(FuelType.of(o[0]) ?: return@mapNotNull null, if (o[1].isEmpty()) null else o[1] == "1",
                     o[2].toDoubleOrNull() ?: return@mapNotNull null,
-                    LocalDate.ofEpochDay(o[3].toLongOrNull() ?: return@mapNotNull null))
+                    LocalDate.ofEpochDay(o[3].toLongOrNull() ?: return@mapNotNull null), grade)
             }
-            val s = FuelStation(la, f[1].toDoubleOrNull() ?: return@forEachLine, f[2], f[3] == "1", offers)
+            val s = FuelStation(la, f[1].toDoubleOrNull() ?: return@forEachLine, f[2], f[3] == "1", offers, country)
             if (offers.isNotEmpty() && s.km(lat, lon) <= km) out += s
         }
         return FuelStationData(LocalDate.parse(head[1]), out)
@@ -154,18 +159,22 @@ object MimitData {
     const val MIN_STATIONS = 3
 
     /** Mediana per carburante; un distributore conta una volta sola, col prezzo piu' basso. */
-    fun medians(data: FuelStationData, lat: Double, lon: Double): Map<FuelType, FuelPrices.Price> {
-        val near = data.stations.map { it to it.km(lat, lon) }.filter { it.second <= FAR_KM }
-        return Fuel.entries.mapNotNull { fuel ->
-            val all = near.mapNotNull { (s, km) ->
-                s.offers.filter { it.type == fuel.type && (it.self || !fuel.selfOnly) && ChronoUnit.DAYS.between(it.day, data.day) <= MAX_AGE_DAYS }
-                    .minOfOrNull { it.price }?.let { it to km }
-            }
-            val close = all.filter { it.second <= NEAR_KM }
-            val use = if (close.size >= MIN_STATIONS) close else all
-            if (use.isEmpty()) return@mapNotNull null
-            fuel.type to FuelPrices.Price(median(use.map { it.first }), data.day, use.size, (if (use === close) NEAR_KM else FAR_KM).toInt())
+    fun medians(data: FuelStationData, lat: Double, lon: Double): Map<FuelType, FuelPrices.Price> =
+        Fuel.entries.mapNotNull { fuel ->
+            median(data, lat, lon) { it.type == fuel.type && (it.self == true || !fuel.selfOnly) }?.let { fuel.type to it }
         }.toMap()
+
+    /** La mediana delle offerte buone per [accept], null senza distributori vicini. */
+    fun median(data: FuelStationData, lat: Double, lon: Double, accept: (FuelOffer) -> Boolean): FuelPrices.Price? {
+        val all = data.stations.mapNotNull { s ->
+            val km = s.km(lat, lon)
+            if (km > FAR_KM) return@mapNotNull null
+            s.offers.filter { accept(it) && ChronoUnit.DAYS.between(it.day, data.day) <= MAX_AGE_DAYS }.minOfOrNull { it.price }?.let { it to km }
+        }
+        val close = all.filter { it.second <= NEAR_KM }
+        val use = if (close.size >= MIN_STATIONS) close else all
+        if (use.isEmpty()) return null
+        return FuelPrices.Price(median(use.map { it.first }), data.day, use.size, (if (use === close) NEAR_KM else FAR_KM).toInt())
     }
 
     fun median(values: List<Double>): Double {
@@ -188,11 +197,13 @@ object MimitData {
     /**
      * L'offerta migliore di ogni distributore entro [radiusKm]: la meno cara fra quelle fresche, se
      * no fra quelle vecchie. L'eta' si conta da [today], non dal giorno dell'estrazione: con dati
-     * scaricati giorni fa anche i prezzi lo sono.
+     * scaricati giorni fa anche i prezzi lo sono. Un paese alla volta: al confine i prezzi sono di
+     * due livelli diversi e quelli del paese meno caro sembrerebbero sbagliati.
      */
-    fun stops(stations: List<FuelStation>, type: FuelType, lat: Double, lon: Double, radiusKm: Double, today: LocalDate): List<FuelStop> {
+    fun stops(stations: List<FuelStation>, type: FuelType, lat: Double, lon: Double, radiusKm: Double, today: LocalDate,
+              petrol: PetrolChoice = PetrolChoice.ANY95): List<FuelStop> {
         fun best(s: FuelStation, floor: Double): FuelStop? = s.offers
-            .filter { it.type == type && it.price >= floor }
+            .filter { it.type == type && it.price >= floor && PumpFuel.fits(it, petrol) }
             .map { FuelStop(s, it, s.km(lat, lon), ChronoUnit.DAYS.between(it.day, today).coerceAtLeast(0)) }
             .filter { it.ageDays <= DROP_DAYS }
             .minWithOrNull(compareBy({ it.old }, { it.offer.price }))

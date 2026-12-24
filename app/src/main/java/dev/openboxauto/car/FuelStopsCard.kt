@@ -21,6 +21,8 @@ import dev.openboxauto.Garage
 import dev.openboxauto.GarageActivity
 import dev.openboxauto.GarageCarActivity
 import dev.openboxauto.R
+import dev.openboxauto.obd.FuelCountry
+import dev.openboxauto.obd.FuelOffer
 import dev.openboxauto.obd.FuelPrefs
 import dev.openboxauto.obd.FuelPrices
 import dev.openboxauto.obd.FuelStop
@@ -36,7 +38,7 @@ import kotlin.math.min
 
 /**
  * Scheda «Distributori» del cruscotto: i piu' convenienti nei dintorni per il carburante dell'auto
- * in uso ([FuelStops], dati aperti del MIMIT). Un tocco su un distributore fa partire la
+ * in uso ([FuelStops], dati aperti dei ministeri di Italia, Francia e Spagna). Un tocco su un distributore fa partire la
  * navigazione ([onPick]). Se manca qualcosa (carburante, posizione, rete) dice cosa.
  *
  * Come [FuelCard] lavora solo mentre e' visibile; il cruscotto chiama [update] ogni secondo.
@@ -54,6 +56,14 @@ class FuelStopsCard(
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }
+    /** Fuori dall'Italia la fonte dei dati ha una riga sua: in fondo alla prima si taglierebbe. */
+    private val source = TextView(activity).apply {
+        textSize = 10f
+        setTextColor(ObdUi.OFF)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.GONE
+    }
     private val hint = TextView(activity).apply {
         textSize = 13f
         setTextColor(ObdUi.OFF)
@@ -68,6 +78,7 @@ class FuelStopsCard(
         view.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(2)
         })
+        view.addView(source, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         view.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(2) })
         view.addView(hint, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         // Sonda invisibile: sa se la scheda e' davvero sullo schermo (anche la finestra).
@@ -97,6 +108,8 @@ class FuelStopsCard(
         status.visibility = if (r.type != null) View.VISIBLE else View.GONE
         status.text = listOfNotNull(r.type?.label, activity.getString(R.string.stations_within, radius),
             stale?.let { activity.getString(R.string.stations_data_of, FuelPrefs.shortDay(it)) }).joinToString(" · ")
+        source.text = (listOfNotNull(r.country) + r.stops.map { it.station.country }).distinct().filter { it != FuelCountry.IT }.joinToString { it.source }
+        source.visibility = if (source.text.isEmpty()) View.GONE else View.VISIBLE
         status.setTextColor(if (stale != null) FuelView.AMBER else ObdUi.OFF)
         if (ok) { list.set(r.stops); return }
         hint.text = when (r.status) {
@@ -125,6 +138,13 @@ class FuelStopsCard(
         fun openGarage(a: Activity) = a.startActivity(Garage.current(a)
             ?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
             ?: Intent(a, GarageActivity::class.java))
+
+        /** Self o servito; dove i dati non lo dicono, il nome del carburante alla pompa. */
+        fun how(o: FuelOffer): String = when (o.self) {
+            true -> tr(R.string.stations_self)
+            false -> tr(R.string.stations_served)
+            null -> o.grade.orEmpty()
+        }
 
         /** "1,2 km" (o miglia), sempre in linea d'aria. */
         fun distance(context: Context, km: Double, decimals: Int = 1): String {
@@ -232,10 +252,16 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
         }
     }
 
-    /** Un prezzo vecchio lo dice per primo: nelle schede strette il resto si taglia. */
+    /** Un prezzo vecchio lo dice per primo, e fuori dall'Italia il giorno: nelle schede strette il resto si taglia. */
     private fun subtitle(s: FuelStop): String {
-        val how = tr(if (s.offer.self) R.string.stations_self else R.string.stations_served)
-        val told = if (s.old) listOf(tr(R.string.stations_days_ago, s.ageDays), how) else listOf(how, FuelPrefs.shortDay(s.offer.day))
+        // Al confine l'elenco mescola due paesi: si dice di quale e' ognuno.
+        val country = s.station.country.name.takeIf { stops.any { o -> o.station.country != s.station.country } }
+        val how = listOfNotNull(country, FuelStopsCard.how(s.offer)).joinToString(" ")
+        val told = when {
+            s.old -> listOf(tr(R.string.stations_days_ago, s.ageDays), how)
+            s.offer.self == null -> listOf(FuelPrefs.shortDay(s.offer.day), how)
+            else -> listOf(how, FuelPrefs.shortDay(s.offer.day))
+        }
         return (told + listOfNotNull(tr(R.string.stations_highway).takeIf { s.station.highway })).joinToString(" · ")
     }
 

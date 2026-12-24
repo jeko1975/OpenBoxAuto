@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Scheda Distributori del cruscotto (obd/FuelStops.kt, car/FuelStopsCard.kt). -->
 <resources>
-    <string name="stations_widget">Stations-service (les moins chères à proximité, Italie seulement)</string>
+    <string name="stations_widget">Stations-service (les moins chères à proximité : Italie, France, Espagne)</string>
     <string name="stations_card">Stations-service</string>
-    <string name="stations_set_card">Ordre et rayon</string>
+    <string name="stations_set_card">Ordre, rayon, essence, sources</string>
     <string name="stations_set_order">Ordre</string>
     <string name="stations_by_price">Les moins chères d\'abord</string>
     <string name="stations_by_distance">Les plus proches d\'abord</string>
@@ -22,9 +22,15 @@
     <string name="stations_not_covered">Pas de prix pour ce carburant : %1$s</string>
     <string name="stations_no_permission">L\'autorisation de position manque : accordez-la sur le téléphone</string>
     <string name="stations_no_position">En attente de la position</string>
-    <string name="stations_outside">Les prix n\'existent que pour l\'Italie</string>
+    <string name="stations_outside">Non disponible ici : il y a des prix pour l\'Italie, la France et l\'Espagne</string>
     <string name="stations_no_network">Pas de réseau : les prix ne sont pas encore téléchargés</string>
     <string name="stations_downloading">Téléchargement des prix…</string>
     <string name="stations_no_data">Prix pas encore disponibles : nouvel essai sous peu</string>
     <string name="stations_empty">Aucune station avec un prix récent à moins de %1$s</string>
+    <string name="stations_set_petrol">Essence en France et en Espagne</string>
+    <string name="stations_petrol_95">95, E10 compris</string>
+    <string name="stations_petrol_95e5">95 sans E10</string>
+    <string name="stations_petrol_98">98</string>
+    <string name="stations_sources">Sources des données</string>
+    <string name="stations_sources_text">Votre position reste sur le téléphone : l\'application télécharge le fichier national du pays (7,5 Mo au plus, une fois par jour, moins souvent en données mobiles) et calcule les distances ici.\n\nItalie : MIMIT, licence IODL 2.0.\n\nFrance : prix-carburants.gouv.fr, Licence Ouverte 2.0. Les enseignes ne sont pas publiées : l\'adresse est affichée.\n\nEspagne : Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico. Prix en vigueur le jour indiqué.\n\nLa France et l\'Espagne ne précisent pas si la pompe est en libre-service. Le jour de chaque prix est sur la carte. Les données sont choisies et triées par l\'application ; les ministères n\'y sont pour rien.\n\nL\'Allemagne manque : les conditions de ses données ne permettent pas une carte qui se met à jour toute seule.</string>
 </resources>

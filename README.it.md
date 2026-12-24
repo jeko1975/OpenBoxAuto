@@ -2393,6 +2393,55 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           volte attorno al cambio, sempre una configurazione intera. Per provare: `DebugObdActivity --ez car_screens true`,
           `--es use_car <id>`. **Non provati** in auto, sul Pixel 7, con widget Android veri, con zoom e risoluzione diversi fra le
           due auto e un backup vero da un telefono a un altro (solo nei test).
+      - **Distributori e prezzo automatico anche in Francia e Spagna** (`obd/FuelCountries.kt` paese e scelta della benzina,
+        `obd/FuelAbroad.kt` lettura dei file; il resto in `FuelPrices.kt`, `FuelStops.kt`, `FuelStopsCard.kt`). In Italia dati, regole e
+        copia sul telefono sono quelli di prima. Fonti viste il 24/12/2026 sulle pagine ufficiali:
+        - **Francia, dentro**: «flux instantané» di [prix-carburants.gouv.fr](https://www.prix-carburants.gouv.fr/rubrique/opendata/),
+          preso dal portale del ministero dell'Economia
+          ([data.economie.gouv.fr](https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/),
+          pubblicato dalla DGCCRF). Licence Ouverte 2.0: riuso libero citando fonte e data. Niente chiave ne' registrazione, al piu' 50.000
+          richieste al giorno. Tutto il paese (9.850 distributori) in un CSV con le sole colonne che servono, 0,65 MB compressi, letto a
+          flusso; si aggiorna ogni 10 minuti e ogni prezzo ha il suo giorno. **Insegne non pubblicate**: la scheda mostra via e paese.
+          L'originale, lo zip di `donnees.roulez-eco.fr`, **su Android 11 non si scarica**: il suo certificato risale solo alla radice Sectigo
+          R46, che li' non c'e' (il portale manda anche la catena vecchia).
+        - **Spagna, dentro**: servizio REST del ministero (MITECO), quello del Geoportal Gasolineras. Si puo' riusare citando la fonte
+          («Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico») e la data, senza far credere che il
+          ministero appoggi l'app: sono le condizioni generali dei [dati aperti del MITECO](https://www.datosabiertos.miteco.gob.es/es/aviso-legal.html),
+          le stesse che [datos.gob.es](https://datos.gob.es/es/noticias/reutilizacion-de-informacion-del-sector-publico-apps-de-combustible)
+          riporta per le app sui carburanti. La scheda del dataset non c'e' piu' (404): una licenza scritta apposta per questo servizio non
+          l'ho trovata. Niente chiave ne' registrazione, nessun limite dichiarato, aggiornato ogni mezz'ora. L'indirizzo che si trova in giro
+          (`sedeaplicaciones.minetur.gob.es`) da' errore 503: risponde `energia.serviciosmin.gob.es`. Tutti i prodotti insieme sono 12,3 MB
+          non compressi, percio' si chiede il file nazionale del solo carburante dell'auto (gasolio 4,3 MB, benzina 95 4,2, GPL 0,4). Il
+          giorno del singolo prezzo non c'e': vale quello del file, che dice «prezzi in vigore in quel momento».
+        - **Germania, fuori**: i prezzi (MTS-K) arrivano da servizi autorizzati; quello aperto, [Tankerkönig](https://creativecommons.tankerkoenig.de/),
+          e' CC BY 4.0 ma vuole una chiave personale approvata a mano, solo ricerche entro 25 km da un punto, e soprattutto vieta le
+          richieste non avviate dall'utente e i filtri che l'utente non ha chiesto: la scheda si aggiorna da sola, scarta i prezzi
+          sbagliati e ne mostra al piu' cinque. Una chiave messa dall'utente non cambia queste regole, quindi non la si chiede. Un file nazionale
+          coi prezzi di adesso non c'e' (lo storico e' solo per uso non commerciale). In Germania la scheda dice «Non disponibile qui».
+        - **La posizione non esce mai**: sempre file nazionali interi, filtrati qui. Stesse regole dell'Italia: una volta al giorno, ogni 3
+          giorni su rete a consumo (la prima volta subito), un'ora dopo un errore. Una copia per paese, fuori dal backup.
+        - **Paese**: quello della rete dell'operatore, come per gli autovelox, creduto solo se il punto gli sta intorno; senza campo
+          l'ultimo visto, senza SIM confini approssimati. Al confine l'elenco mescola le due copie, se quella dell'altro paese ha meno di 30
+          giorni, e se ci sono tutti e due scrive FR, ES o IT; il controllo dei prezzi troppo bassi resta per paese, se no quelli spagnoli accanto ai
+          francesi sembrerebbero errori. Col telefono agganciato a un'antenna oltre confine vale quel paese: in quel caso anche in Italia il
+          costo del viaggio puo' usare la mediana francese.
+        - **Carburanti** col nome della pompa, che non si traduce: Gazole, E10, SP95, SP98, E85, GPLc; Gasóleo A, 95 E5, 95 E10, 98 E5,
+          98 E10, GLP. In Configura «Benzina in Francia e Spagna»: 95 anche E10 (di base), 95 senza E10, 98. L'E10 non va bene per
+          tutte le auto: ogni riga dice quale benzina e'. Fuori gasoli «premium» e metano, come in Italia.
+        - **Self o servito** non lo dicono ne' la Francia ne' la Spagna: al suo posto c'e' il nome del carburante, e la mediana del costo
+          conta tutti. Prezzi vecchi come in Italia: segnati oltre 8 giorni, fuori oltre 30 (in Francia il GPL si aggiorna di rado, quindi
+          una parte dei distributori non si vede). Autostrada: in Francia lo dicono i dati, in Spagna si riconosce dall'indirizzo («AUTOPISTA», «AP-7»).
+        - **Fonti dei dati** in Configura della scheda, con licenze e posizione; con dati francesi o spagnoli la fonte e' anche sulla
+          scheda, in una riga sua.
+        - Chiavi: `fuel_petrol` (scelta, vale per tutte le auto del garage); `fuel_abroad_*` e' stato, fuori dal backup. Prove: `DebugObdActivity --es at 48.8566,2.3522 --es iso FR`,
+          `--es petrol 95e5`. Test: `FuelAbroadTest`, con dati inventati nel formato vero.
+        - Provato il 24/12 sul Realme (Android 11) col DHU, dati veri scaricati dal telefono e posizioni inventate: Milano e Ventimiglia con gli stessi
+          elenchi di prima della modifica; Parigi, Nizza, Madrid, Las Palmas (gasolio, benzina 95 con e senza E10, 98); etanolo in Spagna («non ci
+          sono prezzi»); Friburgo («Non disponibile qui»); confine di Ventimiglia e di Kehl coi due paesi; mediana e giorno nella scheda Consumi che
+          cambiano col paese; scelta della benzina e fonti dal menu. Elenchi e mediane di Parigi, Nizza, Madrid e Las Palmas (GPL compreso)
+          coincidono con un calcolo fatto a parte sugli stessi file. **Non provato**: all'estero e in auto, il paese preso davvero dalla rete, il
+          roaming e la rete a consumo, il tocco che avvia la navigazione verso un distributore straniero, l'avviso del carburante basso e i
+          rifornimenti coi prezzi stranieri, le altre lingue a schermo.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

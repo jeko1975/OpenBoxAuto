@@ -508,7 +508,7 @@ object CardSettings {
             "${a.getString(R.string.fuel_set_style)}: ${dev.openboxauto.car.FuelStyle.label(a)}",
             "${a.getString(R.string.fuel_set_price)}: " + (price?.let {
                 "${dev.openboxauto.obd.FuelPrefs.money(it.perLiter * unit.litersPerVolume, it.day != null, 3)}/${unit.volumeLabel}" +
-                    (it.day?.let { d -> " · MIMIT ${dev.openboxauto.obd.FuelPrefs.shortDay(d)}" } ?: "")
+                    (it.day?.let { d -> " · ${it.source} ${dev.openboxauto.obd.FuelPrefs.shortDay(d)}" } ?: "")
             } ?: a.getString(if (dev.openboxauto.obd.FuelPrices.enabled(a)) R.string.fuel_price_waiting else R.string.fuel_price_unset)),
             "${a.getString(R.string.fuel_set_unit)}: ${dev.openboxauto.obd.FuelPrefs.unitLabel(a, dev.openboxauto.obd.FuelPrefs.unitChoice(a))}",
             "${a.getString(R.string.temp_unit_title)}: ${Temperature.label(a)}",
@@ -549,7 +549,7 @@ object CardSettings {
         }
     }
 
-    /** Da dove viene il prezzo: dati aperti del MIMIT (solo Italia), a mano, o nessuno. */
+    /** Da dove viene il prezzo: dati aperti (Italia, Francia, Spagna), a mano, o nessuno. */
     private fun chooseFuelPrice(a: Activity, onChanged: () -> Unit) {
         val prices = dev.openboxauto.obd.FuelPrices
         val prefs = dev.openboxauto.obd.FuelPrefs
@@ -569,7 +569,7 @@ object CardSettings {
                 if (which == 1) return@setSingleChoiceItems askFuelPrice(a, onChanged)
                 prefs.setPricePerLiter(a, null)
                 prices.setEnabled(a, which == 0)
-                Diag.log("Consumi: prezzo ${if (which == 0) "dal MIMIT" else "nessuno"}")
+                Diag.log("Consumi: prezzo ${if (which == 0) "dai dati aperti" else "nessuno"}")
                 onChanged()
             }
             .setNegativeButton(R.string.dash_cancel, null)
@@ -646,7 +646,7 @@ object CardSettings {
 
     // ---- distributori ----
 
-    /** Configura della scheda Distributori: ordine, raggio e, sul telefono, il carburante nel garage. */
+    /** Configura della scheda Distributori: ordine, raggio, benzina all'estero, fonti e, sul telefono, il carburante nel garage. */
     private fun stationsMenu(a: Activity, onChanged: () -> Unit) {
         val stops = dev.openboxauto.obd.FuelStops
         fun km(v: Int) = dev.openboxauto.car.FuelStopsCard.distance(a, v.toDouble(), 0)
@@ -656,9 +656,14 @@ object CardSettings {
             .setSingleChoiceItems(items, current) { d, which -> onChosen(which); d.dismiss(); onChanged() }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()
+        val petrols = dev.openboxauto.obd.PetrolChoice.entries
+        val petrolNames = arrayOf(a.getString(R.string.stations_petrol_95), a.getString(R.string.stations_petrol_95e5), a.getString(R.string.stations_petrol_98))
+        val petrol = petrols.indexOf(dev.openboxauto.obd.FuelCountries.petrol(a))
         val items = listOfNotNull(
             "${a.getString(R.string.stations_set_order)}: ${orders[if (stops.byPrice(a)) 0 else 1]}",
             "${a.getString(R.string.stations_set_radius)}: ${km(stops.radius(a))}",
+            "${a.getString(R.string.stations_set_petrol)}: ${petrolNames[petrol]}",
+            a.getString(R.string.stations_sources),
             "${a.getString(R.string.stations_set_fuel)}: ${stops.fuel(a)?.label ?: a.getString(R.string.stations_fuel_unset)}".takeIf { !onCar(a) },
         )
         AlertDialog.Builder(a)
@@ -669,7 +674,13 @@ object CardSettings {
                     1 -> choose(R.string.stations_set_radius, stops.radii.map { km(it) }.toTypedArray(), stops.radii.indexOf(stops.radius(a))) {
                         stops.setRadius(a, stops.radii[it])
                     }
-                    2 -> dev.openboxauto.car.FuelStopsCard.openGarage(a)
+                    2 -> choose(R.string.stations_set_petrol, petrolNames, petrol) {
+                        dev.openboxauto.obd.FuelCountries.setPetrol(a, petrols[it])
+                        dev.openboxauto.obd.FuelPrices.recheck()
+                    }
+                    3 -> AlertDialog.Builder(a).setTitle(R.string.stations_sources).setMessage(R.string.stations_sources_text)
+                        .setPositiveButton(android.R.string.ok, null).show()
+                    4 -> dev.openboxauto.car.FuelStopsCard.openGarage(a)
                 }
             }
             .setNegativeButton(R.string.dash_cancel, null)

@@ -9,6 +9,7 @@ import dev.openboxauto.Garage
 import dev.openboxauto.LauncherPrefs
 import dev.openboxauto.WidgetPrefs
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.Executors
 import java.util.zip.GZIPInputStream
@@ -51,7 +52,7 @@ object FuelStops {
         FuelType.of(Garage.current(context)?.fuel) ?: FuelType.ofSae(Obd.state.fuelType)
 
     /** I dati servono: scheda accesa e un carburante che c'e' nei prezzi. Se no non si scarica niente. */
-    fun wantsData(context: Context): Boolean = cardEnabled(context) && fuel(context)?.let { MimitData.covers(it) } == true
+    fun wantsData(context: Context): Boolean = cardEnabled(context) && fuel(context)?.let { t -> FuelCountry.entries.any { t in it.fuels } } == true
 
     // ---- cosa mostrare ----
 
@@ -64,15 +65,22 @@ object FuelStops {
         val stops: List<FuelStop> = emptyList(),
         /** Giorno dell'estrazione dei dati. */
         val day: LocalDate? = null,
+        /** Paese in cui si e', null dove i prezzi non ci sono. */
+        val country: FuelCountry? = null,
     )
 
-    private data class Ask(val type: FuelType, val byPrice: Boolean, val radius: Int, val lat: Double, val lon: Double, val stamp: Long, val today: LocalDate) {
+    /** [files]: le copie da leggere e di quando sono; [country] e' il paese in cui si e'. */
+    private data class Ask(val type: FuelType, val petrol: PetrolChoice, val byPrice: Boolean, val radius: Int, val lat: Double, val lon: Double,
+                           val country: FuelCountry?, val files: Map<FuelCountry, Long>, val today: LocalDate) {
         /** Stessa domanda: ferma, o spostata di cosi' poco che la risposta non cambia. */
         fun same(o: Ask?) = o != null && copy(lat = o.lat, lon = o.lon) == o && kmBetween(lat, lon, o.lat, o.lon) < SAME_KM
     }
 
-    /** Distributori intorno a un punto, letti dalla copia [stamp]. */
-    private class Around(val stamp: Long, val lat: Double, val lon: Double, val data: FuelStationData)
+    /** Distributori intorno a un punto, letti dalle copie [files]: al confine anche quelli dall'altra parte. */
+    private class Around(val files: Map<FuelCountry, Long>, val lat: Double, val lon: Double, val data: Map<FuelCountry, FuelStationData>) {
+        fun day(c: FuelCountry?) = data[c]?.day ?: data.values.maxOfOrNull { it.day }
+        fun stops(a: Ask, km: Double) = data.values.flatMap { MimitData.stops(it.stations, a.type, a.lat, a.lon, km, a.today, a.petrol) }
+    }
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "Distributori").apply { isDaemon = true; priority = Thread.MIN_PRIORITY + 1 } }
     private val main = Handler(Looper.getMainLooper())
@@ -107,14 +115,14 @@ object FuelStops {
             worker.execute {
                 val r = runCatching {
                     val near = around(app, ask)
-                    val all = MimitData.stops(near.stations, type, ask.lat, ask.lon, ask.radius.toDouble(), ask.today)
+                    val all = near.stops(ask, ask.radius.toDouble())
                     val status = when {
                         all.isNotEmpty() -> Status.OK
-                        near.stations.isEmpty() -> Status.OUTSIDE // Tunisi, Nizza, Zagabria: nel rettangolo ma non in Italia
+                        ask.country == null || near.data.values.all { it.stations.isEmpty() } -> Status.OUTSIDE // Tunisi, Zagabria: nel rettangolo ma non in Italia
                         else -> Status.EMPTY
                     }
-                    Result(status, type, MimitData.rank(all, ask.byPrice, MAX), near.day)
-                }.getOrElse { broken(app, it); Result(Status.NO_DATA, type) }
+                    Result(status, type, MimitData.rank(all, ask.byPrice, MAX), near.day(ask.country), ask.country)
+                }.getOrElse { Diag.error("distributori", it); Result(Status.NO_DATA, type) }
                 main.post { busy = false; asked = ask; answer = r; changed() }
             }
         }
@@ -124,33 +132,38 @@ object FuelStops {
 
     /** [Ask], o lo [Status] che dice cosa manca. */
     private fun ask(context: Context, type: FuelType): Any {
-        if (!MimitData.covers(type)) return Status.NOT_COVERED
+        if (FuelCountry.entries.none { type in it.fuels }) return Status.NOT_COVERED
         val pos = FuelPrices.position(context, POSITION_MS)
             ?: return if (FuelPrices.canLocate(context)) Status.NO_POSITION else Status.NO_PERMISSION
-        if (!FuelPrices.inItaly(pos.first, pos.second)) return Status.OUTSIDE
-        val stamp = FuelPrices.dataFile(context).lastModified()
-        if (stamp == 0L) return when {
+        val country = FuelCountries.here(context, pos.first, pos.second)
+        if (country != null && type !in country.fuels) return Status.NOT_COVERED
+        // Quelle degli altri paesi solo finche' hanno prezzi da mostrare.
+        val oldest = System.currentTimeMillis() - MimitData.DROP_DAYS * 24 * 3_600_000L
+        val files = FuelCountry.entries.associateWith { FuelPrices.dataFile(context, it).lastModified() }
+            .filter { (c, at) -> at > 0L && (c == country || at > oldest) }
+        if (country == null && files.isEmpty()) return Status.OUTSIDE
+        if (country != null && !FuelPrices.has(context, country, type)) return when {
             FuelPrices.running -> Status.DOWNLOADING
             context.getSystemService(ConnectivityManager::class.java).activeNetwork == null -> Status.NO_NETWORK
             else -> Status.NO_DATA
         }
-        return Ask(type, byPrice(context), radius(context), pos.first, pos.second, stamp, LocalDate.now())
+        return Ask(type, FuelCountries.petrol(context), byPrice(context), radius(context), pos.first, pos.second, country, files, LocalDate.now())
     }
 
-    /** I dintorni: si rilegge il file solo se e' cambiato o se ci si e' spostati di parecchio. */
-    private fun around(context: Context, a: Ask): FuelStationData {
-        around?.let { if (it.stamp == a.stamp && kmBetween(it.lat, it.lon, a.lat, a.lon) < MOVED_KM) return it.data }
-        val data = GZIPInputStream(FuelPrices.dataFile(context).inputStream()).bufferedReader().use { MimitData.read(it, a.lat, a.lon, AROUND_KM) }
-        around = Around(a.stamp, a.lat, a.lon, data)
-        Diag.log("Distributori: letti i dintorni, ${data.stations.size} con prezzo (dati del ${data.day})")
-        return data
+    /** I dintorni: si rileggono i file solo se sono cambiati o se ci si e' spostati di parecchio. */
+    private fun around(context: Context, a: Ask): Around {
+        around?.let { if (it.files == a.files && kmBetween(it.lat, it.lon, a.lat, a.lon) < MOVED_KM) return it }
+        val data = a.files.keys.mapNotNull { c -> read(context, c, a)?.let { c to it } }.toMap()
+        if (a.country != null && a.country !in data) throw IOException("copia di ${a.country} illeggibile")
+        Diag.log("Distributori: letti i dintorni, " + data.entries.joinToString { (c, d) -> "$c ${d.stations.size} con prezzo (dati del ${d.day})" })
+        return Around(a.files, a.lat, a.lon, data).also { around = it }
     }
 
     /** Copia illeggibile: si toglie, cosi' la prossima volta si scarica di nuovo. */
-    private fun broken(context: Context, e: Throwable) {
-        Diag.error("distributori illeggibili", e)
-        val file: File = FuelPrices.dataFile(context)
-        file.delete()
+    private fun read(context: Context, c: FuelCountry, a: Ask): FuelStationData? {
+        val file: File = FuelPrices.dataFile(context, c)
+        return runCatching { GZIPInputStream(file.inputStream()).bufferedReader().use { MimitData.read(it, a.lat, a.lon, AROUND_KM, c) } }
+            .getOrElse { Diag.error("distributori illeggibili", it); file.delete(); null }
     }
 
     // ---- prezzo per il registro dei rifornimenti ----
@@ -164,8 +177,8 @@ object FuelStops {
         val app = context.applicationContext
         worker.execute {
             val r = runCatching {
-                around(app, ask).let { MimitData.rank(MimitData.stops(it.stations, type, ask.lat, ask.lon, NEAREST_KM, ask.today), false, MAX) to it.day }
-            }.getOrElse { broken(app, it); emptyList<FuelStop>() to null }
+                around(app, ask).let { MimitData.rank(it.stops(ask, NEAREST_KM), false, MAX) to it.day(ask.country) }
+            }.getOrElse { Diag.error("distributori", it); emptyList<FuelStop>() to null }
             main.post { done(r.first, r.second) }
         }
     }
@@ -183,9 +196,8 @@ object FuelStops {
         val app = context.applicationContext
         worker.execute {
             val stop = runCatching {
-                MimitData.forLowFuel(MimitData.stops(around(app, ask).stations, ask.type, ask.lat, ask.lon,
-                    ask.radius.coerceAtLeast(DEFAULT_RADIUS).toDouble(), ask.today))
-            }.getOrElse { broken(app, it); null }
+                MimitData.forLowFuel(around(app, ask).stops(ask, ask.radius.coerceAtLeast(DEFAULT_RADIUS).toDouble()))
+            }.getOrElse { Diag.error("distributori", it); null }
             main.post { done(stop) }
         }
     }

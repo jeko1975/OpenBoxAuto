@@ -100,6 +100,7 @@ object Backup {
             Parking.KEY_PREFIX, // dove e' parcheggiata l'auto
             dev.openboxauto.obd.ObdVehicle.MODELS_PREFIX, // modelli scaricati da vPIC: si richiedono
             dev.openboxauto.obd.ObdAlerts.SEEN_PREFIX, // codici guasto gia' visti per auto
+            dev.openboxauto.obd.FuelCountries.STATE_PREFIX, // prezzi dei carburanti fuori dall'Italia
             dev.openboxauto.cams.SpeedCams.KEY_DAY, // data degli elenchi degli autovelox scaricati
             GarageReminder.KEY_NOTIFIED, // promemoria delle scadenze gia' mostrati
             RefuelReminder.LEVEL_PREFIX, Refuels.FACTOR_PREFIX, // livello a fine viaggio e correzione della stima: si ricalcola

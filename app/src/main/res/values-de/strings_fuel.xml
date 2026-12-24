@@ -52,8 +52,8 @@
     <string name="fuel_garage_cc_hint">Nur nötig, wenn das Auto weder Kraftstoffdurchfluss noch Luftmasse liefert</string>
     <string name="fuel_garage_range">Zwischen %1$d und %2$d</string>
     <string name="fuel_price_waiting">wird gesucht</string>
-    <string name="fuel_price_mimit">Automatisch (Italien)</string>
-    <string name="fuel_price_mimit_hint">Median der Selbstbedienungspreise in der Nähe, täglich aktualisiert (etwa 7,5 MB; mit mobilen Daten seltener). Der Standort bleibt auf dem Handy. Quelle: MIMIT, IODL 2.0</string>
+    <string name="fuel_price_mimit">Automatisch (Italien, Frankreich, Spanien)</string>
+    <string name="fuel_price_mimit_hint">Median der Preise in der Nähe (in Italien Selbstbedienung), täglich aktualisiert (höchstens 7,5 MB; mit mobilen Daten seltener). Der Standort bleibt auf dem Handy. Quellen: MIMIT, IODL 2.0; prix-carburants.gouv.fr, Licence Ouverte 2.0; MITECO (Spanien)</string>
     <string name="fuel_price_manual">Von Hand…</string>
     <string name="fuel_price_manual_hint">Hat immer Vorrang vor dem automatischen Preis</string>
     <string name="fuel_price_none">Kein Preis</string>

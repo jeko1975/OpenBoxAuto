@@ -122,6 +122,11 @@ class DebugObdActivity : Activity() {
         i.getStringExtra("at")?.let { s ->
             dev.openboxauto.obd.FuelPrices.testPosition = s.split(",").mapNotNull { it.trim().toDoubleOrNull() }.takeIf { it.size == 2 }?.let { (la, lo) -> la to lo }
         }
+        // Il paese che direbbe la rete, per la posizione inventata ("" = nessuno); "petrol": 95, 95e5, 98.
+        i.getStringExtra("iso")?.let { dev.openboxauto.obd.FuelCountries.testIso = it.uppercase().ifEmpty { null } }
+        i.getStringExtra("petrol")?.let { k -> dev.openboxauto.obd.PetrolChoice.entries.firstOrNull { it.key == k } }
+            ?.let { dev.openboxauto.obd.FuelCountries.setPetrol(this, it) }
+        if (i.hasExtra("at") || i.hasExtra("iso") || i.hasExtra("petrol")) dev.openboxauto.obd.FuelPrices.recheck()
         if (i.hasExtra("stations_card")) {
             val on = i.getBooleanExtra("stations_card", true)
             for (phone in listOf(false, true)) {
