@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Comandi vocali: risposte ed elenco di che cosa si puo' dire (car/VoiceTasks.kt). -->
+<resources>
+    <string name="voice_help_title">Was du sagen kannst</string>
+    <string name="voice_help_sub">Apps, Radio, Ziele, Tankstellen, Parkplatz</string>
+    <string name="voice_help_text">Die Wörter gelten auf Deutsch, Italienisch, Englisch, Französisch und Spanisch. Jeder andere Satz geht an den Assistenten.\n\nBildschirm: „öffne YouTube“, „Maps rechts“, „teilen“, „Vollbild“, „Startseite“, „Widgets“, „zurück“\n\nRadio: „spiele Radio Nova“, „Radio Hamburg“, „Radio an“, „Radio aus“, „nächster Sender“, „vorheriger Sender“. Ohne das Wort „Radio“ startet nur ein Sender mit genau diesem Namen.\n\nZiele: „bring mich nach Hause“, „fahr zur Arbeit“ oder der Name deines Favoriten. Die Adressen sind die aus Ziele.\n\nTankstellen: „günstigste Tankstelle“, „nächste Tankstelle“. Preise gibt es für Italien, Frankreich und Spanien, bei eingeschalteter Karte Tankstellen.\n\nParkplatz: „wo habe ich geparkt“. Der Platz wird automatisch gespeichert, wenn du das Auto trennst.\n\nSmart Home: der genaue Name einer Taste</string>
+    <string name="voice_to">Ziel: %1$s</string>
+    <string name="voice_no_address">Die Adresse von %1$s fehlt: in der App auf dem Handy unter Ziele eintragen</string>
+    <string name="voice_not_ready">Der Bildschirm im Auto ist nicht bereit</string>
+    <string name="voice_fuel">%1$s, %2$s, %3$s Luftlinie</string>
+    <string name="voice_fuel_old">Preis von vor %1$d Tagen</string>
+    <string name="voice_fuel_card">Für Preise die Karte Tankstellen einschalten</string>
+    <string name="voice_car">Zu Fuß zum Auto</string>
+    <string name="voice_car_at">Zu Fuß zum Auto: %1$s</string>
+    <string name="voice_radio_play">Es läuft %1$s</string>
+    <string name="voice_radio_stopped">Radio gestoppt</string>
+    <string name="voice_radio_idle">Das Radio ist schon aus</string>
+    <string name="voice_radio_which">Sag „spiele Radio“ und den Namen eines Senders</string>
+    <string name="voice_radio_alone">Es gibt keinen anderen Sender</string>
+    <string name="voice_radio_several">Mehrere Sender passen: %1$s. Sag den ganzen Namen</string>
+</resources>

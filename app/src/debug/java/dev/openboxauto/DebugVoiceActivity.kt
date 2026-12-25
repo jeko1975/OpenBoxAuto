@@ -10,6 +10,8 @@ import dev.openboxauto.car.SurfaceRenderer
  *
  * adb shell am start -n dev.openboxauto/.DebugVoiceActivity --es text "'apri youtube a destra'"
  *
+ * Piu' ipotesi, come le da' il riconoscimento, si separano con «|»: `--es text "'metti radio zetta|metti radio zeta'"`.
+ *
  * Con `--ez edit true` (senza text) preme «Modifica» della linguetta: accende o spegne la
  * modifica del cruscotto nel riquadro attivo, che dal PC non si raggiunge con i tocchi.
  *
@@ -31,7 +33,7 @@ class DebugVoiceActivity : Activity() {
             text == null -> Diag.log("Comando di prova: manca --es text")
             renderer == null -> Diag.log("Comando di prova: nessuna sessione dell'auto")
             else -> {
-                Diag.log("Comando di prova: $text")
+                Diag.log("Comando di prova")
                 renderer.handleText(text)
             }
         }

@@ -26,6 +26,9 @@ object Destinations {
             p.getString(key(id), "") ?: "")
     }
 
+    /** Il nome scritto dall'utente, null se e' quello di sempre. */
+    fun ownLabel(context: Context, id: String): String? = LauncherPrefs.prefs(context).getString(labelKey(id), null)?.takeIf { it.isNotBlank() }
+
     /** Solo quelle con un indirizzo (per la scheda). */
     fun set(context: Context): List<Place> = all(context).filter { it.address.isNotBlank() }
 

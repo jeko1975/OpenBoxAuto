@@ -113,21 +113,35 @@ object FuelStops {
             busy = true
             val app = context.applicationContext
             worker.execute {
-                val r = runCatching {
-                    val near = around(app, ask)
-                    val all = near.stops(ask, ask.radius.toDouble())
-                    val status = when {
-                        all.isNotEmpty() -> Status.OK
-                        ask.country == null || near.data.values.all { it.stations.isEmpty() } -> Status.OUTSIDE // Tunisi, Zagabria: nel rettangolo ma non in Italia
-                        else -> Status.EMPTY
-                    }
-                    Result(status, type, MimitData.rank(all, ask.byPrice, MAX), near.day(ask.country), ask.country)
-                }.getOrElse { Diag.error("distributori", it); Result(Status.NO_DATA, type) }
+                val r = compute(app, ask)
                 main.post { busy = false; asked = ask; answer = r; changed() }
             }
         }
         // Intanto quella di prima, se e' per lo stesso carburante.
         return answer.takeIf { it.type == type } ?: Result(Status.READING, type)
+    }
+
+    /** Sul worker. */
+    private fun compute(app: Context, ask: Ask): Result = runCatching {
+        val near = around(app, ask)
+        val all = near.stops(ask, ask.radius.toDouble())
+        val status = when {
+            all.isNotEmpty() -> Status.OK
+            ask.country == null || near.data.values.all { it.stations.isEmpty() } -> Status.OUTSIDE // Tunisi, Zagabria: nel rettangolo ma non in Italia
+            else -> Status.EMPTY
+        }
+        Result(status, ask.type, MimitData.rank(all, ask.byPrice, MAX), near.day(ask.country), ask.country)
+    }.getOrElse { Diag.error("distributori", it); Result(Status.NO_DATA, ask.type) }
+
+    /**
+     * Chiesto a voce: come la scheda, ma nell'ordine chiesto ([byPrice]), senza toccare quello scelto. Vale anche a scheda
+     * spenta, coi dati che ci sono: non scarica niente. [done] sul thread principale.
+     */
+    fun find(context: Context, byPrice: Boolean, done: (Result) -> Unit) {
+        val type = fuel(context) ?: return done(Result(Status.NO_FUEL))
+        val ask = when (val a = ask(context, type)) { is Ask -> a.copy(byPrice = byPrice); is Status -> return done(Result(a, type)); else -> return done(Result(Status.NO_DATA, type)) }
+        val app = context.applicationContext
+        worker.execute { val r = compute(app, ask); main.post { done(r) } }
     }
 
     /** [Ask], o lo [Status] che dice cosa manca. */

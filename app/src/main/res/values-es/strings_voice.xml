@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Comandi vocali: risposte ed elenco di che cosa si puo' dire (car/VoiceTasks.kt). -->
+<resources>
+    <string name="voice_help_title">Qué puedes decir</string>
+    <string name="voice_help_sub">Apps, radio, destinos, gasolineras, aparcamiento</string>
+    <string name="voice_help_text">Las palabras valen en español, italiano, inglés, francés y alemán. Cualquier otra frase va al asistente.\n\nPantalla: «abre YouTube», «Maps a la derecha», «dividir», «pantalla completa», «inicio», «widgets», «atrás»\n\nRadio: «pon Radio Marca», «radio Clásica», «enciende la radio», «para la radio», «siguiente emisora», «emisora anterior». Sin la palabra «radio» solo suena una emisora con ese nombre exacto.\n\nDestinos: «llévame a casa», «ve al trabajo» o el nombre de tu Favorito. Las direcciones son las de Destinos.\n\nGasolineras: «gasolinera más barata», «gasolinera más cercana». Hay precios para Italia, Francia y España, con la tarjeta Gasolineras activada.\n\nAparcamiento: «dónde he aparcado». El sitio se guarda solo cuando desconectas el coche.\n\nDomótica: el nombre exacto de un botón</string>
+    <string name="voice_to">Hacia %1$s</string>
+    <string name="voice_no_address">Falta la dirección de %1$s: escríbela en la app del móvil, en Destinos</string>
+    <string name="voice_not_ready">La pantalla del coche no está lista</string>
+    <string name="voice_fuel">%1$s, %2$s, a %3$s en línea recta</string>
+    <string name="voice_fuel_old">precio de hace %1$d días</string>
+    <string name="voice_fuel_card">Para tener precios, activa la tarjeta Gasolineras</string>
+    <string name="voice_car">A pie hacia el coche</string>
+    <string name="voice_car_at">A pie hacia el coche: %1$s</string>
+    <string name="voice_radio_play">Pongo %1$s</string>
+    <string name="voice_radio_stopped">Radio parada</string>
+    <string name="voice_radio_idle">La radio ya está apagada</string>
+    <string name="voice_radio_which">Di «pon radio» y el nombre de una emisora</string>
+    <string name="voice_radio_alone">No hay otra emisora a la que pasar</string>
+    <string name="voice_radio_several">Hay varias emisoras: %1$s. Di el nombre completo</string>
+</resources>

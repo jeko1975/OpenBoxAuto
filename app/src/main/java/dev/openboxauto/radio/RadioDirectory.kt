@@ -117,6 +117,18 @@ object RadioDirectory {
         here.ifEmpty { RadioRules.parse(get(RadioRules.query("", text))) }
     }
 
+    /**
+     * [choose] su tutte le radio di [countries], fuori dal thread principale; riceve null se non c'e' nessun elenco. Senza
+     * [download] si guardano solo gli elenchi gia' scaricati e ancora buoni. Il testo cercato non esce mai dal telefono.
+     */
+    internal fun <T : Any> among(context: Context, countries: List<String>, download: Boolean, choose: (List<Station>?) -> T, done: (T?) -> Unit) = run(done) {
+        val age = { c: String -> System.currentTimeMillis() - file(context, c).lastModified() }
+        val lists = countries.filter { download || age(it) in 0..FRESH_MS }.mapNotNull { c ->
+            runCatching { synchronized(lock(c)) { read(context, c) } }.onFailure { Diag.error("elenco delle radio", it) }.getOrNull()
+        }
+        choose(if (lists.isEmpty()) null else lists.flatMap { it.all })
+    }
+
     /** I dati di adesso di una radio salvata tempo fa; null se non c'e' piu'. */
     internal fun byId(id: String): Station? = RadioRules.parse(get("/json/stations/byuuid/$id")).firstOrNull()
 

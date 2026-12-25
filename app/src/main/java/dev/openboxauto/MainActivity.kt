@@ -422,6 +422,10 @@ class MainActivity : ComponentActivity() {
             AiAssistants.describe(this, AiAssistants.selected(this)))
         aiRow.view.isClickable = true
         aiRow.view.setOnClickListener { chooseAssistant(aiRow) }
+        PhoneUi.row(ai, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.voice_help_title), getString(R.string.voice_help_sub)) {
+            AlertDialog.Builder(this).setTitle(getString(R.string.voice_help_title)).setMessage(getString(R.string.voice_help_text))
+                .setPositiveButton(android.R.string.ok, null).show()
+        }
         PhoneUi.addSection(page, ai)
 
         // ---- telefono in auto ----

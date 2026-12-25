@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Comandi vocali: risposte ed elenco di che cosa si puo' dire (car/VoiceTasks.kt). -->
+<resources>
+    <string name="voice_help_title">What you can say</string>
+    <string name="voice_help_sub">Apps, radio, directions, fuel, parking</string>
+    <string name="voice_help_text">The words work in English, Italian, French, German and Spanish. Any other phrase goes to the assistant.\n\nScreen: “open YouTube”, “Maps on the right”, “split”, “full screen”, “home”, “widgets”, “back”\n\nRadio: “play BBC Radio 1”, “radio Nova”, “turn on the radio”, “stop the radio”, “next station”, “previous station”. Without the word “radio”, a station is played only if the name matches.\n\nDirections: “take me home”, “go to work”, or the name of your Favorite. The addresses are the ones in Destinations. “Go home” opens the home screen.\n\nFuel: “cheapest gas station”, “nearest gas station”. Prices exist for Italy, France and Spain, with the Fuel stations card on.\n\nParking: “where did I park”. The spot is saved by itself when you disconnect the car.\n\nSmart home: the exact name of a button</string>
+    <string name="voice_to">To %1$s</string>
+    <string name="voice_no_address">The address of %1$s is missing: write it in the phone app, under Destinations</string>
+    <string name="voice_not_ready">The car screen is not ready</string>
+    <string name="voice_fuel">%1$s, %2$s, %3$s away as the crow flies</string>
+    <string name="voice_fuel_old">price from %1$d days ago</string>
+    <string name="voice_fuel_card">For fuel prices, turn on the Fuel stations card</string>
+    <string name="voice_car">On foot to the car</string>
+    <string name="voice_car_at">On foot to the car: %1$s</string>
+    <string name="voice_radio_play">Playing %1$s</string>
+    <string name="voice_radio_stopped">Radio stopped</string>
+    <string name="voice_radio_idle">The radio is already off</string>
+    <string name="voice_radio_which">Say “play radio” and the name of a station</string>
+    <string name="voice_radio_alone">There is no other station to switch to</string>
+    <string name="voice_radio_several">More than one station matches: %1$s. Say the full name</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Comandi vocali: risposte ed elenco di che cosa si puo' dire (car/VoiceTasks.kt). -->
+<resources>
+    <string name="voice_help_title">Che cosa si può dire</string>
+    <string name="voice_help_sub">App, radio, strada, distributori, parcheggio</string>
+    <string name="voice_help_text">Le parole valgono in italiano, inglese, francese, tedesco e spagnolo. Ogni altra frase va all\'assistente.\n\nSchermo: «apri YouTube», «Maps a destra», «dividi», «schermo intero», «home», «widget», «indietro»\n\nRadio: «metti Radio Deejay», «radio Italia», «accendi la radio», «ferma la radio», «prossima stazione», «stazione precedente». Senza la parola «radio» parte solo una stazione con quel nome preciso.\n\nStrada: «portami a casa», «vai al lavoro», o il nome del tuo Preferito. Gli indirizzi sono quelli di Destinazioni. «Vai a home» apre la schermata iniziale.\n\nDistributori: «distributore più economico», «distributore più vicino». I prezzi ci sono per Italia, Francia e Spagna, con la scheda Distributori accesa.\n\nParcheggio: «dove ho parcheggiato». Il posto si salva da solo quando scolleghi l\'auto.\n\nDomotica: il nome esatto di un pulsante</string>
+    <string name="voice_to">Verso %1$s</string>
+    <string name="voice_no_address">Manca l\'indirizzo di %1$s: scrivilo nell\'app sul telefono, in Destinazioni</string>
+    <string name="voice_not_ready">Lo schermo dell\'auto non è pronto</string>
+    <string name="voice_fuel">%1$s, %2$s, a %3$s in linea d\'aria</string>
+    <string name="voice_fuel_old">prezzo di %1$d giorni fa</string>
+    <string name="voice_fuel_card">Per avere i prezzi accendi la scheda Distributori</string>
+    <string name="voice_car">A piedi verso l\'auto</string>
+    <string name="voice_car_at">A piedi verso l\'auto: %1$s</string>
+    <string name="voice_radio_play">Metto %1$s</string>
+    <string name="voice_radio_stopped">Radio ferma</string>
+    <string name="voice_radio_idle">La radio è già spenta</string>
+    <string name="voice_radio_which">Di\' «metti radio» e il nome di una stazione</string>
+    <string name="voice_radio_alone">Non c\'è un\'altra stazione a cui passare</string>
+    <string name="voice_radio_several">Ci sono più stazioni: %1$s. Di\' il nome intero</string>
+</resources>

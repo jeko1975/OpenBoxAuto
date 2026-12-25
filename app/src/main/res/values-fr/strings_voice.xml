@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Comandi vocali: risposte ed elenco di che cosa si puo' dire (car/VoiceTasks.kt). -->
+<resources>
+    <string name="voice_help_title">Ce que vous pouvez dire</string>
+    <string name="voice_help_sub">Applis, radio, trajet, stations-service, stationnement</string>
+    <string name="voice_help_text">Les mots marchent en français, italien, anglais, allemand et espagnol. Toute autre phrase va à l\'assistant.\n\nÉcran : « ouvre YouTube », « Maps à droite », « diviser », « plein écran », « accueil », « widgets », « retour »\n\nRadio : « mets radio Nova », « radio Classique », « allume la radio », « arrête la radio », « station suivante », « station précédente ». Sans le mot « radio », seule une station portant exactement ce nom démarre.\n\nTrajet : « emmène-moi à la maison », « va au travail », ou le nom de votre Favori. Les adresses sont celles de Destinations.\n\nStations-service : « station-service la moins chère », « station-service la plus proche ». Il y a des prix pour l\'Italie, la France et l\'Espagne, avec la carte Stations-service activée.\n\nStationnement : « où je suis garé ». La place s\'enregistre toute seule quand vous déconnectez la voiture.\n\nDomotique : le nom exact d\'un bouton</string>
+    <string name="voice_to">Vers %1$s</string>
+    <string name="voice_no_address">L\'adresse de %1$s manque : saisissez-la dans l\'appli du téléphone, dans Destinations</string>
+    <string name="voice_not_ready">L\'écran de la voiture n\'est pas prêt</string>
+    <string name="voice_fuel">%1$s, %2$s, à %3$s à vol d\'oiseau</string>
+    <string name="voice_fuel_old">prix d\'il y a %1$d jours</string>
+    <string name="voice_fuel_card">Pour avoir les prix, activez la carte Stations-service</string>
+    <string name="voice_car">À pied vers la voiture</string>
+    <string name="voice_car_at">À pied vers la voiture : %1$s</string>
+    <string name="voice_radio_play">Je mets %1$s</string>
+    <string name="voice_radio_stopped">Radio arrêtée</string>
+    <string name="voice_radio_idle">La radio est déjà éteinte</string>
+    <string name="voice_radio_which">Dites « mets radio » et le nom d\'une station</string>
+    <string name="voice_radio_alone">Il n\'y a pas d\'autre station</string>
+    <string name="voice_radio_several">Il y a plusieurs stations : %1$s. Dites le nom complet</string>
+</resources>

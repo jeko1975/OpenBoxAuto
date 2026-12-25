@@ -385,7 +385,16 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 - **Back at the top.** Inside an app, the Android Auto button in the top-right corner
   becomes a **Back arrow** and sends Back to the app of the active pane; on the dashboard and
   the app grid it is Apps/Widgets again.
-- **Voice commands.** "Open YouTube", "split", "widgets"... in all supported languages.
+- **Voice commands.** "Open YouTube", "split", "widgets"... in all supported languages, and also:
+  - radio: "play BBC Radio 1", "turn on / stop the radio", "next station". Your favorites come first, then the lists of the
+    countries you picked. When several stations fit, it reads out their names instead of guessing;
+  - directions: "take me home", "go to work", or the name of your Favorite ("go home" opens the home screen);
+  - fuel: "cheapest gas station", "nearest gas station" (Italy, France and Spain, with the Fuel stations card on) says name and price
+    and starts the navigation;
+  - parking: "where did I park". The spot is saved by itself when the car disconnects.
+
+  The full list is on the phone, under Voice. Anything else goes to the assistant. What you say is not written to the log. These new
+  commands are covered by automated tests on the phrases only: not yet tried on a phone, in a car or with a real voice.
 - **Message alerts.** When a message arrives on the phone (WhatsApp, Telegram, Messages,
   Signal...), a strip at the top of the car screen shows the app, the sender and the first words
   for a few seconds; tap it to open the app. While driving it shows only app and sender. It can

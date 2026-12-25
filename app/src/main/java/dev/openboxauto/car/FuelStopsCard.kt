@@ -112,18 +112,7 @@ class FuelStopsCard(
         source.visibility = if (source.text.isEmpty()) View.GONE else View.VISIBLE
         status.setTextColor(if (stale != null) FuelView.AMBER else ObdUi.OFF)
         if (ok) { list.set(r.stops); return }
-        hint.text = when (r.status) {
-            Status.NO_FUEL -> activity.getString(if (phone) R.string.stations_no_fuel_here else R.string.stations_no_fuel)
-            Status.NOT_COVERED -> activity.getString(R.string.stations_not_covered, r.type?.label.orEmpty())
-            Status.NO_PERMISSION -> activity.getString(R.string.stations_no_permission)
-            Status.NO_POSITION -> activity.getString(R.string.stations_no_position)
-            Status.OUTSIDE -> activity.getString(R.string.stations_outside)
-            Status.NO_NETWORK -> activity.getString(R.string.stations_no_network)
-            Status.DOWNLOADING -> activity.getString(R.string.stations_downloading)
-            Status.NO_DATA -> activity.getString(R.string.stations_no_data)
-            Status.EMPTY -> activity.getString(R.string.stations_empty, radius)
-            Status.READING, Status.OK -> "…"
-        }
+        hint.text = problem(activity, r, phone)
         // Sul telefono il carburante si sceglie da qui; sull'auto le pagine del garage non si aprono.
         if (phone && r.status == Status.NO_FUEL) hint.setOnClickListener { openGarage(activity) }
         else { hint.setOnClickListener(null); hint.isClickable = false }
@@ -138,6 +127,20 @@ class FuelStopsCard(
         fun openGarage(a: Activity) = a.startActivity(Garage.current(a)
             ?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
             ?: Intent(a, GarageActivity::class.java))
+
+        /** Perche' non c'e' nessun distributore da mostrare; anche per i comandi vocali. */
+        fun problem(context: Context, r: FuelStops.Result, phone: Boolean): String = when (r.status) {
+            Status.NO_FUEL -> context.getString(if (phone) R.string.stations_no_fuel_here else R.string.stations_no_fuel)
+            Status.NOT_COVERED -> context.getString(R.string.stations_not_covered, r.type?.label.orEmpty())
+            Status.NO_PERMISSION -> context.getString(R.string.stations_no_permission)
+            Status.NO_POSITION -> context.getString(R.string.stations_no_position)
+            Status.OUTSIDE -> context.getString(R.string.stations_outside)
+            Status.NO_NETWORK -> context.getString(R.string.stations_no_network)
+            Status.DOWNLOADING -> context.getString(R.string.stations_downloading)
+            Status.NO_DATA -> context.getString(R.string.stations_no_data)
+            Status.EMPTY -> context.getString(R.string.stations_empty, distance(context, FuelStops.radius(context).toDouble(), 0))
+            Status.READING, Status.OK -> "…"
+        }
 
         /** Self o servito; dove i dati non lo dicono, il nome del carburante alla pompa. */
         fun how(o: FuelOffer): String = when (o.self) {

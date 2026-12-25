@@ -179,7 +179,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    o togli, poi "Fine") oppure dall'app sul telefono, dove si svuotano anche i recenti.
    Il pulsante sta a sinistra perche' in alto a destra compare la barra di Android Auto.
 6. **Comandi vocali (0.6.0)**: il microfono di OpenBoxAuto nella barra di Android Auto ascolta
-   un comando (`car/VoiceCommands.kt`, riconoscimento vocale di sistema in italiano):
+   un comando (`car/VoiceCommands.kt`, riconoscimento vocale di sistema; per radio, strada, distributori e
+   parcheggio vedi «Dopo la 0.32.0»):
    "apri YouTube", "Maps a destra", "apri Chrome a sinistra" (divide lo schermo se serve),
    "dividi", "schermo intero", "home", "indietro", "spegni/accendi lo schermo del telefono".
    Qualsiasi altra frase, o "assistente"/"Gemini", apre l'assistente AI scelto.
@@ -2509,6 +2510,31 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
           dopo mezz'ora, le altre lingue sullo schermo.
     - **Dopo la 0.32.0** (non ancora in una versione):
+      - **Comandi vocali per radio, strada, distributori e parcheggio** (`car/VoicePhrases.kt` e `radio/RadioVoice.kt` le regole,
+        `car/VoiceTasks.kt` le azioni, `strings_voice.xml`), nelle cinque lingue insieme. L'elenco di che cosa si puo' dire e' sul telefono, in
+        Voce → «Che cosa si puo' dire».
+        - **Radio**: «metti Radio Deejay», «radio Deejay», «accendi / ferma / spegni la radio», «prossima stazione», «stazione precedente».
+          Si cerca fra le preferite e l'ultima ascoltata, poi nell'elenco dei paesi scelti; vince il nome piu' uguale, e i nomi capiti male
+          si tollerano se i numeri tornano (105 non e' 101). Con piu' stazioni ugualmente probabili («Virgin Radio») dice i nomi e apre
+          la pagina Radio, non indovina. Senza la parola «radio» («metti Deejay») dall'elenco parte solo un nome uguale, e «suona» e «play»
+          valgono solo per le proprie: di solito sono canzoni, e vanno all'assistente.
+        - **Strada**: «portami a casa», «vai al lavoro», il nome dato al Preferito, anche da solo; col navigatore scelto. Se l'indirizzo
+          manca lo dice. Solo nomi uguali: «portami a Casale» va all'assistente.
+        - **Distributori**: «distributore piu' economico», «distributore piu' vicino»: dice insegna, prezzo e distanza in linea d'aria e parte. Raggio e
+          carburante sono quelli della scheda. I prezzi si scaricano solo con la scheda Distributori accesa: a scheda spenta usa quelli
+          che ci sono, se no lo dice.
+        - **Parcheggio**: «dove ho parcheggiato» avvia la strada a piedi, come la scheda. «Ricorda il parcheggio» risponde che si salva da solo
+          scollegando l'auto: a mano l'app non lo fa.
+        - **Che cosa vince**: i comandi dello schermo, il nome esatto di un pulsante della Domotica, il nome esatto di un'app, poi questi, e per
+          ultime le app dal nome somigliante. Quindi «radio» da sola e «metti la radio» aprono la pagina Radio, «metti Spotify» l'app, «vai a home» la
+          schermata iniziale e «vai a casa» la strada. In inglese «go home» resta la schermata iniziale: per la strada «take me home».
+        - Le risposte si vedono e si sentono (`CarVoice`); quando parte una radio si vedono soltanto. La frase detta non va piu' nel registro,
+          solo che tipo di comando era; il nome della radio cercata non esce dal telefono.
+        - Test `VoicePhrasesTest` e `RadioVoiceTest`: circa 350 frasi nelle cinque lingue, casi ambigui, e ogni esempio dell'elenco nell'app.
+          Per provare senza parlare: `DebugVoiceActivity --es text "'metti radio zetta|metti radio zeta'"` («|» separa le ipotesi).
+          **Non provati**, perche' il telefono di prova non era raggiungibile: tutto quello che viene dopo aver capito la frase, cioe' la radio che
+          parte, Maps e Waze che si aprono nel riquadro, le risposte a voce, l'elenco sul telefono. **Da provare in auto**: la voce vera, coi
+          nomi delle radio come li scrive il riconoscimento, e il microfono con la radio accesa.
       - **Backup automatico** (`AutoBackup.kt`, `AutoBackupRules.kt`, `AutoBackupFolder.kt`, `AutoBackupUi.kt`; sezione «Backup», **spento di
         base**). Ogni giorno, settimana (di base) o mese, e solo se qualcosa e' cambiato, una copia nella cartella scelta col selettore di
         Android (permesso persistente). Anche la cartella di un'app cloud, se il telefono la offre: l'app non carica niente in rete da sola, lo
