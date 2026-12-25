@@ -18,6 +18,8 @@ object WidgetPrefs {
 
     /** Scheda «Domotica» (smarthome/). */
     const val SMART_HOME = "smarthome"
+    /** Scheda «Chiamate» (calls/). */
+    const val CALLS = "calls"
 
     /** [id] stabile (salvato nelle preferenze), [label] tradotto a ogni lettura. */
     data class Widget(val id: String, @StringRes val labelRes: Int) {
@@ -43,14 +45,15 @@ object WidgetPrefs {
         Widget("stations", R.string.stations_widget),
         Widget("radio", R.string.radio_widget),
         Widget(SMART_HOME, R.string.smart_widget),
+        Widget(CALLS, R.string.calls_widget),
     )
 
     /**
      * Schede spente finche' non le si accende: OBD e Consumi servono solo a chi ha un adattatore,
      * Distributori solo in Italia (e scarica 7,5 MB al giorno), Radio a chi la ascolta (e' comunque fra le app),
-     * Domotica solo a chi ha messo dei pulsanti.
+     * Domotica solo a chi ha messo dei pulsanti, Chiamate a chi ha scelto dei contatti.
      */
-    internal val defaultOff = setOf("obd", "fuel", "stations", "radio", SMART_HOME)
+    internal val defaultOff = setOf("obd", "fuel", "stations", "radio", SMART_HOME, CALLS)
 
     const val KEY_ENABLED = "widgets"
     const val KEY_ORDER = "widgets_order"

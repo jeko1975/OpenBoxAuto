@@ -160,6 +160,14 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   home, and vehicle and speed camera alerts go first. The location of your home stays encrypted on the phone, out of the backup and the
   log; if you pick it from the address in Destinations, that address goes to Android's address service (usually Google's), and the app
   says so first. Tested on the simulator with a made-up route, not yet in a car.
+- **Calls** (not in a release yet). A card with up to 6 contacts you choose (off by default; «Calls» in Settings), in four styles. Tap one, confirm
+  on a large prompt that closes by itself after 8 seconds, and the call starts. You add contacts on the phone with Android's own picker, one
+  at a time: the app never asks to read your address book, so there are initials instead of photos. The *Phone* permission is asked when you add
+  the first one; without it the card opens the keypad with the number ready. Android and Android Auto handle the call itself. During a call the
+  card says so and does not start another. Emergency numbers, numbers of up to 4 digits and codes with * or # only ever open the keypad. No call
+  log, no incoming numbers. Names and numbers stay encrypted on the phone, out of the backup file and the log. **Only checked with automatic
+  tests so far**: not yet seen on a phone or the simulator, and no real call has been made, so in-car audio, the Android Auto call screen and a
+  locked phone are untested.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's

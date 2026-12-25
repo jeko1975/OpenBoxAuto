@@ -76,6 +76,7 @@ object CardSettings {
             "stations" -> a.getString(if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) R.string.stations_set_card else R.string.dash_set_location)
             "radio" -> a.getString(R.string.radio_set)
             WidgetPrefs.SMART_HOME -> a.getString(R.string.smart_set_card)
+            WidgetPrefs.CALLS -> a.getString(if (onCar(a)) R.string.calls_set_style else R.string.calls_set_card)
             "status" -> a.getString(R.string.dash_set_status_style)
             else -> null
         }
@@ -138,6 +139,8 @@ object CardSettings {
             WidgetPrefs.SMART_HOME -> if (a is CarDashboardActivity && a !is PhoneDashboardActivity)
                 Toast.makeText(a, a.getString(R.string.smart_empty_car), Toast.LENGTH_LONG).show()
             else a.startActivity(Intent(a, SmartHomeActivity::class.java))
+            // I contatti si scelgono sul telefono; sull'auto solo lo stile.
+            WidgetPrefs.CALLS -> if (onCar(a)) chooseCalls(a) { onChanged() } else a.startActivity(Intent(a, CallsActivity::class.java))
             "status" -> chooseStatus(a) { onChanged() }
         }
         return true
@@ -342,6 +345,17 @@ object CardSettings {
             StatusStyle.set(a, styles[which].id)
             Diag.log("Stato: ${styles[which].label}")
             onChosen(styles[which])
+        }
+    }
+
+    /** Stile della scheda Chiamate (auto e dashboard del telefono). */
+    fun chooseCalls(a: Activity, onChosen: () -> Unit) {
+        val styles = dev.openboxauto.car.CallsStyle.all
+        chooseStyle(a, R.string.calls_set_style, styles.map { it.label to it.hint },
+            styles.indexOfFirst { it.id == dev.openboxauto.car.CallsStyle.get(a) }, { c, i -> StylePreviews.calls(c, styles[i].id) }) { which ->
+            dev.openboxauto.car.CallsStyle.set(a, styles[which].id)
+            Diag.log("Chiamate: stile ${styles[which].label}")
+            onChosen()
         }
     }
 

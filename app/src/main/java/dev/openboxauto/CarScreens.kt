@@ -27,8 +27,8 @@ object CarScreens {
     /**
      * Cio' che e' di ogni auto; un asterisco all'inizio o alla fine vale per qualunque testo.
      *
-     * Restano comuni, apposta: destinazioni, navigatore e app di musica scelti, Domotica, lingua, unita',
-     * permessi, servizio, avvisi, autovelox, messaggi, volante, tastiera, video in movimento, avvio
+     * Restano comuni, apposta: destinazioni, navigatore e app di musica scelti, Domotica, contatti delle Chiamate, lingua,
+     * unita', permessi, servizio, avvisi, autovelox, messaggi, volante, tastiera, video in movimento, avvio
      * automatico (file suo), nazioni e ultima radio, app recenti, viaggi, guasti e rifornimenti, garage, e quali
      * schede ha la dashboard del telefono, che non e' lo schermo di un'auto (gli stili sono gli stessi).
      */

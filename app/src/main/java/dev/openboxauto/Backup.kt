@@ -47,7 +47,7 @@ import java.util.zip.ZipOutputStream
  * destinazioni entrano solo se al salvataggio si lascia la casella (campo "dest_addresses"); i
  * luoghi di partenza e arrivo del diario solo con una casella loro, spenta di base.
  * Nessun segreto nelle preferenze "openbox*": l'accoppiamento del servizio sta in
- * "service_starter", la chiave adb e i pulsanti della domotica (indirizzi segreti) in no_backup/, tutti fuori dal file.
+ * "service_starter", la chiave adb, i pulsanti della domotica (indirizzi segreti) e i contatti delle Chiamate in no_backup/, tutti fuori dal file.
  */
 object Backup {
 

@@ -45,6 +45,11 @@
          avviso "servizio fermo"; da Android 13 va concessa. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Scheda «Chiamate» (calls/): far partire la telefonata dopo la conferma. Si chiede solo aggiungendo il primo contatto;
+         senza, si apre il tastierino. Il telefono non e' obbligatorio: l'app resta installabile sui tablet. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
     <!-- Scadenza della sosta (ParkTimer.kt): suonare all'ora giusta anche in Doze. Da Android 14 e'
          spento di serie: lo spiega e lo chiede l'app quando si imposta la prima scadenza. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -173,6 +178,10 @@
         <!-- Pulsanti della domotica: non esportata, nessun'altra app puo' comandarli. -->
         <activity
             android:name=".SmartHomeActivity"
+            android:exported="false" />
+        <!-- Contatti della scheda «Chiamate»: non esportata, nessun'altra app puo' far partire telefonate. -->
+        <activity
+            android:name=".CallsActivity"
             android:exported="false" />
         <activity
             android:name=".GarageActivity"

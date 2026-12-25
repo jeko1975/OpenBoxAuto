@@ -2538,6 +2538,37 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           rinomina, file dell'utente), con una cartella finta. **Non provati** (il 25/12 il telefono non era raggiungibile): niente su un telefono,
           quindi il selettore di Android, una cartella vera, il lavoro periodico, le schermate nelle cinque lingue, ColorOS, un'app cloud, una
           scheda SD e una reinstallazione vera.
+      - **Scheda «Chiamate»** (`calls/`, `car/CallsCard.kt`, `car/CallsStyle.kt`, `CallsActivity.kt`, `strings_calls.xml`; di base spenta): fino a
+        6 contatti scelti dall'utente, da chiamare dallo schermo dell'auto. Tocco, conferma grande («Chiamo Anna?», Chiama o Annulla) che si
+        chiude da sola dopo 8 secondi, telefonata. Quattro stili con anteprima: Cerchi, Riquadri, Elenco, In primo piano. Se non ci stanno tutti,
+        «Altri» gira le pagine.
+        - **Contatti**: si aggiungono sul telefono, uno alla volta, col selettore di Android, che da' all'app solo quel numero: il permesso di
+          leggere la rubrica non c'e' nel manifest. Per questo niente foto, solo le iniziali su un colore: la foto senza quel permesso non si legge.
+          Nome e ordine si cambiano, la rubrica no.
+        - **Permesso** `CALL_PHONE`, chiesto spiegando perche' solo quando si aggiunge il primo contatto. Senza, il tocco apre il tastierino col
+          numero pronto: sull'auto nel riquadro, dove si puo' toccare il tasto verde; sul telefono, sul telefono.
+        - **Come parte** (`Calls.kt`): `TelecomManager.placeCall`, cioe' una richiesta al sistema e non un'app da aprire. Nel riquadro non si apre
+          niente, e non serve lanciare qualcosa sul display 0. Nel codice di Android (letto il 25/12, ramo principale: Telecom) la schermata della
+          telefonata va all'app di telefono dell'auto, se ce n'e' una attiva, altrimenti a quella del telefono; l'audio segue la strada delle
+          telefonate normali, e un'app non la sceglie. Android Auto le gestisce di suo col vivavoce Bluetooth: **che lo faccia anche con queste, e
+          che cosa si veda sopra OpenBoxAuto, va provato in auto**.
+        - **Telefono bloccato o a schermo spento**: `placeCall` non apre schermate e il blocco non dovrebbe fermarla. Da provare, anche per il
+          tastierino nel riquadro.
+        - **Durante una telefonata**, anche che squilla o di un'app, la scheda lo dice al posto dei contatti e non ne fa partire un'altra. Lo si
+          capisce dalla modalita' dell'audio, senza permessi: niente registro delle chiamate, niente numeri in arrivo, niente nome di chi chiama.
+          Android non dice com'e' andata la richiesta: se in 15 secondi la linea non si occupa, la scheda scrive che la telefonata non e' partita.
+        - **Mai con un tocco**, solo dal tastierino: numeri d'emergenza (quelli del paese li dice il telefono, `isEmergencyNumber`), numeri fino a
+          4 cifre anche col prefisso davanti, i 116xxx, codici con * o #, numeri con pause.
+        - **Due SIM senza una predefinita**: Android chiede ogni volta quale usare, probabilmente sul telefono; la schermata e la scheda lo dicono.
+          Senza SIM lo si dice invece di provare.
+        - **Riservatezza**: nomi e numeri sono dati di altre persone. Cifrati in `no_backup/` con una chiave del Keystore (`SecretFile.kt`, la stessa
+          cifratura della Domotica, che ora la usa da li' con gli stessi file e la stessa chiave), fuori dal backup; nel registro solo il posto
+          nell'elenco. Sul telefono si vedono le ultime tre cifre. I contatti sono comuni a tutte le auto, lo stile e' di ogni auto.
+        - Test `CallRulesTest`, `CallsFitTest`. Prova in debug: `DebugCallsActivity --ei fill 5` mette contatti finti **senza numero**: non possono
+          chiamare nessuno, e il registro scrive «avrei chiamato»; `--es line ringing|busy|free|real` finge la linea.
+          **Provati solo i test sul PC** (regole dei numeri, linea, posti nella scheda): il 25/12 il telefono di prova non era raggiungibile.
+          **Non provati**: aspetto e misure sullo schermo, il selettore dei contatti, il permesso, la conferma, il tastierino nel riquadro, una
+          telefonata vera, l'audio, il telefono bloccato, due SIM, la lettura dei pulsanti della Domotica gia' salvati dopo lo spostamento della cifratura.
       - **Scheda Navigazione piu' leggera: 10 fotogrammi al secondo in attesa, 15 con un viaggio** (erano 15 e 30; `IconClock.CALM_FPS`,
         `TRIP_FPS`), sugli stessi istanti delle icone del Meteo: insieme fanno 20 fotogrammi, non 25. Misurato il 24/12 sul Realme col DHU, stile
         Strada, manovra finta (app, composizione dello schermo e Android Auto): in attesa da 105% a 80% di un core, in viaggio da 135% a 97%,

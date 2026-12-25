@@ -484,6 +484,7 @@ class WidgetCenterActivity : Activity() {
             "stations" to R.drawable.ic_station,
             "radio" to R.drawable.ic_radio,
             WidgetPrefs.SMART_HOME to R.drawable.ic_smart_home,
+            WidgetPrefs.CALLS to R.drawable.ic_call,
             "status" to R.drawable.ic_list,
         )
         private val COLORS = mapOf(
@@ -496,6 +497,7 @@ class WidgetCenterActivity : Activity() {
             "stations" to dev.openboxauto.car.FuelStopsCard.ACCENT,
             "radio" to dev.openboxauto.car.RadioCard.ACCENT,
             WidgetPrefs.SMART_HOME to dev.openboxauto.smarthome.SmartHomeUi.ACCENT,
+            WidgetPrefs.CALLS to dev.openboxauto.calls.CallsUi.ACCENT,
             "status" to 0xFF4FA3FF.toInt(),
         )
     }

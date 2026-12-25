@@ -69,7 +69,7 @@ object ProfileRules {
 
     /**
      * Schede che un profilo non accende e non spegne: i widget Android e quelle spente di base che nessun
-     * profilo usa (Domotica, Distributori). Se si vedono, le ha volute l'utente.
+     * profilo usa (Domotica, Distributori, Chiamate). Se si vedono, le ha volute l'utente.
      */
     fun personal(id: String) = WidgetPrefs.androidId(id) != null || (id in WidgetPrefs.defaultOff && id !in inProfiles)
 

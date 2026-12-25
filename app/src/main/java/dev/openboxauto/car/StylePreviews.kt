@@ -85,6 +85,7 @@ object StylePreviews {
         "obd" -> obdCard(c, ObdCardStyle.get(c))
         "fuel" -> fuel(c, FuelStyle.get(c))
         "radio" -> radio(c, RadioStyle.card(c))
+        dev.openboxauto.WidgetPrefs.CALLS -> calls(c, CallsStyle.get(c))
         else -> null
     }
 
@@ -844,6 +845,18 @@ object StylePreviews {
         view.setBackgroundColor(0xFF0B0E12.toInt())
         var beat = 0
         return Preview(view, 640, 320, tick = { if (++beat % 2 == 0) view.update(state(beat / 2), null) })
+    }
+
+    // ---- Chiamate ----
+
+    /** Nomi inventati e nessun numero; a turno un contatto si muove come se lo si toccasse. */
+    fun calls(c: Context, style: String): Preview {
+        val card = card(c, R.string.calls_card, dev.openboxauto.calls.CallsUi.ACCENT)
+        val face = CallsFace(c, style) {}
+        face.show(listOf("Anna", "Leo", "Sofia", "Marco").mapIndexed { i, n -> dev.openboxauto.calls.CallContact("$i", n, "", i) }, null)
+        card.addView(face, fill().apply { topMargin = c.dp(4) })
+        var beat = 0
+        return Preview(card, tick = { if (++beat % 2 == 0 && face.cells.isNotEmpty()) face.cells[beat / 2 % face.cells.size].nudge() })
     }
 
     // ---- Radio ----

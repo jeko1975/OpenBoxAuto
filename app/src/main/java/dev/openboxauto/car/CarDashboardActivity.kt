@@ -118,6 +118,7 @@ open class CarDashboardActivity : Activity() {
     private var fuel: FuelCard? = null
     private var stations: FuelStopsCard? = null
     private var radio: RadioCard? = null
+    private var calls: CallsCard? = null
 
     private var lastLocation: Location? = null
     private var locationManager: LocationManager? = null
@@ -465,6 +466,7 @@ open class CarDashboardActivity : Activity() {
             fuel?.update()
             stations?.update()
             radio?.update()
+            calls?.update()
             // Tachimetro: la velocita' finta delle prove (DebugDriveActivity), se no quella
             // dell'OBD quando l'adattatore e' collegato; il GPS solo senza nessuna delle due.
             val sim = dev.openboxauto.DrivingPrefs.simulatedKmh(this@CarDashboardActivity)
@@ -491,7 +493,7 @@ open class CarDashboardActivity : Activity() {
         val k = key?.removePrefix(WidgetPrefs.PHONE_PREFIX)
         if (k == WidgetPrefs.KEY_ENABLED || k == WidgetPrefs.KEY_ORDER ||
             k?.startsWith(WidgetPrefs.KEY_SIZE) == true || k?.startsWith("dest_") == true ||
-            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == RadioStyle.KEY_CARD || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == dev.openboxauto.Navigators.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
+            k == ClockStyle.KEY || k == BatteryStyle.KEY || k == SpeedStyle.KEY || k == WeatherStyle.KEY || k == dev.openboxauto.Temperature.KEY || k == MediaStyle.KEY || k == RadioStyle.KEY_CARD || k == dev.openboxauto.MusicApp.KEY || k == TripStyle.KEY || k == AgendaStyle.KEY || k == ParkingStyle.KEY || k == StatusStyle.KEY || k == FavoritesSize.KEY || k == FavoritesStyle.KEY || k == DestinationsStyle.KEY || k == NavStyle.KEY || k == dev.openboxauto.Navigators.KEY || k == ObdCardStyle.KEY || k == FuelStyle.KEY || k == CallsStyle.KEY || dev.openboxauto.obd.FuelPrefs.isKey(k) || dev.openboxauto.obd.ObdPrefs.isObdKey(k) || (!phone && WidgetPrefs.isCarLayoutKey(k)) ||
             (k?.startsWith(dev.openboxauto.Parking.KEY_PREFIX) == true && !dev.openboxauto.ParkTimer.isQuiet(k))) { handler.removeCallbacks(rebuild); handler.post(rebuild) }
         // Velo notturno dell'auto acceso o spento: anche sul cielo della scheda Meteo.
         else if (CarTheme.isBackgroundKey(key)) handler.post { updateSky() }
@@ -621,7 +623,7 @@ open class CarDashboardActivity : Activity() {
         mediaTitle = null; mediaArtist = null; mediaArt = null; mediaPlay = null
         mediaApp = null; mediaPos = null; mediaDur = null; mediaBar = null; mediaCardView = null
         mediaVinyl = null; mediaEq = null; mediaTitleIconPkg = null
-        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null; fuel = null; stations = null; radio = null
+        speedValue = null; phoneBattery = null; phoneBatterySub = null; agendaList = null; agendaView = null; parkingUpdate = null; trip = null; fuel = null; stations = null; radio = null; calls = null
         dropDrag() // la scheda presa sta per sparire con le altre
         content.removeAllViews()
 
@@ -697,6 +699,9 @@ open class CarDashboardActivity : Activity() {
                 WidgetPrefs.SMART_HOME -> SmartHomeCard(this, card(getString(R.string.smart_card), dev.openboxauto.smarthome.SmartHomeUi.ACCENT), phone) {
                     startActivity(Intent(this, dev.openboxauto.SmartHomeActivity::class.java))
                 }.view
+                WidgetPrefs.CALLS -> CallsCard(this, card(getString(R.string.calls_card), dev.openboxauto.calls.CallsUi.ACCENT), phone) {
+                    startActivity(Intent(this, dev.openboxauto.CallsActivity::class.java))
+                }.also { calls = it }.view
                 else -> phoneCard()
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
@@ -2234,7 +2239,7 @@ open class CarDashboardActivity : Activity() {
         private const val FAV_BAR_H_DP = 96
         /** Posti al massimo nelle barre e nelle schede che si adattano (quanti ne stanno). */
         private const val FAV_MAX_SLOTS = 16
-        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel", "stations", "radio", WidgetPrefs.SMART_HOME)
+        private val WIDE_ON_PHONE = setOf("media", "status", "favorites", "calendar", "nav", "navinfo", "parking", "obd", "fuel", "stations", "radio", WidgetPrefs.SMART_HOME, WidgetPrefs.CALLS)
         /** Scorrimento orizzontale minimo per cambiare schermata (widget -> app). */
         const val SWIPE_DP = 90
         private const val BG = 0xFF0B0E12.toInt()

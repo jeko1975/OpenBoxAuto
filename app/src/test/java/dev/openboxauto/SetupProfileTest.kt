@@ -55,6 +55,7 @@ class SetupProfileTest {
     @Test fun maiDistributoriNeDomotica() = SetupProfile.entries.forEach { p ->
         assertFalse("stations" in p.cards)
         assertFalse(WidgetPrefs.SMART_HOME in p.cards)
+        assertFalse(WidgetPrefs.CALLS in p.cards)
     }
 
     @Test fun permessi() {
