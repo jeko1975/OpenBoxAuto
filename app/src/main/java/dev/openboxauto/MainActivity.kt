@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private var carConnected = false
     /** Sezione Backup: salva e ripristina le impostazioni; dopo un ripristino la pagina si ricostruisce. */
     private val backup = BackupUi(this) { build() }
+    private var restoresSeen = BackupUi.restores
 
     /** Scheda "Da sistemare": solo cio' che manca; sparisce quando e' tutto pronto. */
     private val todo by lazy { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
@@ -96,6 +97,10 @@ class MainActivity : ComponentActivity() {
             getString(R.string.setup_todo_music_title), getString(R.string.setup_todo_music_why)) {
             startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        // Backup automatico che non riesce: niente notifiche, si dice qui.
+        backup.auto.todo()?.let { (title, why) ->
+            out += Todo("auto_backup_${AutoBackup.problem(this)?.key}", R.drawable.ic_backup, title, why) { backup.auto.fix() }
+        }
         // Solo build di debug: `am start ... --ez debug_todo true` mostra la scheda anche se e' tutto a posto.
         if (BuildConfig.DEBUG && out.isEmpty() && intent.getBooleanExtra("debug_todo", false)) {
             out += Todo("d1", R.drawable.ic_link, getString(R.string.setup_todo_service_title), getString(R.string.setup_todo_service_why)) {}
@@ -132,6 +137,7 @@ class MainActivity : ComponentActivity() {
             if (logView.visibility == View.VISIBLE) logView.text = Diag.text()
             refreshTodo()
             crashNotice.refresh()
+            backup.auto.refresh()
             handler.postDelayed(this, 1000)
         }
     }
@@ -899,6 +905,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Ripristino fatto dalla configurazione guidata, sopra questa pagina.
+        if (restoresSeen != BackupUi.restores) { restoresSeen = BackupUi.restores; build() }
+        // ColorOS congela l'app e il lavoro periodico puo' saltare: la copia arretrata si fa all'apertura.
+        AutoBackup.start(this, manual = false)
         showTemperatureUnit()
         if (UpdateCheck.due(this)) checkUpdates(manual = false)
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)

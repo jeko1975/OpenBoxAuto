@@ -2509,6 +2509,35 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
           dopo mezz'ora, le altre lingue sullo schermo.
     - **Dopo la 0.32.0** (non ancora in una versione):
+      - **Backup automatico** (`AutoBackup.kt`, `AutoBackupRules.kt`, `AutoBackupFolder.kt`, `AutoBackupUi.kt`; sezione «Backup», **spento di
+        base**). Ogni giorno, settimana (di base) o mese, e solo se qualcosa e' cambiato, una copia nella cartella scelta col selettore di
+        Android (permesso persistente). Anche la cartella di un'app cloud, se il telefono la offre: l'app non carica niente in rete da sola, lo
+        dice prima di accendere.
+        - **Che cosa c'e' nel file**: lo stesso zip di «Esporta configurazione» (impostazioni, sfondi, suoni) con le stesse caselle e gli stessi
+          valori di base: indirizzi delle destinazioni, diario, guasti e rifornimenti si', luoghi del diario no. Si vedono e si cambiano prima di
+          accendere e dopo. Mai targa, telaio, chiave adb e domotica. **Non e' cifrato**: chi apre la cartella lo legge.
+        - **Quando**: `JobScheduler` ogni 12 ore senza svegliare il telefono apposta, e all'apertura dell'app perche' ColorOS la congela. Mai con
+          l'auto collegata. Le app aperte di recente, l'ultima radio e simili, da sole, non contano come cambiamento. «Fai adesso» non fa un
+          doppione: se niente e' cambiato e l'ultima copia c'e' ancora, lo dice.
+        - **Scrittura**: nome provvisorio `.zip.part`, rilettura e confronto con l'impronta, poi il nome vero
+          `OpenBoxAuto-auto-<data>_<ora>.zip`. Dove non si puo' rinominare si scrive col nome vero e si rilegge; un file tagliato il ripristino
+          lo rifiuta. Un file rimasto a meta' per una chiusura si toglie la volta dopo.
+        - **Copie vecchie**: se ne tengono 5 (o 3, o 10). Si tolgono solo dopo una copia nuova riletta, e solo quelle scritte da questa
+          installazione, se riferimento, nome e misura sono ancora gli stessi. Backup a mano, file rinominati e copie di un'installazione
+          precedente restano: quelle, se non servono, le cancella l'utente.
+        - **Se non riesce** (cartella sparita, permesso revocato, spazio finito, copia riletta diversa): lo dicono «Da sistemare» e la sezione, con
+          la data dell'ultima riuscita. Nessuna notifica; da sola riprova dopo almeno 6 ore.
+        - **Dopo una reinstallazione**: «Ripristina da una copia automatica», nella sezione Backup e al primo passo della configurazione
+          guidata: scelta la cartella, elenca le copie dalla piu' recente e apre il ripristino di sempre. Poi chiede se continuare nella stessa
+          cartella. Accendendo il backup dove ci sono gia' copie, prima offre di ripristinare l'ultima.
+        - Stato e cartella in `auto_backup`, fuori dal file (non comincia per «openbox»). Nel registro mai la cartella.
+        - **Limiti**: con una cartella cloud si controlla cio' che l'app cloud rilegge, non che l'abbia caricato; se non dice la misura dei file,
+          le copie vecchie non si tolgono. Android 11 e successivi non lasciano scegliere la radice della memoria ne' Download: serve una
+          cartella dentro. Se ColorOS ferma l'app e non la si apre, la copia aspetta.
+        - Prove: `AutoBackupTest` (date, orologio sbagliato, spazio finito, copia rovinata, cartella sparita, chiusura a meta', niente
+          rinomina, file dell'utente), con una cartella finta. **Non provati** (il 25/12 il telefono non era raggiungibile): niente su un telefono,
+          quindi il selettore di Android, una cartella vera, il lavoro periodico, le schermate nelle cinque lingue, ColorOS, un'app cloud, una
+          scheda SD e una reinstallazione vera.
       - **Scheda Navigazione piu' leggera: 10 fotogrammi al secondo in attesa, 15 con un viaggio** (erano 15 e 30; `IconClock.CALM_FPS`,
         `TRIP_FPS`), sugli stessi istanti delle icone del Meteo: insieme fanno 20 fotogrammi, non 25. Misurato il 24/12 sul Realme col DHU, stile
         Strada, manovra finta (app, composizione dello schermo e Android Auto): in attesa da 105% a 80% di un core, in viaggio da 135% a 97%,

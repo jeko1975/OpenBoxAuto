@@ -29,6 +29,8 @@ class OpenBoxApp : Application() {
             GarageReminder.schedule(this)
             GarageReminder.check(this)
         }.onFailure { Diag.error("promemoria del garage", it) }
+        // Backup automatico: un arresto forzato dell'app toglie il lavoro periodico.
+        runCatching { AutoBackup.schedule(this) }.onFailure { Diag.error("backup automatico", it) }
     }
 
     companion object {

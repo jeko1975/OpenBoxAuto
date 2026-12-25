@@ -57,6 +57,7 @@ class FakeContext(private val dir: File) : ContextWrapper(null) {
     override fun getApplicationContext(): Context = this
     override fun getApplicationInfo() = ApplicationInfo().also { it.dataDir = dir.path }
     override fun getFilesDir(): File = File(dir, "files").also { it.mkdirs() }
+    override fun getCacheDir(): File = File(dir, "cache").also { it.mkdirs() }
     override fun checkSelfPermission(permission: String): Int = -1
     override fun getPackageName() = "dev.openboxauto"
 }

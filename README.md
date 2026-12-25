@@ -426,6 +426,12 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   another phone or after reinstalling. Before anything changes, a summary lists the apps that
   are missing, the Android widgets to add again and the permissions to grant. Number plates and
   VINs are never in the file, and you can leave out your destination addresses.
+- **Automatic backup (optional, off by default).** The same file, saved by itself every day, week or month in a
+  folder you choose, only when something has changed and never while the car is connected. Before you switch it on you see what goes
+  in and can change it. The app uploads nothing: if the folder belongs to a cloud app, that app does. The file is
+  not encrypted. The last 5 copies are kept; only copies made by this installation are ever removed, after the new one has been read
+  back. If it fails, the setup page says so. After reinstalling, *Restore from an automatic copy* finds the
+  latest one, also from the guided setup. Tested only with automated tests so far, not on a phone.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
 - **Guided setup.** On first launch the phone app walks you through the Wireless debugging

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde automatique (AutoBackup.kt, AutoBackupUi.kt). -->
+<resources>
+    <string name="autobackup_guide_section">Vous avez déjà une configuration ?</string>
+    <string name="autobackup_title">Sauvegarde automatique</string>
+    <string name="autobackup_off">Désactivée. Une copie des réglages dans le dossier de votre choix, seulement si quelque chose a changé</string>
+    <string name="autobackup_on">Activée. Les copies se font quand la voiture n\'est pas connectée</string>
+    <string name="autobackup_turned_off">Désactivée. Les copies déjà faites restent dans le dossier</string>
+    <string name="autobackup_last">Dernière copie</string>
+    <string name="autobackup_now">Copier</string>
+    <string name="autobackup_never">aucune pour l\'instant</string>
+    <string name="autobackup_running">Copie en cours…</string>
+    <string name="autobackup_failed">%1$s Dernière copie réussie : %2$s.</string>
+    <string name="autobackup_unchanged_since">%1$s. Rien de nouveau depuis (vérifié le %2$s)</string>
+    <string name="autobackup_folder">Dossier</string>
+    <string name="autobackup_every">Fréquence</string>
+    <string name="autobackup_every_day">Chaque jour</string>
+    <string name="autobackup_every_week">Chaque semaine</string>
+    <string name="autobackup_every_month">Chaque mois</string>
+    <string name="autobackup_keep">Copies à garder</string>
+    <string name="autobackup_keep_sub">Les %1$d dernières faites par cette app ; les plus anciennes sont supprimées</string>
+    <string name="autobackup_contents">Contenu du fichier</string>
+    <string name="autobackup_c_settings">réglages</string>
+    <string name="autobackup_c_addresses">adresses des destinations</string>
+    <string name="autobackup_c_trips">journal des trajets</string>
+    <string name="autobackup_c_places">lieux des trajets</string>
+    <string name="autobackup_c_faults">historique des défauts</string>
+    <string name="autobackup_c_refuels">pleins</string>
+    <string name="autobackup_never_in">La plaque, le numéro de châssis, la clé du service et les adresses de la domotique ne sont jamais dans le fichier.</string>
+    <string name="autobackup_explain">Choisissez un dossier : OpenBoxAuto y écrit une copie, chaque semaine sauf autre choix, et seulement si quelque chose a changé. L\'app n\'envoie rien sur Internet. Si le dossier appartient à une app de cloud, c\'est elle qui envoie les copies à son service. Les fichiers ne sont pas chiffrés : qui ouvre le dossier peut les lire.</string>
+    <string name="autobackup_done">Copie faite et vérifiée</string>
+    <string name="autobackup_unchanged">Rien n\'a changé depuis la dernière copie : elle suffit</string>
+    <string name="autobackup_err_permission">Android ne permet plus d\'écrire dans le dossier : choisissez-le à nouveau.</string>
+    <string name="autobackup_err_folder">Dossier introuvable : supprimé, renommé ou sur un stockage déconnecté.</string>
+    <string name="autobackup_err_space">Plus d\'espace disponible.</string>
+    <string name="autobackup_err_check">La copie relue était différente, elle n\'a donc pas été gardée.</string>
+    <string name="autobackup_err_write">Impossible d\'écrire dans le dossier.</string>
+    <string name="autobackup_err_folder_choice">Ce dossier ne peut pas être utilisé : choisissez-en un autre</string>
+    <string name="autobackup_todo">La sauvegarde automatique ne fonctionne pas</string>
+    <string name="autobackup_choose">Choisir le dossier</string>
+    <string name="autobackup_find">Restaurer une copie automatique</string>
+    <string name="autobackup_find_sub">Choisissez le dossier : l\'app trouve les copies, la plus récente en premier</string>
+    <string name="autobackup_found_title">Il y a déjà des copies ici</string>
+    <string name="autobackup_found_text">Le dossier contient des copies automatiques d\'une installation précédente ou d\'un autre téléphone. La plus récente date du %1$s. La restaurer avant d\'en faire de nouvelles ? Dans tous les cas, l\'app ne les supprime pas.</string>
+    <string name="autobackup_not_now">Pas maintenant</string>
+    <string name="autobackup_pick_title">Quelle copie ?</string>
+    <string name="autobackup_newest">la plus récente</string>
+    <string name="autobackup_other_install">d\'une autre installation</string>
+    <string name="autobackup_none_title">Aucune copie automatique</string>
+    <string name="autobackup_none_text">Ce dossier ne contient aucune copie automatique. Un fichier enregistré par vous s\'ouvre avec « Importer la configuration ».</string>
+    <string name="autobackup_other_folder">Autre dossier</string>
+    <string name="autobackup_continue">La sauvegarde automatique est désactivée sur ce téléphone. Continuer les copies dans le même dossier ?</string>
+    <string name="autobackup_turn_on">Activer</string>
+</resources>

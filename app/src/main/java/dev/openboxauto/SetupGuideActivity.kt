@@ -44,6 +44,8 @@ class SetupGuideActivity : ComponentActivity() {
     private var step = 0
     private var stateKey = ""
     private val profiles = SetupProfileUi(this) { refresh(force = true) }
+    /** Primo passo: riprendere una configurazione salvata prima di reinstallare o cambiare telefono. */
+    private val backup = BackupUi(this) { refresh(force = true) }
 
     /** Una voce di un passo: [ok] true = fatto, false = da fare, null = non verificabile. */
     private class Item(
@@ -428,6 +430,7 @@ class SetupGuideActivity : ComponentActivity() {
             r.subtitle.maxLines = 8
         }
         PhoneUi.addSection(content, card)
+        if (step == 0) backup.addRestoreSection(content)
 
         if (s.howTo.isNotEmpty() && step == STEPS - 1) content.addView(howToCard(s))
     }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup automatico: copie periodiche in una cartella scelta dall'utente (AutoBackup.kt, AutoBackupUi.kt). -->
+<resources>
+    <string name="autobackup_guide_section">Hai già una configurazione?</string>
+    <string name="autobackup_title">Backup automatico</string>
+    <string name="autobackup_off">Spento. Una copia delle impostazioni nella cartella che scegli, solo quando qualcosa è cambiato</string>
+    <string name="autobackup_on">Acceso. Le copie si fanno quando l\'auto non è collegata</string>
+    <string name="autobackup_turned_off">Spento. Le copie già fatte restano nella cartella</string>
+    <string name="autobackup_last">Ultima copia</string>
+    <string name="autobackup_now">Fai adesso</string>
+    <string name="autobackup_never">ancora nessuna</string>
+    <string name="autobackup_running">Copia in corso…</string>
+    <string name="autobackup_failed">%1$s Ultima copia riuscita: %2$s.</string>
+    <string name="autobackup_unchanged_since">%1$s. Da allora niente di nuovo (controllato %2$s)</string>
+    <string name="autobackup_folder">Cartella</string>
+    <string name="autobackup_every">Ogni quanto</string>
+    <string name="autobackup_every_day">Ogni giorno</string>
+    <string name="autobackup_every_week">Ogni settimana</string>
+    <string name="autobackup_every_month">Ogni mese</string>
+    <string name="autobackup_keep">Copie da tenere</string>
+    <string name="autobackup_keep_sub">Le ultime %1$d fatte da questa app; le più vecchie si tolgono</string>
+    <string name="autobackup_contents">Che cosa c\'è nel file</string>
+    <string name="autobackup_c_settings">impostazioni</string>
+    <string name="autobackup_c_addresses">indirizzi delle destinazioni</string>
+    <string name="autobackup_c_trips">diario dei viaggi</string>
+    <string name="autobackup_c_places">luoghi dei viaggi</string>
+    <string name="autobackup_c_faults">storico dei guasti</string>
+    <string name="autobackup_c_refuels">rifornimenti</string>
+    <string name="autobackup_never_in">Targa, telaio, chiave del servizio e indirizzi della domotica non sono mai nel file.</string>
+    <string name="autobackup_explain">Scegli una cartella: OpenBoxAuto ci scrive una copia, ogni settimana se non cambi, e solo se qualcosa è cambiato. L\'app non carica niente in rete. Se la cartella è di un\'app cloud, è quell\'app a mandare le copie al suo servizio. I file non sono cifrati: chi apre la cartella li può leggere.</string>
+    <string name="autobackup_done">Copia fatta e controllata</string>
+    <string name="autobackup_unchanged">Dall\'ultima copia non è cambiato niente: va bene quella</string>
+    <string name="autobackup_err_permission">Android non permette più di scrivere nella cartella: sceglila di nuovo.</string>
+    <string name="autobackup_err_folder">La cartella non si trova: tolta, rinominata o su una memoria scollegata.</string>
+    <string name="autobackup_err_space">Spazio finito.</string>
+    <string name="autobackup_err_check">La copia riletta era diversa, quindi non è stata tenuta.</string>
+    <string name="autobackup_err_write">Non si riesce a scrivere nella cartella.</string>
+    <string name="autobackup_err_folder_choice">Questa cartella non si può usare: scegline un\'altra</string>
+    <string name="autobackup_todo">Il backup automatico non riesce</string>
+    <string name="autobackup_choose">Scegli la cartella</string>
+    <string name="autobackup_find">Ripristina da una copia automatica</string>
+    <string name="autobackup_find_sub">Scegli la cartella: l\'app trova le copie, la più recente per prima</string>
+    <string name="autobackup_found_title">Qui ci sono già delle copie</string>
+    <string name="autobackup_found_text">Nella cartella ci sono copie automatiche di un\'installazione precedente o di un altro telefono. La più recente è del %1$s. Vuoi ripristinarla prima di farne di nuove? L\'app in ogni caso non le cancella.</string>
+    <string name="autobackup_not_now">Non ora</string>
+    <string name="autobackup_pick_title">Quale copia?</string>
+    <string name="autobackup_newest">la più recente</string>
+    <string name="autobackup_other_install">di un\'altra installazione</string>
+    <string name="autobackup_none_title">Nessuna copia automatica</string>
+    <string name="autobackup_none_text">In questa cartella non ci sono copie automatiche. Un file salvato da te si apre con «Importa configurazione».</string>
+    <string name="autobackup_other_folder">Altra cartella</string>
+    <string name="autobackup_continue">Su questo telefono il backup automatico è spento. Continuare le copie nella stessa cartella?</string>
+    <string name="autobackup_turn_on">Accendi</string>
+</resources>

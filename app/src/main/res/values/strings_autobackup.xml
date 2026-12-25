@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Automatic backup: periodic copies in a folder chosen by the user (AutoBackup.kt, AutoBackupUi.kt). -->
+<resources>
+    <string name="autobackup_guide_section">Already have a configuration?</string>
+    <string name="autobackup_title">Automatic backup</string>
+    <string name="autobackup_off">Off. A copy of the settings in a folder you choose, only when something has changed</string>
+    <string name="autobackup_on">On. Copies are made when the car is not connected</string>
+    <string name="autobackup_turned_off">Off. The copies already made stay in the folder</string>
+    <string name="autobackup_last">Last copy</string>
+    <string name="autobackup_now">Do it now</string>
+    <string name="autobackup_never">none yet</string>
+    <string name="autobackup_running">Copying…</string>
+    <string name="autobackup_failed">%1$s Last successful copy: %2$s.</string>
+    <string name="autobackup_unchanged_since">%1$s. Nothing new since then (checked %2$s)</string>
+    <string name="autobackup_folder">Folder</string>
+    <string name="autobackup_every">How often</string>
+    <string name="autobackup_every_day">Every day</string>
+    <string name="autobackup_every_week">Every week</string>
+    <string name="autobackup_every_month">Every month</string>
+    <string name="autobackup_keep">Copies to keep</string>
+    <string name="autobackup_keep_sub">The last %1$d made by this app; older ones are removed</string>
+    <string name="autobackup_contents">What goes in the file</string>
+    <string name="autobackup_c_settings">settings</string>
+    <string name="autobackup_c_addresses">destination addresses</string>
+    <string name="autobackup_c_trips">trip log</string>
+    <string name="autobackup_c_places">trip places</string>
+    <string name="autobackup_c_faults">fault history</string>
+    <string name="autobackup_c_refuels">refuels</string>
+    <string name="autobackup_never_in">Number plate, VIN, the service key and the smart home addresses are never in the file.</string>
+    <string name="autobackup_explain">Choose a folder: OpenBoxAuto writes a copy there, every week unless you change it, only if something has changed. The app uploads nothing. If the folder belongs to a cloud app, that app sends the copies to its own service. The files are not encrypted: whoever opens the folder can read them.</string>
+    <string name="autobackup_done">Copy made and checked</string>
+    <string name="autobackup_unchanged">Nothing has changed since the last copy: that one is still good</string>
+    <string name="autobackup_err_permission">Android no longer allows writing to the folder: choose it again.</string>
+    <string name="autobackup_err_folder">The folder can\'t be found: deleted, renamed or on storage that is not connected.</string>
+    <string name="autobackup_err_space">No space left.</string>
+    <string name="autobackup_err_check">The copy read back was different, so it was not kept.</string>
+    <string name="autobackup_err_write">Could not write to the folder.</string>
+    <string name="autobackup_err_folder_choice">This folder can\'t be used: choose another one</string>
+    <string name="autobackup_todo">The automatic backup is not working</string>
+    <string name="autobackup_choose">Choose folder</string>
+    <string name="autobackup_find">Restore from an automatic copy</string>
+    <string name="autobackup_find_sub">Choose the folder: the app finds the copies, most recent first</string>
+    <string name="autobackup_found_title">There are already copies here</string>
+    <string name="autobackup_found_text">The folder has automatic copies from an earlier installation or another phone. The most recent is from %1$s. Restore it before making new ones? In any case the app won\'t delete them.</string>
+    <string name="autobackup_not_now">Not now</string>
+    <string name="autobackup_pick_title">Which copy?</string>
+    <string name="autobackup_newest">most recent</string>
+    <string name="autobackup_other_install">from another installation</string>
+    <string name="autobackup_none_title">No automatic copies</string>
+    <string name="autobackup_none_text">There are no automatic copies in this folder. To open a file you saved yourself use «Import configuration».</string>
+    <string name="autobackup_other_folder">Other folder</string>
+    <string name="autobackup_continue">The automatic backup is off on this phone. Continue the copies in the same folder?</string>
+    <string name="autobackup_turn_on">Turn on</string>
+</resources>

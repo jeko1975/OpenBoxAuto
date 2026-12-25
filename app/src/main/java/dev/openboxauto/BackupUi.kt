@@ -19,6 +19,9 @@ import java.text.DateFormat
  */
 class BackupUi(private val activity: ComponentActivity, private val onRestored: () -> Unit) {
 
+    /** Le copie periodiche, nella stessa sezione. */
+    val auto = AutoBackupUi(activity, ::load)
+
     /** Casella del salvataggio: indirizzi delle destinazioni nel file. */
     private var withAddresses = true
     /** Caselle del diario dei viaggi: i viaggi, e a parte i luoghi di partenza e arrivo. */
@@ -42,11 +45,24 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
         PhoneUi.row(card, R.drawable.ic_backup, PhoneUi.BLUE, s(R.string.backup_export_title), s(R.string.backup_export_sub)) {
             askAddressesThenSave()
         }
+        importRow(card)
+        PhoneUi.addSection(page, card)
+        auto.addSection(page)
+    }
+
+    /** Configurazione guidata: chi ha gia' una configurazione salvata la ripristina qui, prima di rifare tutto a mano. */
+    fun addRestoreSection(page: LinearLayout) {
+        val card = PhoneUi.section(activity, s(R.string.autobackup_guide_section))
+        auto.restoreRow(card)
+        importRow(card)
+        PhoneUi.addSection(page, card)
+    }
+
+    private fun importRow(card: LinearLayout) {
         PhoneUi.row(card, R.drawable.ic_restore, PhoneUi.BLUE, s(R.string.backup_import_title), s(R.string.backup_import_sub)) {
             // Tutti i tipi: secondo l'app dei file uno zip puo' risultare anche octet-stream.
             runCatching { openDoc.launch(arrayOf("*/*")) }.onFailure { noPicker(it) }
         }
-        PhoneUi.addSection(page, card)
     }
 
     private fun noPicker(t: Throwable) {
@@ -155,8 +171,11 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
 
     // ---- ripristino ----
 
-    /** Legge il file, poi riepilogo e conferma (anche dalle prove di debug, `debug_restore`). */
-    fun load(uri: Uri) {
+    /**
+     * Legge il file, poi riepilogo e conferma (anche dalle prove di debug, `debug_restore`). [after] arriva una volta
+     * sola, alla fine: vero se il ripristino e' stato fatto, falso se il file non va o l'utente ha annullato.
+     */
+    fun load(uri: Uri, after: (Boolean) -> Unit = {}) {
         val app = activity.applicationContext
         Thread {
             val result = runCatching {
@@ -165,7 +184,7 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
             }
             activity.runOnUiThread {
                 if (!alive()) return@runOnUiThread
-                result.onSuccess { confirm(it) }.onFailure {
+                result.onSuccess { confirm(it, after) }.onFailure {
                     if (it is Backup.BadFile) {
                         Diag.log("Ripristino rifiutato: ${it.message}")
                         AlertDialog.Builder(activity)
@@ -177,13 +196,15 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
                         Diag.error("lettura del backup", it)
                         Toast.makeText(activity, s(R.string.backup_err_read, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
                     }
+                    after(false)
                 }
             }
         }.start()
     }
 
     /** Riepilogo del contenuto e di cio' che non si trasferisce, prima di toccare qualcosa. */
-    private fun confirm(plan: Backup.Plan) {
+    private fun confirm(plan: Backup.Plan, after: (Boolean) -> Unit) {
+        var going = false
         val lines = mutableListOf<String>()
         val date = plan.created?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(it) } ?: "?"
         lines += s(R.string.backup_summary_from, date, plan.appVersion)
@@ -213,12 +234,13 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
         AlertDialog.Builder(activity)
             .setTitle(s(R.string.backup_summary_title))
             .setMessage(lines.joinToString("\n\n"))
-            .setPositiveButton(s(R.string.backup_restore)) { _, _ -> restore(plan) }
+            .setPositiveButton(s(R.string.backup_restore)) { _, _ -> going = true; restore(plan, after) }
             .setNegativeButton(s(R.string.setup_cancel), null)
+            .setOnDismissListener { if (!going) after(false) }
             .show()
     }
 
-    private fun restore(plan: Backup.Plan) {
+    private fun restore(plan: Backup.Plan, after: (Boolean) -> Unit) {
         val app = activity.applicationContext
         Thread {
             val result = runCatching { Backup.apply(app, plan) }
@@ -227,7 +249,9 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
                     Diag.error("ripristino del backup", it)
                     if (alive()) Toast.makeText(activity, s(R.string.backup_err_read, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
                 }
-                if (result.isFailure || !alive()) return@runOnUiThread
+                if (result.isSuccess) restores++
+                if (!alive()) return@runOnUiThread
+                if (result.isFailure) { after(false); return@runOnUiThread }
                 onRestored() // la pagina si ricostruisce con i valori ripristinati
                 val todo = mutableListOf<String>()
                 if (plan.widgetsToAdd.isNotEmpty()) todo += s(R.string.backup_summary_widgets, plan.widgetsToAdd.joinToString(", "))
@@ -235,14 +259,22 @@ class BackupUi(private val activity: ComponentActivity, private val onRestored: 
                 if (plan.missingPermissions.isNotEmpty()) todo += s(R.string.backup_summary_permissions, plan.missingPermissions.joinToString(", "))
                 if (todo.isEmpty()) {
                     Toast.makeText(activity, s(R.string.backup_restored), Toast.LENGTH_SHORT).show()
+                    after(true)
                 } else {
                     AlertDialog.Builder(activity)
                         .setTitle(s(R.string.backup_restored))
                         .setMessage(todo.joinToString("\n\n"))
                         .setPositiveButton(android.R.string.ok, null)
+                        .setOnDismissListener { after(true) }
                         .show()
                 }
             }
         }.start()
+    }
+
+    companion object {
+        /** Ripristini fatti da quando l'app e' aperta: la pagina che era sotto un'altra sa di doversi ricostruire. */
+        var restores = 0
+            private set
     }
 }

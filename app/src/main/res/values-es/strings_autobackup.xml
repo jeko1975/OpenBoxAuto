@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia de seguridad automática (AutoBackup.kt, AutoBackupUi.kt). -->
+<resources>
+    <string name="autobackup_guide_section">¿Ya tienes una configuración?</string>
+    <string name="autobackup_title">Copia de seguridad automática</string>
+    <string name="autobackup_off">Desactivada. Una copia de los ajustes en la carpeta que elijas, solo si algo ha cambiado</string>
+    <string name="autobackup_on">Activada. Las copias se hacen cuando el coche no está conectado</string>
+    <string name="autobackup_turned_off">Desactivada. Las copias ya hechas se quedan en la carpeta</string>
+    <string name="autobackup_last">Última copia</string>
+    <string name="autobackup_now">Hacer ahora</string>
+    <string name="autobackup_never">ninguna todavía</string>
+    <string name="autobackup_running">Copiando…</string>
+    <string name="autobackup_failed">%1$s Última copia correcta: %2$s.</string>
+    <string name="autobackup_unchanged_since">%1$s. Nada nuevo desde entonces (comprobado %2$s)</string>
+    <string name="autobackup_folder">Carpeta</string>
+    <string name="autobackup_every">Frecuencia</string>
+    <string name="autobackup_every_day">Cada día</string>
+    <string name="autobackup_every_week">Cada semana</string>
+    <string name="autobackup_every_month">Cada mes</string>
+    <string name="autobackup_keep">Copias que conservar</string>
+    <string name="autobackup_keep_sub">Las últimas %1$d hechas por esta app; las más antiguas se borran</string>
+    <string name="autobackup_contents">Qué hay en el archivo</string>
+    <string name="autobackup_c_settings">ajustes</string>
+    <string name="autobackup_c_addresses">direcciones de los destinos</string>
+    <string name="autobackup_c_trips">diario de viajes</string>
+    <string name="autobackup_c_places">lugares de los viajes</string>
+    <string name="autobackup_c_faults">historial de averías</string>
+    <string name="autobackup_c_refuels">repostajes</string>
+    <string name="autobackup_never_in">La matrícula, el bastidor, la clave del servicio y las direcciones de la domótica nunca están en el archivo.</string>
+    <string name="autobackup_explain">Elige una carpeta: OpenBoxAuto guarda allí una copia, cada semana si no lo cambias, y solo si algo ha cambiado. La app no sube nada a internet. Si la carpeta es de una app en la nube, es esa app la que envía las copias a su servicio. Los archivos no están cifrados: quien abra la carpeta puede leerlos.</string>
+    <string name="autobackup_done">Copia hecha y comprobada</string>
+    <string name="autobackup_unchanged">No ha cambiado nada desde la última copia: esa sirve</string>
+    <string name="autobackup_err_permission">Android ya no permite escribir en la carpeta: elígela de nuevo.</string>
+    <string name="autobackup_err_folder">No se encuentra la carpeta: borrada, renombrada o en un almacenamiento desconectado.</string>
+    <string name="autobackup_err_space">No queda espacio.</string>
+    <string name="autobackup_err_check">La copia releída era distinta, así que no se ha guardado.</string>
+    <string name="autobackup_err_write">No se puede escribir en la carpeta.</string>
+    <string name="autobackup_err_folder_choice">Esta carpeta no se puede usar: elige otra</string>
+    <string name="autobackup_todo">La copia de seguridad automática no funciona</string>
+    <string name="autobackup_choose">Elegir carpeta</string>
+    <string name="autobackup_find">Restaurar de una copia automática</string>
+    <string name="autobackup_find_sub">Elige la carpeta: la app encuentra las copias, la más reciente primero</string>
+    <string name="autobackup_found_title">Aquí ya hay copias</string>
+    <string name="autobackup_found_text">En la carpeta hay copias automáticas de una instalación anterior o de otro móvil. La más reciente es del %1$s. ¿Restaurarla antes de hacer otras nuevas? En cualquier caso, la app no las borra.</string>
+    <string name="autobackup_not_now">Ahora no</string>
+    <string name="autobackup_pick_title">¿Qué copia?</string>
+    <string name="autobackup_newest">la más reciente</string>
+    <string name="autobackup_other_install">de otra instalación</string>
+    <string name="autobackup_none_title">No hay copias automáticas</string>
+    <string name="autobackup_none_text">En esta carpeta no hay copias automáticas. Un archivo guardado por ti se abre con «Importar configuración».</string>
+    <string name="autobackup_other_folder">Otra carpeta</string>
+    <string name="autobackup_continue">En este móvil la copia automática está desactivada. ¿Seguir con las copias en la misma carpeta?</string>
+    <string name="autobackup_turn_on">Activar</string>
+</resources>

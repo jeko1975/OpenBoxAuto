@@ -93,7 +93,7 @@ internal object CrashText {
         "OBD: nessuno guarda" to ALL, "OBD: diagnosi in" to HEAD, "OBD: test interni" to HEAD, "Registrazione OBD: " to ALL,
         "Registrazione OBD illeggibile" to HEAD,
         // Dati
-        "Backup salvato" to ALL, "Backup ripristinato" to ALL, "Autovelox " to HEAD, "Prezzi MIMIT" to HEAD,
+        "Backup salvato" to ALL, "Backup ripristinato" to ALL, "Backup automatico: " to ALL, "Autovelox " to HEAD, "Prezzi MIMIT" to HEAD,
         "Rapporto per il meccanico" to ALL, "Chiusura precedente: " to ALL,
     )
 

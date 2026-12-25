@@ -23,7 +23,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Salvataggio e ripristino di tutte le impostazioni in un file, per cambiare telefono o
- * reinstallare (sezione "Backup" della configurazione, [BackupUi]).
+ * reinstallare (sezione "Backup" della configurazione, [BackupUi]). Le copie periodiche sono di [AutoBackup].
  *
  * Il file e' uno zip con:
  * - "openboxauto-backup.json": formato, versione del formato, versione dell'app, data, e tutte
@@ -225,12 +225,12 @@ object Backup {
     /**
      * Scrive il file. [addresses] = includere gli indirizzi delle destinazioni (casella del
      * salvataggio), [trips] i viaggi del diario da mettere nel file e [places] anche i loro luoghi,
-     * [faults] gli storici dei guasti e [refuels] i rifornimenti, per id dell'auto;
+     * [faults] gli storici dei guasti e [refuels] i rifornimenti, per id dell'auto; [log] = scriverlo nel registro;
      * targa e telaio del garage restano fuori sempre.
      */
     fun export(context: Context, out: OutputStream, addresses: Boolean = true,
                trips: List<TripRecord> = emptyList(), places: Boolean = false, faults: Map<String, FaultLog> = emptyMap(),
-               refuels: Map<String, List<Refuel>> = emptyMap()): ExportResult {
+               refuels: Map<String, List<Refuel>> = emptyMap(), log: Boolean = true): ExportResult {
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val root = JSONObject()
             .put("format", FORMAT)
@@ -337,7 +337,7 @@ object Backup {
                 zip.closeEntry()
             }
         }
-        Diag.log("Backup salvato: $settings impostazioni, ${included.size} immagini, ${soundFiles.size} suoni, ${trips.size} viaggi" +
+        if (log) Diag.log("Backup salvato: $settings impostazioni, ${included.size} immagini, ${soundFiles.size} suoni, ${trips.size} viaggi" +
             (if (skipped > 0) ", $skipped file esclusi" else "") +
             (if (!addresses) ", senza indirizzi" else "") +
             (if (widgetNames.isNotEmpty()) ", ${widgetNames.size} widget Android da riaggiungere" else ""))

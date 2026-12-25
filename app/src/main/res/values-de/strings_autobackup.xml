@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Automatische Sicherung (AutoBackup.kt, AutoBackupUi.kt). -->
+<resources>
+    <string name="autobackup_guide_section">Schon eine Konfiguration vorhanden?</string>
+    <string name="autobackup_title">Automatische Sicherung</string>
+    <string name="autobackup_off">Aus. Eine Kopie der Einstellungen im gewählten Ordner, nur wenn sich etwas geändert hat</string>
+    <string name="autobackup_on">Ein. Kopiert wird, wenn das Auto nicht verbunden ist</string>
+    <string name="autobackup_turned_off">Aus. Die vorhandenen Kopien bleiben im Ordner</string>
+    <string name="autobackup_last">Letzte Kopie</string>
+    <string name="autobackup_now">Jetzt sichern</string>
+    <string name="autobackup_never">noch keine</string>
+    <string name="autobackup_running">Kopie läuft…</string>
+    <string name="autobackup_failed">%1$s Letzte erfolgreiche Kopie: %2$s.</string>
+    <string name="autobackup_unchanged_since">%1$s. Seitdem nichts Neues (geprüft %2$s)</string>
+    <string name="autobackup_folder">Ordner</string>
+    <string name="autobackup_every">Wie oft</string>
+    <string name="autobackup_every_day">Jeden Tag</string>
+    <string name="autobackup_every_week">Jede Woche</string>
+    <string name="autobackup_every_month">Jeden Monat</string>
+    <string name="autobackup_keep">Kopien behalten</string>
+    <string name="autobackup_keep_sub">Die letzten %1$d dieser App; ältere werden entfernt</string>
+    <string name="autobackup_contents">Inhalt der Datei</string>
+    <string name="autobackup_c_settings">Einstellungen</string>
+    <string name="autobackup_c_addresses">Zieladressen</string>
+    <string name="autobackup_c_trips">Fahrtenbuch</string>
+    <string name="autobackup_c_places">Orte der Fahrten</string>
+    <string name="autobackup_c_faults">Fehlerverlauf</string>
+    <string name="autobackup_c_refuels">Tankbuch</string>
+    <string name="autobackup_never_in">Kennzeichen, Fahrgestellnummer, Dienstschlüssel und Smart-Home-Adressen sind nie in der Datei.</string>
+    <string name="autobackup_explain">Wähle einen Ordner: OpenBoxAuto legt dort eine Kopie ab, wöchentlich, wenn du nichts änderst, und nur wenn sich etwas geändert hat. Die App lädt nichts ins Internet hoch. Gehört der Ordner zu einer Cloud-App, überträgt diese App die Kopien an ihren Dienst. Die Dateien sind nicht verschlüsselt: Wer den Ordner öffnet, kann sie lesen.</string>
+    <string name="autobackup_done">Kopie erstellt und geprüft</string>
+    <string name="autobackup_unchanged">Seit der letzten Kopie hat sich nichts geändert: Sie reicht aus</string>
+    <string name="autobackup_err_permission">Android erlaubt das Schreiben in den Ordner nicht mehr: Wähle ihn neu.</string>
+    <string name="autobackup_err_folder">Ordner nicht gefunden: gelöscht, umbenannt oder auf einem getrennten Speicher.</string>
+    <string name="autobackup_err_space">Kein Speicherplatz mehr.</string>
+    <string name="autobackup_err_check">Die zurückgelesene Kopie war anders und wurde nicht behalten.</string>
+    <string name="autobackup_err_write">In den Ordner kann nicht geschrieben werden.</string>
+    <string name="autobackup_err_folder_choice">Dieser Ordner kann nicht verwendet werden: Wähle einen anderen</string>
+    <string name="autobackup_todo">Die automatische Sicherung funktioniert nicht</string>
+    <string name="autobackup_choose">Ordner wählen</string>
+    <string name="autobackup_find">Aus automatischer Kopie wiederherstellen</string>
+    <string name="autobackup_find_sub">Wähle den Ordner: Die App findet die Kopien, die neueste zuerst</string>
+    <string name="autobackup_found_title">Hier gibt es schon Kopien</string>
+    <string name="autobackup_found_text">Im Ordner liegen automatische Kopien einer früheren Installation oder eines anderen Handys. Die neueste ist vom %1$s. Vor neuen Kopien wiederherstellen? Die App löscht sie auf keinen Fall.</string>
+    <string name="autobackup_not_now">Nicht jetzt</string>
+    <string name="autobackup_pick_title">Welche Kopie?</string>
+    <string name="autobackup_newest">neueste</string>
+    <string name="autobackup_other_install">von einer anderen Installation</string>
+    <string name="autobackup_none_title">Keine automatischen Kopien</string>
+    <string name="autobackup_none_text">In diesem Ordner gibt es keine automatischen Kopien. Eine selbst gespeicherte Datei öffnest du mit „Konfiguration importieren“.</string>
+    <string name="autobackup_other_folder">Anderer Ordner</string>
+    <string name="autobackup_continue">Auf diesem Handy ist die automatische Sicherung aus. Die Kopien im selben Ordner fortsetzen?</string>
+    <string name="autobackup_turn_on">Einschalten</string>
+</resources>
