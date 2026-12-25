@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-25 — Comandi vocali: la frase detta finiva nel registro (commit 76f0023)
+
+- **Sintomo**: trovato rileggendo il codice, non segnalato. Nel registro sul telefono restavano, parola per parola, tutte le ipotesi del
+  riconoscimento: anche un indirizzo o un nome detti all'assistente. Nei resoconti delle chiusure improvvise no, li' erano gia' tolte.
+- **Causa**: `VoiceCommands` scriveva «Comando vocale: ...» con la frase, dai tempi delle prime prove.
+- **Correzione**: si scrive solo il tipo di comando (app, radio, destinazione, assistente...). Lo stesso per il comando di prova di debug.
+- **Prova**: riletto il codice e compilato; non ancora guardato il registro su un telefono.
+
 ## 2026-12-24 — Distributori: in una scheda stretta non si vedeva il giorno del prezzo, fuori dall'italiano (commit 5c1f14d)
 
 - **Sintomo**: coi distributori italiani e il telefono in tedesco, spagnolo, francese o inglese si leggeva «Selbstbedien…» e il giorno
