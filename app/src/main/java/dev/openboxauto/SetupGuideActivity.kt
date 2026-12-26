@@ -237,6 +237,8 @@ class SetupGuideActivity : ComponentActivity() {
                 getString(R.string.guide_install)) { SetupChecks.open(this, *SetupChecks.playStore(SetupChecks.ANDROID_AUTO_PACKAGE)) },
             Item(R.drawable.ic_settings, PhoneUi.AMBER, getString(R.string.guide_aa_dev_title),
                 getString(R.string.guide_aa_dev_sub), null),
+            Item(R.drawable.ic_backup, PhoneUi.GREEN, getString(R.string.install_play_title), InstallSourceUi.subtitle(this),
+                if (InstallSource.fromPlay(this)) true else null, getString(R.string.install_play_do)) { InstallSourceUi.ask(this) },
         )
         return Step(R.drawable.ic_car, getString(R.string.guide_aa_title), getString(R.string.guide_aa_intro), items,
             howTo = listOf(getString(R.string.guide_aa_how1), getString(R.string.guide_aa_how2),

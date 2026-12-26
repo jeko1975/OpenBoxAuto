@@ -282,6 +282,12 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         return ok
     }
 
+    /** Solo questa app e solo dal suo APK: chi chiama non sceglie niente. */
+    override fun reinstallFromPlay(): String {
+        Log.i(TAG, "reinstallo l'app con la provenienza dal Play Store")
+        return Reinstall.run(dev.openboxauto.BuildConfig.APPLICATION_ID).also { Log.w(TAG, "reinstallazione non riuscita: $it") }
+    }
+
     /**
      * `settings put global` per le sole opzioni sviluppatore consigliate dalla configurazione
      * guidata: la shell le puo' scrivere, l'app no.

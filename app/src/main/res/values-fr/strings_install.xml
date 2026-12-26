@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_play_title">Provenance : Play Store</string>
+    <string name="install_play_sub">Si OpenBoxAuto disparaît d\'Android Auto : elle se réinstalle seule, sans ordinateur</string>
+    <string name="install_play_sub_ok">Déjà enregistrée comme installée depuis le Play Store</string>
+    <string name="install_play_ask">OpenBoxAuto se réinstalle seule, même version, en indiquant à Android qu\'elle vient du Play Store : Android Auto peut masquer les applis pour voiture venues d\'ailleurs.\n\nVos réglages restent. L\'appli se ferme quelques secondes puis se rouvre. Cela marche aussi sans Wi-Fi. Cela peut ne pas suffire : c\'est Android Auto qui décide.</string>
+    <string name="install_play_ask_already">C\'est déjà le cas : utile seulement si l\'icône manque encore.</string>
+    <string name="install_play_ask_coloros">Sur les téléphones Realme, Oppo et OnePlus, le système le refuse en général et note sa propre provenance.</string>
+    <string name="install_play_do">Réinstaller</string>
+    <string name="install_play_forget">Laisser ainsi</string>
+    <string name="install_play_no_service">Le service d\'OpenBoxAuto doit être actif : démarrez-le ici, puis réessayez.</string>
+    <string name="install_play_in_car">OpenBoxAuto est ouverte dans la voiture : l\'icône est là, ce n\'est donc pas utile. Pour le faire quand même, débranchez d\'abord la voiture.</string>
+    <string name="install_play_doing">Réinstallation : OpenBoxAuto se ferme et se rouvre…</string>
+    <string name="install_play_failed">Pas réinstallée : rien n\'a changé. Android indique : %1$s</string>
+    <string name="install_play_done">C\'est fait : OpenBoxAuto est enregistrée comme installée depuis le Play Store. Débranchez et reconnectez la voiture, puis cherchez l\'icône.\n\nUne mise à jour installée autrement l\'efface : OpenBoxAuto vous le dira.</string>
+    <string name="install_play_refused">Réinstallée, mais ce téléphone n\'a pas accepté la provenance : il note « %1$s ». Si l\'icône manque, vérifiez Sources inconnues et la liste des applis d\'Android Auto.</string>
+    <string name="install_play_lost">Android Auto peut masquer l\'appli : une mise à jour l\'a effacée</string>
+    <string name="install_play_unknown">inconnue</string>
+</resources>

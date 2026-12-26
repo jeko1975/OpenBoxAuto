@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_play_title">Procedencia: Play Store</string>
+    <string name="install_play_sub">Si OpenBoxAuto desaparece de Android Auto: se reinstala sola, sin ordenador</string>
+    <string name="install_play_sub_ok">Ya consta como instalada desde Play Store</string>
+    <string name="install_play_ask">OpenBoxAuto se reinstala sola, la misma versión, indicando a Android que viene de Play Store: Android Auto puede ocultar las apps para el coche que vienen de otro sitio.\n\nTus ajustes se conservan. La app se cierra unos segundos y se vuelve a abrir. Funciona también sin wifi. Puede que no baste: decide Android Auto.</string>
+    <string name="install_play_ask_already">Ya consta así: solo hace falta si el icono sigue sin aparecer.</string>
+    <string name="install_play_ask_coloros">En los móviles Realme, Oppo y OnePlus el sistema no suele aceptarlo y anota su propia procedencia.</string>
+    <string name="install_play_do">Reinstalar</string>
+    <string name="install_play_forget">Dejarlo así</string>
+    <string name="install_play_no_service">El servicio de OpenBoxAuto debe estar activo: inícialo aquí y vuelve a intentarlo.</string>
+    <string name="install_play_in_car">OpenBoxAuto está abierta en el coche: el icono está, así que ahora no hace falta. Si quieres hacerlo igualmente, desconecta antes el coche.</string>
+    <string name="install_play_doing">Reinstalando: OpenBoxAuto se cierra y se vuelve a abrir…</string>
+    <string name="install_play_failed">No se ha reinstalado: no ha cambiado nada. Android dice: %1$s</string>
+    <string name="install_play_done">Hecho: OpenBoxAuto consta ahora como instalada desde Play Store. Desconecta y vuelve a conectar el coche y busca el icono.\n\nUna actualización instalada de otra forma lo quita: OpenBoxAuto te avisará.</string>
+    <string name="install_play_refused">Reinstalada, pero este móvil no ha aceptado la procedencia: consta «%1$s». Si falta el icono, revisa Orígenes desconocidos y la lista de apps de Android Auto.</string>
+    <string name="install_play_lost">Android Auto puede ocultar la app: una actualización la ha quitado</string>
+    <string name="install_play_unknown">desconocida</string>
+</resources>

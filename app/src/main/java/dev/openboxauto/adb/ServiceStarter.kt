@@ -112,21 +112,8 @@ object ServiceStarter {
     fun canWriteSecureSettings(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    /**
-     * Comando che avvia il processo del servizio dalla shell (anche quella di `adb shell` dal
-     * PC, per Android 10 o senza Wi-Fi). setsid lo stacca dalla sessione di adb, cosi'
-     * sopravvive alla chiusura della connessione. Il comando pero' aspetta (fino a 5 s) che il
-     * processo abbia preso il suo nome: se sh finisce subito, adbd chiude la sessione e puo'
-     * uccidere il figlio prima che setsid lo abbia staccato (succedeva con la connessione
-     * interna, piu' veloce di quella dal PC).
-     */
-    fun launchCommand(context: Context): String {
-        val name = ShellMain.PROCESS_NAME
-        return "CLASSPATH=${context.applicationInfo.sourceDir} setsid /system/bin/app_process /system/bin " +
-            "--nice-name=$name ${ShellMain::class.java.name} </dev/null >/dev/null 2>&1 & " +
-            "p=\$!; i=0; while [ \$i -lt 50 ] && ! grep -q $name /proc/\$p/cmdline 2>/dev/null; " +
-            "do sleep 0.1; i=\$((i+1)); done"
-    }
+    /** Comando che avvia il processo del servizio dalla shell, da questo APK ([ShellMain.command]). */
+    fun launchCommand(context: Context): String = ShellMain.command(context.applicationInfo.sourceDir)
 
     /** Lo stesso, da incollare nel terminale del PC (apici singoli: PowerShell non tocca i $). */
     fun pcCommand(context: Context): String = "adb shell '${launchCommand(context)}'"

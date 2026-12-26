@@ -31,8 +31,9 @@ independent.
 3. Connect the car and open **OpenBoxAuto** from the Android Auto launcher.
 
 **If OpenBoxAuto disappears from Android Auto**: unplug and reconnect the car; check that it is ticked in the app list of Android
-Auto's settings; turn *Unknown sources* off and on again; force stop Android Auto from the phone's settings and reconnect. Don't
-uninstall the app: you would lose your settings. It can happen even when everything is set up: according to
+Auto's settings; turn *Unknown sources* off and on again; force stop Android Auto from the phone's settings and reconnect. Still
+missing? OpenBoxAuto → Diagnostics → **Install source: Play Store** reinstalls the app on the phone itself, keeping your settings (not
+tried in a car yet). Don't uninstall the app: you would lose your settings. It can happen even when everything is set up: according to
 [Google](https://developer.android.com/training/cars/testing#unknown-sources) *Unknown sources* does not cover apps built
 with the car app library, like this one, which are expected to come from the Play Store.
 

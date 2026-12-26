@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_play_title">Herkunft: Play Store</string>
+    <string name="install_play_sub">Falls OpenBoxAuto aus Android Auto verschwindet: installiert sich selbst neu, ohne PC</string>
+    <string name="install_play_sub_ok">Bereits als aus dem Play Store installiert vermerkt</string>
+    <string name="install_play_ask">OpenBoxAuto installiert sich selbst neu, gleiche Version, und meldet Android den Play Store als Herkunft: Android Auto kann Auto-Apps anderer Herkunft ausblenden.\n\nDeine Einstellungen bleiben. Die App schließt sich für ein paar Sekunden und öffnet sich wieder. Das geht auch ohne WLAN. Es reicht vielleicht nicht: Android Auto entscheidet.</string>
+    <string name="install_play_ask_already">Das ist bereits so vermerkt: nur nötig, wenn das Symbol weiterhin fehlt.</string>
+    <string name="install_play_ask_coloros">Auf Realme-, Oppo- und OnePlus-Handys lehnt das System das meist ab und vermerkt eine eigene Herkunft.</string>
+    <string name="install_play_do">Neu installieren</string>
+    <string name="install_play_forget">So lassen</string>
+    <string name="install_play_no_service">Der OpenBoxAuto-Dienst muss laufen: starte ihn hier und versuche es dann noch einmal.</string>
+    <string name="install_play_in_car">OpenBoxAuto ist im Auto geöffnet: Das Symbol ist da, du brauchst das jetzt nicht. Wenn du es trotzdem willst, trenne zuerst das Auto.</string>
+    <string name="install_play_doing">Neuinstallation: OpenBoxAuto schließt sich und öffnet sich wieder…</string>
+    <string name="install_play_failed">Nicht neu installiert: Es hat sich nichts geändert. Android meldet: %1$s</string>
+    <string name="install_play_done">Fertig: OpenBoxAuto ist jetzt als aus dem Play Store installiert vermerkt. Trenne das Auto, verbinde es neu und suche das Symbol.\n\nEin anders installiertes Update entfernt das wieder: OpenBoxAuto sagt dir Bescheid.</string>
+    <string name="install_play_refused">Neu installiert, aber dieses Handy hat die Herkunft nicht übernommen: Es vermerkt „%1$s“. Fehlt das Symbol, prüfe Unbekannte Quellen und die App-Liste von Android Auto.</string>
+    <string name="install_play_lost">Android Auto kann die App ausblenden: Ein Update hat das entfernt</string>
+    <string name="install_play_unknown">unbekannt</string>
+</resources>

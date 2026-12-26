@@ -33,7 +33,7 @@ indipendente.
 
 **Se OpenBoxAuto sparisce da Android Auto**: scollega e ricollega l'auto; guarda che sia spuntata nell'elenco delle app delle
 impostazioni di Android Auto; spegni e riaccendi *Origini sconosciute*; termina Android Auto dalle impostazioni del telefono e
-ricollega. Non disinstallare l'app: si perdono le impostazioni. Puo' succedere anche con tutto a posto: per
+ricollega. Se non torna: OpenBoxAuto → Diagnosi → **Provenienza dal Play Store**. Non disinstallare l'app: si perdono le impostazioni. Puo' succedere anche con tutto a posto: per
 [Google](https://developer.android.com/training/cars/testing#unknown-sources) *Origini sconosciute* non vale per le app fatte con
 la libreria per auto, come questa, che dovrebbero arrivare dal Play Store.
 
@@ -2522,6 +2522,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         soltanto. Vale per l'ultima installazione: un aggiornamento fatto in un altro modo la cambia.
         - Provato il 26/12 sul Realme: installa, impostazioni e viaggi identici, e dice che ColorOS scrive comunque «pc».
         - **Non provato**: sul Pixel (Android 17), se la provenienza resta e se basta a non far sparire l'app in auto.
+      - **Provenienza dal Play Store, senza PC** (`InstallSourceUi.kt`, `service/Reinstall.kt`, `strings_install.xml`): pulsante in
+        Diagnosi e nel passo Android Auto della configurazione guidata. L'app si reinstalla da sola, stessa versione, dallo stesso
+        APK, dichiarando `com.android.vending`; si chiude, si riapre e dice com'e' andata. Le impostazioni restano.
+        - Il servizio esce quando il suo APK sparisce, e senza Wi-Fi nessuno lo riavvierebbe: lo rilancia la stessa shell, dall'APK
+          nuovo. Quindi va anche in viaggio, purche' il servizio fosse attivo prima.
+        - Con un viaggio aperto non parte (l'app e' gia' sullo schermo dell'auto). Se un aggiornamento fatto in un altro modo toglie la
+          provenienza, lo dice «Da sistemare», con «Lascia cosi'» per non ricordarlo piu'.
+        - Provato il 26/12 sul Realme: 24 s in tutto, preferenze identiche, servizio ripartito senza usare il Debug wireless. ColorOS non
+          accetta la provenienza, e l'app lo dice. **Non provato**: sul Pixel (Android 17), a Wi-Fi spento, in auto.
         - Guida iniziale e «Installazione» dicono ora che *Origini sconosciute* puo' non bastare, e che cosa fare.
       - **Comandi vocali per radio, strada, distributori e parcheggio** (`car/VoicePhrases.kt` e `radio/RadioVoice.kt` le regole,
         `car/VoiceTasks.kt` le azioni, `strings_voice.xml`), nelle cinque lingue insieme. L'elenco di che cosa si puo' dire e' sul telefono, in

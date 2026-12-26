@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_play_title">Install source: Play Store</string>
+    <string name="install_play_sub">If OpenBoxAuto disappears from Android Auto: reinstalls itself, no computer needed</string>
+    <string name="install_play_sub_ok">Already recorded as installed from the Play Store</string>
+    <string name="install_play_ask">OpenBoxAuto reinstalls itself, same version, telling Android that it comes from the Play Store: Android Auto may hide car apps that come from elsewhere.\n\nYour settings stay. The app closes for a few seconds and opens again. It works without Wi-Fi too. It may not be enough: Android Auto decides.</string>
+    <string name="install_play_ask_already">It is already recorded that way: you only need this if the icon is still missing.</string>
+    <string name="install_play_ask_coloros">On Realme, Oppo and OnePlus phones the system usually rejects this and records its own source.</string>
+    <string name="install_play_do">Reinstall</string>
+    <string name="install_play_forget">Leave it as it is</string>
+    <string name="install_play_no_service">The OpenBoxAuto service must be running: start it here, then try again.</string>
+    <string name="install_play_in_car">OpenBoxAuto is open in the car: the icon is there, so you don\'t need this now. Disconnect the car first if you want to do it anyway.</string>
+    <string name="install_play_doing">Reinstalling: OpenBoxAuto closes and opens again…</string>
+    <string name="install_play_failed">Not reinstalled: nothing has changed. Android says: %1$s</string>
+    <string name="install_play_done">Done: OpenBoxAuto is now recorded as installed from the Play Store. Unplug and reconnect the car, then look for the icon.\n\nAn update installed in another way removes it: OpenBoxAuto will tell you.</string>
+    <string name="install_play_refused">Reinstalled, but this phone did not accept the source: it records «%1$s». If the icon is missing, check Unknown sources and Android Auto\'s app list.</string>
+    <string name="install_play_lost">Android Auto may hide the app: an update removed this</string>
+    <string name="install_play_unknown">unknown</string>
+</resources>

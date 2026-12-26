@@ -101,6 +101,9 @@ class MainActivity : ComponentActivity() {
         backup.auto.todo()?.let { (title, why) ->
             out += Todo("auto_backup_${AutoBackup.problem(this)?.key}", R.drawable.ic_backup, title, why) { backup.auto.fix() }
         }
+        // La provenienza dal Play Store c'era e un aggiornamento l'ha tolta: Android Auto puo' nascondere l'app.
+        if (InstallSource.lost(this)) out += Todo("install_play", R.drawable.ic_car,
+            getString(R.string.install_play_title), getString(R.string.install_play_lost)) { InstallSourceUi.ask(this) }
         // Solo build di debug: `am start ... --ez debug_todo true` mostra la scheda anche se e' tutto a posto.
         if (BuildConfig.DEBUG && out.isEmpty() && intent.getBooleanExtra("debug_todo", false)) {
             out += Todo("d1", R.drawable.ic_link, getString(R.string.setup_todo_service_title), getString(R.string.setup_todo_service_why)) {}
@@ -450,6 +453,7 @@ class MainActivity : ComponentActivity() {
             fixService()
         }
         PhoneUi.row(diag, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.setup_install_title), InstallSource.describe(this))
+        PhoneUi.row(diag, R.drawable.ic_car, PhoneUi.AMBER, getString(R.string.install_play_title), InstallSourceUi.subtitle(this)) { InstallSourceUi.ask(this) }
         updateRows(diag)
         logView = TextView(this).apply {
             textSize = 11f
@@ -916,6 +920,7 @@ class MainActivity : ComponentActivity() {
         if (restoresSeen != BackupUi.restores) { restoresSeen = BackupUi.restores; build() }
         // ColorOS congela l'app e il lavoro periodico puo' saltare: la copia arretrata si fa all'apertura.
         AutoBackup.start(this, manual = false)
+        InstallSourceUi.showOutcome(this)
         showTemperatureUnit()
         if (UpdateCheck.due(this)) checkUpdates(manual = false)
         autoStartRow?.subtitle?.text = AutoStartPrefs.describe(this)

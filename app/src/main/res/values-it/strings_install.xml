@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="install_play_title">Provenienza dal Play Store</string>
+    <string name="install_play_sub">Se OpenBoxAuto sparisce da Android Auto: si reinstalla da sola, senza PC</string>
+    <string name="install_play_sub_ok">Risulta già installata dal Play Store</string>
+    <string name="install_play_ask">OpenBoxAuto si reinstalla da sola, stessa versione, dicendo ad Android che arriva dal Play Store: Android Auto può nascondere le app per l\'auto che arrivano da altrove.\n\nLe impostazioni restano. L\'app si chiude per qualche secondo e si riapre. Funziona anche senza Wi-Fi. Potrebbe non bastare: decide Android Auto.</string>
+    <string name="install_play_ask_already">Risulta già così: serve solo se l\'icona manca ancora.</string>
+    <string name="install_play_ask_coloros">Sui telefoni Realme, Oppo e OnePlus di solito il sistema non l\'accetta e scrive una provenienza sua.</string>
+    <string name="install_play_do">Reinstalla</string>
+    <string name="install_play_forget">Lascia così</string>
+    <string name="install_play_no_service">Serve il servizio di OpenBoxAuto attivo: avvialo da qui, poi riprova.</string>
+    <string name="install_play_in_car">OpenBoxAuto è aperta in auto: l\'icona c\'è, quindi ora non serve. Se vuoi farlo lo stesso, prima scollega l\'auto.</string>
+    <string name="install_play_doing">Reinstallazione in corso: OpenBoxAuto si chiude e si riapre…</string>
+    <string name="install_play_failed">Non reinstallata: non è cambiato niente. Android dice: %1$s</string>
+    <string name="install_play_done">Fatto: ora OpenBoxAuto risulta installata dal Play Store. Scollega e ricollega l\'auto, poi cerca l\'icona.\n\nUn aggiornamento installato in un altro modo la toglie: te lo dirà OpenBoxAuto.</string>
+    <string name="install_play_refused">Reinstallata, ma questo telefono non ha accettato la provenienza: risulta «%1$s». Se l\'icona manca, controlla Origini sconosciute e l\'elenco delle app di Android Auto.</string>
+    <string name="install_play_lost">Android Auto può nascondere l\'app: un aggiornamento l\'ha tolta</string>
+    <string name="install_play_unknown">sconosciuta</string>
+</resources>

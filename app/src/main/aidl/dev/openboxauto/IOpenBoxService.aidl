@@ -63,4 +63,8 @@ interface IOpenBoxService {
 
     // Scrive il testo come tasti. False, senza scrivere niente, se una lettera non ha un tasto.
     boolean typeText(int displayId, String text) = 19;
+
+    // Reinstalla questa stessa app dal suo APK con la provenienza dal Play Store (service/Reinstall). Se riesce
+    // l'app si chiude prima della risposta e si riapre da sola; se torna, il testo e' l'errore.
+    String reinstallFromPlay() = 20;
 }

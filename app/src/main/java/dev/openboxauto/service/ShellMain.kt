@@ -42,6 +42,20 @@ object ShellMain {
     const val EXTRA_VERSION = "version"
     const val EXTRA_TOKEN = "token"
 
+    /**
+     * Comando che avvia il processo del servizio dalla shell (anche quella di `adb shell` dal
+     * PC, per Android 10 o senza Wi-Fi). setsid lo stacca dalla sessione di adb, cosi'
+     * sopravvive alla chiusura della connessione. Il comando pero' aspetta (fino a 5 s) che il
+     * processo abbia preso il suo nome: se sh finisce subito, adbd chiude la sessione e puo'
+     * uccidere il figlio prima che setsid lo abbia staccato (succedeva con la connessione
+     * interna, piu' veloce di quella dal PC).
+     */
+    fun command(apk: String): String =
+        "CLASSPATH=$apk setsid /system/bin/app_process /system/bin " +
+            "--nice-name=$PROCESS_NAME ${ShellMain::class.java.name} </dev/null >/dev/null 2>&1 & " +
+            "p=\$!; i=0; while [ \$i -lt 50 ] && ! grep -q $PROCESS_NAME /proc/\$p/cmdline 2>/dev/null; " +
+            "do sleep 0.1; i=\$((i+1)); done"
+
     @JvmStatic
     fun main(args: Array<String>) {
         ShellCrash.install()
