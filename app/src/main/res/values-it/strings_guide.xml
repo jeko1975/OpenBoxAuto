@@ -24,7 +24,7 @@
     <string name="guide_coloros_title">Disabilita il monitoraggio autorizzazione</string>
     <string name="guide_coloros_sub">Realme, Oppo e OnePlus (ColorOS), nelle Opzioni sviluppatore. Senza, i permessi di adb sono limitati e in auto le app non si aprono.</string>
     <string name="guide_aa_title">Android Auto</string>
-    <string name="guide_aa_intro">Android Auto mostra solo le app installate dal Play Store. Per vedere OpenBoxAuto in auto attiva la modalità sviluppatore di Android Auto e consenti le origini sconosciute. Android non ci permette di verificarlo: segui i passi.</string>
+    <string name="guide_aa_intro">Android Auto mostra solo le app installate dal Play Store. Per vedere OpenBoxAuto in auto attiva la modalità sviluppatore di Android Auto e consenti le origini sconosciute. Android non ci permette di verificarlo: segui i passi. Anche così Android Auto può nasconderla: per Google questa opzione non vale per le app fatte come OpenBoxAuto. Se sparisce, scollega e ricollega l\'auto, poi ricontrolla qui e nell\'elenco delle app di Android Auto.</string>
     <string name="guide_aa_installed_title">Android Auto installato</string>
     <string name="guide_aa_installed_sub">Da Android 10 non ha un\'icona: si trova nelle Impostazioni.</string>
     <string name="guide_aa_dev_title">Modalità sviluppatore e origini sconosciute</string>

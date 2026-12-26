@@ -31,6 +31,12 @@ indipendente.
    successivo e una rete Wi-Fi: niente root, niente computer.
 3. Collega l'auto e apri **OpenBoxAuto** dal launcher di Android Auto.
 
+**Se OpenBoxAuto sparisce da Android Auto**: scollega e ricollega l'auto; guarda che sia spuntata nell'elenco delle app delle
+impostazioni di Android Auto; spegni e riaccendi *Origini sconosciute*; termina Android Auto dalle impostazioni del telefono e
+ricollega. Non disinstallare l'app: si perdono le impostazioni. Puo' succedere anche con tutto a posto: per
+[Google](https://developer.android.com/training/cars/testing#unknown-sources) *Origini sconosciute* non vale per le app fatte con
+la libreria per auto, come questa, che dovrebbero arrivare dal Play Store.
+
 Se Android rifiuta l'*accesso alle notifiche* come impostazione con limitazioni: Impostazioni → App →
 OpenBoxAuto → ⋮ → **Consenti impostazioni con limitazioni** (da Android 13), poi riprova.
 
@@ -2510,6 +2516,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
           dopo mezz'ora, le altre lingue sullo schermo.
     - **Dopo la 0.32.0** (non ancora in una versione):
+      - **Installare con la provenienza dal Play Store** (`tools/installa.ps1`): il 26/12, in auto, sul Pixel 7
+        OpenBoxAuto non c'era piu' in Android Auto. Causa non accertata (telefono non collegato). Lo script aggiorna l'app da PC
+        dichiarando `com.android.vending`, senza mai disinstallare, e dice la provenienza prima e dopo; `-SoloLettura` la legge
+        soltanto. Vale per l'ultima installazione: un aggiornamento fatto in un altro modo la cambia.
+        - Provato il 26/12 sul Realme: installa, impostazioni e viaggi identici, e dice che ColorOS scrive comunque «pc».
+        - **Non provato**: sul Pixel (Android 17), se la provenienza resta e se basta a non far sparire l'app in auto.
+        - Guida iniziale e «Installazione» dicono ora che *Origini sconosciute* puo' non bastare, e che cosa fare.
       - **Comandi vocali per radio, strada, distributori e parcheggio** (`car/VoicePhrases.kt` e `radio/RadioVoice.kt` le regole,
         `car/VoiceTasks.kt` le azioni, `strings_voice.xml`), nelle cinque lingue insieme. L'elenco di che cosa si puo' dire e' sul telefono, in
         Voce → «Che cosa si puo' dire».
@@ -2834,7 +2847,8 @@ ricarica* gia' acceso; in Android Auto modalita' sviluppatore e *Origini sconosc
 
 1. Sul telefono: Android Auto → Impostazioni → tocca piu' volte "Versione" per attivare le opzioni
    sviluppatore → menu ⋮ → Impostazioni sviluppatore → attiva **Origini sconosciute**.
-2. Installa l'APK: `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
+2. Installa l'APK: `.\tools\installa.ps1` (o `adb install -r -i com.android.vending app\build\outputs\apk\debug\app-debug.apk`):
+   dichiara il Play Store come provenienza, perche' Android Auto puo' nascondere le app che arrivano da altrove.
    Su Realme/ColorOS ogni installazione da adb viene registrata con installer "pc" (anche con
    `-i com.android.vending`) e UnknownAuto 1.7 non riesce ad aprire l'installer. Non serve: sul
    Realme X2 Pro con Android Auto 18.2 e la modalita' sviluppatore di Android Auto attiva,

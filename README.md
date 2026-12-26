@@ -30,6 +30,12 @@ independent.
    [Setup](#setup). You need Android 11 or later and a Wi-Fi network: no root, no computer.
 3. Connect the car and open **OpenBoxAuto** from the Android Auto launcher.
 
+**If OpenBoxAuto disappears from Android Auto**: unplug and reconnect the car; check that it is ticked in the app list of Android
+Auto's settings; turn *Unknown sources* off and on again; force stop Android Auto from the phone's settings and reconnect. Don't
+uninstall the app: you would lose your settings. It can happen even when everything is set up: according to
+[Google](https://developer.android.com/training/cars/testing#unknown-sources) *Unknown sources* does not cover apps built
+with the car app library, like this one, which are expected to come from the Play Store.
+
 If Android refuses *Notification access* as a restricted setting, open the phone's Settings → Apps →
 OpenBoxAuto → ⋮ → **Allow restricted settings** (Android 13 or later), then try again.
 
@@ -480,7 +486,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 - Android 10 has no Wireless debugging: there the service is started from a computer with one
   adb command (shown in the app), after every restart.
 - Android Auto with developer mode and **Unknown sources** enabled (the app is not on the Play
-  Store, and Android Auto only lists sideloaded apps with that option).
+  Store; that option may not be enough, see [Install](#install)).
 
 ## Setup
 

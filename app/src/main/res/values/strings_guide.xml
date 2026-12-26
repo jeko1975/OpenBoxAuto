@@ -24,7 +24,7 @@
     <string name="guide_coloros_title">Disable permission monitoring</string>
     <string name="guide_coloros_sub">Realme, Oppo and OnePlus (ColorOS), in Developer options. Without it adb permissions are limited and apps won\'t open in the car.</string>
     <string name="guide_aa_title">Android Auto</string>
-    <string name="guide_aa_intro">Android Auto only shows apps installed from the Play Store. To see OpenBoxAuto in the car, turn on Android Auto\'s developer mode and allow unknown sources. Android doesn\'t let us check this: follow the steps.</string>
+    <string name="guide_aa_intro">Android Auto only shows apps installed from the Play Store. To see OpenBoxAuto in the car, turn on Android Auto\'s developer mode and allow unknown sources. Android doesn\'t let us check this: follow the steps. Android Auto may still hide it: according to Google this option does not cover apps built like OpenBoxAuto. If it disappears, unplug and reconnect the car, then check here again and in Android Auto\'s own app list.</string>
     <string name="guide_aa_installed_title">Android Auto installed</string>
     <string name="guide_aa_installed_sub">On Android 10 and later it has no icon: it lives in Settings.</string>
     <string name="guide_aa_dev_title">Developer mode and unknown sources</string>

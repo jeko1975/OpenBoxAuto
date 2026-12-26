@@ -24,7 +24,7 @@
     <string name="guide_coloros_title">Berechtigungsüberwachung deaktivieren</string>
     <string name="guide_coloros_sub">Realme, Oppo und OnePlus (ColorOS), in den Entwickleroptionen. Ohne sie sind die adb-Rechte eingeschränkt und im Auto öffnen sich keine Apps.</string>
     <string name="guide_aa_title">Android Auto</string>
-    <string name="guide_aa_intro">Android Auto zeigt nur Apps aus dem Play Store. Damit OpenBoxAuto im Auto erscheint, schalte den Entwicklermodus von Android Auto ein und erlaube unbekannte Quellen. Android lässt uns das nicht prüfen: folge den Schritten.</string>
+    <string name="guide_aa_intro">Android Auto zeigt nur Apps aus dem Play Store. Damit OpenBoxAuto im Auto erscheint, schalte den Entwicklermodus von Android Auto ein und erlaube unbekannte Quellen. Android lässt uns das nicht prüfen: folge den Schritten. Android Auto kann sie trotzdem ausblenden: Laut Google gilt diese Option nicht für Apps wie OpenBoxAuto. Wenn sie verschwindet, trenne das Auto und verbinde es neu, dann prüfe hier und in der App-Liste von Android Auto.</string>
     <string name="guide_aa_installed_title">Android Auto installiert</string>
     <string name="guide_aa_installed_sub">Ab Android 10 hat es kein Symbol: Du findest es in den Einstellungen.</string>
     <string name="guide_aa_dev_title">Entwicklermodus und unbekannte Quellen</string>

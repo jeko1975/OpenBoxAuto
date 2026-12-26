@@ -24,7 +24,7 @@
     <string name="guide_coloros_title">Desactivar la supervisión de permisos</string>
     <string name="guide_coloros_sub">Realme, Oppo y OnePlus (ColorOS), en Opciones para desarrolladores. Sin ella los permisos de adb están limitados y las apps no se abren en el coche.</string>
     <string name="guide_aa_title">Android Auto</string>
-    <string name="guide_aa_intro">Android Auto solo muestra apps instaladas desde Play Store. Para ver OpenBoxAuto en el coche, activa el modo desarrollador de Android Auto y permite los orígenes desconocidos. Android no nos deja comprobarlo: sigue los pasos.</string>
+    <string name="guide_aa_intro">Android Auto solo muestra apps instaladas desde Play Store. Para ver OpenBoxAuto en el coche, activa el modo desarrollador de Android Auto y permite los orígenes desconocidos. Android no nos deja comprobarlo: sigue los pasos. Aun así, Android Auto puede ocultarla: según Google, esta opción no cubre las apps hechas como OpenBoxAuto. Si desaparece, desconecta y vuelve a conectar el coche, y revisa aquí y en la lista de apps de Android Auto.</string>
     <string name="guide_aa_installed_title">Android Auto instalado</string>
     <string name="guide_aa_installed_sub">Desde Android 10 no tiene icono: está en Ajustes.</string>
     <string name="guide_aa_dev_title">Modo desarrollador y orígenes desconocidos</string>
