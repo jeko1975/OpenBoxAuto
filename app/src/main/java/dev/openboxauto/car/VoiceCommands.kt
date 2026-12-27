@@ -34,7 +34,8 @@ import java.util.Locale
 internal class VoiceCommands(private val context: Context, private val actions: Actions) {
 
     interface Actions {
-        fun openApp(pane: Int?, component: String, label: String)
+        /** [quiet]: senza «Apro …», quando segue un'altra risposta (vedi [notify]). */
+        fun openApp(pane: Int?, component: String, label: String, quiet: Boolean = false)
         fun setSplit(on: Boolean)
         /** Rapporto fisso dello schermo diviso (0.7 = 7:3); divide lo schermo se serve. */
         fun setRatio(ratio: Float)
@@ -47,6 +48,7 @@ internal class VoiceCommands(private val context: Context, private val actions: 
         fun smartHome(action: SmartAction)
         /** Apre qualcosa nel riquadro attivo con gli argomenti di `am start`; false se l'auto non e' pronta. */
         fun start(args: List<String>): Boolean
+        /** Messaggio sullo schermo. Android Auto ne mostra tre al minuto e scarta gli altri: uno solo per comando. */
         fun notify(text: String)
     }
 

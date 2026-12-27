@@ -14,7 +14,7 @@
   riconoscimento: anche un indirizzo o un nome detti all'assistente. Nei resoconti delle chiusure improvvise no, li' erano gia' tolte.
 - **Causa**: `VoiceCommands` scriveva «Comando vocale: ...» con la frase, dai tempi delle prime prove.
 - **Correzione**: si scrive solo il tipo di comando (app, radio, destinazione, assistente...). Lo stesso per il comando di prova di debug.
-- **Prova**: riletto il codice e compilato; non ancora guardato il registro su un telefono.
+- **Prova**: riletto il codice; il 27/12/2026, dopo una trentina di comandi sul Realme, nel registro c'e' solo il tipo di comando.
 
 ## 2026-12-24 — Distributori: in una scheda stretta non si vedeva il giorno del prezzo, fuori dall'italiano (commit 5c1f14d)
 

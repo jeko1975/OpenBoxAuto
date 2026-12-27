@@ -1,6 +1,8 @@
 package dev.openboxauto.car
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import dev.openboxauto.Destinations
 import dev.openboxauto.Navigators
 import dev.openboxauto.Parking
@@ -27,7 +29,10 @@ internal class VoiceTasks(private val context: Context, private val actions: Voi
 
     /** Comando numero: una ricerca finita dopo un altro comando non vale piu'. */
     private var turn = 0
-    fun forget() { turn++ }
+    fun forget() { turn++; main.removeCallbacks(loading) }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val loading = Runnable { actions.notify(tr(R.string.radio_loading)) }
 
     private fun tell(text: String) {
         actions.notify(text)
@@ -42,7 +47,7 @@ internal class VoiceTasks(private val context: Context, private val actions: Voi
     /** Preferite e ultima ascoltata: fra queste si cerca per prime. */
     fun stations(): List<Station> = (RadioPrefs.favorites(context) + listOfNotNull(RadioPrefs.last(context))).distinctBy { it.id }
 
-    private fun openTuner() = actions.openApp(null, CarRadioActivity.COMPONENT, tr(R.string.radio_name))
+    private fun openTuner() = actions.openApp(null, CarRadioActivity.COMPONENT, tr(R.string.radio_name), quiet = true)
 
     fun play(s: Station) {
         val fav = RadioPrefs.favorites(context)
@@ -75,13 +80,18 @@ internal class VoiceTasks(private val context: Context, private val actions: Voi
         if (!c.everywhere) return found(RadioVoice.choose(c.names, mine, null, c.sure), mine, true, c.sure, free)
         val mineNow = turn
         // Senza aver sentito «radio» non si scarica un elenco per una frase che forse e' per l'assistente.
-        if (c.sure) actions.notify(tr(R.string.radio_loading))
+        // «Carico…» solo se c'e' da aspettare: di solito l'elenco e' gia' sul telefono e il messaggio che conta e' la risposta.
+        if (c.sure) main.postDelayed(loading, SLOW_MS)
         RadioDirectory.among(context, RadioPrefs.countries(context).sortedByDescending { it == RadioPrefs.country(context) }, download = c.sure, { all ->
             // Le mute per ultime: si riprovano solo se il nome e' il loro.
             val good = all?.filterNot(dev.openboxauto.radio.RadioHealth::muted)
             val pick = RadioVoice.choose(c.names, mine, good, c.sure).takeIf { it != RadioVoice.None } ?: RadioVoice.choose(c.names, mine, all, c.sure)
             Triple(pick, (pick as? RadioVoice.One)?.let { queue(it.station, good.orEmpty()) }.orEmpty(), all != null)
-        }) { r -> if (mineNow == turn) found(r?.first ?: RadioVoice.None, r?.second.orEmpty(), r?.third == true, c.sure, free) }
+        }) { r ->
+            if (mineNow != turn) return@among
+            main.removeCallbacks(loading)
+            found(r?.first ?: RadioVoice.None, r?.second.orEmpty(), r?.third == true, c.sure, free)
+        }
     }
 
     /** Per «avanti» e «indietro»: le radio con quel nome, come dalla ricerca; se e' sola, tutto l'elenco. */
@@ -151,6 +161,7 @@ internal class VoiceTasks(private val context: Context, private val actions: Voi
     fun saveParking() = tell(tr(R.string.park_none_hint))
 
     private companion object {
+        const val SLOW_MS = 1_500L
         val NO_PRICES = setOf(FuelStops.Status.NO_DATA, FuelStops.Status.NO_NETWORK)
     }
 }

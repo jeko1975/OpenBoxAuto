@@ -770,7 +770,7 @@ class SurfaceRenderer(
     // ---- comandi vocali ----
 
     private val voice = VoiceCommands(carContext, object : VoiceCommands.Actions {
-        override fun openApp(pane: Int?, component: String, label: String) {
+        override fun openApp(pane: Int?, component: String, label: String, quiet: Boolean) {
             val c = compositor ?: return
             val target = pane ?: c.focusedPane
             if (target == 1 && !c.split) toggleSplit()
@@ -780,7 +780,7 @@ class SurfaceRenderer(
             c.focusedPane = target
             LauncherPrefs.addRecent(carContext, component)
             dev.openboxauto.AutoStartPrefs.recordLaunch(carContext, target, component)
-            notify(tr(R.string.car_voice_opening_app, label))
+            if (!quiet) notify(tr(R.string.car_voice_opening_app, label))
             launchOn(id, component)
         }
         override fun setSplit(on: Boolean) {

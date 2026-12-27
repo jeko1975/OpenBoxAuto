@@ -206,7 +206,7 @@ class VoicePhrasesTest {
         for (lang in listOf("it", "en", "fr", "de", "es")) {
             val text = TestStrings("strings_voice.xml", lang).byName.getValue("voice_help_text")
             // La parola «radio» e il titolo citati nelle spiegazioni non sono esempi.
-            val phrases = Regex("[«“„]\\s?([^»”“]+?)\\s?[»”“]").findAll(text).map { it.groupValues[1] }.filter { !it.equals("radio", true) }.toList()
+            val phrases = Regex("[«“„][\\s\u00a0]?([^»”“]+?)[\\s\u00a0]?[»”“]").findAll(text).map { it.groupValues[1] }.filter { !it.equals("radio", true) }.toList()
             assertTrue("$lang: ${phrases.size}", phrases.size >= 15)
             for (p in phrases) assertNotEquals("$lang: $p", Free, said(p))
         }

@@ -401,7 +401,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   - parking: "where did I park". The spot is saved by itself when the car disconnects.
 
   The full list is on the phone, under Voice. Anything else goes to the assistant. What you say is not written to the log. These new
-  commands are covered by automated tests on the phrases only: not yet tried on a phone, in a car or with a real voice.
+  commands were tried on a phone with the car simulator by typing the phrases: not yet in a car or with a real voice.
 - **Message alerts.** When a message arrives on the phone (WhatsApp, Telegram, Messages,
   Signal...), a strip at the top of the car screen shows the app, the sender and the first words
   for a few seconds; tap it to open the app. While driving it shows only app and sender. It can

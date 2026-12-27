@@ -2537,7 +2537,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         Voce → «Che cosa si puo' dire».
         - **Radio**: «metti Radio Deejay», «radio Deejay», «accendi / ferma / spegni la radio», «prossima stazione», «stazione precedente».
           Si cerca fra le preferite e l'ultima ascoltata, poi nell'elenco dei paesi scelti; vince il nome piu' uguale, e i nomi capiti male
-          si tollerano se i numeri tornano (105 non e' 101). Con piu' stazioni ugualmente probabili («Virgin Radio») dice i nomi e apre
+          si tollerano se i numeri tornano (105 non e' 101). Con piu' stazioni ugualmente probabili («radio Rockstar») dice i nomi e apre
           la pagina Radio, non indovina. Senza la parola «radio» («metti Deejay») dall'elenco parte solo un nome uguale, e «suona» e «play»
           valgono solo per le proprie: di solito sono canzoni, e vanno all'assistente.
         - **Strada**: «portami a casa», «vai al lavoro», il nome dato al Preferito, anche da solo; col navigatore scelto. Se l'indirizzo
@@ -2554,9 +2554,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           solo che tipo di comando era; il nome della radio cercata non esce dal telefono.
         - Test `VoicePhrasesTest` e `RadioVoiceTest`: circa 350 frasi nelle cinque lingue, casi ambigui, e ogni esempio dell'elenco nell'app.
           Per provare senza parlare: `DebugVoiceActivity --es text "'metti radio zetta|metti radio zeta'"` («|» separa le ipotesi).
-          **Non provati**, perche' il telefono di prova non era raggiungibile: tutto quello che viene dopo aver capito la frase, cioe' la radio che
-          parte, Maps e Waze che si aprono nel riquadro, le risposte a voce, l'elenco sul telefono. **Da provare in auto**: la voce vera, coi
-          nomi delle radio come li scrive il riconoscimento, e il microfono con la radio accesa.
+        - Android Auto mostra al massimo tre messaggi al minuto per app e scarta gli altri senza dirlo (visto sul simulatore): ogni risposta ne
+          usa uno solo, e «Carico le stazioni…» esce solo se l'elenco tarda piu' di un secondo e mezzo. Quello che si sente non ha limiti.
+        - **Provati** il 27/12/2026 su un Realme X2 Pro (Android 11) col simulatore dell'auto, scrivendo la frase: radio (avvio, avanti,
+          indietro, ferma, accendi, spegni, preferite, nome inventato, piu' stazioni), destinazioni con Maps e con Waze e senza indirizzo,
+          distributori nei due ordini, senza carburante scelto e a scheda spenta con e senza prezzi, parcheggio con e senza posto, schermo diviso,
+          risposte a voce, registro senza la frase, elenco sul telefono nelle cinque lingue, e i comandi di prima. Con una navigazione gia' in
+          corso Maps chiede «Uscire dal navigatore?», come toccando la scheda. Se il navigatore parla sopra la risposta, questa si ripete.
+          **Non provati**: senza rete, e il messaggio «Carico le stazioni…». **Da provare in auto**: la voce vera, coi nomi delle radio come li
+          scrive il riconoscimento, e il microfono con la radio accesa.
       - **Backup automatico** (`AutoBackup.kt`, `AutoBackupRules.kt`, `AutoBackupFolder.kt`, `AutoBackupUi.kt`; sezione «Backup», **spento di
         base**). Ogni giorno, settimana (di base) o mese, e solo se qualcosa e' cambiato, una copia nella cartella scelta col selettore di
         Android (permesso persistente). Anche la cartella di un'app cloud, se il telefono la offre: l'app non carica niente in rete da sola, lo
