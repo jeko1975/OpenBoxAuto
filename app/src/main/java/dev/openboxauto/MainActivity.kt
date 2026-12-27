@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
                 PhoneUi.button(this, getString(R.string.setup_todo_fix), primary = true) { t.fix() }.apply {
                     textSize = 13f
                     setPadding(dp(this@MainActivity, 14), dp(this@MainActivity, 8), dp(this@MainActivity, 14), dp(this@MainActivity, 8))
-                }) { t.fix() }
+                }) { t.fix() }.subtitle.maxLines = 10
         }
         PhoneUi.addSection(todo, card)
     }

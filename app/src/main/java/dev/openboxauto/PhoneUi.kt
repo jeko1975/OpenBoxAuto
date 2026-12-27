@@ -140,7 +140,7 @@ object PhoneUi {
     /** Riga con interruttore: tutta la riga lo cambia. */
     fun switchRow(
         card: LinearLayout, iconRes: Int, color: Int, title: String, subtitle: String?,
-        checked: Boolean, subtitleOn: String? = null, onChange: (Boolean) -> Unit,
+        checked: Boolean, subtitleOn: String? = null, lines: Int = 3, onChange: (Boolean) -> Unit,
     ): Switch {
         // Con [subtitleOn] la spiegazione segue l'interruttore: [subtitle] spento, [subtitleOn] acceso.
         fun sub(on: Boolean) = if (subtitleOn != null && on) subtitleOn else subtitle
@@ -153,6 +153,7 @@ object PhoneUi {
             }
         }
         r = row(card, iconRes, color, title, sub(checked), sw) { sw.toggle() }
+        r.subtitle.maxLines = lines
         return sw
     }
 

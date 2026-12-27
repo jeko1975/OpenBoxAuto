@@ -68,7 +68,7 @@ class AutoBackupUi(private val activity: ComponentActivity, private val load: (U
         val on = AutoBackup.on(activity)
         val card = PhoneUi.section(activity, s(R.string.autobackup_title))
         PhoneUi.switchRow(card, R.drawable.ic_backup, PhoneUi.GREEN, s(R.string.autobackup_title),
-            s(if (on) R.string.autobackup_on else R.string.autobackup_off), on) { want ->
+            s(if (on) R.string.autobackup_on else R.string.autobackup_off), on, lines = 10) { want ->
             if (want) askEnable { pick() }
             else { AutoBackup.turnOff(activity); toast(s(R.string.autobackup_turned_off)); refresh(force = true) }
         }
@@ -80,11 +80,11 @@ class AutoBackupUi(private val activity: ComponentActivity, private val load: (U
                     setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8))
                     isEnabled = !AutoBackup.running
                     alpha = if (AutoBackup.running) 0.5f else 1f
-                }).subtitle.maxLines = 6
+                }).subtitle.maxLines = 10
             PhoneUi.row(card, R.drawable.ic_list, PhoneUi.BLUE, s(R.string.autobackup_folder), AutoBackup.folderName(activity)) { pick() }
             PhoneUi.row(card, R.drawable.ic_event, PhoneUi.BLUE, s(R.string.autobackup_every), s(label(AutoBackup.every(activity)))) { chooseEvery() }
             PhoneUi.row(card, R.drawable.ic_settings, PhoneUi.GREY, s(R.string.autobackup_keep), s(R.string.autobackup_keep_sub, AutoBackup.keep(activity))) { chooseKeep() }
-            PhoneUi.row(card, R.drawable.ic_settings, PhoneUi.GREY, s(R.string.autobackup_contents), contentsText()) { chooseContents() }.subtitle.maxLines = 6
+            PhoneUi.row(card, R.drawable.ic_settings, PhoneUi.GREY, s(R.string.autobackup_contents), contentsText()) { chooseContents() }.subtitle.maxLines = 10
         }
         restoreRow(card)
         PhoneUi.addSection(b, card)
