@@ -2626,9 +2626,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Test `CallRulesTest`, `CallsFitTest`. Prova in debug: `DebugCallsActivity --ei fill 5` mette contatti finti **senza numero**: non possono
           chiamare nessuno, e il registro scrive «avrei chiamato»; `--ez permission true` fa credere
           concesso il permesso solo a loro (i contatti veri guardano sempre quello vero, e nella release non ha effetto); `--es line ringing|busy|free|real` finge la linea.
-          **Provati solo i test sul PC** (regole dei numeri, linea, posti nella scheda): il 25/12 il telefono di prova non era raggiungibile.
-          **Non provati**: aspetto e misure sullo schermo, il selettore dei contatti, il permesso, la conferma, il tastierino nel riquadro, una
-          telefonata vera, l'audio, il telefono bloccato, due SIM, la lettura dei pulsanti della Domotica gia' salvati dopo lo spostamento della cifratura.
+          **Provata il 27/12 sul Realme col simulatore dell'auto, solo con contatti finti e permesso finto**: i quattro stili con 1, 3 e 6 contatti
+          a schermo intero e con 6 nello schermo diviso, le anteprime, le pagine di «Altri», la scheda vuota; la conferma che si chiude da sola dopo
+          8 secondi, Annulla, Chiama («avrei chiamato» nel registro) e l'avviso dopo 15 secondi che non e' partita; la linea che squilla o e'
+          occupata, anche se si occupa a conferma aperta: non ne parte un'altra; senza permesso, «avrei aperto il tastierino». Sul telefono:
+          la schermata, l'ordine, togliere un contatto, le finestre del nome e della spiegazione del permesso, la scheda sulla dashboard. Lo stesso in tedesco
+          (scheda, conferma, schermata). Il punto di casa della Domotica, salvato prima dello spostamento della cifratura, si legge ancora.
+          **Non provati**: il permesso vero e una telefonata vera, quindi l'audio, la schermata di Android Auto e il telefono bloccato; il selettore
+          dei contatti (mostra la rubrica vera), il salvataggio di un nome cambiato, il tastierino vero, anche nel riquadro; due SIM; francese e spagnolo
+          a schermo. I pulsanti della Domotica salvati prima dello spostamento: su quel telefono non ce n'erano.
       - **Scheda Navigazione piu' leggera: 10 fotogrammi al secondo in attesa, 15 con un viaggio** (erano 15 e 30; `IconClock.CALM_FPS`,
         `TRIP_FPS`), sugli stessi istanti delle icone del Meteo: insieme fanno 20 fotogrammi, non 25. Misurato il 24/12 sul Realme col DHU, stile
         Strada, manovra finta (app, composizione dello schermo e Android Auto): in attesa da 105% a 80% di un core, in viaggio da 135% a 97%,

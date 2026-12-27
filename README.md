@@ -172,9 +172,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   at a time: the app never asks to read your address book, so there are initials instead of photos. The *Phone* permission is asked when you add
   the first one; without it the card opens the keypad with the number ready. Android and Android Auto handle the call itself. During a call the
   card says so and does not start another. Emergency numbers, numbers of up to 4 digits and codes with * or # only ever open the keypad. No call
-  log, no incoming numbers. Names and numbers stay encrypted on the phone, out of the backup file and the log. **Only checked with automatic
-  tests so far**: not yet seen on a phone or the simulator, and no real call has been made, so in-car audio, the Android Auto call screen and a
-  locked phone are untested.
+  log, no incoming numbers. Names and numbers stay encrypted on the phone, out of the backup file and the log. Tested on a phone with the car
+  simulator, using made-up contacts and a simulated permission. **The real permission and a real call are untested**, and so are in-car audio, the
+  Android Auto call screen, a locked phone, the contact picker, the real keypad and two SIMs.
 - **Split screen.** Two panes, each with its own app. Tap the divider, swipe to move it, tap again
   to let it go; or pick 5:5, 7:3 or 3:7 from the side rail or by voice.
 - **Sharp, well-proportioned apps.** Each pane renders at up to three times the car's
