@@ -52,7 +52,7 @@ deletes the settings: export the configuration before.
 | Pixel 7 | 17 | Desktop Head Unit only, not in a car | Dashboard, app grid, split screen, touches, Google Maps, Waze, Instagram and Google Weather in landscape |
 
 The Desktop Head Unit is Google's emulator of the car screen. The new features of 0.22.0, 0.23.0,
-0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.31.1 and 0.32.0 have not been tried in a car yet: see [Known limitations](#known-limitations).
+0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.31.1, 0.32.0 and 0.33.0 have not been tried in a car yet: see [Known limitations](#known-limitations).
 
 **Do you have another phone or car?** Tell us how it goes, in English or Italian, even if everything works:
 [report what you tested](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Tested%20with%3A%20&body=Phone%20and%20Android%20version%3A%0ACar%20%28make%2C%20model%2C%20year%3B%20no%20plate%20or%20VIN%29%3A%0ACable%20or%20wireless%3A%0AOpenBoxAuto%20version%3A%0AWhat%20works%3A%0AWhat%20does%20not%3A%0A).
@@ -167,7 +167,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   home, and vehicle and speed camera alerts go first. The location of your home stays encrypted on the phone, out of the backup and the
   log; if you pick it from the address in Destinations, that address goes to Android's address service (usually Google's), and the app
   says so first. Tested on the simulator with a made-up route, not yet in a car.
-- **Calls** (not in a release yet). A card with up to 6 contacts you choose (off by default; «Calls» in Settings), in four styles. Tap one, confirm
+- **Calls.** A card with up to 6 contacts you choose (off by default; «Calls» in Settings), in four styles. Tap one, confirm
   on a large prompt that closes by itself after 8 seconds, and the call starts. You add contacts on the phone with Android's own picker, one
   at a time: the app never asks to read your address book, so there are initials instead of photos. The *Phone* permission is asked when you add
   the first one; without it the card opens the keypad with the number ready. Android and Android Auto handle the call itself. During a call the
@@ -354,7 +354,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   Whole national files are downloaded and distances are worked out on the phone: your
   location is never sent. Sources: MIMIT (Italian Ministry of Enterprises), IODL 2.0 licence;
   [prix-carburants.gouv.fr](https://www.prix-carburants.gouv.fr/rubrique/opendata/), Licence Ouverte 2.0; Spain: "Origen de los
-  datos: Ministerio para la Transición Ecológica y el Reto Demográfico". France and Spain are not in a release yet.
+  datos: Ministerio para la Transición Ecológica y el Reto Demográfico".
 - **Celsius or Fahrenheit.** *Temperature* in the phone settings (also under *OBD adapter* and in *Configure* on
   the Fuel card): automatic, °C or °F, for weather, OBD values, gauges, alerts and their limits, the mechanic's
   report and the voice. Automatic follows Android's regional preferences (Android 14 and later), otherwise the
@@ -368,7 +368,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
 - **Fuel stations card (Italy, France and Spain, off by default).** The 3 to 5 cheapest stations nearby for the
   fuel of your car, with price, brand, self-service or attended, date of the price and distance as
   the crow flies. Sort by price or distance, choose the radius, tap one to navigate there with
-  Google Maps or Waze. Prices older than 8 days are marked. In France and Spain (not in a release yet) the data do not say
+  Google Maps or Waze. Prices older than 8 days are marked. In France and Spain the data do not say
   self-service or attended, so the card shows the fuel's name at the pump instead; France does not publish brands, so you see the
   address. You choose the petrol: 95 with or without E10, or 98. The country follows the phone's network. Germany is
   left out: its open price service forbids requests the user did not start and filtered results. It uses the same daily download as the

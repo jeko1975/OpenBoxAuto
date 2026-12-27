@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-27 — «OpenBoxAuto si e' chiusa da sola» dopo un aggiornamento (commit cf91e68)
+
+- **Sintomo**: aggiornando l'app con l'auto collegata, «Da sistemare» diceva che si era chiusa da sola. Visto provando la 0.33.0.
+- **Causa**: ColorOS scrive il motivo generico 13 (`REASON_OTHER`), un secondo dopo l'installazione, invece di «aggiornamento».
+- **Correzione**: le chiusure decise dal sistema a meno di 10 secondi dall'ora dell'installazione non contano (`CrashKind.duringUpdate`);
+  errori e blocchi veri si', sempre.
+- **Prova**: Realme (Android 11) col simulatore: stessa installazione e stesso motivo, niente avviso. Test in `CrashTest`.
+
 ## 2026-12-27 — Distributori: al confine non si capiva se la benzina spagnola era E5 o E10 (commit 142e625)
 
 - **Sintomo**: nella scheda stretta dell'auto, con distributori francesi e spagnoli insieme, si leggeva «27/12 · ES 95…». Trovato provando

@@ -52,7 +52,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1 e della 0.32.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0 e della 0.33.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -186,7 +186,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
    Il pulsante sta a sinistra perche' in alto a destra compare la barra di Android Auto.
 6. **Comandi vocali (0.6.0)**: il microfono di OpenBoxAuto nella barra di Android Auto ascolta
    un comando (`car/VoiceCommands.kt`, riconoscimento vocale di sistema; per radio, strada, distributori e
-   parcheggio vedi «Dopo la 0.32.0»):
+   parcheggio vedi «0.33.0»):
    "apri YouTube", "Maps a destra", "apri Chrome a sinistra" (divide lo schermo se serve),
    "dividi", "schermo intero", "home", "indietro", "spegni/accendi lo schermo del telefono".
    Qualsiasi altra frase, o "assistente"/"Gemini", apre l'assistente AI scelto.
@@ -2348,7 +2348,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Navigazione animata anche senza un viaggio** (`car/NavIdle.kt`, `NavStyleView`, `NavArrowView`): la scena e' quella dello stile scelto, in
         attesa. Classico: il puntatore cerca la strada, con la sua onda; Insegna: prova le svolte, con un riflesso e le frecce che corrono;
         Avvicinamento: una scia gira nell'anello; Strada: curva piano verso un segnaposto; Display: la luce va e torna sulle tacche. I due
-        testi vanno a capo invece di tagliarsi. Senza l'accesso alle notifiche la scena resta ferma e spenta. 15 fotogrammi al secondo (10 dopo la 0.32.0): sul Realme
+        testi vanno a capo invece di tagliarsi. Senza l'accesso alle notifiche la scena resta ferma e spenta. 15 fotogrammi al secondo (10 dalla 0.33.0): sul Realme
         pesa come la scheda Meteo animata, insieme a lei circa il 12% di un core in piu'. Ogni scheda animata scorsa fuori dallo schermo ora non si
         ridisegna. Provato il 24/12 sul Realme col DHU: i cinque stili, l'inizio e la fine di un viaggio finto. Test `NavIdleTest`. **Non provati**: in auto,
         con Waze aperto, senza l'accesso alle notifiche, la dashboard del telefono.
@@ -2488,7 +2488,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           Parigi e di Madrid apre Maps col percorso fin la'; col carburante finto al 6 % l'avviso propone un distributore di Parigi e il tocco
           avvia la navigazione; «Prendi il prezzo dai distributori vicini» dei rifornimenti offre prezzi e mediana di Parigi e Madrid (senza
           salvare il rifornimento); scheda, menu e fonti in inglese, francese, tedesco e spagnolo (la prima riga si tagliava
-          in tedesco e spagnolo: vedi «Dopo la 0.32.0»). **Non provato**: all'estero e in auto, il paese preso davvero dalla
+          in tedesco e spagnolo: vedi «0.33.0»). **Non provato**: all'estero e in auto, il paese preso davvero dalla
           rete, il roaming, la rete a consumo e il telefono senza rete, la navigazione con Waze, il Pixel 7 e Android diversi dall'11.
       - **Meteo lungo il percorso** (`drive/RouteRule.kt` le regole, `drive/RouteWeather.kt` il resto, `strings_route.xml`; **di base
         spento**, in Avvisi di viaggio): con una destinazione avviata da OpenBoxAuto e la navigazione di Google Maps dice se piu' avanti e'
@@ -2515,7 +2515,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           Open-Meteo e la ricerca di un indirizzo vero e di uno inventato. Nel registro nessun posto. **Non provati**: in auto, un viaggio vero
           con la navigazione di Maps aperta da una destinazione dell'app, se la stima ci prende, la voce ascoltata nelle casse, l'aggiornamento
           dopo mezz'ora, le altre lingue sullo schermo.
-    - **Dopo la 0.32.0** (non ancora in una versione):
+    - **0.33.0** (27/12/2026; comandi vocali per radio, strada e distributori, scheda Chiamate, backup automatico, provenienza dal Play Store senza PC, Meteo e Navigazione piu' leggeri; provata col DHU, non ancora in auto):
       - **Installare con la provenienza dal Play Store** (`tools/installa.ps1`): il 26/12, in auto, sul Pixel 7
         OpenBoxAuto non c'era piu' in Android Auto. Causa non accertata (telefono non collegato). Lo script aggiorna l'app da PC
         dichiarando `com.android.vending`, senza mai disinstallare, e dice la provenienza prima e dopo; `-SoloLettura` la legge
