@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-27 — Distributori: al confine non si capiva se la benzina spagnola era E5 o E10 (commit 142e625)
+
+- **Sintomo**: nella scheda stretta dell'auto, con distributori francesi e spagnoli insieme, si leggeva «27/12 · ES 95…». Trovato provando
+  il confine sul simulatore, non segnalato.
+- **Causa**: con la sigla del paese davanti, «ES 95 E5» non ci sta nemmeno col carattere piu' piccolo, e si taglia in fondo.
+- **Correzione**: se in una riga non ci sta, tutte usano la sigla corta (`PumpFuel.short`): «E5», «E10» o «98». Test sulle sigle.
+- **Prova**: Realme col simulatore, italiano e tedesco: «ES E5» intero. Milano, Ventimiglia e la dashboard del telefono identici a prima.
+  «ES E10» e «ES 98» visti solo nei test.
+
 ## 2026-12-27 — Backup automatico: testi tagliati nella sezione e in «Da sistemare» (commit b36e0f0)
 
 - **Sintomo**: visto provando sul telefono. Da spento, in italiano, la spiegazione finiva con «qualcosa e' …»; con la cartella sparita
