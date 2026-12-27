@@ -110,11 +110,12 @@ object OpenMeteoSource : WeatherSource {
         return out
     }
 
-    private fun days(d: JSONObject): List<Weather.Day> {
+    internal fun days(d: JSONObject): List<Weather.Day> {
         val dates = d.getJSONArray("time")
         val out = mutableListOf<Weather.Day>()
         for (i in 0 until dates.length()) {
             val date = dates.getString(i)
+            val (sunrise, sunset) = sunTimes(d.optJSONArray("sunrise")?.optString(i), d.optJSONArray("sunset")?.optString(i))
             out += Weather.Day(
                 date = date,
                 index = i,
@@ -123,8 +124,8 @@ object OpenMeteoSource : WeatherSource {
                 max = d.getJSONArray("temperature_2m_max").getDouble(i),
                 rain = d.optJSONArray("precipitation_probability_max").intOr(i, -1),
                 precipitation = d.optJSONArray("precipitation_sum").doubleOr(i, 0.0),
-                sunrise = d.optJSONArray("sunrise")?.optString(i)?.let(::clock),
-                sunset = d.optJSONArray("sunset")?.optString(i)?.let(::clock),
+                sunrise = sunrise,
+                sunset = sunset,
                 uv = d.optJSONArray("uv_index_max").doubleOr(i, -1.0).takeIf { it >= 0 },
             )
         }
@@ -164,6 +165,14 @@ object OpenMeteoSource : WeatherSource {
             })
         }
     }
+
+    /**
+     * Alba e tramonto, o niente dove oggi il sole non sorge o non tramonta (oltre i circoli polari): li' Open-Meteo
+     * scrive mezzanotte in tutti e due. Una sola mezzanotte invece puo' essere vera.
+     */
+    private fun sunTimes(sunrise: String?, sunset: String?): Pair<String?, String?> =
+        if (sunrise?.endsWith("T00:00") == true && sunset?.endsWith("T00:00") == true) null to null
+        else sunrise?.let(::clock) to sunset?.let(::clock)
 
     /** "2026-12-21T07:42" -> "7:42". */
     private fun clock(iso: String): String? =

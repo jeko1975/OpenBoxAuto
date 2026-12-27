@@ -2696,6 +2696,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         **Provato** il 27/12 sul Realme (Android 11) col DHU, coi riquadri grandi finti (`wm density 320 -d <display>`, poi `reset`):
         dall'elenco, dalla miniatura, dai consigli, con la pubblicita', uscita con Indietro e col pulsante del video, tocco nella pagina,
         interruttore spento e acceso, schermo piccolo, schermo diviso. **Non provato** sul Pixel (Android 17) ne' in auto.
+      - **Meteo: niente piu' «Alba 00:00» e «Tramonto 00:00»** dove il sole non sorge o non tramonta (oltre i circoli polari): le due voci
+        non si mostrano. Visto il 27/12 sul Realme con posti finti: Kiruna (notte polare), Antartide (sole di mezzanotte) e Roma, dove restano.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

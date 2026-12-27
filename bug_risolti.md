@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-27 — Meteo: «Alba 00:00» e «Tramonto 00:00» oltre i circoli polari (commit SHA_QUI)
+
+- **Sintomo**: dove il sole non sorge (Kiruna a dicembre) o non tramonta, la schermata Meteo diceva alba e tramonto alle 00:00. Trovato
+  registrando il video dimostrativo, non segnalato.
+- **Causa**: in quei giorni Open-Meteo scrive mezzanotte in tutti e due, e l'app la prendeva per un orario. Verso mezzanotte, col cielo
+  sereno, poteva comparire anche lo sfondo del tramonto.
+- **Correzione**: `OpenMeteoSource.sunTimes`: due mezzanotti insieme vogliono dire «nessun orario» e le due voci non si mostrano.
+- **Prova**: `WeatherSunTest`; un anno di dati di Kiruna; Realme con posti finti (Kiruna, Antartide, Roma), prima e dopo.
+
 ## 2026-12-27 — Distributori: sigle della benzina ancora tagliate nella scheda stretta (commit 84107ac)
 
 - **Sintomo**: scegliendo la 98, al confine la riga francese diceva «FR SP…», come per la SP95; in Spagna, in italiano, «95 E10» diventava
