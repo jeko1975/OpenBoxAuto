@@ -57,6 +57,9 @@
     <string name="setup_video_motion_title">Vidéo en roulant</string>
     <string name="setup_video_motion_off">En roulant (GPS au-dessus de 10 km/h), les applis vidéo sont masquées ; le son continue</string>
     <string name="setup_video_motion_on">Les applis vidéo restent visibles même en roulant</string>
+    <string name="setup_youtube_full_title">Vidéos YouTube en plein écran</string>
+    <string name="setup_youtube_full_off">Désactivé : sur les écrans larges, la vidéo reste à côté des suggestions</string>
+    <string name="setup_youtube_full_on">Les vidéos choisies démarrent en plein écran ; avec Retour, elles restent petites</string>
 
     <string name="setup_section_phone">Tableau de bord du téléphone</string>
     <string name="setup_open_dashboard_title">Ouvrir le tableau de bord</string>

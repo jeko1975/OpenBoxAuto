@@ -57,6 +57,9 @@
     <string name="setup_video_motion_title">Mostra video in movimento</string>
     <string name="setup_video_motion_off">In movimento (GPS sopra 10 km/h) le app video vengono coperte; l\'audio continua</string>
     <string name="setup_video_motion_on">Le app video restano visibili anche in movimento</string>
+    <string name="setup_youtube_full_title">Video di YouTube a schermo intero</string>
+    <string name="setup_youtube_full_off">Spento: sugli schermi larghi il video resta accanto ai consigli</string>
+    <string name="setup_youtube_full_on">I video che scegli partono a schermo intero; se torni indietro restano piccoli</string>
 
     <string name="setup_section_phone">Dashboard del telefono</string>
     <string name="setup_open_dashboard_title">Apri la dashboard</string>

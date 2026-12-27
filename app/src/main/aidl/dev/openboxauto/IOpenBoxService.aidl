@@ -67,4 +67,7 @@ interface IOpenBoxService {
     // Reinstalla questa stessa app dal suo APK con la provenienza dal Play Store (service/Reinstall). Se riesce
     // l'app si chiude prima della risposta e si riapre da sola; se torna, il testo e' l'errore.
     String reinstallFromPlay() = 20;
+
+    // YouTube nel riquadro: dov'e' il video, la finestra e il titolo (car/TubeScreen.pack); null se li' c'e' un'altra app.
+    String youTube(int displayId) = 21;
 }

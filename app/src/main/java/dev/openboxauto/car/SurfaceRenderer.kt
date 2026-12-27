@@ -140,6 +140,9 @@ class SurfaceRenderer(
         if (c == null) emptyList() else (0 until c.paneCount()).map { c.displayId(it) }
     }
 
+    /** I video scelti in YouTube, a schermo intero. */
+    private val youTube = YouTubeFull(carContext)
+
     private val guardExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var guardMessageSent = false
     private var guardActive = false
@@ -418,6 +421,7 @@ class SurfaceRenderer(
         messageVoice.release()
         homeStrip.release()
         keyboard.release()
+        youTube.release()
         banner.release()
         guardActive = false
         mainHandler.removeCallbacks(guardTick)
@@ -659,6 +663,7 @@ class SurfaceRenderer(
         val id = c.displayId(c.focusedPane)
         if (id < 0) return
         if (keyboard.onBack()) return
+        youTube.cancel()
         runCatching { ServiceBridge.service?.injectKey(id, KeyEvent.KEYCODE_BACK) }
             .onFailure { Diag.error("tasto indietro", it) }
     }
@@ -672,6 +677,7 @@ class SurfaceRenderer(
     private val launcher = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun launchOn(displayId: Int, component: String) {
+        youTube.cancel()
         mainHandler.post { keyboard.close() } // un'altra schermata: il campo di prima non c'e' piu'
         val service = ServiceBridge.service ?: return
         val target = CarMirrorActivity.forPane(component, if (compositor?.displayId(1) == displayId) 1 else 0)
@@ -915,6 +921,7 @@ class SurfaceRenderer(
         }
         Diag.log("Tocco ${x.toInt()},${y.toInt()}")
         val at = SystemClock.uptimeMillis()
+        if (c != null) youTube.onTap(c.displayId(c.paneAt(x)))
         touch.tap(x, y)
         if (c != null) keyboard.onTap(c.displayId(c.paneAt(x)), x, y, at)
     }

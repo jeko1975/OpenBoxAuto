@@ -57,6 +57,9 @@
     <string name="setup_video_motion_title">Mostrar vídeo en marcha</string>
     <string name="setup_video_motion_off">En marcha (GPS por encima de 10 km/h) las apps de vídeo se tapan; el audio sigue</string>
     <string name="setup_video_motion_on">Las apps de vídeo siguen visibles también en marcha</string>
+    <string name="setup_youtube_full_title">Vídeos de YouTube a pantalla completa</string>
+    <string name="setup_youtube_full_off">Desactivado: en pantallas anchas el vídeo queda junto a las sugerencias</string>
+    <string name="setup_youtube_full_on">Los vídeos que eliges empiezan a pantalla completa; si vuelves atrás, se quedan pequeños</string>
 
     <string name="setup_section_phone">Panel del teléfono</string>
     <string name="setup_open_dashboard_title">Abrir el panel</string>

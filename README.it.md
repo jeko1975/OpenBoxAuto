@@ -2686,6 +2686,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - **Dopo la 0.33.1**:
       - **Secondo video dimostrativo** (`docs/demo/openboxauto-demo-2.*`), con le funzioni che il primo non mostra. Per rifarlo in un'altra
         lingua i dati finti si scelgono: `DebugCallsActivity` e `DebugSmartActivity --es names "'Anna|Garage'"`, `DebugRouteActivity --es street`.
+      - **Video di YouTube a schermo intero** (`car/YouTubeFull.kt`, `car/TubeRule.kt`, `car/ViewDump.kt`; chiave `youtube_full`, acceso di
+        serie, riga nelle impostazioni dell'auto): da 600 dp di lato corto (schermi grandi, o «riquadri grandi» come sul Pixel) YouTube usa
+        la grafica da tablet e il video occupa due terzi. Dopo un tocco nel riquadro si guarda per circa 12 s com'e' YouTube
+        (`IOpenBoxService.youTube`: `dumpsys activity` per il posto di `watch_player`, `dumpsys media_session` per il titolo, 30 ms
+        l'uno) e, se si e' aperto un video o ne e' stato scelto un altro, si scorre in su sul video come farebbe un dito. Chi esce dallo
+        schermo intero ci resta finche' non sceglie un altro video. Nello schermo diviso non si fa niente: il video e' gia' largo quanto
+        il riquadro. Il tasto F in YouTube 21.51 non fa nulla.
+        **Provato** il 27/12 sul Realme (Android 11) col DHU, coi riquadri grandi finti (`wm density 320 -d <display>`, poi `reset`):
+        dall'elenco, dalla miniatura, dai consigli, con la pubblicita', uscita con Indietro e col pulsante del video, tocco nella pagina,
+        interruttore spento e acceso, schermo piccolo, schermo diviso. **Non provato** sul Pixel (Android 17) ne' in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

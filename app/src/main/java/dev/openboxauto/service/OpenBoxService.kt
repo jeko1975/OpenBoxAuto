@@ -20,6 +20,7 @@ import android.view.Surface
 import dev.openboxauto.BuildConfig
 import dev.openboxauto.IOpenBoxService
 import dev.openboxauto.car.TextField
+import dev.openboxauto.car.TubeScreen
 import java.lang.reflect.Method
 import kotlin.system.exitProcess
 
@@ -169,6 +170,12 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     override fun textField(displayId: Int): String? =
         dumpsys("input_method") { TextField.parse(it, displayId)?.pack() }
+
+    override fun youTube(displayId: Int): String? {
+        if ("$displayId ${TubeScreen.PACKAGE}" !in topPackages().lines()) return null
+        val views = dumpsys("activity", TubeScreen.PACKAGE) { it.toList() }
+        return dumpsys("media_session") { TubeScreen.parse(views.asSequence(), it).pack() }
+    }
 
     /** [read] puo' fermarsi prima della fine: il resto non si aspetta. */
     private fun <T> dumpsys(vararg args: String, read: (Sequence<String>) -> T): T {

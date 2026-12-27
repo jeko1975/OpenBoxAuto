@@ -349,6 +349,9 @@ class MainActivity : ComponentActivity() {
                 DrivingPrefs.videoInMotion(this),
                 subtitleOn = getString(R.string.setup_video_motion_on)) { DrivingPrefs.setVideoInMotion(this, it) }
         }
+        PhoneUi.switchRow(car, R.drawable.ic_fullscreen, PhoneUi.CORAL, getString(R.string.setup_youtube_full_title),
+            getString(R.string.setup_youtube_full_off), dev.openboxauto.car.YouTubeFull.enabled(this),
+            subtitleOn = getString(R.string.setup_youtube_full_on)) { dev.openboxauto.car.YouTubeFull.setEnabled(this, it) }
         // Avvisi dei messaggi sull'auto: leggono le notifiche, come la scheda Musica.
         PhoneUi.switchRow(car, R.drawable.ic_message, PhoneUi.BLUE, getString(R.string.msg_setup_title),
             getString(R.string.msg_setup_off), MessageAlerts.enabled(this),

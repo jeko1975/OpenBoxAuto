@@ -57,6 +57,9 @@
     <string name="setup_video_motion_title">Show video while driving</string>
     <string name="setup_video_motion_off">While driving (GPS above 10 km/h) video apps are covered; audio keeps playing</string>
     <string name="setup_video_motion_on">Video apps stay visible while driving too</string>
+    <string name="setup_youtube_full_title">YouTube videos in full screen</string>
+    <string name="setup_youtube_full_off">Off: on wide car screens the video stays next to the suggestions</string>
+    <string name="setup_youtube_full_on">The videos you choose start in full screen; go back and they stay small</string>
 
     <string name="setup_section_phone">Phone dashboard</string>
     <string name="setup_open_dashboard_title">Open the dashboard</string>

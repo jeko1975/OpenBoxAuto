@@ -57,6 +57,9 @@
     <string name="setup_video_motion_title">Video während der Fahrt</string>
     <string name="setup_video_motion_off">Während der Fahrt (GPS über 10 km/h) werden Video-Apps verdeckt; Ton läuft weiter</string>
     <string name="setup_video_motion_on">Video-Apps bleiben auch während der Fahrt sichtbar</string>
+    <string name="setup_youtube_full_title">YouTube-Videos im Vollbild</string>
+    <string name="setup_youtube_full_off">Aus: Auf breiten Bildschirmen bleibt das Video neben den Vorschlägen</string>
+    <string name="setup_youtube_full_on">Gewählte Videos starten im Vollbild; mit Zurück bleiben sie klein</string>
 
     <string name="setup_section_phone">Handy-Dashboard</string>
     <string name="setup_open_dashboard_title">Dashboard öffnen</string>
