@@ -1,6 +1,6 @@
 # Bug risolti
 
-## 2026-12-27 — Meteo: «Alba 00:00» e «Tramonto 00:00» oltre i circoli polari (commit SHA_QUI)
+## 2026-12-27 — Meteo: «Alba 00:00» e «Tramonto 00:00» oltre i circoli polari (commit d730f00)
 
 - **Sintomo**: dove il sole non sorge (Kiruna a dicembre) o non tramonta, la schermata Meteo diceva alba e tramonto alle 00:00. Trovato
   registrando il video dimostrativo, non segnalato.
