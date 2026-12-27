@@ -213,7 +213,12 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
         if (maxW <= 0 || s.isEmpty()) return
         text.typeface = face; text.textAlign = align; text.color = color; text.textSize = size
         val w = text.measureText(s)
-        if (w > maxW) text.textSize = max(min(minSize, size), size * maxW / w * 0.97f)
+        if (w > maxW) {
+            val least = min(minSize, size)
+            text.textSize = max(least, size * maxW / w * 0.97f)
+            // Le lettere sono larghe un numero intero di pixel: la riga puo' non starci ancora, e al minimo si'.
+            if (text.measureText(s) > maxW) text.textSize = least
+        }
         c.drawText(TextUtils.ellipsize(s, text, maxW, TextUtils.TruncateAt.END).toString(), x, y, text)
     }
 

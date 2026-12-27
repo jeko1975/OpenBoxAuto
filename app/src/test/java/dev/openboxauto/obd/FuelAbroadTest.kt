@@ -27,7 +27,10 @@ class FuelAbroadTest {
         assertEquals("E10", PumpFuel.ES_95E10.short)
         assertEquals("98", PumpFuel.ES_98E5.short)
         assertEquals("98", PumpFuel.ES_98E10.short)
-        for (f in PumpFuel.entries - setOf(PumpFuel.ES_95E5, PumpFuel.ES_95E10, PumpFuel.ES_98E5, PumpFuel.ES_98E10)) assertEquals(f.label, f.short)
+        assertEquals("E5", PumpFuel.FR_SP95.short)
+        assertEquals("E10", PumpFuel.FR_E10.short)
+        assertEquals("98", PumpFuel.FR_SP98.short)
+        for (f in PumpFuel.entries.filter { it.petrol == null }) assertEquals(f.label, f.short)
     }
 
     @Test fun `Francia, indirizzo al posto dell'insegna e nome del carburante alla pompa`() {
