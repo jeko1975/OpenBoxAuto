@@ -274,8 +274,15 @@ object AutoBackup {
     @Volatile var running = false
         private set
 
-    /** Dall'Application e quando si accende: il lavoro periodico, se non c'e' gia'. */
+    /**
+     * Dall'Application e quando si accende: il lavoro periodico, se non c'e' gia'. Un rifiuto di Android non chiude
+     * l'app: restano il recupero all'apertura e «Fai adesso».
+     */
     fun schedule(context: Context) {
+        runCatching { scheduleJob(context) }.onFailure { Diag.log("Backup automatico: controllo non programmato (${it.javaClass.simpleName})") }
+    }
+
+    private fun scheduleJob(context: Context) {
         if (!on(context)) return
         val js = context.getSystemService(JobScheduler::class.java) ?: return
         if (js.getPendingJob(JOB_ID) != null) return
