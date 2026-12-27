@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-27 — Backup automatico: testi tagliati nella sezione e in «Da sistemare» (commit b36e0f0)
+
+- **Sintomo**: visto provando sul telefono. Da spento, in italiano, la spiegazione finiva con «qualcosa e' …»; con la cartella sparita
+  «Da sistemare» si fermava prima della data dell'ultima copia, e in tedesco nella sezione mancava l'ora.
+- **Causa**: le righe dell'app si fermano a 3 righe di testo (6 per l'ultima copia), e accanto a un pulsante lo spazio e' stretto.
+- **Correzione**: fino a 10 righe per queste voci e per tutte quelle di «Da sistemare»; `PhoneUi.switchRow` accetta il numero di righe.
+- **Prova**: Realme (Android 11), italiano (da spento) e tedesco (tutti e tre i testi). Inglese, francese e spagnolo non guardati.
+
 ## 2026-12-27 — Comandi vocali: la risposta a schermo della radio andava persa (commit 82dd126)
 
 - **Sintomo**: «metti radio ...» con un nome che non c'e' o con piu' stazioni: si sentiva la risposta ma sullo schermo non compariva niente.
@@ -16,6 +24,7 @@
 - **Causa**: `AutoBackupJob` mancava da `AndroidManifest.xml`. Si compila lo stesso, e i test provavano la copia, non la programmazione.
 - **Correzione**: servizio dichiarato; se Android rifiuta il controllo l'app non si chiude e lo scrive nel registro. Test nuovo
   `ManifestJobsTest`: ogni `JobService` deve essere nel manifest col suo permesso.
+- **Prova**: Realme (Android 11): accensione senza chiusure, lavoro registrato; forzato, parte e con l'auto collegata rimanda.
 
 ## 2026-12-25 — Comandi vocali: la frase detta finiva nel registro (commit 76f0023)
 

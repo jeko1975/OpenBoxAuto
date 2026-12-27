@@ -2586,12 +2586,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           cartella. Accendendo il backup dove ci sono gia' copie, prima offre di ripristinare l'ultima.
         - Stato e cartella in `auto_backup`, fuori dal file (non comincia per «openbox»). Nel registro mai la cartella.
         - **Limiti**: con una cartella cloud si controlla cio' che l'app cloud rilegge, non che l'abbia caricato; se non dice la misura dei file,
-          le copie vecchie non si tolgono. Android 11 e successivi non lasciano scegliere la radice della memoria ne' Download: serve una
-          cartella dentro. Se ColorOS ferma l'app e non la si apre, la copia aspetta.
+          le copie vecchie non si tolgono. Android 11 e successivi non lasciano scegliere la radice della memoria (visto sul Realme, dove «Crea nuova
+          cartella» basta) e di norma nemmeno Download: serve una cartella dentro. Se ColorOS ferma l'app e non la si apre, la copia aspetta.
         - Prove: `AutoBackupTest` (date, orologio sbagliato, spazio finito, copia rovinata, cartella sparita, chiusura a meta', niente
-          rinomina, file dell'utente), con una cartella finta. **Non provati** (il 25/12 il telefono non era raggiungibile): niente su un telefono,
-          quindi il selettore di Android, una cartella vera, il lavoro periodico, le schermate nelle cinque lingue, ColorOS, un'app cloud, una
-          scheda SD e una reinstallazione vera.
+          rinomina, file dell'utente), con una cartella finta, e `ManifestJobsTest`. **Sul Realme (Android 11, 27/12)**, con una cartella di prova
+          nella memoria del telefono: selettore, caselle, accensione con la prima copia, «Fai adesso» senza cambiamenti (nessun doppione) e dopo un
+          cambiamento (seconda copia), file riletto dal PC (dentro niente targa, telaio, chiave adb o domotica), cartella sparita e tornata, elenco
+          delle copie anche ad app senza memoria della cartella, ripristino aperto fino alla conferma, lavoro periodico registrato, rimesso dopo
+          una chiusura forzata e tolto spegnendo; forzato con l'auto collegata, rimanda. Schermate in italiano e tedesco. **Non provati**: una copia
+          fatta dal lavoro periodico ad auto scollegata, ColorOS che congela l'app per giorni, il ripristino portato fino in fondo da una copia
+          automatica, le copie vecchie tolte da una cartella vera, il permesso revocato, le schermate in inglese, francese e spagnolo, un'app
+          cloud, una scheda SD, una reinstallazione vera.
       - **Scheda «Chiamate»** (`calls/`, `car/CallsCard.kt`, `car/CallsStyle.kt`, `CallsActivity.kt`, `strings_calls.xml`; di base spenta): fino a
         6 contatti scelti dall'utente, da chiamare dallo schermo dell'auto. Tocco, conferma grande («Chiamo Anna?», Chiama o Annulla) che si
         chiude da sola dopo 8 secondi, telefonata. Quattro stili con anteprima: Cerchi, Riquadri, Elenco, In primo piano. Se non ci stanno tutti,

@@ -455,7 +455,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   in and can change it. The app uploads nothing: if the folder belongs to a cloud app, that app does. The file is
   not encrypted. The last 5 copies are kept; only copies made by this installation are ever removed, after the new one has been read
   back. If it fails, the setup page says so. After reinstalling, *Restore from an automatic copy* finds the
-  latest one, also from the guided setup. Tested only with automated tests so far, not on a phone.
+  latest one, also from the guided setup. Tried on one Android 11 phone with a folder in its own
+  storage: choosing the folder, copying, a missing folder, listing the copies. Not tried yet: a copy made by the periodic job with
+  the car disconnected, a full restore from an automatic copy, cloud folders, SD cards and a real reinstall.
 - **Languages.** English, Italian, French, German and Spanish, following the system language
   (English otherwise). On Android 13+ you can also pick the app language in Settings.
 - **Guided setup.** On first launch the phone app walks you through the Wireless debugging
