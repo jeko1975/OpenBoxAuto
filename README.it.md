@@ -2658,8 +2658,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         misto al confine di Ventimiglia col telefono in tedesco, sull'auto e sul telefono: «21.12. · IT Sel…» accanto a «24.12. · FR E10»; negli elenchi
         misti il giorno e' davanti in tutte le righe, in ogni lingua e anche nelle schede larghe. Visto sulla dashboard
         del telefono, in italiano e in tedesco, anche il confine fra Irun e Hendaye: «21/12 · FR E10» accanto a «27/12 · ES 95 E5», con le due
-        fonti in alto. Sullo schermo dell'auto simulata va allo stesso modo, ma nella scheda stretta la sigla spagnola si taglia («ES 95…») e non
-        dice se e' E5 o E10. **Non provato** in auto.
+        fonti in alto. Sullo schermo dell'auto simulata la scheda e' stretta e «ES 95 E5» si tagliava prima di dire E5 o E10:
+        dove non ci sta diventa «ES E5», «ES E10» o «ES 98» in tutte le righe. **Non provato** in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

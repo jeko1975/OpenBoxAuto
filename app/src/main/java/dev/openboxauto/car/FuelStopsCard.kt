@@ -29,6 +29,7 @@ import dev.openboxauto.obd.FuelStop
 import dev.openboxauto.obd.FuelStops
 import dev.openboxauto.obd.FuelStops.Status
 import dev.openboxauto.obd.ObdUi
+import dev.openboxauto.obd.PumpFuel
 import dev.openboxauto.tr
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -142,11 +143,11 @@ class FuelStopsCard(
             Status.READING, Status.OK -> "…"
         }
 
-        /** Self o servito; dove i dati non lo dicono, il nome del carburante alla pompa. */
-        fun how(o: FuelOffer): String = when (o.self) {
+        /** Self o servito; dove i dati non lo dicono, il nome del carburante alla pompa ([short]: il piu' corto). */
+        fun how(o: FuelOffer, short: Boolean = false): String = when (o.self) {
             true -> tr(R.string.stations_self)
             false -> tr(R.string.stations_served)
-            null -> o.grade.orEmpty()
+            null -> PumpFuel.ofLabel(o.grade)?.short?.takeIf { short } ?: o.grade.orEmpty()
         }
 
         /** "1,2 km" (o miglia), sempre in linea d'aria. */
@@ -232,13 +233,19 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
         val ah = min(10 * d, rowH * 0.28f)
         val right = w - 10 * d - ah * 0.5f
         val x = priceW + 10 * d
-        val dayFirst = mixed() || shown.any { s ->
+        // Anche col carattere piu' piccolo si taglierebbe.
+        fun cut(s: FuelStop, told: String): Boolean {
             text.typeface = Typeface.DEFAULT
             text.textSize = name
             val room = right - min(text.measureText(FuelStopsCard.distance(context, s.km)), w * 0.26f) - 8 * d - x
             text.textSize = min(MIN_TEXT * d, sub)
-            !s.old && s.offer.self != null && text.measureText("${how(s)} · ${FuelPrefs.shortDay(s.offer.day)}") > room
+            return text.measureText(told) > room
         }
+        val dayFirst = mixed() || shown.any { s ->
+            !s.old && s.offer.self != null && cut(s, "${how(s, false)} · ${FuelPrefs.shortDay(s.offer.day)}")
+        }
+        // Le sigle si accorciano in tutte le righe insieme, per non leggere «95 E5» in una ed «E5» nell'altra.
+        val short = shown.any { s -> s.offer.self == null && cut(s, "${since(s)} · ${how(s, false)}") }
         shown.forEachIndexed { i, s ->
             val y = i * rowH
             val mid = y + rowH / 2
@@ -259,7 +266,7 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
             line(c, km, right, mid + name * 0.35f, name, w * 0.26f, FuelStopsCard.ACCENT, align = Paint.Align.RIGHT)
             val room = right - text.measureText(km) - 8 * d - x
             line(c, s.station.brand, x, mid - sub * 0.12f, name, room, Color.WHITE, Typeface.DEFAULT_BOLD)
-            line(c, subtitle(s, dayFirst), x, mid + sub * 1.08f, sub, room, if (s.old) FuelView.AMBER else ObdUi.OFF)
+            line(c, subtitle(s, dayFirst, short), x, mid + sub * 1.08f, sub, room, if (s.old) FuelView.AMBER else ObdUi.OFF)
         }
     }
 
@@ -267,23 +274,23 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
     private fun mixed(): Boolean = stops.distinctBy { it.station.country }.size > 1
 
     /** Come si paga o che carburante e'; al confine l'elenco mescola due paesi, e si dice di quale e' ognuno. */
-    private fun how(s: FuelStop): String {
+    private fun how(s: FuelStop, short: Boolean): String {
         val country = s.station.country.name.takeIf { mixed() }
-        return listOfNotNull(country, FuelStopsCard.how(s.offer)).joinToString(" ")
+        return listOfNotNull(country, FuelStopsCard.how(s.offer, short)).joinToString(" ")
     }
+
+    /** Di quando e' il prezzo: il giorno, o da quanti giorni se e' vecchio. */
+    private fun since(s: FuelStop): String =
+        if (s.old) tr(R.string.stations_days_ago, s.ageDays) else FuelPrefs.shortDay(s.offer.day)
 
     /**
      * Un prezzo vecchio lo dice per primo, e fuori dall'Italia il giorno; in Italia il giorno passa davanti
      * ([dayFirst]) solo se in fondo si taglierebbe, come con «Selbstbedienung» in una scheda stretta, o in un
-     * elenco misto, per avere tutte le righe uguali.
+     * elenco misto, per avere tutte le righe uguali. [short]: la sigla corta del carburante ([PumpFuel.short]).
      */
-    private fun subtitle(s: FuelStop, dayFirst: Boolean): String {
-        val how = how(s)
-        val told = when {
-            s.old -> listOf(tr(R.string.stations_days_ago, s.ageDays), how)
-            dayFirst || s.offer.self == null -> listOf(FuelPrefs.shortDay(s.offer.day), how)
-            else -> listOf(how, FuelPrefs.shortDay(s.offer.day))
-        }
+    private fun subtitle(s: FuelStop, dayFirst: Boolean, short: Boolean): String {
+        val how = how(s, short)
+        val told = if (s.old || dayFirst || s.offer.self == null) listOf(since(s), how) else listOf(how, since(s))
         return (told + listOfNotNull(tr(R.string.stations_highway).takeIf { s.station.highway })).joinToString(" · ")
     }
 

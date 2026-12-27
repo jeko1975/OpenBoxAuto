@@ -27,6 +27,13 @@ enum class PumpFuel(val country: FuelCountry, val code: String, val type: FuelTy
 
     enum class PetrolKind { E5, E10, P98 }
 
+    /** [label] dove non ci sta: in Spagna i 95 ottani si sottintendono, cosi' non si taglia proprio «E5» o «E10». */
+    val short: String get() = when {
+        country != FuelCountry.ES || petrol == null -> label
+        petrol == PetrolKind.P98 -> "98"
+        else -> petrol.name
+    }
+
     /** Adatto alla scelta della benzina (gli altri carburanti sempre). */
     fun fits(choice: PetrolChoice): Boolean = when (petrol) {
         null -> true

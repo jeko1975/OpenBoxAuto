@@ -22,6 +22,14 @@ class FuelAbroadTest {
 
     private val good = "4600000;-100000.5;R;\"1;  Rue \"\"de\"\"\n l'Été\";Ville;1.929;2026-12-23T10:11:00+00:00;1.909;2026-12-20T10:11:00+00:00;;;1.999;2026-12-23T10:11:00+00:00;0.859;2026-12-23T10:11:00+00:00;;"
 
+    @Test fun `sigla corta, distingue ancora E5, E10 e 98`() {
+        assertEquals("E5", PumpFuel.ES_95E5.short)
+        assertEquals("E10", PumpFuel.ES_95E10.short)
+        assertEquals("98", PumpFuel.ES_98E5.short)
+        assertEquals("98", PumpFuel.ES_98E10.short)
+        for (f in PumpFuel.entries - setOf(PumpFuel.ES_95E5, PumpFuel.ES_95E10, PumpFuel.ES_98E5, PumpFuel.ES_98E10)) assertEquals(f.label, f.short)
+    }
+
     @Test fun `Francia, indirizzo al posto dell'insegna e nome del carburante alla pompa`() {
         val d = french(good, "4600000;100000;A;Aire;;;;;;;;;;;;1.099;2026-12-01T10:11:00+00:00")
         assertEquals(LocalDate.of(2026, 12, 23), d.day)
