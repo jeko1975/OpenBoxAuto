@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-27 — Distributori: sigle della benzina ancora tagliate nella scheda stretta (commit 84107ac)
+
+- **Sintomo**: scegliendo la 98, al confine la riga francese diceva «FR SP…», come per la SP95; in Spagna, in italiano, «95 E10» diventava
+  «95 E…». C'era anche nella 0.33.0. Trovato provando sul simulatore le sigle non ancora viste, non segnalato.
+- **Causa**: la sigla corta c'era solo per la Spagna; e Android fa le lettere larghe un numero intero di pixel, quindi il carattere ridotto in
+  proporzione poteva non bastare e la riga si tagliava, anche se al minimo ci stava.
+- **Correzione**: `PumpFuel.short` vale anche per la Francia; `FuelStopsView.line` rimisura e, se serve, scende al carattere minimo.
+- **Prova**: Realme col simulatore, italiano e tedesco: «ES 98», «FR 98» e «95 E10» interi; Milano e Ventimiglia identici a prima.
+
 ## 2026-12-27 — Backup automatico: ad auto scollegata le copie non partivano da sole (commit b63f36c)
 
 - **Sintomo**: nella 0.33.0 il controllo ogni 12 ore e quello all'apertura dell'app non facevano la copia e non lo dicevano; nel registro
