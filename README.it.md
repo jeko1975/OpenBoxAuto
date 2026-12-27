@@ -2613,7 +2613,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           cifratura della Domotica, che ora la usa da li' con gli stessi file e la stessa chiave), fuori dal backup; nel registro solo il posto
           nell'elenco. Sul telefono si vedono le ultime tre cifre. I contatti sono comuni a tutte le auto, lo stile e' di ogni auto.
         - Test `CallRulesTest`, `CallsFitTest`. Prova in debug: `DebugCallsActivity --ei fill 5` mette contatti finti **senza numero**: non possono
-          chiamare nessuno, e il registro scrive «avrei chiamato»; `--es line ringing|busy|free|real` finge la linea.
+          chiamare nessuno, e il registro scrive «avrei chiamato»; `--ez permission true` fa credere
+          concesso il permesso solo a loro (i contatti veri guardano sempre quello vero, e nella release non ha effetto); `--es line ringing|busy|free|real` finge la linea.
           **Provati solo i test sul PC** (regole dei numeri, linea, posti nella scheda): il 25/12 il telefono di prova non era raggiungibile.
           **Non provati**: aspetto e misure sullo schermo, il selettore dei contatti, il permesso, la conferma, il tastierino nel riquadro, una
           telefonata vera, l'audio, il telefono bloccato, due SIM, la lettura dei pulsanti della Domotica gia' salvati dopo lo spostamento della cifratura.

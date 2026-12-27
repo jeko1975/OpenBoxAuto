@@ -13,6 +13,8 @@ import dev.openboxauto.calls.Line
  * adb shell am start -n dev.openboxauto/.DebugCallsActivity --ei fill 5
  *   i contatti di prova diventano 5 (0 li toglie); quelli dell'utente restano. Sono **senza numero**: toccarli fa tutto il percorso, ma al posto
  *   della telefonata il registro scrive «avrei chiamato» (o «avrei aperto il tastierino», senza permesso).
+ * --ez permission true   i soli contatti di prova si comportano come col permesso di telefonare: conferma e «avrei chiamato». Android non concede
+ *   niente e per i contatti veri conta sempre il permesso vero. Vale finche' l'app resta aperta; --ez permission false lo toglie
  * --es line free|ringing|busy   linea finta, finche' l'app resta aperta; --es line real la toglie
  */
 class DebugCallsActivity : Activity() {
@@ -24,6 +26,10 @@ class DebugCallsActivity : Activity() {
                 list = list + CallContact("prova-$i", NAMES[i], "", CallRules.freeColor(list))
             }
             Diag.log("Prova chiamate: ${list.count { it.trial }} contatti finti, salvati ${Calls.save(this, list)}")
+        }
+        if (intent.hasExtra("permission")) {
+            Calls.fakePermission = intent.getBooleanExtra("permission", false)
+            Diag.log("Prova chiamate: permesso finto ${Calls.fakePermission}")
         }
         intent.getStringExtra("line")?.let { l ->
             Calls.fakeLine = Line.entries.firstOrNull { it.name.equals(l, true) }

@@ -82,6 +82,16 @@ class CallRulesTest {
         assertTrue(CallRules.fromJson("""[{"id":"a","number":"abc"},{"number":"000111222"},7]""").isEmpty())
     }
 
+    /** Il permesso finto delle prove non fa mai partire una telefonata vera. */
+    @Test fun permessoFintoSoloPerLeProve() {
+        val never: (String) -> Boolean = { false }
+        assertFalse(CallRules.direct(c("a"), allowed = false, fake = true, emergency = never))
+        assertTrue(CallRules.direct(c("a", ""), allowed = false, fake = true, emergency = never))
+        assertFalse(CallRules.direct(c("a", ""), allowed = false, fake = false, emergency = never))
+        assertTrue(CallRules.direct(c("a"), allowed = true, fake = false, emergency = never))
+        assertFalse(CallRules.direct(c("a"), allowed = true, fake = true, emergency = { true }))
+    }
+
     @Test fun nienteDatiNelTesto() = c("a").toString().let { assertFalse("000111222" in it || "Nome" in it) }
 
     // ---- la linea ----

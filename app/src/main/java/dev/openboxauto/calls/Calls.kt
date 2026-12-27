@@ -42,6 +42,9 @@ object Calls {
     /** Linea finta delle prove (solo debug): null = quella vera. */
     var fakeLine: Line? = null
 
+    /** Permesso finto delle prove (solo debug): ci credono solo i contatti senza numero, vedi [CallRules.direct]. */
+    var fakePermission = false
+
     fun addListener(l: () -> Unit) { listeners += l }
     fun removeListener(l: () -> Unit) { listeners -= l }
     private fun changed() = listeners.toList().forEach { it() }
@@ -63,7 +66,7 @@ object Calls {
 
     /** Un tocco e la conferma bastano; altrimenti si apre il tastierino. */
     fun direct(context: Context, c: CallContact): Boolean =
-        allowed(context) && (c.trial || CallRules.direct(c.number) && !emergency(context, c.number))
+        CallRules.direct(c, allowed(context), BuildConfig.DEBUG && fakePermission) { emergency(context, it) }
 
     /** Nel dubbio si': il numero si vede sul tastierino e lo si chiama da li'. */
     private fun emergency(context: Context, number: String): Boolean = runCatching {

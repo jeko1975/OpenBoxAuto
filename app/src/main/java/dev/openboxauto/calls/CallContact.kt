@@ -42,6 +42,13 @@ object CallRules {
         return if (international) digits.removePrefix("00").length > 6 else digits.length > 4 && !(digits.length == 6 && digits.startsWith("116"))
     }
 
+    /**
+     * Un tocco e la conferma bastano: [allowed] e' il permesso vero, e per un contatto vero conta solo quello. [fake] e' il permesso finto delle
+     * prove, a cui credono solo i contatti di prova: senza numero, non c'e' niente da chiamare.
+     */
+    fun direct(c: CallContact, allowed: Boolean, fake: Boolean, emergency: (String) -> Boolean): Boolean =
+        if (c.trial) allowed || fake else allowed && direct(c.number) && !emergency(c.number)
+
     /** Le iniziali delle prime due parole; vuoto se il nome non ne ha (solo simboli). */
     fun initials(name: String): String = name.split(' ', '-', '.', '\'').mapNotNull { w ->
         w.codePoints().toArray().firstOrNull { Character.isLetterOrDigit(it) }?.let { String(Character.toChars(it)).uppercase() }
