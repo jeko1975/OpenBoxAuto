@@ -52,7 +52,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0 e della 0.33.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0 e della 0.33.1 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2661,7 +2661,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         del telefono, in italiano e in tedesco, anche il confine fra Irun e Hendaye: «21/12 · FR E10» accanto a «27/12 · ES 95 E5», con le due
         fonti in alto. Sullo schermo dell'auto simulata la scheda e' stretta e «ES 95 E5» si tagliava prima di dire E5 o E10:
         dove non ci sta diventa «ES E5», «ES E10» o «ES 98» in tutte le righe. **Non provato** in auto.
-    - **Dopo la 0.33.0** (non ancora in una versione):
+    - **0.33.1** (27/12/2026; copie automatiche che partono da sole, sigle della benzina intere; provata sul telefono e col DHU, non ancora in auto):
       - **Backup automatico: le copie ora partono da sole**. Nella 0.33.0, ad auto scollegata, il controllo ogni 12 ore e quello all'apertura
         dell'app si fermavano per un errore, senza dirlo: si salvava solo accendendo il backup e con «Fai adesso». Chi l'ha acceso nella 0.33.0
         non deve rifare niente: aggiornata l'app, la prima copia si fa da sola quando tocca.
