@@ -43,6 +43,22 @@ class AutoBackupTest {
 
     private fun t(s: String) = LocalDateTime.parse(s).atZone(zone).toInstant().toEpochMilli()
 
+    // ---- auto collegata? ----
+
+    /** Tutto cio' che riguarda CarConnection sta sul thread principale, anche crearlo: altrove lancia un'eccezione. */
+    @Test fun loStatoDellAutoSiChiedeSulThreadPrincipale() {
+        val main = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "principale") }
+        try {
+            val where = java.util.Collections.synchronizedList(mutableListOf<String>())
+            fun here(what: String) { where += "$what: ${Thread.currentThread().name}" }
+            assertEquals(2, AutoBackup.askOn(main::execute) { reply -> here("chiede"); reply(2); { here("smette") } })
+            assertNull("nessuna risposta", AutoBackup.askOn(main::execute, waitMs = 50) { { here("smette") } })
+            assertNull("domanda non riuscita", AutoBackup.askOn(main::execute, waitMs = 50) { error("niente Android Auto") })
+            main.submit {}.get()
+            assertEquals(listOf("chiede: principale", "smette: principale", "smette: principale"), where.toList())
+        } finally { main.shutdownNow() }
+    }
+
     // ---- quando tocca ----
 
     private fun due(now: String, every: Every, copy: String? = null, check: String? = null, failed: String? = null) =

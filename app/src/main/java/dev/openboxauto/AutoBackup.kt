@@ -333,13 +333,28 @@ object AutoBackup {
     /** L'auto e' collegata? In un processo appena nato lo si chiede ad Android Auto; senza risposta si rimanda. */
     private fun carConnected(app: Context): Boolean {
         if (Trip.running || dev.openboxauto.crash.CrashLog.carConnected) return true
-        val answer = LinkedBlockingQueue<Int>()
-        val observer = Observer<Int> { answer.offer(it) }
-        val type = CarConnection(app).type
-        main.post { type.observeForever(observer) }
-        val t = answer.poll(5, TimeUnit.SECONDS)
-        main.post { type.removeObserver(observer) }
+        val t = askOn({ main.post(it) }) { reply ->
+            val observer = Observer<Int> { reply(it) }
+            val type = CarConnection(app).type
+            type.observeForever(observer)
+            return@askOn { type.removeObserver(observer) }
+        }
         return t != CarConnection.CONNECTION_TYPE_NOT_CONNECTED
+    }
+
+    /**
+     * Fa una domanda sul thread di [post] e aspetta la prima risposta; null se non arriva o se la domanda non riesce.
+     * Anche la creazione di cio' che risponde deve stare in [ask]: CarConnection, fuori dal thread principale, lancia
+     * un'eccezione. [ask] restituisce come smettere di ascoltare.
+     */
+    internal fun askOn(post: (Runnable) -> Unit, waitMs: Long = 5_000, ask: ((Int) -> Unit) -> (() -> Unit)): Int? {
+        val answer = LinkedBlockingQueue<Int>()
+        var stop: (() -> Unit)? = null // solo sul thread di [post]
+        post(Runnable {
+            stop = runCatching { ask { answer.offer(it) } }
+                .onFailure { Diag.log("Backup automatico: stato dell'auto non letto (${it.javaClass.simpleName})") }.getOrNull()
+        })
+        return answer.poll(waitMs, TimeUnit.MILLISECONDS).also { post(Runnable { runCatching { stop?.invoke() } }) }
     }
 }
 
