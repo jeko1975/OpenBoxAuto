@@ -58,7 +58,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0 e della 0.33.1 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1 e della 0.34.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2683,7 +2683,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         Uguale in francese e spagnolo, anche a Ventimiglia: li' self e servito si tagliano ma si distinguono («IT Lib…» e «IT Av…», «IT Aut…» e
         «IT Co…»). In inglese, in miglia, le sigle ci stanno intere: «ES 95 E5», «ES 98 E5», «FR SP98»; self e servito «IT Self-…» e «IT Atte…», e
         negli Stati Uniti la data e' «12/27». **Non provato** in auto.
-    - **Dopo la 0.33.1**:
+    - **0.34.0** (27/12/2026; video di YouTube a schermo intero, meteo senza alba e tramonto alle 00:00, secondo video dimostrativo; provata
+      sul telefono e col DHU, non ancora in auto):
       - **Secondo video dimostrativo** (`docs/demo/openboxauto-demo-2.*`), con le funzioni che il primo non mostra. Per rifarlo in un'altra
         lingua i dati finti si scelgono: `DebugCallsActivity` e `DebugSmartActivity --es names "'Anna|Garage'"`, `DebugRouteActivity --es street`.
       - **Video di YouTube a schermo intero** (`car/YouTubeFull.kt`, `car/TubeRule.kt`, `car/ViewDump.kt`; chiave `youtube_full`, acceso di
