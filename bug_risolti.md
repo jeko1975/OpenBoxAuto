@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-27 — Comandi vocali: la risposta a schermo della radio andava persa (commit 82dd126)
+
+- **Sintomo**: «metti radio ...» con un nome che non c'e' o con piu' stazioni: si sentiva la risposta ma sullo schermo non compariva niente.
+  Trovato provando i comandi col simulatore, non segnalato.
+- **Causa**: Android Auto mostra tre messaggi al minuto per app e scarta gli altri senza dirlo. Un solo comando ne mandava tre («Carico le
+  stazioni…», «Apro Radio», la risposta) e, dopo «In ascolto…», la risposta era sempre quella scartata.
+- **Correzione**: un messaggio solo per comando; «Carico le stazioni…» esce solo se l'elenco tarda piu' di un secondo e mezzo.
+- **Prova**: sul Realme col simulatore, tre comandi nello stesso minuto: si vedono tutte e tre le risposte.
+
 ## 2026-12-27 — Backup automatico: il controllo periodico non era dichiarato nel manifest (commit 5d65ae4)
 
 - **Sintomo**: trovato rileggendo il codice, prima di qualunque versione e senza averlo visto succedere: il controllo ogni 12 ore non
