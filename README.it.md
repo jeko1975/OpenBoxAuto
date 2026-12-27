@@ -2674,7 +2674,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         la SP95: ora le sigle corte valgono anche per la Francia («FR 98», «FR E5»). «95 E10» si tagliava in italiano anche se ci stava.
         Visto il 27/12 sul Realme col DHU, in italiano e tedesco: «ES 98», «FR 98» e «95 E10» interi; Milano e Ventimiglia identici a
         prima. «ES E10» e «FR E5» solo nei test: oggi in Spagna l'E10 l'hanno 28 distributori, il piu' vicino alla Francia a 54 km.
-        **Non provato** in auto.
+        Uguale in francese e spagnolo, anche a Ventimiglia: li' self e servito si tagliano ma si distinguono («IT Lib…» e «IT Av…», «IT Aut…» e
+        «IT Co…»). **Non provato** in auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
