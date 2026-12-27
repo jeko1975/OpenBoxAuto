@@ -10,6 +10,12 @@
   <br><sub>Ripreso sul Desktop Head Unit di Google, l'emulatore dello schermo dell'auto, con dati di prova; i valori OBD sono simulati.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/demo/openboxauto-demo-2.webp" width="800" alt="Seconda dimostrazione animata di OpenBoxAuto: radio via internet con stili animati, meteo a schermo intero, neve lungo il percorso, messaggi letti e risposta a voce, chiamate ai contatti scelti, avviso autovelox, distributori coi prezzi, scadenza della sosta, pulsante del cancello vicino a casa, sfondi e colori della notte">
+  <br><b>Seconda parte:</b> radio, meteo, messaggi, chiamate, avvisi, prezzi dei carburanti, domotica. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-2.mp4">Scarica il video</a> (MP4, 70 s, senza audio, 12 MB)
+  <br><sub>Stesso emulatore, dati di prova: contatti, messaggi, pulsanti di casa e avvisi sono inventati.</sub>
+</p>
+
 Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.
 Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root**. Dal 22/12 senza
 Shizuku: il servizio lo avvia l'app stessa con il Debug wireless.
@@ -2677,6 +2683,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         Uguale in francese e spagnolo, anche a Ventimiglia: li' self e servito si tagliano ma si distinguono («IT Lib…» e «IT Av…», «IT Aut…» e
         «IT Co…»). In inglese, in miglia, le sigle ci stanno intere: «ES 95 E5», «ES 98 E5», «FR SP98»; self e servito «IT Self-…» e «IT Atte…», e
         negli Stati Uniti la data e' «12/27». **Non provato** in auto.
+    - **Dopo la 0.33.1**:
+      - **Secondo video dimostrativo** (`docs/demo/openboxauto-demo-2.*`), con le funzioni che il primo non mostra. Per rifarlo in un'altra
+        lingua i dati finti si scelgono: `DebugCallsActivity` e `DebugSmartActivity --es names "'Anna|Garage'"`, `DebugRouteActivity --es street`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

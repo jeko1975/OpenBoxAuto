@@ -10,6 +10,12 @@
   <br><sub>Recorded on Google's Desktop Head Unit, the car screen emulator, with demo data; OBD values are simulated.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/demo/openboxauto-demo-2.webp" width="800" alt="Second animated demo of OpenBoxAuto: internet radio with animated styles, full-screen weather, snow ahead along the route, messages read aloud and answered by voice, calls to chosen contacts, speed camera alert, fuel stations with prices, parking expiry, gate button when almost home, backgrounds and night colours">
+  <br><b>Part 2:</b> radio, weather, messages, calls, alerts, fuel prices, smart home. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-2.mp4">Download the video</a> (MP4, 70 s, no sound, 12 MB)
+  <br><sub>Same emulator, demo data: contacts, messages, home buttons and alerts are made up.</sub>
+</p>
+
 **Any Android app on your car's screen, through Android Auto, without root and without other apps.**
 
 OpenBoxAuto turns your phone into an "AI box" like the Ottocast ones, with no extra hardware.
