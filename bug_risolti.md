@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-27 — Backup automatico: ad auto scollegata le copie non partivano da sole (commit b63f36c)
+
+- **Sintomo**: nella 0.33.0 il controllo ogni 12 ore e quello all'apertura dell'app non facevano la copia e non lo dicevano; nel registro
+  «errore RuntimeException». Accensione e «Fai adesso» funzionavano. Trovato provando sul telefono col simulatore spento.
+- **Causa**: per sapere se l'auto e' collegata si creava `CarConnection` sul thread del backup, e fuori dal thread principale lancia
+  un'eccezione. Ad auto collegata si passava da un'altra strada: la prova fatta prima della 0.33.0 non poteva vederlo.
+- **Correzione**: `AutoBackup.askOn` crea, ascolta e lascia `CarConnection` sul thread principale; se la domanda non riesce si rimanda.
+- **Prova**: Realme (Android 11) senza auto: tre copie dal controllo forzato e una aprendo l'app. Test in `AutoBackupTest`.
+
 ## 2026-12-27 — «OpenBoxAuto si e' chiusa da sola» dopo un aggiornamento (commit cf91e68)
 
 - **Sintomo**: aggiornando l'app con l'auto collegata, «Da sistemare» diceva che si era chiusa da sola. Visto provando la 0.33.0.

@@ -2593,7 +2593,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           nella memoria del telefono: selettore, caselle, accensione con la prima copia, «Fai adesso» senza cambiamenti (nessun doppione) e dopo un
           cambiamento (seconda copia), file riletto dal PC (dentro niente targa, telaio, chiave adb o domotica), cartella sparita e tornata, elenco
           delle copie anche ad app senza memoria della cartella, ripristino aperto fino alla conferma, lavoro periodico registrato, rimesso dopo
-          una chiusura forzata e tolto spegnendo; forzato con l'auto collegata, rimanda. Schermate in italiano e tedesco. **Non provati**: una copia
+          una chiusura forzata e tolto spegnendo; forzato con l'auto collegata, rimanda. Schermate in italiano e tedesco. **Dopo la 0.33.0** si e'
+          visto che ad auto scollegata le copie non partivano da sole: vedi sotto, anche per le prove seguenti. **Non provati** nella 0.33.0: una copia
           fatta dal lavoro periodico ad auto scollegata, ColorOS che congela l'app per giorni, il ripristino portato fino in fondo da una copia
           automatica, le copie vecchie tolte da una cartella vera, il permesso revocato, le schermate in inglese, francese e spagnolo, un'app
           cloud, una scheda SD, una reinstallazione vera.
@@ -2660,6 +2661,15 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         del telefono, in italiano e in tedesco, anche il confine fra Irun e Hendaye: «21/12 · FR E10» accanto a «27/12 · ES 95 E5», con le due
         fonti in alto. Sullo schermo dell'auto simulata la scheda e' stretta e «ES 95 E5» si tagliava prima di dire E5 o E10:
         dove non ci sta diventa «ES E5», «ES E10» o «ES 98» in tutte le righe. **Non provato** in auto.
+    - **Dopo la 0.33.0** (non ancora in una versione):
+      - **Backup automatico: le copie ora partono da sole**. Nella 0.33.0, ad auto scollegata, il controllo ogni 12 ore e quello all'apertura
+        dell'app si fermavano per un errore, senza dirlo: si salvava solo accendendo il backup e con «Fai adesso». Chi l'ha acceso nella 0.33.0
+        non deve rifare niente: aggiornata l'app, la prima copia si fa da sola quando tocca.
+        Provato il 27/12 sul Realme (Android 11) senza auto, con una cartella di prova e la data dell'ultima copia spostata indietro: tre copie
+        dal controllo periodico, forzato, e una aprendo l'app; tenendone 3 si toglie solo la piu' vecchia fatta dall'app, mentre un file dell'utente
+        e una copia di un'altra installazione restano. Schermate viste anche in inglese, francese e spagnolo, con l'avviso di cartella
+        sparita negli ultimi due. **Non provati**: il controllo che scatta da solo dopo 12 ore, ColorOS che congela l'app per giorni, un ripristino portato fino in
+        fondo da una copia automatica, il permesso revocato, un'app cloud, una scheda SD, una reinstallazione vera.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
