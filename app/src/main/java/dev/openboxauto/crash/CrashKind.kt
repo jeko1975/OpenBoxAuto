@@ -20,20 +20,24 @@ enum class CrashKind(val key: String, val text: String) {
         /**
          * Il motivo detto da Android (ApplicationExitInfo), o null se e' una chiusura normale: aggiornamento, arresto
          * chiesto dall'utente, permesso tolto. Il sistema chiude di continuo le app in sottofondo per fare posto:
-         * quelle chiusure contano solo se l'app era in uso ([inUse]: auto collegata o una schermata aperta).
+         * quelle chiusure contano solo se l'app era in uso ([inUse]: auto collegata o una schermata aperta) e non la si stava
+         * aggiornando ([updating]): ColorOS allora scrive un motivo generico invece di «aggiornamento».
          */
-        fun ofExit(reason: Int, status: Int, inUse: Boolean): CrashKind? = when (reason) {
+        fun ofExit(reason: Int, status: Int, inUse: Boolean, updating: Boolean = false): CrashKind? = when (reason) {
             ApplicationExitInfo.REASON_CRASH -> JAVA
             ApplicationExitInfo.REASON_CRASH_NATIVE -> NATIVE
             ApplicationExitInfo.REASON_ANR -> ANR
             ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> SYSTEM
             ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> RESOURCES
-            ApplicationExitInfo.REASON_SIGNALED -> if (status in FATAL_SIGNALS) NATIVE else SYSTEM.takeIf { inUse }
+            ApplicationExitInfo.REASON_SIGNALED -> if (status in FATAL_SIGNALS) NATIVE else SYSTEM.takeIf { inUse && !updating }
             ApplicationExitInfo.REASON_LOW_MEMORY -> MEMORY.takeIf { inUse }
             ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED,
             ApplicationExitInfo.REASON_PERMISSION_CHANGE, ApplicationExitInfo.REASON_PACKAGE_UPDATED,
             ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> null
-            else -> SYSTEM.takeIf { inUse }
+            else -> SYSTEM.takeIf { inUse && !updating }
         }
+
+        /** Se una chiusura delle [at] fa parte dell'installazione finita alle [updated]: l'app si chiude un attimo prima o dopo. */
+        fun duringUpdate(at: Long, updated: Long) = updated > 0 && at - updated in -10_000L..10_000L
     }
 }

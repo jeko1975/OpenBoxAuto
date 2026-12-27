@@ -170,6 +170,19 @@ class CrashTest {
     }
 
     @Test
+    fun durantelAggiornamento() {
+        // ColorOS, reinstallando con l'auto collegata: motivo 13, 0,7 s dopo l'ora dell'installazione.
+        for (r in listOf(ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.REASON_UNKNOWN, ApplicationExitInfo.REASON_SIGNALED))
+            assertNull("$r", CrashKind.ofExit(r, 9, inUse = true, updating = true))
+        // Un errore vero resta un errore anche in quei secondi.
+        assertEquals(CrashKind.JAVA, CrashKind.ofExit(ApplicationExitInfo.REASON_CRASH, 0, inUse = true, updating = true))
+        assertEquals(CrashKind.NATIVE, CrashKind.ofExit(ApplicationExitInfo.REASON_SIGNALED, 11, inUse = true, updating = true))
+        assertTrue(CrashKind.duringUpdate(1_000_700, 1_000_000)); assertTrue(CrashKind.duringUpdate(999_000, 1_000_000))
+        assertFalse(CrashKind.duringUpdate(1_060_000, 1_000_000)); assertFalse(CrashKind.duringUpdate(900_000, 1_000_000))
+        assertFalse(CrashKind.duringUpdate(5_000, 0))
+    }
+
+    @Test
     fun servizioChiusoDavvero() {
         val old = ShellCrash.Mark(10, "boot", "/data/app/x/base.apk")
         assertEquals(10, ShellCrash.Mark.read(old.write())!!.pid)

@@ -225,17 +225,18 @@ object CrashLog {
             val fresh = am.getHistoricalProcessExitReasons(null, 0, 0)
                 .filter { it.timestamp > seen && it.processName == c.packageName }.sortedBy { it.timestamp }
             if (fresh.isEmpty()) return
-            fresh.forEach { e -> runCatching { exit(e, before?.takeIf { it.pid == e.pid }) }.onFailure { Diag.error("motivo della chiusura", it) } }
+            val updated = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime }.getOrDefault(0)
+            fresh.forEach { e -> runCatching { exit(e, before?.takeIf { it.pid == e.pid }, updated) }.onFailure { Diag.error("motivo della chiusura", it) } }
             p.edit().putLong(KEY_EXIT, fresh.last().timestamp).apply()
             refresh()
         }.onFailure { Diag.error("chiusure dell'app", it) }
     }
 
     @androidx.annotation.RequiresApi(30)
-    private fun exit(e: ApplicationExitInfo, before: Running?) {
+    private fun exit(e: ApplicationExitInfo, before: Running?, updated: Long) {
         val s = store() ?: return
         val inUse = before?.inUse == true || e.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-        val kind = CrashKind.ofExit(e.reason, e.status, inUse)
+        val kind = CrashKind.ofExit(e.reason, e.status, inUse, CrashKind.duringUpdate(e.timestamp, updated))
         Diag.log("Chiusura precedente: ${kind?.text ?: "normale"} (motivo ${e.reason}, stato ${e.status}, importanza ${e.importance})")
         if (kind == null) return
         // Gia' scritta dal gestore, con l'errore intero.
