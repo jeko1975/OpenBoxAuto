@@ -13,15 +13,17 @@ import dev.openboxauto.smarthome.SmartRules
  * adb shell am start -n dev.openboxauto/.DebugSmartActivity --ei fill 5
  *   i pulsanti di prova diventano 5 (0 li toglie); quelli dell'utente restano. «Luce scale» risponde (Inviato),
  *   «Presa garage» viene rifiutata, gli altri non partono; «Cancello» chiede la conferma.
+ *   con --es names "'Stairs light|Garage socket'" si chiamano cosi', nello stesso ordine (video e schermate in un'altra lingua)
  */
 class DebugSmartActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val mine = SmartHome.actions(this).filter { !it.id.startsWith(PREFIX) }
         val room = (SmartRules.MAX_ACTIONS - mine.size).coerceAtLeast(0)
+        val names = intent.getStringExtra("names")?.split('|')
         val fake = NAMES.take(intent.getIntExtra("fill", 0).coerceIn(0, room)).mapIndexed { i, (name, icon) ->
             val url = when (i) { 0 -> "https://example.com/"; 1 -> "https://example.com/404"; else -> "https://example.invalid/$i" }
-            SmartAction("$PREFIX$i", name, icon, url, false, icon == SmartIcon.GATE)
+            SmartAction("$PREFIX$i", names?.getOrNull(i) ?: name, icon, url, false, icon == SmartIcon.GATE)
         }
         Diag.log("Prova domotica: ${fake.size} pulsanti finti, salvati ${SmartHome.save(this, mine + fake)}")
         finish()

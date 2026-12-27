@@ -14,6 +14,7 @@ import dev.openboxauto.drive.RouteWeather
  * --es sky rain|snow|storm|ice|clear|mountain|sea|offline|real   real = una richiesta vera a Open-Meteo
  * --ez again true     come se fosse gia' ora di aggiornare: stesso viaggio, altra previsione
  * --es to "Piazza Maggiore, Bologna"   destinazione scritta: si cerca col servizio di Android
+ * --es street "'Harbour Road'"          nome della strada nella scheda Navigazione
  * --ez end true       fine: viaggio, posto e navigazione finti tolti
  */
 class DebugRouteActivity : Activity() {
@@ -32,7 +33,7 @@ class DebugRouteActivity : Activity() {
             RouteWeather.testEnd()
             WeatherKeeper.testPlace(45.46, 9.19)
             RouteWeather.destination(intent.getStringExtra("to") ?: "44.49,11.34")
-            NavInfo.setForTest(NavInfo.State("12 km", "Via di prova", "2 h 20 min · 215 km", null, "prova"))
+            NavInfo.setForTest(NavInfo.State("12 km", intent.getStringExtra("street") ?: "Via di prova", "2 h 20 min · 215 km", null, "prova"))
         }
         // Dopo la destinazione, che si registra col prossimo giro del thread principale.
         android.os.Handler(mainLooper).post { RouteWeather.test(if (sky == "real") null else { places -> fake(sky, places.size) }, again = true) }

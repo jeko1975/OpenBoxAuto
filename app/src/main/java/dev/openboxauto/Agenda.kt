@@ -71,10 +71,11 @@ object Agenda {
             timeInMillis = now; add(Calendar.DAY_OF_YEAR, 1)
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }.timeInMillis
+        val it = java.util.Locale.getDefault().language == "it"
         return listOf(
-            Event("Riunione di reparto", start - 20 * m, start + 40 * m, false, null),
-            Event("Dentista", start + 135 * m, start + 165 * m, false, "Via Roma 12"),
-            Event("Compleanno di Anna", tomorrow, tomorrow + 24 * 60 * m, true, null),
+            Event(if (it) "Riunione di reparto" else "Team meeting", start - 20 * m, start + 40 * m, false, null),
+            Event(if (it) "Dentista" else "Dentist", start + 135 * m, start + 165 * m, false, if (it) "Via Roma 12" else "12 High Street"),
+            Event(if (it) "Compleanno di Anna" else "Anna's birthday", tomorrow, tomorrow + 24 * 60 * m, true, null),
         )
     }
 
