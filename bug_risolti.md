@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-27 — Backup automatico: il controllo periodico non era dichiarato nel manifest (commit 5d65ae4)
+
+- **Sintomo**: trovato rileggendo il codice, prima di qualunque versione e senza averlo visto succedere: il controllo ogni 12 ore non
+  poteva partire, e accendere il backup avrebbe potuto chiudere l'app. C'era dal primo commit della funzione (874506e).
+- **Causa**: `AutoBackupJob` mancava da `AndroidManifest.xml`. Si compila lo stesso, e i test provavano la copia, non la programmazione.
+- **Correzione**: servizio dichiarato; se Android rifiuta il controllo l'app non si chiude e lo scrive nel registro. Test nuovo
+  `ManifestJobsTest`: ogni `JobService` deve essere nel manifest col suo permesso.
+
 ## 2026-12-25 — Comandi vocali: la frase detta finiva nel registro (commit 76f0023)
 
 - **Sintomo**: trovato rileggendo il codice, non segnalato. Nel registro sul telefono restavano, parola per parola, tutte le ipotesi del
