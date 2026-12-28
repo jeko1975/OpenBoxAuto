@@ -252,10 +252,36 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         // Lo stacco e il riaggancio vanno in due passaggi distinti del DisplayManager,
         // altrimenti vengono fusi e SurfaceFlinger tiene la vecchia area.
         val surface = vd.surface
-        vd.surface = null
-        Thread.sleep(80)
-        vd.surface = surface
+        if (Build.VERSION.SDK_INT >= 34) resurface(vd, surface, width, height)
+        else {
+            vd.surface = null
+            Thread.sleep(80)
+            vd.surface = surface
+        }
         Log.i(TAG, "display $displayId ridimensionato a ${width}x$height")
+    }
+
+    /**
+     * Lo stacco e il riaggancio senza spegnere il display: nel mezzo c'e' una superficie d'appoggio. Senza superficie il
+     * display risulta spento, e Android 17 manda in fondo le sue app con un'animazione che a volte finisce dopo la
+     * riaccensione: l'app gira ma non si disegna piu' («0 Layers» in dumpsys SurfaceFlinger) e il riquadro resta fermo
+     * sull'immagine vecchia, tagliata o stirata (Pixel 7, 28/12/2026, 2 volte su 3 passando a «Intero» con YouTube).
+     */
+    private fun resurface(vd: VirtualDisplay, surface: android.view.Surface?, width: Int, height: Int) {
+        val reader = android.media.ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 3)
+        // I fotogrammi si buttano subito: con la coda piena SurfaceFlinger aspetterebbe.
+        fun drain(ms: Int) = repeat(ms / 10) {
+            Thread.sleep(10)
+            runCatching { reader.acquireLatestImage()?.close() }
+        }
+        try {
+            vd.surface = reader.surface
+            drain(80)
+        } finally {
+            vd.surface = surface
+            drain(40)
+            reader.close()
+        }
     }
 
     override fun launch(displayId: Int, component: String): String = start(
