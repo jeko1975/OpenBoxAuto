@@ -1,5 +1,13 @@
 # Bug risolti
 
+## 2026-12-28 — Radio: codici della regia nel titolo del brano (commit ebfad12)
+
+- **Sintomo**: con 105, Virgin, Monte Carlo, R101 e RDS relax il titolo era seguito da «~~1972~~237~2026-12-28T…». Circa 30 delle 150 stazioni
+  italiane piu' ascoltate. Trovato provando OpenRadioTuner, che ha la stessa radio; non segnalato.
+- **Causa**: quelle stazioni mandano nel titolo anche album, anno, codici e orari, separati da `~` o da `*`; si toglieva solo `text="..."`.
+- **Correzione**: `RadioRules.song` tiene i primi due pezzi (titolo e artista, nell'ordine in cui arrivano) e toglie le note fra graffe in fondo.
+- **Prova**: `RadioRulesTest`; Realme con Virgin Radio Classic Rock e RDS relax. La stessa correzione e' in OpenRadioTuner.
+
 ## 2026-12-27 — Meteo: «Alba 00:00» e «Tramonto 00:00» oltre i circoli polari (commit d730f00)
 
 - **Sintomo**: dove il sole non sorge (Kiruna a dicembre) o non tramonta, la schermata Meteo diceva alba e tramonto alle 00:00. Trovato
