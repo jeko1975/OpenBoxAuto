@@ -41,6 +41,18 @@ object KeyPad {
         return listOf(digits, keys(a), keys(b), listOf(SHIFT) + keys(c) + DELETE, last)
     }
 
+    /**
+     * Da dove a dove sta la tastiera in uno schermo largo [width] con [reserve] pixel a destra per la barra dei comandi:
+     * se Android Auto affianca un'altra app, dentro la parte che si vede ([areaLeft]..[areaRight]). I pochi pixel del
+     * bordo di Android Auto non contano.
+     */
+    fun span(width: Int, reserve: Int, areaLeft: Int, areaRight: Int): IntRange {
+        val end = width - reserve
+        val left = if (areaLeft >= width / 6) areaLeft else 0
+        val right = if (width - areaRight >= width / 6) minOf(end, areaRight) else end
+        return if (right - left < width / 4) 0..end else left..right // quasi tutto coperto: niente da salvare
+    }
+
     private fun weight(id: String) = when (id) {
         " " -> 3.5f
         PAGE, DONE -> 1.25f

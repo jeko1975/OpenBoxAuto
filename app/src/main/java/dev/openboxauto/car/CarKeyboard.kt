@@ -63,6 +63,7 @@ class CarKeyboard(
     private var scale = 1f
     private var reserve = 0
     private var margin = 0
+    private var area: Rect? = null
 
     val isOpen get() = field != null
 
@@ -187,8 +188,9 @@ class CarKeyboard(
 
     /** True se il tocco e' sulla tastiera: non va all'app. */
     fun onClick(x: Float, y: Float): Boolean {
-        if (!isOpen || x >= width - reserve || y < top()) return false
-        val key = KeyPad.at(keys, x, y - top()) ?: return true // la riga di cio' che si e' scritto
+        val span = span()
+        if (!isOpen || x < span.first || x >= span.last || y < top()) return false
+        val key = KeyPad.at(keys, x - span.first, y - top()) ?: return true // la riga di cio' che si e' scritto
         press(key)
         return true
     }
@@ -296,10 +298,14 @@ class CarKeyboard(
 
     fun setVisibleArea(area: Rect) {
         val m = (height - area.bottom).coerceIn(0, height / 10)
-        if (m == margin) return
+        val before = span()
+        this.area = Rect(area)
+        if (m == margin && span() == before) return
         margin = m
         if (isOpen) layout()
     }
+
+    private fun span() = KeyPad.span(width, reserve, area?.left ?: 0, area?.right ?: width)
 
     private fun rowHeight() = minOf(MAX_ROW_DP * scale, height * SHARE / (KeyPad.ROWS + ECHO))
     private fun top() = height - margin - rowHeight() * (KeyPad.ROWS + ECHO)
@@ -307,7 +313,7 @@ class CarKeyboard(
     private fun layout() {
         val lang = OpenBoxApp.instance.resources.configuration.locales[0].language
         val row = rowHeight()
-        keys = KeyPad.layout(KeyPad.rows(lang, symbols), (width - reserve).toFloat(), row * ECHO, row)
+        keys = KeyPad.layout(KeyPad.rows(lang, symbols), span().let { it.last - it.first }.toFloat(), row * ECHO, row)
         render()
     }
 
@@ -322,7 +328,8 @@ class CarKeyboard(
     private val text = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private fun render() {
-        val w = width - reserve
+        val span = span()
+        val w = span.last - span.first
         val h = height - top().toInt()
         if (w <= 0 || h <= 0 || !isOpen) return
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -347,7 +354,7 @@ class CarKeyboard(
         val out = if (night == null) bmp else Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
             Canvas(it).drawBitmap(bmp, 0f, 0f, Paint().apply { colorFilter = night })
         }
-        onRender(out, 0, height - h)
+        onRender(out, span.first, height - h)
     }
 
     /** Cio' che si e' scritto: se e' lungo si vede la fine. */

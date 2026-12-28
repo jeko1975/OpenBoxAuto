@@ -565,15 +565,32 @@ open class CarDashboardActivity : Activity() {
         Diag.log("Widget auto sul display ${display?.displayId}")
     }
 
+    /**
+     * Con lo schermo diviso di Android Auto le schede stanno nella parte che si vede ([CarPaneState.hiddenSides]); lo
+     * sfondo resta su tutto il display. True se la larghezza utile e' cambiata.
+     */
+    private fun fit(): Boolean {
+        val root = carRoot ?: return false
+        val (l, r) = CarPaneState.hidden(CarPaneState.displayIdOf(this))
+        if (root.paddingLeft == l && root.paddingRight == r) return false
+        root.setPadding(l, 0, r, 0)
+        return true
+    }
+
+    private val fitVisible: () -> Unit = { if (fit()) build() }
+
     override fun onStart() {
         super.onStart()
         CarWidgetHost.startListening(this)
+        CarPaneState.addListener(fitVisible)
+        fit() // le schede le rifa' onResume
         LauncherPrefs.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener)
     }
 
     override fun onStop() {
         LauncherPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
         CarWidgetHost.stopListening(this)
+        CarPaneState.removeListener(fitVisible)
         super.onStop()
     }
 
@@ -611,6 +628,7 @@ open class CarDashboardActivity : Activity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        fit()
         build()
     }
 
@@ -632,7 +650,8 @@ open class CarDashboardActivity : Activity() {
         // Preferiti come barra sul bordo (solo auto, se c'e' posto): la griglia si stringe accanto.
         val favSize = FavoritesSize.get(this)
         val enabled = WidgetPrefs.enabled(this, phone)
-        val screenWidthDp = resources.configuration.screenWidthDp
+        val screenWidthDp = resources.configuration.screenWidthDp -
+            (carRoot?.let { ((it.paddingLeft + it.paddingRight) / density).toInt() } ?: 0)
         val barSide = favSize.takeIf { !phone && FavoritesSize.isBar(it) && enabled.any { w -> w.id == "favorites" } }
             ?.takeIf { if (FavoritesSize.isVertical(it)) screenWidthDp - FAV_BAR_W_DP - 10 >= MIN_COL_DP + 30
                 else usableHeightDp(it) >= MIN_ROW_DP }

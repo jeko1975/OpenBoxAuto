@@ -41,4 +41,12 @@ class KeyPadTest {
     }
 
     @Test fun maiuscole() = assertEquals(listOf(1, 2, 0), listOf(0, 1, 2).map { KeyPad.nextShift(it) })
+
+    @Test fun `con lo schermo diviso di Android Auto sta nella parte visibile`() {
+        assertEquals(0..720, KeyPad.span(800, 80, 0, 800))
+        assertEquals(0..720, KeyPad.span(800, 80, 8, 792)) // il bordo di Android Auto
+        assertEquals(0..500, KeyPad.span(800, 80, 0, 500))
+        assertEquals(300..720, KeyPad.span(800, 80, 300, 800))
+        assertEquals(0..720, KeyPad.span(800, 80, 0, 100)) // coperto quasi tutto
+    }
 }
