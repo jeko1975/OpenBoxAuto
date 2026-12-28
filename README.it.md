@@ -2523,11 +2523,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           dopo mezz'ora, le altre lingue sullo schermo.
     - **0.33.0** (27/12/2026; comandi vocali per radio, strada e distributori, scheda Chiamate, backup automatico, provenienza dal Play Store senza PC, Meteo e Navigazione piu' leggeri; provata col DHU, non ancora in auto):
       - **Installare con la provenienza dal Play Store** (`tools/installa.ps1`): il 26/12, in auto, sul Pixel 7
-        OpenBoxAuto non c'era piu' in Android Auto. Causa non accertata (telefono non collegato). Lo script aggiorna l'app da PC
+        OpenBoxAuto non c'era piu' in Android Auto. Causa letta il 28/12, vedi sotto. Lo script aggiorna l'app da PC
         dichiarando `com.android.vending`, senza mai disinstallare, e dice la provenienza prima e dopo; `-SoloLettura` la legge
         soltanto. Vale per l'ultima installazione: un aggiornamento fatto in un altro modo la cambia.
         - Provato il 26/12 sul Realme: installa, impostazioni e viaggi identici, e dice che ColorOS scrive comunque «pc».
-        - **Non provato**: sul Pixel (Android 17), se la provenienza resta e se basta a non far sparire l'app in auto.
+        - Provato il 28/12 sul Pixel (Android 17), dalla 0.29.0 alla 0.34.0: la provenienza resta, impostazioni e viaggi identici.
+        - **Perche' era sparita**, dal registro di Android Auto (`dumpsys activity service com.google.android.projection.gearhead/.service.GearheadService`,
+          sezioni «Rejected Apps» e «Last returned launcher components»): senza provenienza, a ogni collegamento con l'**auto vera** l'app era
+          scartata («not available for category=NAVIGATION»), col DHU mai. In auto partiva solo perche' riaperta da sola come ultimo
+          navigatore usato (sul DHU); al viaggio dopo l'ultimo era un altro, e nell'elenco non c'era. Quindi vederla sul DHU non dice
+          niente sull'auto.
+        - **Non provato**: in auto, se la provenienza basta. Si guarda nell'elenco delle app, non se parte da sola.
       - **Provenienza dal Play Store, senza PC** (`InstallSourceUi.kt`, `service/Reinstall.kt`, `strings_install.xml`): pulsante in
         Diagnosi e nel passo Android Auto della configurazione guidata. L'app si reinstalla da sola, stessa versione, dallo stesso
         APK, dichiarando `com.android.vending`; si chiude, si riapre e dice com'e' andata. Le impostazioni restano.
