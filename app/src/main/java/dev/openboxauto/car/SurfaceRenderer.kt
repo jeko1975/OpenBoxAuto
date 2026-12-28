@@ -536,6 +536,7 @@ class SurfaceRenderer(
         val added = runCatching { c.setSplit(on) }
             .onFailure { Diag.error("schermo diviso", it) }.getOrDefault(-1)
         if (added >= 0) c.focusedPane = added
+        if (!c.split) youTube.onLayout()
         Diag.log(if (c.split) "Schermo diviso" else "Schermo intero")
         dev.openboxauto.AutoStartPrefs.recordSplit(carContext, c.split)
         onSplitChanged?.invoke()
@@ -568,7 +569,7 @@ class SurfaceRenderer(
     fun setRatio(r: Float) {
         val c = compositor ?: return
         c.setRatio(r)
-        if (!c.split) toggleSplit()
+        if (!c.split) toggleSplit() else youTube.onLayout()
         Diag.log("Rapporto dello schermo diviso: ${Compositor.ratioLabel(c.ratio)}")
         rail.refresh()
     }
@@ -663,7 +664,7 @@ class SurfaceRenderer(
         val id = c.displayId(c.focusedPane)
         if (id < 0) return
         if (keyboard.onBack()) return
-        youTube.cancel()
+        youTube.cancel(id)
         runCatching { ServiceBridge.service?.injectKey(id, KeyEvent.KEYCODE_BACK) }
             .onFailure { Diag.error("tasto indietro", it) }
     }
@@ -677,7 +678,7 @@ class SurfaceRenderer(
     private val launcher = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun launchOn(displayId: Int, component: String) {
-        youTube.cancel()
+        youTube.cancel(displayId)
         mainHandler.post { keyboard.close() } // un'altra schermata: il campo di prima non c'e' piu'
         val service = ServiceBridge.service ?: return
         val target = CarMirrorActivity.forPane(component, if (compositor?.displayId(1) == displayId) 1 else 0)
@@ -900,13 +901,14 @@ class SurfaceRenderer(
             if (c.isOnDivider(x)) {
                 c.dividerActive = !c.dividerActive
                 Diag.log(if (c.dividerActive) "Barra presa: scorri per spostarla" else "Barra lasciata")
-                if (!c.dividerActive) rail.refresh() // etichetta del rapporto dopo lo spostamento
+                if (!c.dividerActive) { rail.refresh(); youTube.onLayout() } // etichetta del rapporto dopo lo spostamento
                 return
             }
             if (c.dividerActive) {
                 c.dividerActive = false
                 Diag.log("Barra lasciata")
                 rail.refresh()
+                youTube.onLayout()
                 return
             }
             val pane = c.paneAt(x)
@@ -920,10 +922,13 @@ class SurfaceRenderer(
             return
         }
         Diag.log("Tocco ${x.toInt()},${y.toInt()}")
-        val at = SystemClock.uptimeMillis()
-        if (c != null) youTube.onTap(c.displayId(c.paneAt(x)))
-        touch.tap(x, y)
-        if (c != null) keyboard.onTap(c.displayId(c.paneAt(x)), x, y, at)
+        if (c == null) return touch.tap(x, y)
+        val id = c.displayId(c.paneAt(x))
+        youTube.onTap(id) {
+            val at = SystemClock.uptimeMillis()
+            touch.tap(x, y)
+            keyboard.onTap(id, x, y, at)
+        }
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
@@ -935,6 +940,7 @@ class SurfaceRenderer(
                 return
             }
             touch.setAnchor(c.paneCenterX(c.focusedPane), anchorY)
+            youTube.onScroll(c.displayId(c.focusedPane))
         }
         touch.scroll(distanceX, distanceY)
     }

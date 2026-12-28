@@ -116,4 +116,82 @@ class TubeRuleTest {
         r.tap()
         assertEquals(listOf(false, true), r.all(small, small))
     }
+
+    /** Meta' schermo: il video e' gia' largo quanto il riquadro. */
+    private val wide = TubeScreen.parse(dump(at = "0,0-1098,618", window = "0,0-1098,1200"), sessions("A, B, B"))
+
+    @Test fun sceltoNelloSchermoDivisoPoiIntero() {
+        val r = TubeRule().apply { tap() }
+        assertFalse(r.all(none, wide, wide, wide).any { it })
+        // Appena allargato YouTube e' ancora disposto come prima.
+        assertTrue(r.widened())
+        assertEquals(listOf(false, false, false, false, true), r.all(wide, wide, wide, small, small))
+        assertTrue(r.seen(small)) // non riuscito: si riprova
+        r.stop()
+        // Ogni volta che si allarga, finche' non se ne esce.
+        assertTrue(r.widened())
+        r.leave()
+        assertFalse(r.widened())
+    }
+
+    @Test fun aSchermoInteroPoiDivisoPoiIntero() {
+        val r = TubeRule().apply { tap() }
+        assertTrue(r.all(none, small, small).last())
+        r.stop()
+        assertTrue(r.widened())
+        assertEquals(listOf(false, false, true), r.all(small, small, small))
+        r.stop()
+        // Rimesso grande a mano, col pulsante del video.
+        r.leave(); r.tap()
+        r.all(small, full, full); r.stop()
+        assertTrue(r.widened())
+    }
+
+    @Test fun uscitoColDito() {
+        val r = TubeRule().apply { tap() }
+        r.all(none, full, full)
+        r.rest(wide) // scorso nella pagina, nello schermo diviso: non vuol dire niente
+        assertTrue(r.widened())
+        r.rest(small)
+        assertFalse(r.widened())
+        r.rest(full)
+        assertTrue(r.widened())
+        r.rest(mini)
+        assertFalse(r.widened())
+    }
+
+    @Test fun riquadroAllargatoMaAncoraStretto() {
+        val r = TubeRule().apply { tap() }
+        r.all(none, wide, wide)
+        assertTrue(r.widened())
+        assertFalse(r.all(wide, wide, wide).any { it })
+        r.stop() // finito di guardare
+        assertTrue(r.widened())
+        assertEquals(listOf(false, false, true), r.all(small, small, small))
+    }
+
+    @Test fun allargareNonRiportaChiEraUscito() {
+        // Uscito dallo schermo intero, poi diviso, poi di nuovo intero.
+        val r = TubeRule().apply { tap() }
+        r.all(none, small, small, full); r.stop()
+        r.tap(); r.all(full, small, small); r.stop()
+        assertFalse(r.widened())
+        // Nello schermo diviso: a schermo intero col pulsante del video, e poi fuori.
+        r.tap(); r.all(none, wide, wide); r.stop()
+        r.tap(); r.all(full, wide, wide); r.stop()
+        assertFalse(r.widened())
+        // Indietro.
+        r.tap(); r.all(none, wide, wide); r.leave()
+        assertFalse(r.widened())
+    }
+
+    @Test fun allargareSenzaVideoNonFaNiente() {
+        assertFalse(TubeRule().widened())
+        val r = TubeRule().apply { tap() }
+        r.all(none, wide, wide)
+        assertTrue(r.widened())
+        assertFalse(r.all(mini, mini, mini).any { it })
+        r.stop()
+        assertFalse(r.widened())
+    }
 }

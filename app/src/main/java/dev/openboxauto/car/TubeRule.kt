@@ -61,39 +61,75 @@ data class TubeScreen(val player: ViewDump.Box?, val window: ViewDump.Box?, val 
 /**
  * Quando un video va portato a schermo intero: dopo un tocco che ne apre uno (prima non c'era, o era la miniatura) o che ne
  * sceglie un altro dai consigli. Chi esce dallo schermo intero resta nella pagina: li' un tocco che non cambia video non conta.
+ *
+ * Nello schermo diviso il video e' gia' largo quanto il riquadro e resta com'e': torna a schermo intero quando il riquadro si
+ * allarga ([widened]), ogni volta, finche' chi guida non ne esce ([big]).
  */
 class TubeRule {
 
     private var before: TubeScreen? = null
     private var last: ViewDump.Box? = null
     private var done = true
+    /** Il video aperto va visto grande: e' stato scelto, o messo a schermo intero, e nessuno ne e' uscito. */
+    private var big = false
+    private var wider = false
 
     /** Un tocco nel riquadro. Se quello di prima aspettava ancora il video, vale com'era prima di quello. */
     fun tap() {
         if (done) before = null
         done = false
         last = null
+        wider = false
     }
 
-    /** Uscito dal video, o finito di guardare. */
+    /** Finito di guardare. */
     fun stop() {
         done = true
         before = null
         last = null
+        wider = false
+    }
+
+    /** Indietro, o un'altra app: chi esce dal video non ci torna da solo, nemmeno allargando il riquadro. */
+    fun leave() {
+        stop()
+        big = false
+    }
+
+    /** Com'e' rimasto dopo uno scorrimento: col dito si esce dallo schermo intero (in giu') e ci si torna (in su). */
+    fun rest(now: TubeScreen) {
+        if (now.state != TubeScreen.Player.WIDE) big = now.state == TubeScreen.Player.FULL
+    }
+
+    /** Il riquadro ha cambiato larghezza. False = nessun video da vedere grande: niente da guardare. */
+    fun widened(): Boolean {
+        stop()
+        if (!big) return false
+        done = false
+        wider = true
+        return true
     }
 
     /** Com'e' YouTube adesso; true = va ingrandito. Il primo dopo un tocco e' il punto di partenza. */
     fun seen(now: TubeScreen): Boolean {
         val b = before ?: run { before = now; return false }
         if (done) return false
-        val chosen = when (b.state) {
+        val chosen = wider || when (b.state) {
             TubeScreen.Player.NONE, TubeScreen.Player.MINI -> true
             else -> b.title != null && now.title != null && now.title != b.title
         }
         // Mentre la pagina si apre il video si sposta ancora: si aspetta che stia fermo.
         val still = now.player != null && now.player == last
         last = now.player
-        if (!still || !chosen) return false
+        if (!still) return false
+        // Col pulsante del video: chi esce lo tiene piccolo anche se poi il riquadro si allarga.
+        if (!chosen) {
+            if (b.state == TubeScreen.Player.FULL || now.state == TubeScreen.Player.FULL) big = now.state == TubeScreen.Player.FULL
+            return false
+        }
+        // Appena allargato YouTube puo' essere ancora disposto come prima: si continua a guardare.
+        if (wider && now.state == TubeScreen.Player.WIDE) return false
+        big = now.state != TubeScreen.Player.MINI
         // Partito gia' grande: se poi si esce dallo schermo intero, quel tocco non deve rimettercelo.
         if (now.state == TubeScreen.Player.FULL || now.state == TubeScreen.Player.WIDE) stop()
         return now.state == TubeScreen.Player.SMALL

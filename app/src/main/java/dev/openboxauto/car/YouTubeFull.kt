@@ -22,23 +22,64 @@ class YouTubeFull(private val context: Context) {
     private val worker = Executors.newSingleThreadExecutor()
     private val rule = TubeRule() // solo sul thread di lavoro
     @Volatile private var turn = 0
+    /** L'ultimo riquadro toccato in cui c'era YouTube. */
+    @Volatile private var pane = -1
 
-    /** Prima di mandare il tocco all'app. */
-    fun onTap(displayId: Int) {
+    /**
+     * Un tocco nel riquadro; [send] lo manda all'app. Su YouTube prima si guarda com'e': dalla miniatura il video si apre in meno
+     * di 90 ms e, se e' lo stesso di prima, dopo non si distingue piu' da un tocco nella sua pagina (Pixel 7, 28/12/2026).
+     */
+    fun onTap(displayId: Int, send: () -> Unit) {
         val mine = ++turn
-        if (displayId < 0 || !enabled(context) || worker.isShutdown) return
+        if (displayId < 0 || !enabled(context) || worker.isShutdown) return send()
         worker.execute { rule.tap() }
-        look(displayId, mine, 0, 0)
+        if (displayId != pane) {
+            send()
+            return look(displayId, mine, 0, 0)
+        }
+        var sent = false
+        val once = Runnable { if (!sent) { sent = true; send() } }
+        main.postDelayed(once, BEFORE_MS)
+        worker.execute {
+            if (turn == mine) read(displayId)?.let { rule.seen(it) } ?: run { pane = -1 }
+            main.post(once)
+        }
+        look(displayId, mine, 1, 0)
     }
 
-    /** Indietro, o un'altra app nel riquadro: chi esce dallo schermo intero non ci torna da solo. */
-    fun cancel() {
+    private fun read(displayId: Int): TubeScreen? =
+        TubeScreen.unpack(runCatching { ServiceBridge.service?.youTube(displayId) }.getOrNull())
+
+    /** Indietro, o un'altra app in [displayId]: chi esce dallo schermo intero non ci torna da solo. */
+    fun cancel(displayId: Int) {
         turn++
-        if (!worker.isShutdown) worker.execute { rule.stop() }
+        if (!worker.isShutdown) worker.execute { if (displayId == pane) rule.leave() else rule.stop() }
+    }
+
+    /** Uno scorrimento nel riquadro: quando il dito si ferma si guarda se e' uscito dallo schermo intero. */
+    fun onScroll(displayId: Int) {
+        main.removeCallbacks(rested)
+        if (displayId >= 0 && displayId == pane && enabled(context)) main.postDelayed(rested, REST_MS)
+    }
+
+    private val rested = Runnable {
+        val mine = turn
+        val id = pane
+        if (id >= 0 && !worker.isShutdown) worker.execute {
+            read(id)?.let { if (turn == mine) rule.rest(it) }
+        }
+    }
+
+    /** I riquadri hanno cambiato larghezza: il video da vedere grande va ingrandito adesso, se c'e' posto. */
+    fun onLayout() {
+        if (pane < 0 || !enabled(context) || worker.isShutdown) return
+        val mine = ++turn
+        worker.execute { if (rule.widened()) look(pane, mine, 0, 0) }
     }
 
     fun release() {
         turn++
+        main.removeCallbacks(rested)
         worker.shutdown()
     }
 
@@ -46,7 +87,8 @@ class YouTubeFull(private val context: Context) {
         main.postDelayed({
             if (turn != mine || worker.isShutdown) return@postDelayed
             worker.execute {
-                val screen = TubeScreen.unpack(runCatching { ServiceBridge.service?.youTube(displayId) }.getOrNull())
+                val screen = read(displayId)
+                if (screen != null) pane = displayId
                 var n = tries
                 val more = when {
                     turn != mine -> return@execute // il tocco di dopo riparte da com'era prima di questo
@@ -94,9 +136,13 @@ class YouTubeFull(private val context: Context) {
             Diag.log("YouTube a schermo intero: ${if (on) "acceso" else "spento"}")
         }
 
-        /** Dopo il tocco: subito (com'era), poi finche' la pagina del video non si apre, anche con la rete lenta. */
+        /** Dopo il tocco: subito (com'era, se non si sapeva ancora che li' c'e' YouTube), poi finche' la pagina del video non si apre, anche con la rete lenta. */
         private val WAITS = longArrayOf(0, 350, 350, 350, 400, 500, 600, 700, 800, 1000, 1000, 1200, 1500, 2000)
         private const val MAX_TRIES = 3
+        /** Quanto puo' aspettare al massimo un tocco su YouTube, se il servizio non risponde. */
+        private const val BEFORE_MS = 300L
+        /** Dopo l'ultimo scorrimento: il tempo perche' il video finisca di spostarsi. */
+        private const val REST_MS = 700L
         private const val STEPS = 8
         private const val STEP_MS = 16L
     }
