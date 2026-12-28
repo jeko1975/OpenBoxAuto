@@ -2722,6 +2722,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         ora sta li' dentro (`CarPaneState.hiddenSides`). Cruscotto e tastiera no: a destra restano tagliati, come prima.
       - **Provato**: schermo intero, diviso di Android Auto, due riquadri, telefono in verticale, ricerca, lettore, giradischi,
         equalizzatore. **Non provati**: in auto, l'effetto dell'equalizzatore a orecchio, il Pixel.
+    - **Dopo la 0.35.0** (28/12/2026; provato sul Realme col DHU, non ancora in auto):
+      - **Schermo diviso di Android Auto**: anche cruscotto e tastiera stanno nella parte che si vede e si riallargano da soli a schermo
+        intero. La barra dei comandi a destra (Home, App, Dividi...) resta coperta finche' lo schermo e' diviso.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

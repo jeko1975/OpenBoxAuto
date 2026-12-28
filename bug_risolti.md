@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-28 — Schermo diviso di Android Auto: cruscotto e tastiera tagliati a destra (commit 7417cfc)
+
+- **Sintomo**: con un'altra app affiancata da Android Auto, le schede e i tasti di destra finivano sotto l'altra app.
+- **Causa**: la superficie resta larga come tutto lo schermo e cambia solo l'area visibile; se ne teneva conto solo nella pagina Radio.
+- **Correzione**: il cruscotto prende i margini da `CarPaneState.hidden` e ricalcola colonne e barra dei Preferiti sulla larghezza che
+  resta (`CarDashboardActivity.fit`); la tastiera sta in `KeyPad.span`. Lo sfondo resta su tutto il display.
+- **Prova**: `KeyPadTest`; Realme col DHU: diviso all'avvio e in diretta, tasti di destra, ritorno a schermo intero con la tastiera aperta,
+  due riquadri. Non provato in auto. La barra dei comandi a destra resta coperta finche' lo schermo e' diviso.
+
 ## 2026-12-28 — Android 17: riquadro fermo sull'immagine vecchia passando a «Intero» (commit 6e03d0a)
 - **Sintomo**: sul Pixel 7, passando da schermo diviso a «Intero» con YouTube aperto, a volte (2 su 3) il riquadro
   restava fermo su un'immagine vecchia, tagliata o stirata; il video andava avanti e i tocchi non arrivavano.
