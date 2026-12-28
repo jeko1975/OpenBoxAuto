@@ -431,7 +431,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   the app that is playing. Needs notification access.
 - **YouTube videos in full screen.** On wide car screens, and with *Large panes*, YouTube behaves as on a tablet and leaves the
   video next to the suggestions: the video you tap now goes to full screen by itself, also from the suggestions. Go back and
-  it stays small until you choose another one. In split screen nothing changes: the video is already as wide as its pane.
+  it stays small until you choose another one. In split screen the video is already as wide as its pane; it goes to full
+  screen when the pane gets wider («Full», or another ratio).
   On by default; «YouTube videos in full screen» in Settings turns it off.
 - **Hide video while driving (optional).** Video apps **stay visible** while driving unless you turn off
   *Show video while driving* in the phone settings. With it off, they are covered above 10 km/h and

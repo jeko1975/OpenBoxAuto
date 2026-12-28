@@ -1,5 +1,14 @@
 # Bug risolti
 
+## 2026-12-28 — Android 17: riquadro fermo sull'immagine vecchia passando a «Intero» (commit 6e03d0a)
+- **Sintomo**: sul Pixel 7, passando da schermo diviso a «Intero» con YouTube aperto, a volte (2 su 3) il riquadro
+  restava fermo su un'immagine vecchia, tagliata o stirata; il video andava avanti e i tocchi non arrivavano.
+- **Causa**: `OpenBoxService.resizeDisplay` toglie la superficie per 80 ms, il display risulta spento e Android manda in
+  fondo le sue app con un'animazione che a volte finisce dopo la riaccensione: «0 Layers» in `dumpsys SurfaceFlinger`,
+  senza alcun blocco «Display-off» (diverso dal difetto del 22/12).
+- **Correzione**: da Android 14 al posto del vuoto c'e' una superficie d'appoggio (`resurface`), il display non si spegne mai.
+  Provato sul Pixel 7: 22 cambi con «Intero» o rapporto, nessun blocco. Android 14-16 non provati.
+
 ## 2026-12-28 — Radio: codici della regia nel titolo del brano (commit ebfad12)
 
 - **Sintomo**: con 105, Virgin, Monte Carlo, R101 e RDS relax il titolo era seguito da «~~1972~~237~2026-12-28T…». Circa 30 delle 150 stazioni

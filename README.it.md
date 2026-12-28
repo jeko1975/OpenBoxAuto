@@ -2698,14 +2698,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         la grafica da tablet e il video occupa due terzi. Dopo un tocco nel riquadro si guarda per circa 12 s com'e' YouTube
         (`IOpenBoxService.youTube`: `dumpsys activity` per il posto di `watch_player`, `dumpsys media_session` per il titolo, 30 ms
         l'uno) e, se si e' aperto un video o ne e' stato scelto un altro, si scorre in su sul video come farebbe un dito. Chi esce dallo
-        schermo intero ci resta finche' non sceglie un altro video. Nello schermo diviso non si fa niente: il video e' gia' largo quanto
-        il riquadro. Il tasto F in YouTube 21.51 non fa nulla.
+        schermo intero ci resta finche' non sceglie un altro video. Nello schermo diviso il video e' gia' largo quanto
+        il riquadro: va a schermo intero quando il riquadro si allarga («Intero», rapporto, barra), ogni volta, finche' non se ne esce
+        (Indietro, pulsante del video, dito). Se nel riquadro c'e' YouTube, un tocco aspetta la lettura della schermata (al massimo 0,3 s). Il tasto F in YouTube 21.51 non fa nulla.
         **Provato** il 27/12 sul Realme (Android 11) col DHU, coi riquadri grandi finti (`wm density 320 -d <display>`, poi `reset`):
         dall'elenco, dalla miniatura, dai consigli, con la pubblicita', uscita con Indietro e col pulsante del video, tocco nella pagina,
         interruttore spento e acceso, schermo piccolo, schermo diviso. Il 28/12 anche sul Pixel (Android 17), riquadri
         grandi veri: elenco, miniatura e consigli in 1,5-2,5 s, Indietro, interruttore spento, schermo
-        diviso (video largo quanto il riquadro). **Da sapere**: un video scelto nello schermo diviso resta piccolo passando a «Intero».
-        **Non provato** in auto.
+        diviso (video largo quanto il riquadro). Dallo schermo diviso a «Intero» e al 7:3 e
+        ritorno, anche con lo stesso video, 16 su 16; dopo Indietro resta piccolo. **Non provati**: in auto, l'uscita col dito (il DHU non
+        scorre), questa versione sul Realme.
       - **Meteo: niente piu' «Alba 00:00» e «Tramonto 00:00»** dove il sole non sorge o non tramonta (oltre i circoli polari): le due voci
         non si mostrano. Visto il 27/12 sul Realme con posti finti: Kiruna (notte polare), Antartide (sole di mezzanotte) e Roma, dove restano.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
@@ -2819,6 +2821,8 @@ si prende con un tocco, si sposta trascinando e si lascia con un altro tocco; do
 spostamento i display hanno la nuova larghezza (543 e 245 pixel, 4 e 2 colonne di icone).
 Per il ridimensionamento il servizio stacca e riaggancia la superficie in due passaggi:
 in uno solo SurfaceFlinger tiene la vecchia area e il riquadro che si allarga resta schiacciato.
+Da Android 14 nel mezzo c'e' una superficie d'appoggio, se no il display risulta spento e su Android 17 le app a volte restano
+nascoste (28/12/2026, `bug_risolti.md`). Android 14-16 non provati.
 Il microfono apre l'app scelta sul riquadro attivo (nella 0.4.0 il pulsante doppione in basso
 nel launcher e' stato tolto). L'app Gemini sul telefono non c'e':
 si apre l'app Google (pulsante con l'onda per parlare). L'assistente vocale "di sistema"
