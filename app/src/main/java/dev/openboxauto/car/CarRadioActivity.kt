@@ -1,16 +1,20 @@
 package dev.openboxauto.car
 
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -20,10 +24,10 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.GridView
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.TextView
 import dev.openboxauto.CardSettings
 import dev.openboxauto.Diag
@@ -33,6 +37,7 @@ import dev.openboxauto.radio.Genre
 import dev.openboxauto.radio.Radio
 import dev.openboxauto.radio.RadioCheck
 import dev.openboxauto.radio.RadioDirectory
+import dev.openboxauto.radio.RadioEq
 import dev.openboxauto.radio.RadioHealth
 import dev.openboxauto.radio.RadioPrefs
 import dev.openboxauto.radio.RadioShift
@@ -40,9 +45,10 @@ import dev.openboxauto.radio.Station
 import dev.openboxauto.radio.StationList
 
 /**
- * La pagina della radio via internet: a sinistra (in alto dove e' stretto) quella che suona coi comandi, accanto l'elenco:
- * con piu' nazioni la fila per passare dall'una all'altra, poi preferite, popolari, una scheda per categoria ([Genre]), tutte in ordine alfabetico, ricerca. Il paese si cambia da qui o dalle impostazioni ([RadioPrefs]).
- * Uscendo la radio continua. Una per riquadro, e sul telefono [PhoneRadioActivity].
+ * La pagina della radio via internet: sotto, la barra di quella che suona e i tre posti (radio, ricerca, preferite); toccando la
+ * barra si apre il lettore a tutta pagina con lo stile animato e l'equalizzatore. In «Radio» le popolari e una scheda per
+ * categoria ([Genre]), e con piu' nazioni la fila per passare dall'una all'altra.
+ * Uscendo la radio continua. Una per riquadro, e sul telefono [PhoneRadioActivity]. La stessa pagina e' in OpenRadioTuner.
  */
 open class CarRadioActivity : Activity() {
 
@@ -55,31 +61,36 @@ open class CarRadioActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
 
     private lateinit var root: FrameLayout
-    private val art by lazy { StationArt(this) }
-    private val name by lazy { TextView(this).apply { RadioUi.line(this, 19f, Color.WHITE, true); maxLines = 2 } }
-    private val song by lazy { TextView(this).apply { RadioUi.line(this, 15f, 0xFFC8D0DA.toInt()); maxLines = 2 } }
-    private lateinit var play: ImageView
-    private lateinit var rewind: ImageView
-    private lateinit var toLive: TextView
+    /** Quella che suona, nella barra in basso. */
+    private lateinit var bar: Playing
+    /** La pagina grande del lettore, finche' e' aperta: col disegno dello stile. */
+    private var full: Playing? = null
+    private var fx: RadioFxView? = null
     /** Con «Pausa e torna indietro» acceso ci sono due tasti in piu': cambiandolo si rifa' la pagina. */
     private var shifts = false
-    /** Lo stile di adesso e il suo disegno: cambiandolo si rifa' la pagina. */
+    /** Lo stile di adesso: cambiandolo si rifa' la pagina. */
     private var style = RadioStyle.all.first()
-    private lateinit var fx: RadioFxView
+    /** Radio, ricerca, preferite: in basso, o a sinistra dove e' largo. */
+    private val places = LinkedHashMap<Tab, TextView>()
     private val chips = LinkedHashMap<Tab, TextView>()
     private lateinit var tabs: LinearLayout
-    private lateinit var search: ImageView
     private lateinit var country: TextView
-    /** Ricerca e categorie, e sopra, con piu' di una nazione, le nazioni. */
+    /** Impostazioni e categorie, e sopra, con piu' di una nazione, le nazioni. */
     private lateinit var genreRow: LinearLayout
     private lateinit var nationRow: LinearLayout
     private lateinit var nations: LinearLayout
     private val flags = LinkedHashMap<String, TextView>()
     private lateinit var field: EditText
-    private lateinit var list: ListView
+    private lateinit var list: GridView
+    /** Popolari e categorie a schede, il resto a righe. */
+    private var cards: Boolean? = null
+    private var columns = 1
+    private var column = 0
     private lateinit var note: TextView
 
     private var tab = POPULAR
+    /** L'ultima scheda guardata in «Radio». */
+    private var home = POPULAR
     /** L'elenco del paese [countryShown], gia' diviso; null finche' non arriva. */
     private var lists: StationList? = null
     private var shown: List<Station> = emptyList()
@@ -107,14 +118,24 @@ open class CarRadioActivity : Activity() {
         tab = if (RadioPrefs.favorites(this).isEmpty()) POPULAR else FAVORITES
     }
 
+    /** Con lo schermo diviso di Android Auto la pagina sta nella parte che si vede ([CarPaneState.hiddenSides]). */
+    private val fitVisible: () -> Unit = {
+        if (!phone) CarPaneState.hidden(CarPaneState.displayIdOf(this)).let { (l, r) ->
+            if (root.paddingLeft != l || root.paddingRight != r) { root.setPadding(l, 0, r, 0); build() }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         Radio.addListener(changed)
+        CarPaneState.addListener(fitVisible)
+        fitVisible()
         if (wide != null) { lists = null; refresh(); load() } // dalla cache, o di nuovo se e' vecchio
     }
 
     override fun onStop() {
         Radio.removeListener(changed)
+        CarPaneState.removeListener(fitVisible)
         super.onStop()
     }
 
@@ -122,99 +143,218 @@ open class CarRadioActivity : Activity() {
 
     private fun build() {
         if (root.width == 0) return
-        val w = root.width / density
+        val w = (root.width - root.paddingLeft - root.paddingRight) / density
         val now = w >= WIDE_DP && w > root.height / density
-        if (now == wide) return
+        val fit = maxOf(2, ((w - if (now) RAIL_DP + 24 else 24) / if (large) 150 else 116).toInt())
+        if (now == wide && fit == columns) return
         wide = now
+        columns = fit
+        column = dp(((w - if (now) RAIL_DP + 24 else 24) / fit).toInt())
+        cards = null
         style = RadioStyle.tuner(this)
-        fx = RadioFxView(this, style)
-        play = RadioUi.button(this, R.drawable.ic_radio_play, R.string.radio_play, true, style.accent) { Radio.toggle() }
         shifts = RadioShift.enabled(this)
-        rewind = RadioUi.button(this, R.drawable.ic_radio_back30, R.string.radio_back30) { Radio.rewind() }
-        toLive = RadioUi.live(this, getString(R.string.radio_live), 15f) { Radio.goLive() }
+        val open = full != null
+        full = null
+        fx = null
         val text = if (::field.isInitialized) field.text.toString() else ""
-        for (v in listOf(art, name, song)) (v.parent as? ViewGroup)?.removeView(v)
         root.removeAllViews()
+        bar = Playing(false)
+        val pages = places(now)
+        val middle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(stations(text), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(miniPlayer(now), LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(8), dp(4), dp(8), dp(if (now) 8 else 2)) })
+        }
         root.addView(LinearLayout(this).apply {
             orientation = if (now) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), 0)
-            if (now) addView(playerTall(), LinearLayout.LayoutParams(dp((w * 0.32f).toInt().coerceIn(190, 300)), MATCH).apply { marginEnd = dp(14); bottomMargin = dp(10) })
-            else addView(playerFlat(), LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
-            addView(stations(text), if (now) LinearLayout.LayoutParams(0, MATCH, 1f) else LinearLayout.LayoutParams(MATCH, 0, 1f))
+            if (now) addView(pages, LinearLayout.LayoutParams(dp(RAIL_DP), MATCH))
+            addView(middle, if (now) LinearLayout.LayoutParams(0, MATCH, 1f) else LinearLayout.LayoutParams(MATCH, 0, 1f))
+            if (!now) addView(pages, LinearLayout.LayoutParams(MATCH, dp(if (large) 76 else 58)))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
+        if (open) openPlayer(false)
         refresh()
         load()
     }
 
-    private fun panel() = LinearLayout(this).apply {
-        background = if (style.id == "classic") GradientDrawable().apply { setColor(style.back); cornerRadius = dp(18).toFloat() }
-            else RadioFace.back(context, style)
-        setPadding(dp(12), dp(10), dp(12), dp(10))
-        if (style.spreads) { clipChildren = false; clipToPadding = false }
-    }
-
-    /** [side] in dp: larghi uguale quanto lo spazio (0) o quadrati di quella misura. [row]: con indietro e diretta, se ci sono. */
-    private fun controls(side: Int = 0, row: Boolean = false) = LinearLayout(this).apply {
+    /** I tre posti dell'app. */
+    private fun places(side: Boolean) = LinearLayout(this).apply {
+        orientation = if (side) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        fun add(v: View) = addView(v, (if (side == 0) LinearLayout.LayoutParams(0, dp(48), 1f) else LinearLayout.LayoutParams(dp(side), dp(side)))
-            .apply { marginStart = dp(3); marginEnd = dp(3) })
-        add(RadioUi.button(context, R.drawable.ic_radio_previous, R.string.radio_previous) { Radio.step(-1) })
-        add(play)
-        add(RadioUi.button(context, R.drawable.ic_radio_next, R.string.radio_next) { Radio.step(1) })
-        if (shifts && row) { add(rewind); addView(toLive, LinearLayout.LayoutParams(0, dp(if (side == 0) 48 else side), 1.9f).apply { marginStart = dp(3); marginEnd = dp(3) }) }
+        places.clear()
+        for ((t, icon, label) in listOf(Triple(HOME, R.drawable.ic_radio, R.string.radio_name), Triple(SEARCH, R.drawable.ic_search, R.string.radio_search), Triple(FAVORITES, R.drawable.ic_star, R.string.radio_favorites))) {
+            val v = TextView(context).apply {
+                RadioUi.line(this, if (large) 14f else 12f, Color.WHITE)
+                setText(label)
+                gravity = Gravity.CENTER
+                compoundDrawablePadding = dp(2)
+                setCompoundDrawablesWithIntrinsicBounds(null, context.getDrawable(icon)!!.mutate(), null, null)
+                setPadding(0, dp(if (large) 14 else 8), 0, dp(if (large) 12 else 6))
+                setOnClickListener { choose(if (t == HOME) home else t) }
+            }
+            places[t] = v
+            addView(v, if (side) LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6); bottomMargin = dp(6) } else LinearLayout.LayoutParams(0, MATCH, 1f))
+        }
     }
 
-    /** Dove i comandi sono stretti, indietro e diretta hanno la loro riga. */
-    private fun shiftRow() = LinearLayout(this).apply {
-        for ((v, much) in listOf(rewind to 1f, toLive to 2f)) addView(v, LinearLayout.LayoutParams(0, dp(44), much).apply { marginStart = dp(3); marginEnd = dp(3) })
+    /** Logo, nome, brano e comandi di quella che suona: nella barra o, [big], nella pagina grande. */
+    private inner class Playing(private val big: Boolean) {
+        val art = StationArt(this@CarRadioActivity)
+        val name = TextView(this@CarRadioActivity).apply { RadioUi.line(this, if (big) 24f else 15f, Color.WHITE, true); if (big) maxLines = 2 }
+        val song = TextView(this@CarRadioActivity).apply { RadioUi.line(this, if (big) 16f else 13f, 0xFFC8D0DA.toInt()); if (big) { minLines = 2; maxLines = 2 } }
+        val words = LinearLayout(this@CarRadioActivity).apply { orientation = LinearLayout.VERTICAL; addView(name); addView(song) }
+        val star = plain(R.drawable.ic_star_border, R.string.radio_star) { (Radio.station ?: RadioPrefs.last(this@CarRadioActivity))?.let { RadioPrefs.toggleFavorite(this@CarRadioActivity, it) } }
+        val previous = plain(R.drawable.ic_radio_previous, R.string.radio_previous) { Radio.step(-1) }
+        val next = plain(R.drawable.ic_radio_next, R.string.radio_next) { Radio.step(1) }
+        val play = RadioUi.button(this@CarRadioActivity, R.drawable.ic_radio_play, R.string.radio_play, true, style.accent) { Radio.toggle() }
+            .apply { background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(style.accent) }, null) }
+        val rewind = plain(R.drawable.ic_radio_back30, R.string.radio_back30) { Radio.rewind() }
+        val live = RadioUi.live(this@CarRadioActivity, getString(R.string.radio_live), 13f) { Radio.goLive() }
+
+        fun paint() {
+            val s = Radio.station ?: RadioPrefs.last(this@CarRadioActivity)
+            art.set(s)
+            name.text = s?.name ?: getString(R.string.radio_name)
+            song.text = if (s == null) getString(R.string.radio_pick) else RadioUi.status(this@CarRadioActivity)
+            if (!big) song.visibility = if (song.text.isEmpty()) View.GONE else View.VISIBLE
+            song.setTextColor(if (Radio.state == Radio.State.FAILED) 0xFFFFC45C.toInt() else 0xFFC8D0DA.toInt())
+            val fav = s != null && RadioPrefs.isFavorite(this@CarRadioActivity, s)
+            star.visibility = if (s == null) View.INVISIBLE else View.VISIBLE
+            star.setImageResource(if (fav) R.drawable.ic_star else R.drawable.ic_star_border)
+            star.setColorFilter(if (fav) style.accent else Color.WHITE)
+            RadioUi.playing(play)
+            rewind.isEnabled = Radio.canRewind
+            rewind.alpha = if (Radio.canRewind) 1f else 0.4f
+            RadioUi.live(live, Radio.lag() > 0, style.accent)
+        }
     }
 
-    private fun playerTall() = panel().apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        val side = minOf((root.height / density - if (shifts) 242 else 190).toInt(), 150).coerceAtLeast(56)
-        addView(fx, LinearLayout.LayoutParams(MATCH, dp(side)))
-        if (style.logo) {
-            name.gravity = Gravity.CENTER
-            song.gravity = Gravity.CENTER
-            addView(name, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
-            addView(song, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(2) })
-        } else addView(titled(44), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
-        addView(controls(), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(if (shifts) 10 else 12) })
-        if (shifts) addView(shiftRow(), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+    /** Un'icona senza fondo. */
+    private fun plain(icon: Int, label: Int, onClick: () -> Unit) = ImageView(this).apply {
+        setImageResource(icon)
+        contentDescription = getString(label)
+        scaleType = ImageView.ScaleType.CENTER
+        background = RippleDrawable(ColorStateList.valueOf(0x30FFFFFF), null, null)
+        setOnClickListener { onClick() }
     }
 
-    /** Logo piccolo, nome e brano su una riga. */
-    private fun titled(side: Int) = LinearLayout(this).apply {
+    private fun tint(part: Int, corner: Int) = GradientDrawable().apply {
+        fun mix(s: Int) = ((style.back shr s and 0xFF) * (100 - part) + (style.accent shr s and 0xFF) * part) / 100 shl s
+        setColor(0xFF000000.toInt() or mix(16) or mix(8) or mix(0))
+        cornerRadius = dp(corner).toFloat()
+    }
+
+    /** In auto si tocca guidando: dove c'e' posto i comandi sono piu' grandi. */
+    private val large get() = !phone && root.height / density >= LARGE_DP && (root.width - root.paddingLeft - root.paddingRight) / density >= 480
+
+    /** L'icona di [v], larga [icon] dentro un tasto di [side]. */
+    private fun sized(v: View, side: Int, icon: Int) {
+        if (v !is ImageView) return
+        v.scaleType = ImageView.ScaleType.FIT_CENTER
+        dp((side - icon) / 2).let { v.setPadding(it, it, it, it) }
+    }
+
+    private fun miniPlayer(roomy: Boolean) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        name.gravity = Gravity.START
-        song.gravity = Gravity.START
-        addView(art, LinearLayout.LayoutParams(dp(side), dp(side)))
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
-            addView(name)
-            addView(song)
-        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        background = tint(22, 12)
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        contentDescription = getString(R.string.radio_name)
+        setOnClickListener { openPlayer() }
+        val side = if (large) 60 else 44
+        fun add(v: View, more: Int = 0) { if (large) sized(v, side, 32); addView(v, LinearLayout.LayoutParams(dp(side + more), dp(side))) }
+        if (large) { bar.name.textSize = 18f; bar.song.textSize = 15f }
+        add(bar.art)
+        addView(bar.words, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12); marginEnd = dp(4) })
+        add(bar.star)
+        if (roomy) { if (shifts) add(bar.rewind); add(bar.previous, 4) }
+        add(bar.play)
+        if (roomy) { add(bar.next, 4); if (shifts) addView(bar.live, LinearLayout.LayoutParams(dp(if (large) 104 else 86), dp(if (large) 48 else 34)).apply { marginStart = dp(4) }) }
     }
 
-    private fun playerFlat() = panel().apply {
-        orientation = LinearLayout.VERTICAL
-        // Mezzo schermo dell'auto e' basso: tutto su una riga, il resto serve all'elenco.
-        val low = root.height / density < 500
-        val classic = style.id == "classic"
-        if (!low && !classic) addView(fx, LinearLayout.LayoutParams(MATCH, dp(120)).apply { bottomMargin = dp(10) })
-        addView(titled(52).apply {
-            // Mezzo schermo: il disegno al posto del logo, che si vede gia' nell'elenco; il resto e' per il nome.
-            if (low && !classic) { removeView(art); addView(fx, 0, LinearLayout.LayoutParams(dp(if (root.width / density < 480) 70 else 110), dp(52))) }
-            if (low && !shifts) addView(controls(44))
-        })
-        // Coi tasti in piu' i comandi hanno la loro riga, e nome e brano tutta la larghezza.
-        if (!low || shifts) addView(controls(row = true), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+    /** Il lettore a tutta pagina, col disegno dello stile che si muove. Si chiude con la freccia, indietro o scorrendo giu'. */
+    private fun openPlayer(slide: Boolean = true) {
+        if (full != null) return
+        hideKeyboard(field)
+        val p = Playing(true)
+        val side = wide == true
+        val drawing = RadioFxView(this, style)
+        val large = large
+        val part = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            if (side) gravity = Gravity.CENTER_VERTICAL
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(p.words, LinearLayout.LayoutParams(0, WRAP, 1f))
+                if (large) sized(p.star, 68, 36)
+                addView(p.star, dp(if (large) 68 else 52).let { LinearLayout.LayoutParams(it, it) })
+            }, LinearLayout.LayoutParams(MATCH, WRAP))
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER
+                fun add(v: View, size: Int) { if (large) sized(v, size, size / 2); addView(v, LinearLayout.LayoutParams(dp(size), dp(size)).apply { marginStart = dp(8); marginEnd = dp(8) }) }
+                if (large) { add(p.previous, 84); add(p.play, 100); add(p.next, 84) } else { add(p.previous, 56); add(p.play, 68); add(p.next, 56) }
+            }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(if (side) 8 else 18) })
+            fun row(vararg v: Pair<View, Float>) = addView(LinearLayout(context).apply {
+                for ((x, much) in v) addView(x, LinearLayout.LayoutParams(0, dp(if (large) 60 else 44), much).apply { marginStart = dp(4); marginEnd = dp(4) })
+            }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(if (large) 14 else if (side) 8 else 14) })
+            if (shifts) { p.rewind.background = chipShape(0x1CFFFFFF); row(p.rewind to 1f, p.live to 2f) }
+            fun soft(text: String, on: Boolean = false, onClick: () -> Unit) = TextView(context).apply {
+                RadioUi.line(this, if (large) 17f else 14f, if (on) style.accent else Color.WHITE)
+                this.text = text
+                gravity = Gravity.CENTER
+                setPadding(dp(10), 0, dp(10), 0)
+                background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), chipShape(0x1CFFFFFF), null)
+                setOnClickListener { onClick() }
+            }
+            val eq = soft(getString(R.string.radio_eq), RadioEq.on(context)) { EqDialog.show(this@CarRadioActivity, (root.paddingLeft - root.paddingRight) / 2) { equalized?.setTextColor(if (RadioEq.on(this@CarRadioActivity)) style.accent else Color.WHITE) } }
+            equalized = eq
+            row(eq to 1f, soft(style.label) { CardSettings.chooseRadioStyle(this@CarRadioActivity, true) { refresh() } } to 1f)
+        }
+        val page = object : LinearLayout(this) {
+            private val swipe = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+                override fun onFling(a: MotionEvent?, b: MotionEvent, vx: Float, vy: Float) = (vy > dp(500) && vy > Math.abs(vx)).also { if (it) closePlayer() }
+            })
+            override fun dispatchTouchEvent(e: MotionEvent): Boolean { swipe.onTouchEvent(e); return super.dispatchTouchEvent(e) }
+        }.apply {
+            isClickable = true // quello che sta sotto non riceve i tocchi
+            clipChildren = false
+            clipToPadding = false
+            background = RadioFace.back(context, style).apply { cornerRadius = 0f }
+            setPadding(dp(20), dp(6), dp(20), dp(18))
+            val close = plain(R.drawable.ic_down, R.string.radio_close) { closePlayer() }
+            if (side) {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(close, LinearLayout.LayoutParams(dp(48), dp(48)).apply { gravity = Gravity.TOP; marginEnd = dp(6) })
+                // Circa quadrato: in un riquadro alto il braccio del giradischi si allungherebbe troppo.
+                val wide = (root.width - root.paddingLeft - root.paddingRight - dp(118)) / 2.1f
+                addView(drawing, LinearLayout.LayoutParams(0, minOf(root.height - dp(36), (wide * 1.15f).toInt()), 1f).apply { topMargin = dp(12); marginEnd = dp(24) })
+                addView(part, LinearLayout.LayoutParams(0, MATCH, 1.1f))
+            } else {
+                orientation = LinearLayout.VERTICAL
+                addView(close, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
+                addView(drawing, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { topMargin = dp(8); bottomMargin = dp(20) })
+                addView(part, LinearLayout.LayoutParams(MATCH, WRAP))
+            }
+        }
+        full = p
+        fx = drawing
+        root.addView(page, FrameLayout.LayoutParams(MATCH, MATCH))
+        if (slide) { page.translationY = root.height.toFloat(); page.animate().translationY(0f).setDuration(220).start() }
+        refresh()
+    }
+    private var equalized: TextView? = null
+
+    private fun closePlayer() {
+        if (full == null) return
+        full = null
+        fx = null
+        equalized = null
+        val page = root.getChildAt(1) ?: return
+        page.animate().translationY(root.height.toFloat()).setDuration(180).withEndAction { root.removeView(page) }.start()
     }
 
     private fun stations(text: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(10), dp(12), 0)
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
         fun chip(label: String, onClick: () -> Unit) = TextView(context).apply {
             RadioUi.line(this, 15f, Color.WHITE)
@@ -224,14 +364,7 @@ open class CarRadioActivity : Activity() {
             setPadding(dp(14), 0, dp(14), 0)
             setOnClickListener { onClick() }
         }
-        // Ricerca e paese restano fermi a sinistra (a destra passa la freccia «Indietro»), le schede scorrono.
-        search = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER
-            setImageResource(R.drawable.ic_search)
-            contentDescription = getString(R.string.radio_search)
-            setOnClickListener { choose(SEARCH) }
-        }
-        row.addView(search, LinearLayout.LayoutParams(dp(46), dp(42)).apply { marginEnd = dp(6) })
+        // Il paese, che apre anche le impostazioni, resta fermo a sinistra (a destra passa la freccia «Indietro»), le schede scorrono.
         genreRow = row
         country = chip("") { CardSettings.chooseRadioCountry(this@CarRadioActivity, tuner = true) { lists = null; load() } }
         country.background = chipShape(0xFF1C222B.toInt())
@@ -282,12 +415,11 @@ open class CarRadioActivity : Activity() {
             setPadding(dp(16), dp(24), dp(16), dp(24))
         }
         addView(note, LinearLayout.LayoutParams(MATCH, WRAP))
-        list = ListView(context).apply {
-            divider = ColorDrawable(0x14FFFFFF)
-            dividerHeight = maxOf(1, dp(1))
+        list = GridView(context).apply {
+            stretchMode = GridView.STRETCH_COLUMN_WIDTH
+            selector = ColorDrawable(0x18FFFFFF)
             clipToPadding = false
             setPadding(0, 0, 0, dp(10))
-            adapter = this@CarRadioActivity.adapter
             setOnItemClickListener { _, _, i, _ -> shown.getOrNull(i)?.let { hideKeyboard(this); Radio.play(it, shown) } }
         }
         addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
@@ -304,7 +436,7 @@ open class CarRadioActivity : Activity() {
         val home = if (many) nationRow else genreRow
         if (country.parent !== home) {
             (country.parent as? ViewGroup)?.removeView(country)
-            home.addView(country, if (many) 0 else 1)
+            home.addView(country, 0)
         }
         if (codes != flags.keys.toList()) {
             flags.clear()
@@ -323,7 +455,7 @@ open class CarRadioActivity : Activity() {
 
     /** Le schede fisse e, con l'elenco, le categorie che hanno qualcosa. */
     private fun fillTabs() {
-        val wanted = listOf(FAVORITES, POPULAR) + lists?.byGenre?.keys.orEmpty().map { Tab(it.label, it) } + ALL +
+        val wanted = listOf(POPULAR) + lists?.byGenre?.keys.orEmpty().map { Tab(it.label, it) } + ALL +
             listOf(MUTE).filter { lists?.all?.any(RadioHealth::muted) == true }
         if (tabs.childCount > 0 && wanted == chips.keys.toList()) return
         chips.clear()
@@ -339,8 +471,15 @@ open class CarRadioActivity : Activity() {
             c.background = chipShape(if (t == tab) style.accent else 0xFF262E39.toInt())
             c.setTextColor(if (t == tab) INK else Color.WHITE)
         }
-        search.background = chipShape(if (tab == SEARCH) style.accent else 0xFF262E39.toInt())
-        search.setColorFilter(if (tab == SEARCH) INK else Color.WHITE)
+        val here = if (tab == SEARCH || tab == FAVORITES) tab else HOME
+        for ((t, v) in places) {
+            val color = if (t == here) Color.WHITE else RadioUi.MUTED
+            v.setTextColor(color)
+            v.compoundDrawables[1]?.setTint(if (t == here) style.accent else color)
+        }
+        // Le schede servono solo a sfogliare; ricerca e preferite sono pagine loro.
+        genreRow.visibility = if (here == HOME) View.VISIBLE else View.GONE
+        nationRow.visibility = if (here == HOME && flags.size > 1) View.VISIBLE else View.GONE
         chips[tab]?.let { c -> c.post { c.requestRectangleOnScreen(android.graphics.Rect(-dp(40), 0, c.width + dp(40), c.height)) } }
     }
 
@@ -350,6 +489,7 @@ open class CarRadioActivity : Activity() {
 
     private fun choose(t: Tab) {
         tab = t
+        if (t != SEARCH && t != FAVORITES) home = t
         shown = emptyList()
         load()
         if (t == SEARCH) {
@@ -389,7 +529,7 @@ open class CarRadioActivity : Activity() {
 
     private fun fill(l: StationList, n: Int) {
         // Cambiando paese la categoria puo' non esserci piu'.
-        if (tab.genre != null && tab.genre !in l.byGenre || tab == MUTE && l.all.none(RadioHealth::muted)) tab = POPULAR
+        if (tab.genre != null && tab.genre !in l.byGenre || tab == MUTE && l.all.none(RadioHealth::muted)) { tab = POPULAR; home = POPULAR }
         fillTabs()
         paintTabs()
         field.hint = getString(R.string.radio_search_hint, l.all.size)
@@ -416,7 +556,12 @@ open class CarRadioActivity : Activity() {
         note.setOnClickListener(if (message == R.string.radio_no_list) View.OnClickListener { load() } else null)
         note.isClickable = message == R.string.radio_no_list
         list.visibility = if (message == null) View.VISIBLE else View.GONE
-        adapter.notifyDataSetChanged()
+        val asCards = tab == POPULAR || tab.genre != null
+        if (asCards != cards) {
+            cards = asCards
+            list.numColumns = if (asCards) columns else 1
+            list.adapter = adapter // le viste di prima hanno l'altra forma
+        } else adapter.notifyDataSetChanged()
         if (top) list.setSelection(0)
     }
 
@@ -424,16 +569,10 @@ open class CarRadioActivity : Activity() {
     private fun refresh() {
         if (wide == null) return
         if (RadioStyle.tuner(this).id != style.id || RadioShift.enabled(this) != shifts) { wide = null; return build() }
+        bar.paint()
+        full?.paint()
         val s = Radio.station ?: RadioPrefs.last(this)
-        art.set(s)
-        fx.set(s, Radio.state == Radio.State.PLAYING, if (s == null) "" else RadioUi.status(this))
-        name.text = s?.name ?: getString(R.string.radio_name)
-        song.text = if (s == null) getString(R.string.radio_pick) else RadioUi.status(this)
-        song.setTextColor(if (Radio.state == Radio.State.FAILED) FuelView.AMBER else 0xFFC8D0DA.toInt())
-        RadioUi.playing(play)
-        rewind.isEnabled = Radio.canRewind
-        rewind.alpha = if (Radio.canRewind) 1f else 0.4f
-        RadioUi.live(toLive, Radio.lag() > 0, style.accent)
+        fx?.set(s, Radio.state == Radio.State.PLAYING, if (s == null) "" else RadioUi.status(this))
         paintCountry()
         if (tab == FAVORITES || countryShown != RadioPrefs.country(this) || flags.keys.toList() != RadioPrefs.countries(this)) load() else { fillTabs(); paintTabs(); adapter.notifyDataSetChanged() }
     }
@@ -443,17 +582,28 @@ open class CarRadioActivity : Activity() {
         val name = TextView(this@CarRadioActivity).apply { RadioUi.line(this, 17f, Color.WHITE) }
         val sub = TextView(this@CarRadioActivity).apply { RadioUi.line(this, 13f, RadioUi.MUTED) }
         val star = ImageView(this@CarRadioActivity).apply { scaleType = ImageView.ScaleType.CENTER; contentDescription = getString(R.string.radio_star) }
-        val view = LinearLayout(this@CarRadioActivity).apply {
+        private fun words() = LinearLayout(this@CarRadioActivity).apply { orientation = LinearLayout.VERTICAL; addView(name); addView(sub) }
+        val view: ViewGroup = if (cards == true) LinearLayout(this@CarRadioActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            setPadding(dp(5), dp(5), dp(5), dp(8))
+            name.textSize = if (large) 17f else 14f
+            sub.textSize = if (large) 14f else 12f
+            addView(FrameLayout(context).apply {
+                addView(art, FrameLayout.LayoutParams(MATCH, MATCH))
+                star.background = InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x99000000.toInt()) }, dp(6))
+                star.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                star.setPadding(dp(11), dp(11), dp(11), dp(11))
+                addView(star, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP or Gravity.END))
+            }, LinearLayout.LayoutParams(MATCH, column - dp(10)))
+            addView(words(), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6) })
+        } else LinearLayout(this@CarRadioActivity).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(62)
             // Senza, la stella si prenderebbe il tocco su tutta la riga.
             descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             addView(art, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginStart = dp(4) })
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(name)
-                addView(sub)
-            }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12) })
+            addView(words(), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12) })
             addView(star, LinearLayout.LayoutParams(dp(60), dp(60)))
         }
     }
@@ -495,7 +645,7 @@ open class CarRadioActivity : Activity() {
     }
 
     @Deprecated("Activity.onBackPressed")
-    override fun onBackPressed() = close("Indietro")
+    override fun onBackPressed() { if (full != null) closePlayer() else close("Indietro") }
 
     private fun close(why: String) {
         Diag.log("Pagina Radio: chiudo ($why)")
@@ -511,12 +661,17 @@ open class CarRadioActivity : Activity() {
     }
 
     companion object {
-        /** Da questa larghezza i comandi stanno accanto all'elenco. */
+        /** Da questa larghezza i tre posti stanno a sinistra e la barra ha tutti i comandi. */
         private const val WIDE_DP = 520
+        /** Da questa altezza, in auto, i comandi sono grandi. */
+        private const val LARGE_DP = 480
+        private const val RAIL_DP = 84
         private const val INK = 0xFF1A1016.toInt()
         private val FAVORITES = Tab(R.string.radio_favorites)
         private val POPULAR = Tab(R.string.radio_popular)
         private val ALL = Tab(R.string.radio_all)
+        /** Solo per il tasto in basso: vale l'ultima scheda guardata. */
+        private val HOME = Tab(R.string.radio_name)
         private val MUTE = Tab(R.string.radio_mute)
         private val SEARCH = Tab(R.string.radio_search)
         private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT

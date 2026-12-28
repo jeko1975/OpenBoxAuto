@@ -56,7 +56,7 @@
     <string name="radio_check_text">All %1$d stations of %2$s are opened one after another, with no sound. It takes a few minutes and about %3$d MB: better on Wi-Fi. Those that don’t play stay in the list, dimmed, with the date.</string>
     <string name="radio_s_classic">Classic</string>
     <string name="radio_s_classic_hint">Large logo, clean and easy to read</string>
-    <string name="radio_s_bars">Equalizer</string>
+    <string name="radio_s_bars">Sound bars</string>
     <string name="radio_s_bars_hint">Bars that follow the sound</string>
     <string name="radio_s_waves">Radio waves</string>
     <string name="radio_s_waves_hint">Circles spreading from the logo</string>
@@ -99,4 +99,10 @@ Counted as received: listening, station test, lists and logos.</string>
     <string name="radio_back30">Back 30 seconds</string>
     <string name="radio_live">Live</string>
     <string name="radio_held">Resume from here</string>
+    <string name="radio_eq">Equalizer</string>
+    <string name="radio_eq_flat">Flat</string>
+    <string name="radio_eq_bass">More bass</string>
+    <string name="radio_eq_treble">More treble</string>
+    <string name="radio_eq_voice">Clear voices</string>
+    <string name="radio_close">Close</string>
 </resources>

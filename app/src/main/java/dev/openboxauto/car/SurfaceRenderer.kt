@@ -961,6 +961,23 @@ class SurfaceRenderer(
         keyboard.setVisibleArea(visibleArea)
         anchorY = visibleArea.exactCenterY()
         touch.setAnchor(visibleArea.exactCenterX(), anchorY)
+        visible = Rect(visibleArea)
+        CarPaneState.hiddenSides = ::hiddenSides
+        CarPaneState.changed()
+    }
+    @Volatile private var visible: Rect? = null
+
+    /** Vedi [CarPaneState.hiddenSides]. I pochi pixel del bordo di Android Auto non contano. */
+    private fun hiddenSides(displayId: Int): Pair<Int, Int> {
+        val c = compositor ?: return 0 to 0
+        val area = visible ?: return 0 to 0
+        val pane = (0 until c.paneCount()).firstOrNull { c.displayId(it) == displayId } ?: return 0 to 0
+        val end = c.toPaneX(pane, width.toFloat())
+        val left = c.toPaneX(pane, area.left.toFloat())
+        val right = end - c.toPaneX(pane, area.right.toFloat())
+        if (end - left - right < end / 4) return 0 to 0 // riquadro coperto quasi tutto: niente da salvare
+        fun px(v: Float) = if (v < width / 6f) 0 else (v * c.displayScale()).toInt()
+        return px(left) to px(right)
     }
 
     override fun onStableAreaChanged(stableArea: Rect) {

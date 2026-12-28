@@ -702,7 +702,7 @@ object CardSettings {
     }
 
     /** Uno dei dodici stili della radio, per la pagina ([tuner]) o per la scheda. */
-    private fun chooseRadioStyle(a: Activity, tuner: Boolean, onChosen: () -> Unit) {
+    fun chooseRadioStyle(a: Activity, tuner: Boolean, onChosen: () -> Unit) {
         val styles = RadioStyle.all
         val now = if (tuner) RadioStyle.tuner(a) else RadioStyle.card(a)
         chooseStyle(a, if (tuner) R.string.radio_set_tuner else R.string.radio_set_card, styles.map { it.label to it.hint }, styles.indexOf(now),
@@ -737,6 +737,7 @@ object CardSettings {
             rows += "${a.getString(R.string.radio_set_size)}: ${WidgetPrefs.sizeLabel(RadioSize.get(a))}" to { chooseRadioSize(a, onChosen) }
         }
         rows += "${a.getString(R.string.radio_set_tuner)}: ${RadioStyle.tuner(a).label}" to { chooseRadioStyle(a, true, onChosen) }
+        rows += a.getString(R.string.radio_eq) to { dev.openboxauto.car.EqDialog.show(a) }
         rows += a.getString(R.string.radio_listen) to { chooseRadioListening(a) }
         rows += a.getString(R.string.radio_country) to { chooseCountries(a, onChosen) }
         rows += (a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: "")) to {

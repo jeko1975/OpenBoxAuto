@@ -56,7 +56,7 @@
     <string name="radio_check_text">Apro una dopo l’altra le %1$d stazioni di %2$s, senza audio. Ci vogliono alcuni minuti e circa %3$d MB: meglio col Wi-Fi. Quelle che non suonano restano in elenco, spente, con la data.</string>
     <string name="radio_s_classic">Classico</string>
     <string name="radio_s_classic_hint">Logo grande, pulito e leggibile</string>
-    <string name="radio_s_bars">Equalizzatore</string>
+    <string name="radio_s_bars">Barre del suono</string>
     <string name="radio_s_bars_hint">Barre che seguono l’audio</string>
     <string name="radio_s_waves">Onde radio</string>
     <string name="radio_s_waves_hint">Cerchi che partono dal logo</string>
@@ -99,4 +99,10 @@ Sono i byte ricevuti davvero: ascolto, prova delle stazioni, elenchi e loghi.</s
     <string name="radio_back30">Indietro di 30 secondi</string>
     <string name="radio_live">In diretta</string>
     <string name="radio_held">Riprendi da qui</string>
+    <string name="radio_eq">Equalizzatore</string>
+    <string name="radio_eq_flat">Neutro</string>
+    <string name="radio_eq_bass">Più bassi</string>
+    <string name="radio_eq_treble">Più acuti</string>
+    <string name="radio_eq_voice">Voci chiare</string>
+    <string name="radio_close">Chiudi</string>
 </resources>

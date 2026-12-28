@@ -363,7 +363,7 @@ object Radio {
     private class WithBeat(context: Context) : DefaultRenderersFactory(context) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
             DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(arrayOf(TeeAudioProcessor(RadioBeat))).build()
+                .setAudioProcessors(arrayOf(TeeAudioProcessor(RadioBeat), EqProcessor { RadioEq.gains(context) })).build()
     }
 
     private fun connect() {

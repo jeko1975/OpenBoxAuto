@@ -44,6 +44,14 @@ object CarPaneState {
 
     fun dashboard(displayId: Int): CarDashboardActivity? = dashboards[displayId]?.get()
 
+    /**
+     * Quanti pixel del display restano nascosti a sinistra e a destra quando Android Auto affianca un'altra app: la
+     * superficie resta larga come tutto lo schermo e cambia solo l'area visibile. Lo sa [SurfaceRenderer].
+     */
+    @Volatile var hiddenSides: ((Int) -> Pair<Int, Int>)? = null
+
+    fun hidden(displayId: Int): Pair<Int, Int> = hiddenSides?.invoke(displayId) ?: (0 to 0)
+
     /** Qualcosa e' cambiato (riquadro, modifica): pulsanti da ridisegnare. */
     fun changed() {
         main.post { listeners.forEach { it() } }

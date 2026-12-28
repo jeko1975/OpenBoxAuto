@@ -56,7 +56,7 @@
     <string name="radio_check_text">Alle %1$d Sender (%2$s) werden nacheinander ohne Ton geöffnet. Das dauert einige Minuten und braucht etwa %3$d MB: am besten im WLAN. Sender, die nicht laufen, bleiben abgeblendet mit Datum in der Liste.</string>
     <string name="radio_s_classic">Klassisch</string>
     <string name="radio_s_classic_hint">Großes Logo, klar und gut lesbar</string>
-    <string name="radio_s_bars">Equalizer</string>
+    <string name="radio_s_bars">Klangbalken</string>
     <string name="radio_s_bars_hint">Balken folgen dem Ton</string>
     <string name="radio_s_waves">Funkwellen</string>
     <string name="radio_s_waves_hint">Kreise gehen vom Logo aus</string>
@@ -99,4 +99,10 @@ Tatsächlich empfangen: Hören, Sendertest, Listen und Logos.</string>
     <string name="radio_back30">30 Sekunden zurück</string>
     <string name="radio_live">Live</string>
     <string name="radio_held">Hier weiterhören</string>
+    <string name="radio_eq">Equalizer</string>
+    <string name="radio_eq_flat">Neutral</string>
+    <string name="radio_eq_bass">Mehr Bass</string>
+    <string name="radio_eq_treble">Mehr Höhen</string>
+    <string name="radio_eq_voice">Klare Stimmen</string>
+    <string name="radio_close">Schließen</string>
 </resources>

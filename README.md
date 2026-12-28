@@ -81,7 +81,7 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 | **OBD dashboard, classic** | **OBD dashboard, digital** |
 | ![Full-screen OBD dashboard with rev counter and speedometer](docs/screenshots/obd-dashboard.png) | ![Digital OBD dashboard](docs/screenshots/obd-digital.png) |
 | **OBD values, trouble codes and functions** | |
-| ![OBD values and explained trouble codes: stored, pending, permanent](docs/screenshots/obd-codes.png) | |
+| ![OBD values and explained trouble codes: stored, pending, permanent](docs/screenshots/obd-codes.png) | ![Radio player with the turntable style, large controls and the Equalizer button](docs/screenshots/radio.png) |
 
 The OBD screens use the built-in ELM327 simulator. On the phone:
 
@@ -146,7 +146,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   you can also update the lists (otherwise once a week). Logos come from the list or, where it has none, from the station's own website: on Wi-Fi
   they are downloaded by themselves after the list, otherwise as you see them. «Test stations» opens them all without sound: those that don't
   play stay in the list, dimmed, with the date, and a tap tries them again. Twelve animated styles, chosen separately for the card and for the
-  page with live previews: equalizer, radio waves, vintage dial, magic eye, VU meter, turntable, cassette, 80s stereo, neon, oscilloscope,
+  page with live previews: sound bars, radio waves, vintage dial, magic eye, VU meter, turntable, cassette, 80s stereo, neon, oscilloscope,
   K.I.T.T. They move with the sound being played (not the microphone) and stop when it is paused. The card comes in four sizes: the larger it
   is, the more favorites it shows. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
   favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
@@ -154,6 +154,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   nothing else is playing;
   with a weak network it can switch to a lighter version of the same station, when the list has one, and says so. The menu also shows the
   data used by the radio today and this month.
+  The page shows the stations as large logo cards, with Radio, Search and Favorites beside or below them and what is playing in a bar at the
+  bottom: tap it for the full player, with the animated style, big controls and a seven-band equalizer (ready-made settings or your own
+  curve). Beside another Android Auto app the page stays within the part you can see.
   A pause can keep your place: you can go back 30 seconds at a time, up to 5 minutes, then return to live. That sound stays in memory only
   and is gone when you change station or stop: nothing is recorded, and a pause downloads for 5 minutes at most.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from

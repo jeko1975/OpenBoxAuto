@@ -2712,6 +2712,16 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         non si mostrano. Visto il 27/12 sul Realme con posti finti: Kiruna (notte polare), Antartide (sole di mezzanotte) e Roma, dove restano.
     - **0.34.1** (28/12/2026; video di YouTube grande quando il riquadro si allarga, riquadro fermo su Android 17, titoli della radio puliti;
       provata sul Pixel col DHU e la radio sul Realme, non ancora in auto): i dettagli sono qui sopra e in `bug_risolti.md`.
+    - **Dopo la 0.34.1** (28/12/2026; provata sul Realme col DHU, non ancora in auto):
+      - **Pagina Radio nuova**, la stessa di OpenRadioTuner (`CarRadioActivity.kt`, `EqDialog.kt`, `EqView.kt`): stazioni a schede col logo
+        grande, «Radio», «Cerca» e «Preferite» di lato (sotto, dove e' stretto) e in basso la barra di quella che suona; toccandola si apre
+        il lettore grande con lo stile animato. In auto, da 480 dp di altezza, comandi e schede sono piu' grandi che sul telefono.
+      - **Equalizzatore** (`RadioEq.kt`) a sette bande, dal lettore o dalle impostazioni della radio: preselezioni o curva libera, si sente
+        subito. Neutro di base: il suono passa intatto. Lo stile «Equalizzatore» ora si chiama «Barre del suono».
+      - **Schermo diviso di Android Auto**: la superficie resta larga come tutto lo schermo e cambia solo l'area visibile; la pagina Radio
+        ora sta li' dentro (`CarPaneState.hiddenSides`). Cruscotto e tastiera no: a destra restano tagliati, come prima.
+      - **Provato**: schermo intero, diviso di Android Auto, due riquadri, telefono in verticale, ricerca, lettore, giradischi,
+        equalizzatore. **Non provati**: in auto, l'effetto dell'equalizzatore a orecchio, il Pixel.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

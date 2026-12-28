@@ -163,7 +163,7 @@ class StationArt(context: Context, private val fake: Boolean = false) : View(con
         val m = if (ring != 0) side * 0.08f else 0f
         rect.set((width - side) / 2 + m, (height - side) / 2 + m, (width + side) / 2 - m, (height + side) / 2 - m)
         paint.style = Paint.Style.FILL
-        paint(c, rect, if (round) side else side * 0.2f, logo, station, paint)
+        paint(c, rect, if (round) side else minOf(side * 0.2f, 12 * resources.displayMetrics.density), logo, station, paint)
         if (station == null) {
             val i = (side * 0.24f).toInt()
             context.getDrawable(R.drawable.ic_radio)?.apply { setBounds(i, i, width - i, height - i); setTint(RadioCard.ACCENT); draw(c) }
