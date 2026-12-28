@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-28 — Riquadro schiacciato in una parte dello schermo dopo un cambio di misura (commit e469415)
+
+- **Sintomo**: passando da schermo diviso a intero, a volte il contenuto restava stretto nella larghezza di prima, col nero accanto.
+  Trovato provando la barra dei comandi, non segnalato; poteva succedere anche con «Dividi/Intero» e col dock.
+- **Causa**: `resizeDisplay` stacca la superficie per 80 ms; a sistema occupato stacco e riaggancio si fondono e SurfaceFlinger tiene la
+  vecchia area (`destinationClip` in `dumpsys SurfaceFlinger`).
+- **Correzione**: 150 ms dopo ogni cambio `OpenBoxService.check` legge l'area (`Projection.stale`) e, se e' vecchia, riaggancia la
+  superficie con pause di 200, 400, 800 ms.
+- **Prova**: `ProjectionTest`; Realme (Android 11): 54 cambi, 4 volte il difetto, riparato sempre al primo tentativo. Il formato di
+  Android 12 e successivi e' letto dal Pixel, ma la riparazione li' non e' provata.
+
 ## 2026-12-28 — Schermo diviso di Android Auto: cruscotto e tastiera tagliati a destra (commit 7417cfc)
 
 - **Sintomo**: con un'altra app affiancata da Android Auto, le schede e i tasti di destra finivano sotto l'altra app.
@@ -7,7 +18,7 @@
 - **Correzione**: il cruscotto prende i margini da `CarPaneState.hidden` e ricalcola colonne e barra dei Preferiti sulla larghezza che
   resta (`CarDashboardActivity.fit`); la tastiera sta in `KeyPad.span`. Lo sfondo resta su tutto il display.
 - **Prova**: `KeyPadTest`; Realme col DHU: diviso all'avvio e in diretta, tasti di destra, ritorno a schermo intero con la tastiera aperta,
-  due riquadri. Non provato in auto. La barra dei comandi a destra resta coperta finche' lo schermo e' diviso.
+  due riquadri. Non provato in auto. La barra dei comandi e' stata spostata dopo (dopo la 0.35.1).
 
 ## 2026-12-28 — Android 17: riquadro fermo sull'immagine vecchia passando a «Intero» (commit 6e03d0a)
 - **Sintomo**: sul Pixel 7, passando da schermo diviso a «Intero» con YouTube aperto, a volte (2 su 3) il riquadro

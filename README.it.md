@@ -2725,6 +2725,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
     - **0.35.1** (28/12/2026; cruscotto e tastiera nello schermo diviso di Android Auto; provato sul Realme col DHU, non ancora in auto):
       - **Schermo diviso di Android Auto**: anche cruscotto e tastiera stanno nella parte che si vede e si riallargano da soli a schermo
         intero. La barra dei comandi a destra (Home, App, Dividi...) resta coperta finche' lo schermo e' diviso.
+    - **Dopo la 0.35.1** (28/12/2026; provato sul Realme col DHU, non ancora in auto):
+      - **Barra dei comandi nello schermo diviso di Android Auto**: sta nella parte che si vede. Fissa (dock): i riquadri finiscono prima
+        dell'altra app (`SurfaceRenderer.paneReserve`), quindi anche YouTube e le altre app si vedono intere. A scomparsa: si sposta la
+        linguetta e i riquadri restano larghi come prima.
+      - **Riquadro schiacciato dopo un cambio di misura**: il servizio se ne accorge e lo ripara (`bug_risolti.md`).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
