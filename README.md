@@ -80,7 +80,7 @@ Taken on Google's Desktop Head Unit (800x480) with the phone in Italian; persona
 | ![Dashboard with the Favorites card as a vertical bar on the left and the other cards beside it](docs/screenshots/favorites-bar-left.png) | ![Dashboard with the Favorites card three cells tall, 12 apps in three rows](docs/screenshots/favorites-3x-vertical.png) |
 | **OBD dashboard, classic** | **OBD dashboard, digital** |
 | ![Full-screen OBD dashboard with rev counter and speedometer](docs/screenshots/obd-dashboard.png) | ![Digital OBD dashboard](docs/screenshots/obd-digital.png) |
-| **OBD values, trouble codes and functions** | |
+| **OBD values, trouble codes and functions** | **Internet radio: full player with the turntable style** |
 | ![OBD values and explained trouble codes: stored, pending, permanent](docs/screenshots/obd-codes.png) | ![Radio player with the turntable style, large controls and the Equalizer button](docs/screenshots/radio.png) |
 
 The OBD screens use the built-in ELM327 simulator. On the phone:
