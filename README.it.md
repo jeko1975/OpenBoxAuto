@@ -58,7 +58,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1 e della 0.34.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0 e della 0.34.1 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2710,6 +2710,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         scorre), questa versione sul Realme.
       - **Meteo: niente piu' «Alba 00:00» e «Tramonto 00:00»** dove il sole non sorge o non tramonta (oltre i circoli polari): le due voci
         non si mostrano. Visto il 27/12 sul Realme con posti finti: Kiruna (notte polare), Antartide (sole di mezzanotte) e Roma, dove restano.
+    - **0.34.1** (28/12/2026; video di YouTube grande quando il riquadro si allarga, riquadro fermo su Android 17, titoli della radio puliti;
+      provata sul Pixel col DHU e la radio sul Realme, non ancora in auto): i dettagli sono qui sopra e in `bug_risolti.md`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe
