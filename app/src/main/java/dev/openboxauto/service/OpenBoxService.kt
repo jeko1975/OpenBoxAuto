@@ -237,6 +237,10 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     override fun resizeDisplay(displayId: Int, width: Int, height: Int, dpi: Int) {
         val vd = synchronized(displays) { displays[displayId] } ?: return
+        synchronized(vd) { resize(vd, displayId, width, height, dpi) }
+    }
+
+    private fun resize(vd: VirtualDisplay, displayId: Int, width: Int, height: Int, dpi: Int) {
         val old = vd.display?.let { d -> android.graphics.Point().also { d.getRealSize(it) } }
         vd.resize(width, height, dpi)
         // Cambia solo la densita' (zoom, riquadri grandi): l'area non cambia, niente stacco.
@@ -251,14 +255,41 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         // area: il contenuto resta schiacciato (stesso trucco di scrcpy).
         // Lo stacco e il riaggancio vanno in due passaggi distinti del DisplayManager,
         // altrimenti vengono fusi e SurfaceFlinger tiene la vecchia area.
+        reattach(vd, width, height, 80)
+        Log.i(TAG, "display $displayId ridimensionato a ${width}x$height")
+        checks.execute { check(vd, displayId, width, height) }
+    }
+
+    private fun reattach(vd: VirtualDisplay, width: Int, height: Int, gapMs: Int) {
         val surface = vd.surface
-        if (Build.VERSION.SDK_INT >= 34) resurface(vd, surface, width, height)
+        if (Build.VERSION.SDK_INT >= 34) resurface(vd, surface, width, height, gapMs)
         else {
             vd.surface = null
-            Thread.sleep(80)
+            Thread.sleep(gapMs.toLong())
             vd.surface = surface
         }
-        Log.i(TAG, "display $displayId ridimensionato a ${width}x$height")
+    }
+
+    private val checks = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "misure").apply { isDaemon = true } }
+
+    /**
+     * A sistema occupato lo stacco e il riaggancio si fondono lo stesso e il contenuto resta schiacciato nell'area di
+     * prima (Realme, 28/12/2026): si guarda dove disegna SurfaceFlinger e, se serve, si rifa' con piu' calma.
+     */
+    private fun check(vd: VirtualDisplay, displayId: Int, width: Int, height: Int) {
+        for (gap in intArrayOf(200, 400, 800)) {
+            Thread.sleep(150)
+            synchronized(vd) {
+                if (synchronized(displays) { displays[displayId] } !== vd) return
+                val now = android.graphics.Point().also { vd.display?.getRealSize(it) }
+                // Ridimensionato di nuovo (se ne occupa il controllo dopo), o app ruotata: lati scambiati.
+                if (setOf(now.x, now.y) != setOf(width, height)) return
+                val stale = runCatching { dumpsys("SurfaceFlinger") { Projection.stale(it, displayId, width, height) } }.getOrNull()
+                if (stale != true) return
+                Log.w(TAG, "display $displayId: disegnato nell'area di prima, riaggancio la superficie ($gap ms)")
+                reattach(vd, width, height, gap)
+            }
+        }
     }
 
     /**
@@ -267,7 +298,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
      * riaccensione: l'app gira ma non si disegna piu' («0 Layers» in dumpsys SurfaceFlinger) e il riquadro resta fermo
      * sull'immagine vecchia, tagliata o stirata (Pixel 7, 28/12/2026, 2 volte su 3 passando a «Intero» con YouTube).
      */
-    private fun resurface(vd: VirtualDisplay, surface: android.view.Surface?, width: Int, height: Int) {
+    private fun resurface(vd: VirtualDisplay, surface: android.view.Surface?, width: Int, height: Int, gapMs: Int) {
         val reader = android.media.ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 3)
         // I fotogrammi si buttano subito: con la coda piena SurfaceFlinger aspetterebbe.
         fun drain(ms: Int) = repeat(ms / 10) {
@@ -276,7 +307,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         }
         try {
             vd.surface = reader.surface
-            drain(80)
+            drain(gapMs)
         } finally {
             vd.surface = surface
             drain(40)
