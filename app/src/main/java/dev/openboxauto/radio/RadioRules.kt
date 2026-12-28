@@ -109,11 +109,14 @@ internal object RadioRules {
         return list[Math.floorMod(i + step, list.size)].takeIf { it.id != current?.id }
     }
 
-    /** Il brano in onda come lo manda la radio, ripulito: certe mandano codici della regia (`text="..."`) o solo un trattino. */
+    /** Il brano in onda come lo manda la radio, ripulito: certe mandano codici della regia o solo un trattino.
+     * `text="..."`; `titolo~artista~album~anno~codici…` (105, Virgin, Monte Carlo, R101); `Song*titolo*artista*anno*codice` (RDS). */
     fun song(raw: String?): String {
         if (raw == null) return ""
-        val t = Regex("text=\"([^\"]*)\"").find(raw)?.groupValues?.get(1) ?: raw
-        return t.replace(Regex("""\s+"""), " ").trim().trim('-', '~', '*', '|').trim().take(200)
+        var t = Regex("text=\"([^\"]*)\"").find(raw)?.groupValues?.get(1) ?: raw
+        val parts = if (t.count { it == '~' } > 1) t.split('~') else if (t.count { it == '*' } > 2) t.split('*').drop(1) else null
+        if (parts != null) t = parts.take(2).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" - ")
+        return t.replace(Regex("""\s*\{[^}]*\}?\s*$"""), "").replace(Regex("""\s+"""), " ").trim().trim('-', '~', '*', '|').trim().take(200)
     }
 
     /** Attesa prima del tentativo [n] (da 1): 1, 2, 4, 8 e poi 15 secondi. */

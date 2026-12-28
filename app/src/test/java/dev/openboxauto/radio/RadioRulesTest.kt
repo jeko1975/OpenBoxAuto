@@ -67,6 +67,10 @@ class RadioRulesTest {
         assertEquals("L'Artista - Un titolo", RadioRules.song(" L'Artista -  Un titolo "))
         assertEquals("", RadioRules.song(" - "))
         assertEquals("", RadioRules.song(null))
+        assertEquals("Via - Claudio Baglioni", RadioRules.song("Via~Claudio Baglioni~~1981~~311~2026-12-28T07:45:38~Radio~225.96~318a5c87"))
+        assertEquals("Radio Disco", RadioRules.song("Radio Disco~~~~~6~2026"))
+        assertEquals("BETTE DAVIS EYES - KIM CARNES", RadioRules.song("Song*BETTE DAVIS EYES*KIM CARNES*1981*8cbb75bd-1a5c"))
+        assertEquals("Salieri - Sinfonia", RadioRules.song("Salieri - Sinfonia  { info: sito.it }"))
         assertEquals("Vasco - Albachiara", RadioRules.song("""x="1" text="Vasco - Albachiara" y="2""""))
     }
 
