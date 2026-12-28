@@ -194,7 +194,8 @@ class Compositor(context: Context, private val listener: Listener) {
 
     /**
      * Nuova superficie di Android Auto. Crea il primo riquadro se non c'e'.
-     * [reserveRight]: pixel a destra lasciati al dock dei comandi, che i riquadri non coprono.
+     * [reserveRight]: pixel a destra lasciati al dock dei comandi (e all'app che Android Auto affianca), che i riquadri non
+     * coprono.
      */
     fun attach(surface: Surface, width: Int, height: Int, dpi: Int, reserveRight: Int = reservedRight) = runSync {
         detachWindow()
@@ -215,7 +216,7 @@ class Compositor(context: Context, private val listener: Listener) {
         window = w
         surfaceWidth = width
         surfaceHeight = height
-        reservedRight = reserveRight.coerceIn(0, width / 3)
+        reservedRight = reserveRight.coerceIn(0, width * 3 / 4)
         val dpiChanged = dpi != this.dpi
         this.dpi = dpi
         makeCurrent()
@@ -260,11 +261,11 @@ class Compositor(context: Context, private val listener: Listener) {
     }
 
     /**
-     * Dock acceso o spento mentre l'auto e' collegata: i riquadri (e i loro display) si
+     * Dock acceso, spento o spostato mentre l'auto e' collegata: i riquadri (e i loro display) si
      * allargano o si stringono subito per lasciare [px] pixel liberi a destra.
      */
     fun setReservedRight(px: Int) = runSync {
-        val r = if (surfaceWidth > 0) px.coerceIn(0, surfaceWidth / 3) else px.coerceAtLeast(0)
+        val r = if (surfaceWidth > 0) px.coerceIn(0, surfaceWidth * 3 / 4) else px.coerceAtLeast(0)
         if (r == reservedRight) return@runSync
         reservedRight = r
         handler.removeCallbacks(resizeLater)

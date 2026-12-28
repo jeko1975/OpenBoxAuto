@@ -71,6 +71,10 @@ class NavRail(
 
     private var width = 0
     private var height = 0
+    /** Pixel coperti a destra da un'altra app di Android Auto, e il bordo che pero' si intravede ancora. */
+    private var hidden = 0
+    private var bleed = 0
+    private val right get() = width - hidden
     private var dpi = 160
     private var scale = 1f
     private var top = 0
@@ -102,6 +106,15 @@ class NavRail(
         setSurface(width, height, dpi, top)
     }
 
+    /** Android Auto affianca un'altra app e copre [px] pixel a destra: i comandi si spostano nella parte che si vede. */
+    fun setHidden(px: Int) {
+        if (hidden == px) return
+        hidden = px
+        bleed = minOf(px, px(EDGE_DP).toInt())
+        shown = null
+        render()
+    }
+
     /** Dock sempre visibile (true) o linguetta (false). */
     fun setDock(on: Boolean) {
         if (dock == on) return
@@ -122,7 +135,7 @@ class NavRail(
     fun onClick(x: Float, y: Float): Boolean {
         if (width == 0) return false
         if (dock) {
-            if (x < width - dockW) return false
+            if (x < right - dockW) return false
             val i = itemRects.indexOfFirst { y >= it.top && y < it.bottom }
             if (i >= 0 && items[i].on) {
                 Diag.log("Dock: ${items[i].id}")
@@ -133,11 +146,11 @@ class NavRail(
         if (!open) {
             val cy = tabCenterY()
             // Area di presa piu' larga della maniglia disegnata: in auto si tocca al volo.
-            val hit = x >= width - tabW - px(16f) && y in (cy - tabH / 2 - px(12f))..(cy + tabH / 2 + px(12f))
+            val hit = x >= right - tabW - px(16f) && y in (cy - tabH / 2 - px(12f))..(cy + tabH / 2 + px(12f))
             if (hit) setOpen(true)
             return hit
         }
-        val local = x - (width - railW)
+        val local = x - (right - railW)
         val i = itemRects.indexOfFirst { local >= 0 && y >= it.top && y < it.bottom }
         if (i < 0) {
             // Fuori dalla barra: la chiude e basta.
@@ -210,7 +223,7 @@ class NavRail(
         if (look == shown) return
         shown = look
         val w = if (dock) dockW else railW
-        val bmp = Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(w + bleed, height, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         when {
             dock -> drawDock(c, w, look.items)
@@ -219,15 +232,15 @@ class NavRail(
         }
         // Tema notte del cruscotto: stessi colori attenuati delle schermate.
         val out = CarTheme.nightFilter(context)?.let { f ->
-            Bitmap.createBitmap(w, height, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(bmp, 0f, 0f, Paint().apply { colorFilter = f }) }
+            Bitmap.createBitmap(w + bleed, height, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(bmp, 0f, 0f, Paint().apply { colorFilter = f }) }
         } ?: bmp
-        onRender(out, width - w)
+        onRender(out, right - w)
     }
 
     private fun drawTab(c: Canvas, w: Int) {
         val cy = tabCenterY()
         val r = px(12f)
-        val rect = RectF((w - tabW).toFloat(), cy - tabH / 2, w + r, cy + tabH / 2)
+        val rect = RectF((w - tabW).toFloat(), cy - tabH / 2, w + bleed + r, cy + tabH / 2)
         c.drawRoundRect(rect, r, r, tabBg)
         // Freccia "<": apre verso sinistra
         stroke.strokeWidth = px(3f)
@@ -247,7 +260,7 @@ class NavRail(
         val y0 = top + px(4f)
         val y1 = height - px(4f)
         val r = px(16f)
-        c.drawRoundRect(RectF(0f, y0, w + r, y1), r, r, bg)
+        c.drawRoundRect(RectF(0f, y0, w + bleed + r, y1), r, r, bg)
 
         val closeH = px(26f)
         val each = ((y1 - y0 - closeH) / commands.size).coerceAtMost(px(68f))
@@ -272,7 +285,7 @@ class NavRail(
     /** Dock: colonna piena alta quanto lo schermo, pulsanti sotto l'angolo di Android Auto. */
     private fun drawDock(c: Canvas, w: Int, commands: List<Item>) {
         items = commands
-        c.drawRect(0f, 0f, w.toFloat(), height.toFloat(), dockBg)
+        c.drawRect(0f, 0f, (w + bleed).toFloat(), height.toFloat(), dockBg)
         c.drawRect(0f, 0f, 1f, height.toFloat(), sep) // filo che separa il dock dalle app
         val y0 = top + px(4f)
         val y1 = height - px(4f)
@@ -375,6 +388,9 @@ class NavRail(
         }
 
         /** Larghezza del dock in pixel per uno schermo dell'auto a [dpi] (densita' vera). */
+        /** Oltre l'area visibile Android Auto lascia vedere un bordo di pochi pixel: lo sfondo arriva fin li'. */
+        const val EDGE_DP = 24f
+
         fun dockWidth(dpi: Int): Int = (DOCK_DP * dpi / 160f).toInt()
     }
 }

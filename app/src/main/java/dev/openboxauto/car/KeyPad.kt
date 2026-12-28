@@ -47,11 +47,14 @@ object KeyPad {
      * bordo di Android Auto non contano.
      */
     fun span(width: Int, reserve: Int, areaLeft: Int, areaRight: Int): IntRange {
-        val end = width - reserve
         val left = if (areaLeft >= width / 6) areaLeft else 0
-        val right = if (width - areaRight >= width / 6) minOf(end, areaRight) else end
-        return if (right - left < width / 4) 0..end else left..right // quasi tutto coperto: niente da salvare
+        val right = width - hiddenRight(width, areaLeft, areaRight) - reserve
+        return if (right - left < width / 6) 0..width - reserve else left..right // quasi tutto coperto: niente da salvare
     }
+
+    /** Pixel a destra coperti da un'altra app di Android Auto; 0 se resta visibile troppo poco per starci. */
+    fun hiddenRight(width: Int, areaLeft: Int, areaRight: Int): Int =
+        (width - areaRight).takeIf { it >= width / 6 && areaRight - areaLeft >= width / 4 } ?: 0
 
     private fun weight(id: String) = when (id) {
         " " -> 3.5f

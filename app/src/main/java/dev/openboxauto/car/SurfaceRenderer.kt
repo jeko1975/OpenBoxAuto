@@ -106,14 +106,28 @@ class SurfaceRenderer(
         val on = DockPrefs.enabled(carContext)
         rail.setDock(on)
         val c = compositor ?: return@OnSharedPreferenceChangeListener
-        val reserve = dockReserve(on)
-        banner.setReserve(reserve)
-        keyboard.setReserve(reserve)
+        keyboard.setReserve(dockReserve(on))
+        reservePanes(c)
+        Diag.log(if (on) "Dock acceso: ${dockReserve(on)}px a destra" else "Dock spento")
+    }
+
+    /** Pixel a destra coperti da un'altra app affiancata da Android Auto. */
+    private fun coveredRight(): Int = visible?.let { KeyPad.hiddenRight(width, it.left, it.right) } ?: 0
+
+    /** Pixel a destra che i riquadri lasciano liberi: il dock e, solo col dock, cio' che copre Android Auto. */
+    private fun paneReserve(): Int = dockReserve().let { if (it > 0) it + coveredRight() else 0 }
+
+    /** I riquadri si stringono o si allargano per far posto al dock, dovunque sia. */
+    private fun reservePanes(c: Compositor) {
+        banner.setReserve(paneReserve())
         Thread {
-            runCatching { c.setReservedRight(reserve) }.onFailure { Diag.error("dock", it) }
-            Diag.log(if (on) "Dock acceso: ${reserve}px a destra" else "Dock spento")
+            synchronized(reserveLock) {
+                runCatching { c.setReservedRight(paneReserve()) }.onFailure { Diag.error("dock", it) }
+            }
+            mainHandler.post { if (compositor === c) youTube.onLayout() }
         }.start()
     }
+    private val reserveLock = Any()
 
     /** Pixel lasciati liberi a destra per il dock, alla densita' vera dello schermo dell'auto. */
     private fun dockReserve(on: Boolean = DockPrefs.enabled(carContext)): Int =
@@ -452,6 +466,7 @@ class SurfaceRenderer(
         container = surfaceContainer
         CarScreen.shown = true
         dev.openboxauto.MediaRelay.onScreen() // tasti del volante per i riquadri (WheelKeys)
+        if (width != surfaceContainer.width) visible = null // misure di un altro schermo
         width = surfaceContainer.width
         height = surfaceContainer.height
         anchorY = height / 2f
@@ -466,11 +481,12 @@ class SurfaceRenderer(
                 // I riquadri usano la densita' dello zoom scelto; la linguetta quella vera.
                 // Col dock acceso i riquadri lasciano libera la sua colonna a destra.
                 val dockOn = DockPrefs.enabled(carContext)
-                c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi), dockReserve(dockOn))
+                c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi), paneReserve())
                 compositorRetries = 0
                 rail.setDock(dockOn)
+                rail.setHidden(coveredRight())
                 rail.setSurface(width, height, dpi)
-                banner.setSurface(width, height, dpi, dockReserve(dockOn))
+                banner.setSurface(width, height, dpi, paneReserve())
                 keyboard.setSurface(width, height, dpi, dockReserve(dockOn))
                 showWaitingAlerts()
                 runAutoStart()
@@ -961,7 +977,12 @@ class SurfaceRenderer(
         keyboard.setVisibleArea(visibleArea)
         anchorY = visibleArea.exactCenterY()
         touch.setAnchor(visibleArea.exactCenterX(), anchorY)
+        val before = coveredRight()
         visible = Rect(visibleArea)
+        if (coveredRight() != before) {
+            rail.setHidden(coveredRight())
+            if (dockReserve() > 0) compositor?.let { reservePanes(it) }
+        }
         CarPaneState.hiddenSides = ::hiddenSides
         CarPaneState.changed()
     }
@@ -977,7 +998,8 @@ class SurfaceRenderer(
         val right = end - c.toPaneX(pane, area.right.toFloat())
         if (end - left - right < end / 4) return 0 to 0 // riquadro coperto quasi tutto: niente da salvare
         fun px(v: Float) = if (v < width / 6f) 0 else (v * c.displayScale()).toInt()
-        return px(left) to px(right)
+        // Col dock i riquadri finiscono gia' prima dell'altra app ([paneReserve]).
+        return px(left) to if (paneReserve() > 0) 0 else px(right)
     }
 
     override fun onStableAreaChanged(stableArea: Rect) {

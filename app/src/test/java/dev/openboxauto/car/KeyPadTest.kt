@@ -45,8 +45,11 @@ class KeyPadTest {
     @Test fun `con lo schermo diviso di Android Auto sta nella parte visibile`() {
         assertEquals(0..720, KeyPad.span(800, 80, 0, 800))
         assertEquals(0..720, KeyPad.span(800, 80, 8, 792)) // il bordo di Android Auto
-        assertEquals(0..500, KeyPad.span(800, 80, 0, 500))
+        assertEquals(0..420, KeyPad.span(800, 80, 0, 500)) // la barra dei comandi si sposta con lei
         assertEquals(300..720, KeyPad.span(800, 80, 300, 800))
         assertEquals(0..720, KeyPad.span(800, 80, 0, 100)) // coperto quasi tutto
+        assertEquals(300, KeyPad.hiddenRight(800, 0, 500))
+        assertEquals(0, KeyPad.hiddenRight(800, 8, 792))
+        assertEquals(0, KeyPad.hiddenRight(800, 0, 100))
     }
 }
