@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo/openboxauto-demo-2.webp" width="800" alt="Seconda dimostrazione animata di OpenBoxAuto: radio via internet con stili animati, meteo a schermo intero, neve lungo il percorso, messaggi letti e risposta a voce, chiamate ai contatti scelti, avviso autovelox, distributori coi prezzi, scadenza della sosta, pulsante del cancello vicino a casa, sfondi e colori della notte">
-  <br><b>Seconda parte:</b> radio, meteo, messaggi, chiamate, avvisi, prezzi dei carburanti, domotica. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-2.mp4">Scarica il video</a> (MP4, 70 s, senza audio, 12 MB)
+  <img src="docs/demo/openboxauto-demo-2.webp" width="800" alt="Seconda dimostrazione animata di OpenBoxAuto: radio via internet con stazioni a schede, lettore grande, stili animati ed equalizzatore, meteo a schermo intero, neve lungo il percorso, messaggi letti e risposta a voce, chiamate ai contatti scelti, avviso autovelox, distributori coi prezzi, scadenza della sosta, pulsante del cancello vicino a casa, sfondi e colori della notte">
+  <br><b>Seconda parte:</b> radio, meteo, messaggi, chiamate, avvisi, prezzi dei carburanti, domotica. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-2.mp4">Scarica il video</a> (MP4, 82 s, senza audio, 15 MB)
   <br><sub>Stesso emulatore, dati di prova: contatti, messaggi, pulsanti di casa e avvisi sono inventati.</sub>
 </p>
 
