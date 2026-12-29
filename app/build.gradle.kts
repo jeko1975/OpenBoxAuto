@@ -11,8 +11,8 @@ android {
         applicationId = "dev.openboxauto"
         minSdk = 29
         targetSdk = 34
-        versionCode = 48
-        versionName = "0.35.4"
+        versionCode = 49
+        versionName = "0.35.5"
         // Il ricevitore AirPlay (src/main/cpp): telefoni a 64 e 32 bit, ed emulatore.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
