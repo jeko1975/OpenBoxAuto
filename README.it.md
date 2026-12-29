@@ -16,6 +16,12 @@
   <br><sub>Stesso emulatore, dati di prova: contatti, messaggi, pulsanti di casa e avvisi sono inventati.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/demo/openboxauto-demo-obd.webp" width="800" alt="Terza dimostrazione animata di OpenBoxAuto: stili del cruscotto OBD, limiti su qualunque valore, grafici dal vivo, riassunto e riproduzione del viaggio, riflesso sul parabrezza, strumenti">
+  <br><b>Terza parte:</b> i dati dell'auto dall'OBD. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-obd.mp4">Scarica il video</a> (MP4, 56 s, senza audio, 9 MB)
+  <br><sub>Emulatore e telefono, valori del simulatore integrato.</sub>
+</p>
+
 Trasforma un telefono Android in una "AI box" in stile Ottocast, senza hardware aggiuntivo.
 Telefono di sviluppo: **Realme X2 Pro (RMX1931EEA), Android 11, senza root**. Dal 22/12 senza
 Shizuku: il servizio lo avvia l'app stessa con il Debug wireless.
@@ -2781,6 +2787,12 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       comunque in una finestra verticale (limiti 300–500 su 800). Su Android 11 senza root non
       si forza: `ignore-orientation-request` c'e' da Android 12L. Provato il 21/12, display
       riportato com'era.
+    - **Dopo la 0.36.0** (29/12/2026; provata col simulatore OBD su Realme e DHU, non ancora in auto ne' con un cavo USB vero):
+      - **Funzioni di OpenCarScan**: tutti i valori standard che l'auto da' (`obd/ObdPid.kt`), miglia e psi (`Units.kt`), cavi USB
+        (`obd/ObdUsb.kt`), riassunto del viaggio (`obd/TripCalc.kt`), riproduzione sul cruscotto (`obd/Replay.kt`), grafico dal vivo,
+        limiti e terminale di sola lettura (`ObdToolsActivity.kt`, `obd/ValueAlerts.kt`), riflesso sul parabrezza (`PhoneObdActivity`).
+      - **Registrazioni**: quelle a mano vanno avanti a schermo spento (`RecordService.kt`). Il file e' ora `.ocs`, lo stesso di
+        OpenCarScan, e si importa e si manda; i vecchi `.obr` si leggono ancora.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

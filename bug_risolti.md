@@ -1,5 +1,12 @@
 # Bug risolti
 
+## 2026-12-29 — OBD: le risposte su piu' righe andavano perse (commit a4aae8d)
+
+- **Sintomo**: i valori con una risposta lunga mancavano. Trovato confrontando OpenCarScan con altri progetti, non segnalato.
+- **Causa**: `Elm327` non univa i pezzi numerati (`0:`, `1:`...) di una risposta CAN lunga.
+- **Correzione**: i pezzi si uniscono prima di leggere il valore; stessa correzione in OpenCarScan.
+- **Prova**: `Elm327Test` e simulatore. In auto non provato.
+
 ## 2026-12-29 — Riquadro ancora schiacciato: la riparazione rinunciava troppo presto (commit ab35dc4)
 
 - **Sintomo**: due cambi di misura ravvicinati (schermo intero, diviso, intero) e il contenuto restava stretto a sinistra, col nero

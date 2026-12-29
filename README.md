@@ -16,6 +16,12 @@
   <br><sub>Same emulator, demo data: contacts, messages, home buttons and alerts are made up.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/demo/openboxauto-demo-obd.webp" width="800" alt="Third animated demo of OpenBoxAuto: OBD dashboard styles, limits on any value, live charts, trip summary, trip playback, windscreen reflection, tools">
+  <br><b>Part 3:</b> the car's data over OBD. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-obd.mp4">Download the video</a> (MP4, 56 s, no sound, 9 MB)
+  <br><sub>Emulator and phone, values from the built-in simulator.</sub>
+</p>
+
 **Any Android app on your car's screen, through Android Auto, without root and without other apps.**
 
 OpenBoxAuto turns your phone into an "AI box" like the Ottocast ones, with no extra hardware.
@@ -350,6 +356,11 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   with a cautious note when the resting voltage keeps falling (not a diagnosis). The resting voltage
   can only be read if the phone connects before the engine starts; the true minimum while cranking
   cannot be measured at about one reading per second, so it is never shown as such.
+- **OBD tools.** Every standard value the car offers; distances in km or miles, pressures in kPa or psi; USB cables as well as
+  Bluetooth and Wi-Fi; a live chart of up to six values; an alert on any other value past the limits you choose; the
+  dashboard mirrored for the windscreen at night; a read-only terminal. For each recorded trip: distance, times, fuel, cost, and
+  playback on the dashboard. A recording started by hand goes on with the screen off, and trips move to and from
+  [OpenCarScan](https://github.com/jeko1975/OpenCarScan) on a phone or PC (`.ocs`). Tried with the simulator, not yet in a car.
 - **OBD recordings.** Started by hand or on every trip: values with their time, a scrolling chart with
   up to four values, new trouble codes on the timeline, CSV export and a 0-100 km/h time with its
   error, worked out afterwards. The oldest recordings are deleted at a size limit unless marked

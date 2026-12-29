@@ -416,6 +416,7 @@ class PhoneObdActivity : CarObdActivity() {
     // ---- riproduzione di una registrazione ([Replay]) ----
 
     private var player: LinearLayout? = null
+    private var mine: ObdRecFile.Recording? = null
     private var seek: SeekBar? = null
     private var time: TextView? = null
     private var play: TextView? = null
@@ -432,8 +433,7 @@ class PhoneObdActivity : CarObdActivity() {
         val r = Replay.rec ?: return@also
         seek?.progress = (Replay.t / 100).toInt()
         time?.text = "${Units.clock(Replay.t)} / ${Units.clock(r.durationMs)}"
-        play?.text = if (Replay.playing) "⏸\uFE0E" else "▶\uFE0E"
-        play?.contentDescription = getString(if (Replay.playing) R.string.rec_pause else R.string.rec_play)
+        play?.showPlaying(Replay.playing)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -486,6 +486,7 @@ class PhoneObdActivity : CarObdActivity() {
         for (v in listOf(cluster, details)) v.layoutParams = FrameLayout.LayoutParams(-1, -1).apply { topMargin = h }
         root.addView(bar, FrameLayout.LayoutParams(-1, h, Gravity.TOP))
         player = bar
+        mine = r
     }
 
     override fun onResume() {
@@ -498,6 +499,12 @@ class PhoneObdActivity : CarObdActivity() {
         if (Replay.rec != null) Replay.playing = false
         if (isFinishing) Replay.stop()
         super.onPause()
+    }
+
+    /** Chiusa mentre era gia' in pausa (tolta dalle app recenti): se no il cruscotto dopo riparte da quel viaggio. */
+    override fun onDestroy() {
+        if (isFinishing && player != null && Replay.rec === mine) Replay.stop()
+        super.onDestroy()
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -516,4 +523,12 @@ class PhoneObdActivity : CarObdActivity() {
     }
 
     companion object { const val EXTRA_HUD = "hud" }
+}
+
+/** Triangolo o due barre, disegnati: dei caratteri qualche telefono fa faccine colorate. */
+private fun TextView.showPlaying(on: Boolean) {
+    if (tag == on) return
+    tag = on
+    setCompoundDrawablesWithIntrinsicBounds(if (on) R.drawable.ic_radio_pause else R.drawable.ic_radio_play, 0, 0, 0)
+    contentDescription = context.getString(if (on) R.string.rec_pause else R.string.rec_play)
 }
