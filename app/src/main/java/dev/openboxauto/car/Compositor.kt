@@ -33,7 +33,7 @@ import java.util.concurrent.CountDownLatch
  * la toglie (cambio di app, perdita del fuoco video) le app restano aperte e alla nuova
  * superficie si riprende a disegnare.
  *
- * Con il dock dei comandi acceso ([setReservedRight]) i riquadri occupano lo schermo meno la
+ * Con il dock dei comandi acceso ([setReserved]) i riquadri occupano lo schermo meno la
  * colonna del dock a destra, che resta nera sotto il livello disegnato da [NavRail].
  *
  * App bloccate in verticale: su Android 11 fanno ruotare il display virtuale del riquadro
@@ -92,8 +92,10 @@ class Compositor(context: Context, private val listener: Listener) {
     private var surfaceHeight = 0
     /** Larghezza riservata a destra al dock dei comandi (0 senza dock). */
     @Volatile private var reservedRight = 0
-    /** Larghezza disponibile per i riquadri: lo schermo meno il dock. */
-    private val contentWidth get() = (surfaceWidth - reservedRight).coerceAtLeast(0)
+    /** Larghezza riservata a sinistra all'app che Android Auto affianca: li' comincia il primo riquadro. */
+    @Volatile private var reservedLeft = 0
+    /** Larghezza disponibile per i riquadri: lo schermo meno il dock e le parti coperte. */
+    private val contentWidth get() = (surfaceWidth - reservedLeft - reservedRight).coerceAtLeast(0)
     private var dpi = 160
     private var drawPending = false
     /**
@@ -195,9 +197,11 @@ class Compositor(context: Context, private val listener: Listener) {
     /**
      * Nuova superficie di Android Auto. Crea il primo riquadro se non c'e'.
      * [reserveRight]: pixel a destra lasciati al dock dei comandi (e all'app che Android Auto affianca), che i riquadri non
-     * coprono.
+     * coprono; [reserveLeft]: lo stesso a sinistra.
      */
-    fun attach(surface: Surface, width: Int, height: Int, dpi: Int, reserveRight: Int = reservedRight) = runSync {
+    fun attach(
+        surface: Surface, width: Int, height: Int, dpi: Int, reserveRight: Int = reservedRight, reserveLeft: Int = reservedLeft,
+    ) = runSync {
         detachWindow()
         // Se prima c'era la pagina di prova, il suo display virtuale si stacca dalla superficie
         // con un po' di ritardo: fino ad allora EGL risponde EGL_BAD_ALLOC ("already connected").
@@ -217,6 +221,7 @@ class Compositor(context: Context, private val listener: Listener) {
         surfaceWidth = width
         surfaceHeight = height
         reservedRight = reserveRight.coerceIn(0, width * 3 / 4)
+        reservedLeft = reserveLeft.coerceIn(0, width * 3 / 4 - reservedRight)
         val dpiChanged = dpi != this.dpi
         this.dpi = dpi
         makeCurrent()
@@ -261,13 +266,16 @@ class Compositor(context: Context, private val listener: Listener) {
     }
 
     /**
-     * Dock acceso, spento o spostato mentre l'auto e' collegata: i riquadri (e i loro display) si
-     * allargano o si stringono subito per lasciare [px] pixel liberi a destra.
+     * Dock acceso o spento, o app affiancata da Android Auto, mentre l'auto e' collegata: i riquadri (e i loro
+     * display) si allargano o si stringono subito per lasciare liberi [left] e [right] pixel ai lati.
      */
-    fun setReservedRight(px: Int) = runSync {
-        val r = if (surfaceWidth > 0) px.coerceIn(0, surfaceWidth * 3 / 4) else px.coerceAtLeast(0)
-        if (r == reservedRight) return@runSync
+    fun setReserved(left: Int, right: Int) = runSync {
+        val max = if (surfaceWidth > 0) surfaceWidth * 3 / 4 else Int.MAX_VALUE
+        val r = right.coerceIn(0, max)
+        val l = left.coerceIn(0, max - r)
+        if (r == reservedRight && l == reservedLeft) return@runSync
         reservedRight = r
+        reservedLeft = l
         handler.removeCallbacks(resizeLater)
         layout(resizeDisplays = true)
         drawNow()
@@ -313,7 +321,7 @@ class Compositor(context: Context, private val listener: Listener) {
     fun moveDivider(dx: Float) {
         val cw = contentWidth
         if (!split || cw == 0) return
-        val r = ((dividerX + dx) / cw).coerceIn(0.2f, 0.8f)
+        val r = ((dividerX - reservedLeft + dx) / cw).coerceIn(0.2f, 0.8f)
         ratio = r
         handler.post { layout(resizeDisplays = false); drawNow() }
         handler.removeCallbacks(resizeLater)
@@ -329,21 +337,23 @@ class Compositor(context: Context, private val listener: Listener) {
     /** Converte x dello schermo dell'auto in x locale al riquadro (mai sotto il dock). */
     fun toPaneX(pane: Int, x: Float): Float {
         val cw = contentWidth
-        if (!split) return x.coerceIn(0f, (cw - 1).coerceAtLeast(0).toFloat())
-        return if (pane == 0) x.coerceIn(0f, dividerX - BAR / 2f - 1)
-        else (x - dividerX - BAR / 2f).coerceIn(0f, (cw - dividerX - BAR / 2f - 1).coerceAtLeast(0f))
+        val from = reservedLeft
+        if (!split) return (x - from).coerceIn(0f, (cw - 1).coerceAtLeast(0).toFloat())
+        return if (pane == 0) (x - from).coerceIn(0f, (dividerX - from - BAR / 2f - 1).coerceAtLeast(0f))
+        else (x - dividerX - BAR / 2f).coerceIn(0f, (from + cw - dividerX - BAR / 2f - 1).coerceAtLeast(0f))
     }
 
     /** Centro del riquadro, in coordinate dello schermo dell'auto. */
     fun paneCenterX(pane: Int): Float {
-        val cw = contentWidth
-        return if (!split) cw / 2f
-        else if (pane == 0) (dividerX - BAR / 2f) / 2f
-        else (dividerX + BAR / 2f + cw) / 2f
+        val from = reservedLeft
+        val end = from + contentWidth
+        return if (!split) (from + end) / 2f
+        else if (pane == 0) (from + dividerX - BAR / 2f) / 2f
+        else (dividerX + BAR / 2f + end) / 2f
     }
 
     fun isOnDivider(x: Float): Boolean =
-        split && x < contentWidth && kotlin.math.abs(x - dividerX) <= GRAB
+        split && x < reservedLeft + contentWidth && kotlin.math.abs(x - dividerX) <= GRAB
 
     /**
      * Livello sopra i riquadri (la linguetta dei comandi): [bitmap] alta quanto lo schermo,
@@ -628,14 +638,15 @@ class Compositor(context: Context, private val listener: Listener) {
 
     private fun layout(resizeDisplays: Boolean) {
         if (surfaceWidth == 0) return
-        // Il dock (se c'e') sta a destra fuori dai riquadri: si dimensiona tutto su contentWidth.
+        // Dock e parti coperte stanno fuori dai riquadri: si dimensiona tutto su contentWidth, da reservedLeft.
         val cw = contentWidth
         if (panes.size == 2) {
-            dividerX = (cw * ratio).toInt()
-            panes[0].width = dividerX - BAR / 2
-            panes[1].width = cw - dividerX - BAR / 2
+            val first = (cw * ratio).toInt()
+            dividerX = reservedLeft + first
+            panes[0].width = first - BAR / 2
+            panes[1].width = cw - first - BAR / 2
         } else {
-            dividerX = cw
+            dividerX = reservedLeft + cw
             panes.firstOrNull()?.width = cw
         }
         if (!resizeDisplays) return
@@ -662,20 +673,20 @@ class Compositor(context: Context, private val listener: Listener) {
         // steso sull'intero schermo come una carta da parati, cosi' con lo schermo diviso le
         // bande dei due riquadri mostrano parti diverse dello stesso sfondo.
         val rects = arrayOfNulls<IntArray>(panes.size)
-        var bx = 0
+        var bx = reservedLeft
         panes.forEachIndexed { i, p ->
             rects[i] = contentRect(p, bx)
-            if (i == 0) bx = p.width + BAR
+            if (i == 0) bx += p.width + BAR
         }
         if (rects.any { it != null } && ensureBackdrop()) {
             GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
-            var sx = 0
+            var sx = reservedLeft
             panes.forEachIndexed { i, p ->
                 if (rects[i] != null) {
                     GLES20.glScissor(sx, 0, p.width, surfaceHeight)
                     drawTexture(backdropTex, 0, 0, surfaceWidth, surfaceHeight)
                 }
-                if (i == 0) sx = p.width + BAR
+                if (i == 0) sx += p.width + BAR
             }
             GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
         }
@@ -694,7 +705,7 @@ class Compositor(context: Context, private val listener: Listener) {
         // Nei riquadri ruotati il taglio si stringe al rettangolo dell'immagine: il nero delle
         // bande, che e' nei pixel del buffer, non copre lo sfondo appena disegnato.
         GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
-        var x = 0
+        var x = reservedLeft
         panes.forEachIndexed { i, p ->
             p.surfaceTexture.getTransformMatrix(texMatrix)
             GLES20.glUniformMatrix4fv(uTex, 1, false, texMatrix, 0)
@@ -711,12 +722,12 @@ class Compositor(context: Context, private val listener: Listener) {
             }
             GLES20.glViewport(x, 0, p.bufferWidth, surfaceHeight)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            if (i == 0) x = p.width + BAR
+            if (i == 0) x += p.width + BAR
         }
         GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
 
         // Riquadri coperti (video in movimento): fondo pieno e avviso al centro.
-        var cx = 0
+        var cx = reservedLeft
         panes.forEachIndexed { i, p ->
             if (covered.getOrElse(i) { false }) {
                 GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
@@ -728,7 +739,7 @@ class Compositor(context: Context, private val listener: Listener) {
                     drawTexture(coverTex, cx + (p.width - w) / 2, (surfaceHeight - h) / 2, w, h)
                 }
             }
-            if (i == 0) cx = p.width + BAR
+            if (i == 0) cx += p.width + BAR
         }
 
         if (panes.size == 2) {
@@ -739,7 +750,7 @@ class Compositor(context: Context, private val listener: Listener) {
             // Maniglia al centro della barra
             fill(dividerX - 2, surfaceHeight / 2 - 30, 4, 60, HANDLE)
             // Riquadro attivo: linea sottile in basso
-            val fx = if (focusedPane == 0) 0 else dividerX + BAR / 2
+            val fx = if (focusedPane == 0) reservedLeft else dividerX + BAR / 2
             val fw = panes[focusedPane.coerceIn(0, 1)].width
             fill(fx, surfaceHeight - 3, fw, 3, ACTIVE)
             if (SystemClock.uptimeMillis() < flashUntil) {

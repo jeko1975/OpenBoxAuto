@@ -124,6 +124,9 @@ class SurfaceRenderer(
         if (dock > 0 || covered == 0) return dock + covered
         return covered - rim
     }
+    /** Lo stesso a sinistra, dove il dock non c'e' mai: OpenBoxAuto nel riquadro di destra di Android Auto. */
+    private fun paneReserveLeft(): Int =
+        ((visible?.let { KeyPad.hiddenLeft(width, it.left, it.right) } ?: 0) - rim).coerceAtLeast(0)
     /** Ultimo margine conosciuto ([KeyPad.rim]): i pulsanti di Android Auto che vanno e vengono non muovono i riquadri. */
     @Volatile private var rim = 0
 
@@ -132,7 +135,7 @@ class SurfaceRenderer(
         banner.setReserve(paneReserve())
         Thread {
             synchronized(reserveLock) {
-                runCatching { c.setReservedRight(paneReserve()) }.onFailure { Diag.error("dock", it) }
+                runCatching { c.setReserved(paneReserveLeft(), paneReserve()) }.onFailure { Diag.error("dock", it) }
             }
             mainHandler.post { if (compositor === c) youTube.onLayout() }
         }.start()
@@ -491,7 +494,7 @@ class SurfaceRenderer(
                 // I riquadri usano la densita' dello zoom scelto; la linguetta quella vera.
                 // Col dock acceso i riquadri lasciano libera la sua colonna a destra.
                 val dockOn = DockPrefs.enabled(carContext)
-                c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi), paneReserve())
+                c.attach(surface, width, height, ZoomPrefs.dpi(carContext, dpi), paneReserve(), paneReserveLeft())
                 compositorRetries = 0
                 rail.setDock(dockOn)
                 rail.setHidden(coveredRight())
@@ -987,11 +990,11 @@ class SurfaceRenderer(
         keyboard.setVisibleArea(visibleArea)
         anchorY = visibleArea.exactCenterY()
         touch.setAnchor(visibleArea.exactCenterX(), anchorY)
-        val before = paneReserve()
+        val before = paneReserveLeft() to paneReserve()
         visible = Rect(visibleArea)
-        KeyPad.rim(visibleArea.left, (NavRail.EDGE_DP * surfaceDpi / 160f).toInt())?.let { rim = it }
+        KeyPad.rim(width, visibleArea.left, visibleArea.right, (NavRail.EDGE_DP * surfaceDpi / 160f).toInt())?.let { rim = it }
         rail.setHidden(coveredRight())
-        if (paneReserve() != before) compositor?.let { reservePanes(it) }
+        if (paneReserveLeft() to paneReserve() != before) compositor?.let { reservePanes(it) }
         CarPaneState.hiddenSides = ::hiddenSides
         CarPaneState.changed()
     }

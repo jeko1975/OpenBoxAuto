@@ -51,7 +51,12 @@ class KeyPadTest {
         assertEquals(300, KeyPad.hiddenRight(800, 0, 500))
         assertEquals(0, KeyPad.hiddenRight(800, 8, 792))
         assertEquals(0, KeyPad.hiddenRight(800, 0, 100))
-        assertEquals(18, KeyPad.rim(18, 36))
-        assertNull(KeyPad.rim(239, 36)) // i pulsanti di Android Auto
+        assertEquals(1188, KeyPad.hiddenLeft(1785, 1188, 1767)) // riquadro stretto di destra, col launcher aperto
+        assertEquals(0, KeyPad.hiddenLeft(1785, 150, 1761)) // i pulsanti di Android Auto
+        assertEquals(0, KeyPad.hiddenLeft(800, 0, 500))
+        assertEquals(0, KeyPad.hiddenLeft(800, 700, 800)) // coperto quasi tutto
+        assertEquals(18, KeyPad.rim(1785, 18, 1137, 36))
+        assertEquals(18, KeyPad.rim(1785, 648, 1767, 36)) // guida a destra: l'altra app sta a sinistra
+        assertNull(KeyPad.rim(1785, 239, 1761, 36)) // i pulsanti di Android Auto
     }
 }

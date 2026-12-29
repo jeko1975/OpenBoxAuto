@@ -56,11 +56,16 @@ object KeyPad {
     fun hiddenRight(width: Int, areaLeft: Int, areaRight: Int): Int =
         (width - areaRight).takeIf { it >= width / 6 && areaRight - areaLeft >= width / 4 } ?: 0
 
+    /** Come [hiddenRight], a sinistra: OpenBoxAuto sta nel riquadro di destra di Android Auto. */
+    fun hiddenLeft(width: Int, areaLeft: Int, areaRight: Int): Int =
+        areaLeft.takeIf { it >= width / 6 && areaRight - areaLeft >= width / 4 } ?: 0
+
     /**
-     * Margine che Android Auto toglie all'area visibile su ogni lato: a destra si vede ancora per altrettanto. Si legge a
-     * sinistra ([areaLeft]); oltre [max] li' c'e' altro (i suoi pulsanti, un'app) e non si sa (null).
+     * Margine che Android Auto toglie all'area visibile su ogni lato: oltre si vede ancora per altrettanto. Si legge a
+     * sinistra ([areaLeft]) o, se li' c'e' un'altra app, a destra; oltre [max] c'e' altro (i suoi pulsanti) e non si sa (null).
      */
-    fun rim(areaLeft: Int, max: Int): Int? = areaLeft.takeIf { it in 0..max }
+    fun rim(width: Int, areaLeft: Int, areaRight: Int, max: Int): Int? =
+        (if (areaLeft >= width / 6) width - areaRight else areaLeft).takeIf { it in 0..max }
 
     private fun weight(id: String) = when (id) {
         " " -> 3.5f

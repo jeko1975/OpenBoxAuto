@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-29 — App coperte a sinistra nello schermo diviso di Android Auto (commit SHA_DA_METTERE)
+
+- **Sintomo**: col launcher di Android Auto aperto OpenBoxAuto sta nel riquadro stretto di destra e di YouTube si vedeva solo il lato destro.
+  Con la guida a destra (schermo specchiato) succedeva sempre, accanto a qualsiasi altra app.
+- **Causa**: i riquadri sapevano lasciare libera solo la destra (`setReservedRight`) e partivano sempre da x = 0. Il cruscotto si salvava
+  da solo con `CarPaneState.hiddenSides`.
+- **Correzione**: `Compositor.setReserved(left, right)`: disegno, tocchi, barra divisoria e avviso sui video partono da `reservedLeft`.
+  Il margine (`KeyPad.rim`) si legge a destra quando la sinistra e' coperta, se no restava una striscia nera di 16 px.
+- **Prova**: Realme + DHU, guida a sinistra e a destra (`driverposition = right`): riquadro singolo e doppio, barra fissa e a scomparsa,
+  sei cambi rapidi, ricerca di YouTube e tastiera, Meteo dal cruscotto, barra divisoria presa e lasciata.
+
 ## 2026-12-29 — Servizio fermo dopo un aggiornamento: Debug wireless senza annuncio e accoppiamento scaduto (commit ff51c66)
 
 - **Sintomo**: sul Realme, aggiornata l'app, il servizio non ripartiva: «porta del Debug wireless non trovata». In auto la pagina d'attesa.
