@@ -10,6 +10,7 @@
   Il margine (`KeyPad.rim`) si legge a destra quando la sinistra e' coperta, se no restava una striscia nera di 16 px.
 - **Prova**: Realme + DHU, guida a sinistra e a destra (`driverposition = right`): riquadro singolo e doppio, barra fissa e a scomparsa,
   sei cambi rapidi, ricerca di YouTube e tastiera, Meteo dal cruscotto, barra divisoria presa e lasciata.
+  Guida a destra con la barra a scomparsa: provata dopo la 0.35.4, stesse disposizioni, nessun difetto.
 
 ## 2026-12-29 — Servizio fermo dopo un aggiornamento: Debug wireless senza annuncio e accoppiamento scaduto (commit ff51c66)
 
