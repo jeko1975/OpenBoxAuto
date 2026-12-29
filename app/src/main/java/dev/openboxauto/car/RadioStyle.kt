@@ -408,15 +408,15 @@ internal class RadioFxView(context: Context, private val style: RadioStyle.Style
             }
             "kitt" -> {
                 val rows = 9
-                val cw = min(34f, w * 0.2f)
+                val cw = min(30f, w * 0.13f)
                 val hh = (h - 6) / rows
-                // La colonna in mezzo e' sempre la piu' alta, come nel telefilm.
+                // Cinque colonne: quella in mezzo e' sempre la piu' alta, ai lati calano.
                 val loud = (max(shown.left, shown.right) * 0.4f + shown.bands.max() * 0.3f + bass * 0.5f).coerceAtMost(1f)
-                for (q in -1..1) {
-                    val v = loud * (if (q == 0) 1f else 0.62f) * lev
+                for (q in -2..2) {
+                    val v = loud * (1f - 0.27f * abs(q)) * lev
                     for (i in 0 until rows) {
                         val far = abs(i - rows / 2) / (rows / 2f + 0.5f)
-                        box(c, m - cw / 2 + q * (cw + 7), 3 + i * hh, cw, hh - 3, 1.5f, if (far < v * 1.05f || (i == rows / 2 && lev > 0.1f)) a else 0xFF3A0F0C.toInt())
+                        box(c, m - cw / 2 + q * (cw + min(7f, cw * 0.22f)), 3 + i * hh, cw, hh - 3, 1.5f, if (far < v * 1.05f || (i == rows / 2 && lev > 0.1f)) a else 0xFF3A0F0C.toInt())
                     }
                 }
             }
