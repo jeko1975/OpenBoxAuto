@@ -156,9 +156,9 @@ class DashSkins(private val s: Values) {
             circle(e.x, e.y, e.r, 0x99000000.toInt(), e.r * 0.25f)
             seg(e.x - e.r * 0.6f, e.y - e.r * 0.35f, e.x + e.r * 0.6f, e.y + e.r * 0.35f, e.r * 0.3f, 0xFF2A2D28.toInt())
         }
-        "weave" -> { // fibra di carbonio
-            var k = -110f
-            while (k < 210) { seg(k, 0f, k + 100, 100f, e.step * 0.4f, e.c!!); seg(k + 100, 0f, k, 100f, e.step * 0.4f, e.c); k += e.step }
+        "weave" -> { // fibra di carbonio, anche oltre il disegno
+            var k = -260f
+            while (k < 260) { seg(k, -50f, k + 200, 150f, e.step * 0.4f, e.c!!); seg(k + 200, -50f, k, 150f, e.step * 0.4f, e.c); k += e.step }
         }
         "wood" -> wood(e)
         else -> Unit
@@ -442,7 +442,7 @@ class DashSkins(private val s: Values) {
     /** Le vene della radica: onde vicine, mai parallele. */
     private fun wood(e: El) {
         pen.strokeCap = Paint.Cap.BUTT
-        for (k in -4 until 44) {
+        for (k in -24 until 64) {
             path.rewind()
             var x = -60f
             while (x <= 260f) {
