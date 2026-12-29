@@ -130,18 +130,18 @@ object ReportContent {
         add(Block.Heading(tr(R.string.fh_active)))
         if (on.isEmpty()) add(if (read == null) Block.Paragraph(tr(R.string.rp_unknown), color = Ink.BAD)
             else Block.Paragraph(tr(R.string.rp_none, FaultText.time(read)), color = Ink.GOOD))
-        on.forEach { add(fault(context, it, d.psa, Ink.BAD)) }
+        on.forEach { add(fault(context, it, d, Ink.BAD)) }
         if (off.isNotEmpty()) {
             add(Block.Heading(tr(R.string.fh_past)))
-            off.forEach { add(fault(context, it, d.psa, Ink.MUTED)) }
+            off.forEach { add(fault(context, it, d, Ink.MUTED)) }
         }
     }
 
-    private fun fault(context: Context, r: FaultRecord, psa: Boolean, color: Int): Block.Fault {
+    private fun fault(context: Context, r: FaultRecord, d: ReportData, color: Int): Block.Fault {
         fun km(o: Odometer?) = o?.let { FaultText.km(context, it) }
         fun line(vararg parts: String?) = listOfNotNull(*parts).joinToString(" · ").takeIf { it.isNotEmpty() }
         val ecus = r.kinds.values.flatMap { it.ecus }.filter { it.isNotEmpty() }.distinct().sorted()
-        return Block.Fault(r.code, FaultText.status(r), color, ObdDtcInfo.describe(r.code, psa).orEmpty(), listOfNotNull(
+        return Block.Fault(r.code, FaultText.status(r), color, ObdDtcInfo.describe(r.code, d.psa, d.car?.effectiveMake.orEmpty()).orEmpty(), listOfNotNull(
             line(FaultText.first(r), km(r.firstKm)),
             r.before?.let { tr(R.string.fh_before, FaultText.time(it)) },
             line(tr(R.string.rp_last_seen, FaultText.time(r.last)), km(r.lastKm)),

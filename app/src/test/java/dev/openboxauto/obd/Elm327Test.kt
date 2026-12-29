@@ -134,6 +134,24 @@ class Elm327Test {
         assertEquals(emptySet<Int>(), saying("BUS INIT: ...ERROR").supportedPids())
     }
 
+    /** La ricerca automatica fallisce, un protocollo scelto a mano no: si provano in ordine e ci si ferma li'. */
+    @Test fun protocolliUnoPerUno() {
+        var protocol = '0'
+        val w = Wire { listOf(when {
+            it.startsWith("ATTP") -> { protocol = it[4]; "OK" }
+            it == "ATDPN" -> "7"
+            it == "0100" && protocol == '7' -> "4100BE3EB810"
+            else -> "UNABLE TO CONNECT"
+        } + "\r\r>") }
+        assertTrue(0x0C in Elm327(w).supportedPidsOneByOne())
+        assertEquals(listOf("ATTP6", "0100", "ATTP8", "0100", "ATTP7", "0100", "ATDPN"), w.sent)
+        // nessuno risponde: si torna alla ricerca automatica
+        val mute = Wire { listOf(if (it.startsWith("AT")) "OK\r\r>" else "UNABLE TO CONNECT\r\r>") }
+        assertEquals(emptySet<Int>(), Elm327(mute).supportedPidsOneByOne())
+        assertEquals("ATSP0", mute.sent.last())
+        assertEquals(9, mute.sent.count { it.startsWith("ATTP") })
+    }
+
     /** Certi cloni non vanno a capo dopo «SEARCHING...» o «BUS INIT: ...OK»: i dati sono li' dietro. */
     @Test fun datiSullaRigaDelMessaggioDiServizio() {
         assertTrue(0x0C in saying("SEARCHING...41 00 00 10 00 00").supportedPids())

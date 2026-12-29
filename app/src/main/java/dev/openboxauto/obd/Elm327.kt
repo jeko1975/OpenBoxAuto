@@ -58,6 +58,21 @@ class Elm327(private val transport: ObdTransport) {
         return out
     }
 
+    /**
+     * Certi cloni con la ricerca automatica non trovano l'auto anche se c'e': i protocolli uno per uno (ATTP: prova
+     * senza salvarlo nell'adattatore), i CAN per primi. Come [supportedPids]; vuoto se non risponde con nessuno.
+     * E' lunga: [Obd] la fa solo se la tensione dice che il motore gira.
+     */
+    fun supportedPidsOneByOne(): Set<Int> {
+        for (p in PROTOCOLS) {
+            if ("OK" !in send("ATTP$p", 2000)) continue
+            val found = try { supportedPids() } catch (e: NoCarException) { emptySet() }
+            if (found.isNotEmpty()) return found
+        }
+        send("ATSP0", 2000)
+        return emptySet()
+    }
+
     /** Valore di un PID della scheda; null se l'auto non lo da' in questo momento. */
     fun read(pid: ObdPid): Double? {
         require(pid.did == 0) { "${pid.name} si legge con psa()" }
@@ -433,7 +448,8 @@ class Elm327(private val transport: ObdTransport) {
      */
     object ReadOnly {
         private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATRV",
-            "ATSH6A8", "ATCRA688", "ATSH7DF", "ATAR", "ATCRA", "ATFCSH6A8", "ATFCSD30000A", "ATFCSM1", "ATFCSM0")
+            "ATSH6A8", "ATCRA688", "ATSH7DF", "ATAR", "ATCRA", "ATFCSH6A8", "ATFCSD30000A", "ATFCSM1", "ATFCSM0") +
+            PROTOCOLS.map { "ATTP$it" }
         /** Mode 09 solo per il numero di telaio: legge e basta. */
         private const val VIN_REQUEST = "0902"
         private val MODE01 = Regex("01[0-9A-F]{2}")
@@ -458,6 +474,8 @@ class Elm327(private val transport: ObdTransport) {
     companion object {
         private const val CLEAR_DTCS = "04"
         private const val ODOMETER = 0xA6
+        /** CAN a 500 e 250 kbit, poi KWP, ISO 9141 e J1850. */
+        internal const val PROTOCOLS = "687954321"
         private val PSA_ON = listOf("ATSH6A8", "ATCRA688")
         /** Controllo di flusso verso 6A8: «manda tutto, 10 ms fra un frame e l'altro» (i cloni lenti ne perdono). */
         private val FLOW_SETUP = listOf("ATFCSH6A8", "ATFCSD30000A")

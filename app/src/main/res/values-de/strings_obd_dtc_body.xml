@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Componenti dei codici di carrozzeria e telaio e posizione (obd/DtcTable.kt). -->
+<resources>
+    <string name="dtc_part_abs">ABS-Steuergerät oder -System</string>
+    <string name="dtc_part_abs_pump">ABS-Pumpe</string>
+    <string name="dtc_part_abs_valves">Ventile von ABS oder Traktionskontrolle</string>
+    <string name="dtc_part_acceleration">Beschleunigungs- oder Gierratensensor</string>
+    <string name="dtc_part_aero">Aktive Aerodynamik</string>
+    <string name="dtc_part_airbag">Airbag</string>
+    <string name="dtc_part_brake_booster">Bremskraftverstärker</string>
+    <string name="dtc_part_brake_fluid">Bremsflüssigkeitsstand</string>
+    <string name="dtc_part_brake_pads">Bremsbelagverschleiß</string>
+    <string name="dtc_part_brake_pressure">Bremsdruck</string>
+    <string name="dtc_part_brakes">Bremsanlage</string>
+    <string name="dtc_part_camera">Fahrerüberwachungs- oder Nachtsichtkamera</string>
+    <string name="dtc_part_esp">Stabilitäts- oder Traktionskontrolle</string>
+    <string name="dtc_part_outlet">Steckdose</string>
+    <string name="dtc_part_pedestrian">Warnton für Fußgänger</string>
+    <string name="dtc_part_restraint">Airbag- und Gurtsystem</string>
+    <string name="dtc_part_seat_belt">Sicherheitsgurt</string>
+    <string name="dtc_part_seat_occupant">Sitzposition oder Insassenerkennung</string>
+    <string name="dtc_part_steering_angle">Lenkwinkelsensor</string>
+    <string name="dtc_part_stop_lamp">Bremslichter</string>
+    <string name="dtc_part_tyre">Reifendruck oder -durchmesser</string>
+    <string name="dtc_part_washer">Reinigung von Sensoren und Kameras</string>
+    <string name="dtc_part_wheel_speed">Raddrehzahlsensor</string>
+    <string name="dtc_at_place1">vorne links</string>
+    <string name="dtc_at_place2">vorne rechts</string>
+    <string name="dtc_at_place3">hinten links</string>
+    <string name="dtc_at_place4">hinten rechts</string>
+    <string name="dtc_at_place5">Fahrerseite</string>
+    <string name="dtc_at_place6">Beifahrerseite</string>
+    <string name="dtc_at_place7">linke Seite</string>
+    <string name="dtc_at_place8">rechte Seite</string>
+    <string name="obd_dtc_maker_list">%1$s (aus einer älteren Liste für %2$s: mit dem Werkstatthandbuch abgleichen)</string>
+</resources>

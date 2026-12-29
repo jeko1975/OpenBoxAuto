@@ -67,6 +67,7 @@ class FaultHistoryActivity : Activity() {
     private fun list(l: FaultLog) {
         GarageUi.header(page, getString(R.string.fh_title), carName)
         val psa = FaultText.psa(this, car, sim, l)
+        val make = FaultText.make(this, car, sim)
         val (on, off) = FaultText.sorted(l).partition { it.active }
         val read = l.readAt(FaultKind.STORED)
         if (l.faults.isEmpty()) GarageUi.hint(page, if (read == null) getString(R.string.fh_empty) else getString(R.string.fh_none_seen, FaultText.time(read)))
@@ -75,7 +76,7 @@ class FaultHistoryActivity : Activity() {
             val sec = PhoneUi.section(this, getString(title))
             for (r in faults) {
                 val color = if (!r.active) PhoneUi.GREY else if (r.returns > 0 || r.afterClear != null) PhoneUi.CORAL else PhoneUi.AMBER
-                PhoneUi.row(sec, R.drawable.ic_obd, color, r.code, listOfNotNull(ObdDtcInfo.describe(r.code, psa),
+                PhoneUi.row(sec, R.drawable.ic_obd, color, r.code, listOfNotNull(ObdDtcInfo.describe(r.code, psa, make),
                     FaultText.brief(r), FaultText.status(r)).joinToString("\n")) {
                     startActivity(Intent(this, FaultHistoryActivity::class.java).putExtra(EXTRA_CAR, car).putExtra(EXTRA_SIM, sim).putExtra(EXTRA_CODE, r.code))
                 }.tall()
@@ -101,7 +102,7 @@ class FaultHistoryActivity : Activity() {
     }
 
     private fun detail(l: FaultLog, r: FaultRecord) {
-        GarageUi.header(page, r.code, listOfNotNull(ObdDtcInfo.describe(r.code, FaultText.psa(this, car, sim, l)), carName).joinToString("\n"))
+        GarageUi.header(page, r.code, listOfNotNull(ObdDtcInfo.describe(r.code, FaultText.psa(this, car, sim, l), FaultText.make(this, car, sim)), carName).joinToString("\n"))
 
         // ---- com'e' adesso ----
         val now = PhoneUi.section(this, getString(R.string.fh_status))

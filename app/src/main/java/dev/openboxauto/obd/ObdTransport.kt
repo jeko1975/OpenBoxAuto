@@ -104,7 +104,8 @@ object ObdBluetooth {
 
     /** Nomi che fanno pensare a un adattatore OBD: vanno in cima all'elenco. */
     fun looksLikeObd(name: String): Boolean =
-        listOf("OBD", "ELM", "VGATE", "V-LINK", "VLINK", "ICAR", "KONNWEI", "VEEPEAK", "CARISTA", "SCAN", "IOS-VLINK")
+        listOf("OBD", "ELM", "VGATE", "V-LINK", "VLINK", "ICAR", "KONNWEI", "VEEPEAK", "CARISTA", "SCAN", "327",
+            "VIECAR", "LELINK", "NEXAS", "KIWI", "PANLONG", "BAFX")
             .any { name.uppercase().contains(it) }
 }
 

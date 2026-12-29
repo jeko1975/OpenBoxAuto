@@ -12,23 +12,33 @@ import java.util.Locale
 object DtcTable {
 
     /** Un codice standard: componente, tipo di guasto, e dove (0 = non detto). */
-    data class Entry(val part: String, val fault: Char?, val cylinder: Int, val bank: Int, val sensor: Int)
+    data class Entry(val part: String, val fault: Char?, val cylinder: Int, val bank: Int, val sensor: Int,
+        /** Dove, per ruote, sedili e airbag: 1-4 le ruote, 5-8 i lati ([PLACES]). */
+        val place: Int = 0)
 
     /** Codici standard, validi per tutte le marche. */
-    val standard: Map<String, Entry> by lazy { tables.first }
+    val standard: Map<String, Entry> by lazy { tables.standard }
 
     /** Codici delle centraline motore PSA -> componenti; piu' di uno quando dipende dal motore. */
-    val psa: Map<String, List<String>> by lazy { tables.second }
+    val psa: Map<String, List<String>> by lazy { tables.psa }
 
-    fun describe(code: String): String? = standard[code]?.let { e ->
-        listOfNotNull(
-            PARTS[e.part]?.let { tr(it) },
-            e.cylinder.takeIf { it > 0 }?.let { tr(R.string.dtc_at_cylinder, it) },
-            e.bank.takeIf { it > 0 }?.let { tr(R.string.dtc_at_bank, it) },
-            e.sensor.takeIf { it > 0 }?.let { tr(R.string.dtc_at_sensor, it) },
-            e.fault?.let { FAULTS[it] }?.let { tr(it) },
-        ).joinToString(", ")
-    }
+    /** Codici P1 dei costruttori: marca minuscola -> codici. Elenchi vecchi e di una fonte sola: solo indicativi. */
+    val makers: Map<String, Map<String, Entry>> by lazy { tables.makers }
+
+    fun describe(code: String): String? = standard[code]?.let(::text)
+
+    /** Codice del costruttore [make] (com'e' scritto nel garage), se il suo elenco lo ha. */
+    fun describeMaker(code: String, make: String): String? =
+        makers[make.trim().lowercase(Locale.ROOT)]?.get(code)?.let { tr(R.string.obd_dtc_maker_list, text(it), make.trim()) }
+
+    private fun text(e: Entry): String = listOfNotNull(
+        PARTS[e.part]?.let { tr(it) },
+        PLACES.getOrNull(e.place - 1)?.let { tr(it) },
+        e.cylinder.takeIf { it > 0 }?.let { tr(R.string.dtc_at_cylinder, it) },
+        e.bank.takeIf { it > 0 }?.let { tr(R.string.dtc_at_bank, it) },
+        e.sensor.takeIf { it > 0 }?.let { tr(R.string.dtc_at_sensor, it) },
+        e.fault?.let { FAULTS[it] }?.let { tr(it) },
+    ).joinToString(", ")
 
     fun describePsa(code: String): String? {
         val parts = psa[code]?.mapNotNull { PARTS[it] }?.map { tr(it) } ?: return null
@@ -42,32 +52,71 @@ object DtcTable {
         if (language == "de" || text.startsWith("AdBlue") || text.getOrNull(1)?.isLowerCase() != true) text
         else text.replaceFirstChar { it.lowercase() }
 
-    private val tables: Pair<Map<String, Entry>, Map<String, List<String>>> by lazy {
+    private class Tables {
         val standard = HashMap<String, Entry>(12_000)
         val psa = HashMap<String, List<String>>(3_000)
+        val makers = HashMap<String, Map<String, Entry>>()
+    }
+
+    private val tables: Tables by lazy {
+        val t = Tables()
         var inPsa = false
+        var into = t.standard
         val file = DtcTable::class.java.getResourceAsStream("/dev/openboxauto/obd/dtc.txt")
         file?.bufferedReader()?.useLines { lines ->
             for (line in lines) {
                 if (line.isEmpty() || line[0] == '#') continue
-                if (line[0] == '[') { inPsa = line == "[psa]"; continue }
+                if (line[0] == '[') {
+                    inPsa = line == "[psa]"
+                    if (line.startsWith("[marca ")) {
+                        into = HashMap()
+                        line.removeSurrounding("[marca ", "]").split(',').forEach { t.makers[it] = into }
+                    } else into = t.standard
+                    continue
+                }
                 val part = line.substringBefore('|')
                 val codes = line.substringAfter('|').split(' ')
-                if (inPsa) part.split(' ').let { p -> codes.forEach { psa[it] = p } }
-                else codes.forEach { standard[it.take(5)] = entry(part, it.drop(5)) }
+                if (inPsa) part.split(' ').let { p -> codes.forEach { t.psa[it] = p } }
+                else codes.forEach { into[it.take(5)] = entry(part, it.drop(5)) }
             }
         }
-        standard to psa
+        t
     }
 
     /** [s]: per esempio "lB1S2" o "C12". */
     private fun entry(part: String, s: String): Entry {
         fun number(key: Char) = s.indexOf(key).let { i -> if (i < 0) 0 else s.drop(i + 1).takeWhile { it.isDigit() }.toInt() }
-        return Entry(part, s.firstOrNull()?.takeIf { it.isLowerCase() }, number('C'), number('B'), number('S'))
+        return Entry(part, s.firstOrNull()?.takeIf { it.isLowerCase() }, number('C'), number('B'), number('S'), number('W'))
     }
+
+    private val PLACES = listOf(R.string.dtc_at_place1, R.string.dtc_at_place2, R.string.dtc_at_place3, R.string.dtc_at_place4,
+        R.string.dtc_at_place5, R.string.dtc_at_place6, R.string.dtc_at_place7, R.string.dtc_at_place8)
 
     internal val PARTS: Map<String, Int> = mapOf(
         "ac" to R.string.dtc_part_ac,
+        "abs" to R.string.dtc_part_abs,
+        "abs_pump" to R.string.dtc_part_abs_pump,
+        "abs_valves" to R.string.dtc_part_abs_valves,
+        "acceleration" to R.string.dtc_part_acceleration,
+        "aero" to R.string.dtc_part_aero,
+        "airbag" to R.string.dtc_part_airbag,
+        "brake_booster" to R.string.dtc_part_brake_booster,
+        "brake_fluid" to R.string.dtc_part_brake_fluid,
+        "brake_pads" to R.string.dtc_part_brake_pads,
+        "brake_pressure" to R.string.dtc_part_brake_pressure,
+        "brakes" to R.string.dtc_part_brakes,
+        "camera" to R.string.dtc_part_camera,
+        "esp" to R.string.dtc_part_esp,
+        "outlet" to R.string.dtc_part_outlet,
+        "pedestrian" to R.string.dtc_part_pedestrian,
+        "restraint" to R.string.dtc_part_restraint,
+        "seat_belt" to R.string.dtc_part_seat_belt,
+        "seat_occupant" to R.string.dtc_part_seat_occupant,
+        "steering_angle" to R.string.dtc_part_steering_angle,
+        "stop_lamp" to R.string.dtc_part_stop_lamp,
+        "tyre" to R.string.dtc_part_tyre,
+        "washer" to R.string.dtc_part_washer,
+        "wheel_speed" to R.string.dtc_part_wheel_speed,
         "accelerator" to R.string.psa_dtc_accelerator,
         "adblue_fluid" to R.string.psa_dtc_adblue_fluid,
         "adblue_heater" to R.string.psa_dtc_adblue_heater,

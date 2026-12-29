@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Componenti dei codici di carrozzeria e telaio e posizione (obd/DtcTable.kt). -->
+<resources>
+    <string name="dtc_part_abs">Centralita o sistema ABS</string>
+    <string name="dtc_part_abs_pump">Bomba del ABS</string>
+    <string name="dtc_part_abs_valves">Válvulas del ABS o del control de tracción</string>
+    <string name="dtc_part_acceleration">Sensor de aceleración o de guiñada</string>
+    <string name="dtc_part_aero">Aerodinámica activa</string>
+    <string name="dtc_part_airbag">Airbag</string>
+    <string name="dtc_part_brake_booster">Servofreno</string>
+    <string name="dtc_part_brake_fluid">Nivel del líquido de frenos</string>
+    <string name="dtc_part_brake_pads">Desgaste de las pastillas de freno</string>
+    <string name="dtc_part_brake_pressure">Presión de frenado</string>
+    <string name="dtc_part_brakes">Sistema de frenos</string>
+    <string name="dtc_part_camera">Cámara de vigilancia del conductor o visión nocturna</string>
+    <string name="dtc_part_esp">Control de estabilidad o de tracción</string>
+    <string name="dtc_part_outlet">Toma de corriente</string>
+    <string name="dtc_part_pedestrian">Aviso acústico para peatones</string>
+    <string name="dtc_part_restraint">Sistema de airbags y cinturones</string>
+    <string name="dtc_part_seat_belt">Cinturón de seguridad</string>
+    <string name="dtc_part_seat_occupant">Posición del asiento o detección del ocupante</string>
+    <string name="dtc_part_steering_angle">Sensor de ángulo de dirección</string>
+    <string name="dtc_part_stop_lamp">Luces de freno</string>
+    <string name="dtc_part_tyre">Presión o diámetro de los neumáticos</string>
+    <string name="dtc_part_washer">Lavado de sensores y cámaras</string>
+    <string name="dtc_part_wheel_speed">Sensor de velocidad de rueda</string>
+    <string name="dtc_at_place1">delantera izquierda</string>
+    <string name="dtc_at_place2">delantera derecha</string>
+    <string name="dtc_at_place3">trasera izquierda</string>
+    <string name="dtc_at_place4">trasera derecha</string>
+    <string name="dtc_at_place5">lado del conductor</string>
+    <string name="dtc_at_place6">lado del pasajero</string>
+    <string name="dtc_at_place7">lado izquierdo</string>
+    <string name="dtc_at_place8">lado derecho</string>
+    <string name="obd_dtc_maker_list">%1$s (de una lista antigua de %2$s: compruébalo en el manual de taller)</string>
+</resources>

@@ -203,22 +203,36 @@ class BleTransport(private val context: Context, private val address: String) : 
     }
 
     companion object {
-        private val CCCD: UUID = uuid16("2902")
+        private val CCCD: UUID = uuid("2902")
 
         /**
          * Coppie conosciute (servizio, notifica, scrittura). FFF0/FFF1/FFF2 e' quella di Veepeak
          * e di quasi tutti gli ELM327 BLE; FFE0/FFE1 (una sola caratteristica per i due versi)
-         * dei moduli HM-10; 18F0/2AF0/2AF1 di Vgate iCar Pro BLE.
+         * dei moduli HM-10; 18F0/2AF0/2AF1 di Vgate iCar Pro BLE e vLinker. Poi le seriali dei moduli piu' usati:
+         * Microchip/ISSC (piu' caratteristiche: la prima che capita puo' non essere quella giusta), E7810A71 di certi
+         * vLinker e Veepeak, Nordic UART degli adattatori su ESP32. Non provate su adattatori veri: gli
+         * identificativi sono quelli di AndrOBD e di altri progetti aperti, concordi fra loro.
          */
         private val KNOWN = listOf(
             Triple("fff0", "fff1", "fff2"),
             Triple("ffe0", "ffe1", "ffe1"),
             Triple("18f0", "2af0", "2af1"),
+            Triple("49535343-fe7d-4ae5-8fa9-9fafd205e455", "49535343-1e4d-4bd9-ba61-23c647249616", "49535343-8841-43f4-a8d4-ecbe34729bb3"),
+            Triple("e7810a71-73ae-499d-8c15-faa9aef0c3f2", "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f", "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"),
+            Triple("6e400001-b5a3-f393-e0a9-e50e24dcca9e", "6e400003-b5a3-f393-e0a9-e50e24dcca9e", "6e400002-b5a3-f393-e0a9-e50e24dcca9e"),
         )
+
+        /**
+         * Servizi che da soli fanno pensare a un adattatore OBD: chi li annuncia senza un nome si mostra lo stesso
+         * nella ricerca. FFE0 e le seriali generiche no: le annunciano anche lampadine, bilance e telecomandi.
+         */
+        private val ADAPTER_SERVICES = setOf("fff0", "18f0", "e7810a71-73ae-499d-8c15-faa9aef0c3f2")
+        internal fun looksLikeAdapter(services: List<UUID>): Boolean = services.any { short(it) in ADAPTER_SERVICES }
         /** Servizi standard che non portano dati: si saltano nella ricerca generica. */
         private val STANDARD = setOf("1800", "1801", "180a", "180f")
 
-        private fun uuid16(s: String): UUID = UUID.fromString("0000$s-0000-1000-8000-00805f9b34fb")
+        /** Da "fff1" o dall'UUID intero. */
+        private fun uuid(s: String): UUID = UUID.fromString(if (s.length == 4) "0000$s-0000-1000-8000-00805f9b34fb" else s)
 
         /** "fff1" per gli UUID a 16 bit, l'UUID intero per gli altri. */
         fun short(u: UUID): String {
@@ -234,9 +248,9 @@ class BleTransport(private val context: Context, private val address: String) : 
         /** Sceglie (notifica, scrittura): prima le coppie conosciute, poi un servizio qualsiasi che le abbia. */
         private fun pick(g: BluetoothGatt): Pair<BluetoothGattCharacteristic, BluetoothGattCharacteristic>? {
             for ((s, n, w) in KNOWN) {
-                val service = g.getService(uuid16(s)) ?: continue
-                val notify = service.getCharacteristic(uuid16(n))?.takeIf { canNotify(it) } ?: continue
-                val write = service.getCharacteristic(uuid16(w))?.takeIf { canWrite(it) } ?: continue
+                val service = g.getService(uuid(s)) ?: continue
+                val notify = service.getCharacteristic(uuid(n))?.takeIf { canNotify(it) } ?: continue
+                val write = service.getCharacteristic(uuid(w))?.takeIf { canWrite(it) } ?: continue
                 return notify to write
             }
             for (service in g.services) {
@@ -270,7 +284,7 @@ object ObdBleScan {
 
     /**
      * Cerca per [ms] millisecondi; [onFound] (sul thread principale) per ogni dispositivo con un
-     * nome, una volta sola. Restituisce la funzione che ferma la ricerca prima del tempo.
+     * nome, o senza nome ma con un servizio da adattatore OBD, una volta sola. Restituisce la funzione che ferma la ricerca prima del tempo.
      */
     @SuppressLint("MissingPermission")
     fun scan(context: Context, ms: Long, onFound: (address: String, name: String) -> Unit, onDone: () -> Unit): () -> Unit {
@@ -282,8 +296,10 @@ object ObdBleScan {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val addr = result.device.address
                 val name = result.scanRecord?.deviceName ?: runCatching { result.device.name }.getOrNull()
-                if (name.isNullOrBlank()) return
-                main.post { if (seen.add(addr)) onFound(addr, name) }
+                val shown = if (!name.isNullOrBlank()) name
+                    else if (BleTransport.looksLikeAdapter(result.scanRecord?.serviceUuids.orEmpty().map { it.uuid })) "OBD ?"
+                    else return
+                main.post { if (seen.add(addr)) onFound(addr, shown) }
             }
             override fun onScanFailed(errorCode: Int) {
                 Diag.log("OBD: ricerca Bluetooth LE non riuscita (errore $errorCode)")

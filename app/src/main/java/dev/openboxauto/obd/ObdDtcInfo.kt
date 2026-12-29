@@ -24,12 +24,12 @@ object ObdDtcInfo {
         }
     }
 
-    /** Descrizione nella lingua dell'app; null solo per codici malformati. [psa] = auto a cui vale [PsaDtc]. */
-    fun describe(code: String, psa: Boolean = false): String? {
+    /** Descrizione nella lingua dell'app; null solo per codici malformati. [psa] = auto a cui vale [PsaDtc]; [make] = marca, per i codici del costruttore. */
+    fun describe(code: String, psa: Boolean = false, make: String = ""): String? {
         if (code.length != 5) return null
         if (psa) PsaDtc.TEXTS[code]?.let { return if (it == R.string.psa_dtc_coil) tr(it, PsaDtc.cylinder(code)) else tr(it) }
         if (psa) DtcTable.describePsa(code)?.let { return it }
-        if (!isGeneric(code)) return tr(R.string.obd_dtc_maker, family(code))
+        if (!isGeneric(code)) return DtcTable.describeMaker(code, make) ?: tr(R.string.obd_dtc_maker, family(code))
         SPECIFIC[code]?.let { return tr(it) }
         DtcTable.describe(code)?.let { return it }
         return tr(R.string.obd_dtc_generic, family(code))

@@ -140,6 +140,10 @@ object Obd {
     private const val PSA_LOG_MS = 5 * 60_000L
     /** Adattatore ([ObdSource.key]) che dopo le letture PSA non torna a quelle standard: con lui non si riprova. */
     private var psaRefusedBy = ""
+    /** Adattatore con cui neanche i protocolli uno per uno hanno trovato l'auto: non si riprova a ogni giro. */
+    private var oneByOneFailed = ""
+    /** Da qui in su l'alternatore carica: il motore gira. */
+    private const val CHARGING_VOLTS = 13.2
     /** Auto riconosciuta dal telaio in questo collegamento: cambiare auto nel garage non le da' i guasti di questa. */
     private var linkCar = ""
 
@@ -302,7 +306,13 @@ object Obd {
                 val restVolts = if (BatteryHistory.enabled(context)) elm.adapterVolts() else null
                 val restAt = SystemClock.elapsedRealtime()
                 publish(gen, State(Status.SEARCHING, device = name, adapter = elm.version))
-                val supported = try { elm.supportedPids() } catch (e: Elm327.NoCarException) { emptySet() }
+                var supported = try { elm.supportedPids() } catch (e: Elm327.NoCarException) { emptySet() }
+                if (supported.isEmpty() && (restVolts ?: elm.adapterVolts() ?: 0.0) >= CHARGING_VOLTS && source.key != oneByOneFailed) {
+                    // Motore acceso e auto muta: la ricerca automatica di alcuni cloni sbaglia. Una volta sola per adattatore.
+                    supported = elm.supportedPidsOneByOne()
+                    Diag.log("OBD: protocolli provati uno per uno: ${if (supported.isEmpty()) "nessuno risponde" else elm.protocol}")
+                    if (supported.isEmpty()) oneByOneFailed = source.key
+                }
                 if (supported.isEmpty()) {
                     publish(gen, State(Status.NO_CAR, device = name, adapter = elm.version, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key))
                     t.close()

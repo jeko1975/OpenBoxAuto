@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Componenti dei codici di carrozzeria e telaio e posizione (obd/DtcTable.kt). -->
+<resources>
+    <string name="dtc_part_abs">ABS control unit or system</string>
+    <string name="dtc_part_abs_pump">ABS pump</string>
+    <string name="dtc_part_abs_valves">ABS or traction control valves</string>
+    <string name="dtc_part_acceleration">Acceleration or yaw rate sensor</string>
+    <string name="dtc_part_aero">Active aerodynamics</string>
+    <string name="dtc_part_airbag">Airbag</string>
+    <string name="dtc_part_brake_booster">Brake booster</string>
+    <string name="dtc_part_brake_fluid">Brake fluid level</string>
+    <string name="dtc_part_brake_pads">Brake pad wear</string>
+    <string name="dtc_part_brake_pressure">Brake pressure</string>
+    <string name="dtc_part_brakes">Braking system</string>
+    <string name="dtc_part_camera">Driver monitoring or night vision camera</string>
+    <string name="dtc_part_esp">Stability or traction control</string>
+    <string name="dtc_part_outlet">Power outlet</string>
+    <string name="dtc_part_pedestrian">Pedestrian warning sound</string>
+    <string name="dtc_part_restraint">Airbag and seat belt system</string>
+    <string name="dtc_part_seat_belt">Seat belt</string>
+    <string name="dtc_part_seat_occupant">Seat position or occupant detection</string>
+    <string name="dtc_part_steering_angle">Steering angle sensor</string>
+    <string name="dtc_part_stop_lamp">Brake lights</string>
+    <string name="dtc_part_tyre">Tyre pressure or diameter</string>
+    <string name="dtc_part_washer">Washers for sensors and cameras</string>
+    <string name="dtc_part_wheel_speed">Wheel speed sensor</string>
+    <string name="dtc_at_place1">front left</string>
+    <string name="dtc_at_place2">front right</string>
+    <string name="dtc_at_place3">rear left</string>
+    <string name="dtc_at_place4">rear right</string>
+    <string name="dtc_at_place5">driver side</string>
+    <string name="dtc_at_place6">passenger side</string>
+    <string name="dtc_at_place7">left side</string>
+    <string name="dtc_at_place8">right side</string>
+    <string name="obd_dtc_maker_list">%1$s (from an old %2$s list: compare it with the workshop manual)</string>
+</resources>

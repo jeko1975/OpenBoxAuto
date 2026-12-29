@@ -1864,6 +1864,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           2.000 il riscontro con fabiovila/OBDIICodes non ha dato disaccordi veri. Per esempio P0131: «Sonda lambda,
           banco 1, sensore 1, segnale troppo basso». Restano prima i 60 testi scritti a mano (P0420...); 39 codici
           senza un componente chiaro tengono la descrizione della famiglia.
+        - **Carrozzeria e telaio (dal 29/12)**: altri 747 codici B0, B3 e C0 (airbag, cinture, ruote, ABS, freni, sterzo), con
+          la ruota o il lato quando il codice lo dice. Una fonte sola (Wal33D). L'ELM327 di solito legge la centralina motore:
+          questi codici si vedono solo se l'auto li da' alle richieste standard.
+        - **Costruttori (dal 29/12)**: 2.146 codici P1 di Volkswagen/Audi/Seat/Škoda, Ford, GM, BMW/Mini, Mazda, Jaguar,
+          Chrysler/Dodge/Jeep, Honda, Subaru, Kia, Nissan, Toyota, Lexus, Mitsubishi, Mercedes, Suzuki. Solo con la marca del
+          garage; elenchi vecchi e senza riscontro, e il testo lo dice («da verificare sul manuale d'officina»).
+          Fiat, Opel non PSA, Renault, Geely e le altre marche: non c'e' un elenco libero, resta «codice del costruttore».
+          La tabella si rigenera con `tools/codici.py` del progetto OpenCarScan.
         - **PSA**: altri 1.056 codici oltre ai 269 della 0.24.0, dalle centraline motore di arduino-psa-diag; per altri 805
           vale la descrizione standard. In 158 i motori non concordano: si dicono tutti i componenti, «dipende dal
           motore». 29 non classificabili. Della centralina diesel EDC17C60 manca un codice solo su 433.

@@ -627,8 +627,8 @@ SPAKE2, no code copied),
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
 [Open-Meteo](https://open-meteo.com/). PSA data identifiers from [OBDb](https://github.com/OBDb)
 (CC BY-SA 4.0), cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
-[arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Standard trouble codes from
-[dtc-database](https://github.com/Wal33D/dtc-database), checked against
+[arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Standard and manufacturer trouble codes from
+[dtc-database](https://github.com/Wal33D/dtc-database), the powertrain ones checked against
 [OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,
 [notice](app/src/main/resources/dev/openboxauto/obd/NOTICE-dtc.txt)). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). The YouTube receiver follows the protocol

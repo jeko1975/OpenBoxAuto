@@ -82,6 +82,10 @@ object FaultText {
         return PsaDtc.applies(c.effectiveMake, c.model, c.effectiveYear)
     }
 
+    /** Marca di quest'auto per i codici del costruttore; il simulatore non ne ha. */
+    fun make(context: Context, car: String, sim: Boolean): String =
+        if (sim) "" else Garage.get(context, car)?.effectiveMake.orEmpty()
+
     /** Prima quelli che ci sono (i solo «in attesa» dopo quelli confermati), poi i piu' recenti. */
     fun sorted(l: FaultLog): List<FaultRecord> =
         l.faults.values.sortedWith(compareByDescending<FaultRecord> { it.active }.thenBy { it.active && it.present == setOf(FaultKind.PENDING) }.thenByDescending { it.last }.thenBy { it.code })
