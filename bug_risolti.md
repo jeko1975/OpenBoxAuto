@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-29 — Riquadro ancora schiacciato: la riparazione rinunciava troppo presto (commit ab35dc4)
+
+- **Sintomo**: due cambi di misura ravvicinati (schermo intero, diviso, intero) e il contenuto restava stretto a sinistra, col nero
+  accanto, fino al cambio dopo. Trovato provando la radio, non segnalato.
+- **Causa** (dedotta dal registro): `OpenBoxService.check` guardava dopo 150 ms e, se il display aveva ancora la misura di prima, lo
+  credeva ridimensionato di nuovo e usciva. A sistema occupato la misura nuova arriva dopo: 260 ms fra la fine del cambio e l'avviso.
+- **Correzione**: il servizio ricorda l'ultima misura chiesta (`asked`): il controllo smette solo se ne e' arrivata un'altra, altrimenti
+  aspetta e riguarda ogni 150 ms, fino a 14 volte. Anche «cambia solo la densita'» si decide su quella chiesta, non su quella letta.
+- **Prova**: Realme + DHU: 34 cambi, di cui 10 a 0,7 s l'uno dall'altro con la radio in ascolto; 8 volte il difetto, riparato sempre al
+  primo tentativo. Sul Pixel non provato.
+
 ## 2026-12-29 — App coperte a sinistra nello schermo diviso di Android Auto (commit ccdd014)
 
 - **Sintomo**: col launcher di Android Auto aperto OpenBoxAuto sta nel riquadro stretto di destra e di YouTube si vedeva solo il lato destro.
