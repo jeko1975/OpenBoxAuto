@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scritto da tools/stili.py -->
+<resources>
+    <string name="obd_dash_stuttgart">Stuttgart</string>
+    <string name="obd_dash_stuttgart_hint">Inspirado en el Porsche 911: cinco relojes, cuentavueltas en el centro</string>
+    <string name="obd_dash_maranello">Maranello</string>
+    <string name="obd_dash_maranello_hint">Inspirado en los Ferrari: cuentavueltas amarillo en el centro</string>
+    <string name="obd_dash_torino">Turín</string>
+    <string name="obd_dash_torino_hint">Inspirado en el Fiat 500: un solo reloj redondo sobre salpicadero pastel</string>
+    <string name="obd_dash_oxford">Oxford</string>
+    <string name="obd_dash_oxford_hint">Inspirado en el Mini: gran velocímetro central y franjas del capó</string>
+    <string name="obd_dash_monaco">Múnich</string>
+    <string name="obd_dash_monaco_hint">Inspirado en el BMW Serie 3 de los 80: luz ámbar y ordenador de a bordo</string>
+    <string name="obd_dash_dearborn">Dearborn</string>
+    <string name="obd_dash_dearborn_hint">Inspirado en el Ford Mustang: dos relojes cromados en aluminio</string>
+    <string name="obd_dash_kentucky">Kentucky</string>
+    <string name="obd_dash_kentucky_hint">Inspirado en el Corvette de 1984: cristal líquido y gráficos que suben</string>
+    <string name="obd_dash_suzuka">Suzuka</string>
+    <string name="obd_dash_suzuka_hint">Inspirado en el Honda S2000: arco ancho de vueltas sobre cifras naranjas</string>
+    <string name="obd_dash_parigi">París</string>
+    <string name="obd_dash_parigi_hint">Inspirado en el Citroën DS: la velocidad pasa tras una ventana</string>
+    <string name="obd_dash_chivasso">Chivasso</string>
+    <string name="obd_dash_chivasso_hint">Inspirado en el Lancia Delta Integrale: muchos relojes con cifras amarillas</string>
+    <string name="obd_dash_neon">Neón</string>
+    <string name="obd_dash_neon_hint">Tubos rosas y azules sobre una cuadrícula sin fin</string>
+    <string name="obd_dash_aviator">Aviador</string>
+    <string name="obd_dash_aviator_hint">Seis instrumentos de avión atornillados al panel</string>
+    <string name="obd_dash_nixie">Tubos Nixie</string>
+    <string name="obd_dash_nixie_hint">Cifras luminosas en vidrio, sobre latón</string>
+    <string name="obd_dash_terminal">Terminal</string>
+    <string name="obd_dash_terminal_hint">Texto verde como un ordenador antiguo</string>
+    <string name="obd_dash_blueprint">Plano</string>
+    <string name="obd_dash_blueprint_hint">Líneas blancas sobre papel azul, con cotas</string>
+    <string name="obd_dash_rally">Rally</string>
+    <string name="obd_dash_rally_hint">Cuentavueltas blanco, luces de cambio y amarillo flúor</string>
+    <string name="obd_dash_endurance">Resistencia</string>
+    <string name="obd_dash_endurance_hint">La pantalla de competición: barra de vueltas y casillas de colores</string>
+    <string name="obd_dash_walnut">Raíz de nogal</string>
+    <string name="obd_dash_walnut_hint">Madera, esmalte azul noche y oro</string>
+    <string name="obd_dash_paper">Papel</string>
+    <string name="obd_dash_paper_hint">Tinta negra sobre blanco, se lee a pleno sol</string>
+    <string name="obd_dash_aurora">Aurora</string>
+    <string name="obd_dash_aurora_hint">Un anillo degradado y poco más, como un eléctrico del mañana</string>
+</resources>

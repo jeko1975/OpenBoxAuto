@@ -289,7 +289,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   online with the car's make and model. The VIN is read (read-only) and decoded offline.
   A tap opens a full-screen OBD dashboard (in the car in its pane; on the phone dashboard in
   landscape, also without Android Auto or an adapter) with animated gauges and warning lights in
-  six styles (classic, sport, digital, retro, K.I.T.T., night); swipe for all values, the engine
+  26 styles (ten inspired by real cars, without logos, plus classic, digital, K.I.T.T., nixie tubes and more); swipe for all values, the engine
   faults and the functions. Trouble codes can be cleared there (mode 04) only with the car
   stopped and the engine off or idling, after two confirmations; nothing else is ever written
   to the car.

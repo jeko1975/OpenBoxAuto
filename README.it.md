@@ -992,7 +992,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
              Digitale, Retro', K.I.T.T. (omaggio alla plancia dell'auto parlante della serie anni
              '80: scanner rosso, voce a barre, tasti luminosi che si premono, con i loro suoni e la
              voce del telefono; disegno e suoni nostri, nessuna immagine o audio della serie),
-             Notte.
+             Notte, piu' altri venti (vedi «Dopo la 0.35.6»).
           2. tutti i valori, spia e codici con la descrizione, e le funzioni: rileggere i codici,
              **cancellarli**, scegliere lo stile, tornare ai widget.
           Scorrendo verso destra dalla prima pagina o con Indietro si torna ai widget.
@@ -2763,6 +2763,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Riquadro schiacciato**: la riparazione non scattava se la misura nuova arrivava tardi (`bug_risolti.md`).
     - **0.35.6** (29/12/2026; vista sul Realme, non ancora in auto): lo stile radio «Voce K.I.T.T.» ha cinque colonne invece di tre, come in OpenRadioTuner.
       Il cruscotto OBD K.I.T.T. resta a tre.
+    - **Dopo la 0.35.6** (su main, non ancora pubblicato; scelta con le anteprime vista sul Realme, gli stessi disegni visti a schermo
+      intero in OpenCarScan, non ancora in auto): **venti stili nuovi del cruscotto OBD**, in tutto ventisei. Dieci ispirati ad auto
+      vere (Stoccarda, Maranello, Torino, Oxford, Monaco, Dearborn, Kentucky, Suzuka, Parigi, Chivasso: solo la disposizione degli
+      strumenti, niente marchi) e dieci di fantasia (Neon, Aviatore, Valvole, Terminale, Progetto, Rally, Endurance, Radica, Carta, Aurora).
+      Sono descritti in un file (`resources/dev/openboxauto/obd/cruscotti.json`) e disegnati da `car/DashSkins.kt`: nome e testi in
+      `strings_cruscotti.xml`. JSON e testi non si modificano a mano: li scrive `tools/stili.py` di OpenCarScan con `--in`;
+      `DashSkins.kt` e' lo stesso file di OpenCarScan col pacchetto cambiato.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

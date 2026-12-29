@@ -17,6 +17,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.view.View
 import dev.openboxauto.R
+import dev.openboxauto.Temperature
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdLimits
 import dev.openboxauto.obd.ObdPid
@@ -134,7 +135,8 @@ class ObdClusterView(context: Context) : View(context) {
             "retro" -> drawDials(c, w, h, RETRO)
             "eighties" -> drawEighties(c, w, h, now)
             "night" -> drawNight(c, w, h)
-            else -> drawDials(c, w, h, CLASSIC)
+            "classic" -> drawDials(c, w, h, CLASSIC)
+            else -> if (!skins.draw(c, w, h, style)) drawDials(c, w, h, CLASSIC)
         }
         if (style != "eighties") message?.let { drawMessage(c, w, h, it) }
         val flashing = now < flashUntil
@@ -146,6 +148,46 @@ class ObdClusterView(context: Context) : View(context) {
             flashing -> postInvalidateDelayed(flashUntil - now)
         }
     }
+
+    // ---- cruscotti descritti in cruscotti.json ----
+
+    private val skins = DashSkins(object : DashSkins.Values {
+        private fun gauge(id: String) = PIDS.indexOfFirst { it.name == id }
+        private fun read(id: String): Double? = if (st.status == Obd.Status.CONNECTED) st.values[ObdPid.valueOf(id).pid] else null
+        override fun value(id: String): Float? = gauge(id).let { if (it >= 0) shown[it].takeIf { _ -> has[it] } else read(id)?.toFloat() }
+        override fun needle(id: String): Float? = gauge(id).let { if (it >= 0) shown[it] else read(id)?.toFloat() }
+        /** Velocita' e giri scorrono con la lancetta; gli altri come letti, anche fuori dalla scala. */
+        override fun number(id: String): String = when (id) {
+            "SPEED" -> value(id)?.roundToInt()?.toString()
+            "RPM" -> value(id)?.let { ((it / 10).roundToInt() * 10).toString() }
+            else -> read(id)?.let { ObdPid.valueOf(id).format(it) }
+        } ?: "--"
+        override fun unit(id: String): String = ObdPid.valueOf(id).unit
+        override fun label(id: String): String = ObdPid.valueOf(id).label
+        override fun text(key: String): String = tr(when (key) {
+            "obd_unit_kmh" -> R.string.obd_unit_kmh
+            "obd_unit_rpm" -> R.string.obd_unit_rpm
+            "obd_dash_rpm_scale" -> R.string.obd_dash_rpm_scale
+            "obd_pid_coolant" -> R.string.obd_pid_coolant
+            "obd_pid_fuel" -> R.string.obd_pid_fuel
+            "obd_pid_load" -> R.string.obd_pid_load
+            else -> error(key)
+        })
+        override fun degrees(celsius: Float): Int = Temperature.unit.whole(celsius.toDouble())
+        override val degreeSymbol: String get() = Temperature.unit.symbol
+        override val clock: String get() = clock()
+        override fun lamps(): List<Pair<String, Int>> = this@ObdClusterView.lamps().map { (res, color) -> ICONS.entries.first { it.value == res }.key to color }
+        override fun warn(id: String): Int? = if (id in WARN) read(id)?.let { levelColor(ObdPid.valueOf(id), it) } else null
+        override fun icon(c: Canvas, name: String, x: Float, y: Float, size: Float, color: Int) {
+            // Il disegno e' in unita' piccole: l'icona si mette in una scala dove gli interi bastano.
+            c.save()
+            c.translate(x, y)
+            c.scale(size / 96, size / 96)
+            drawIcon(c, ICONS.getValue(name), 0f, 0f, 96f, color)
+            c.restore()
+        }
+        override val now: Long get() = SystemClock.uptimeMillis()
+    })
 
     // ---- quadranti con lancette: classico e retro' ----
 
@@ -1197,6 +1239,8 @@ class ObdClusterView(context: Context) : View(context) {
         private val PIDS = arrayOf(ObdPid.SPEED, ObdPid.RPM, ObdPid.COOLANT, ObdPid.FUEL, ObdPid.LOAD)
         private val MIN = floatArrayOf(0f, 0f, 40f, 0f, 0f)
         private val MAX = floatArrayOf(240f, 8000f, 130f, 100f, 100f)
+        private val ICONS = mapOf("obd" to R.drawable.ic_obd, "thermo" to R.drawable.ic_thermo, "fuel" to R.drawable.ic_fuel, "battery" to R.drawable.ic_battery)
+        private val WARN = setOf("COOLANT", "FUEL", "VOLTAGE")
         /** Valori in cifre, nell'ordine in cui si mostrano. */
         private val EXTRAS = listOf(ObdPid.LOAD, ObdPid.THROTTLE, ObdPid.OIL, ObdPid.INTAKE, ObdPid.VOLTAGE, ObdPid.MAP, ObdPid.AMBIENT)
 
