@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Solo per la libreria dei cavi USB, che non sta altrove.
+        maven("https://jitpack.io") { content { includeGroup("com.github.mik3y") } }
     }
 }
 

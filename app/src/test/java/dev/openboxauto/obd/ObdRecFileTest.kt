@@ -44,7 +44,7 @@ class ObdRecFileTest {
 
     @Test fun `file tagliato in qualunque punto resta leggibile`() {
         val full = rec { for (i in 0 until 50) { value(i * 1000L, 0x0D, i * 3.0); value(i * 1000L + 70, 0x0C, 800 + i * 123.25) } }
-        val head = 14 + "auto-1".length
+        val head = 15 + "auto-1".length
         for (n in head..full.size) {
             val s = full.copyOf(n).read().series[0x0D] ?: continue
             for (k in 0 until s.size) assertEquals(k * 3.0, s.v[k], 0.0)
@@ -57,6 +57,89 @@ class ObdRecFileTest {
         val b = rec { for (i in 0 until 3600) for (p in 0 until 6) value(i * 1000L + p * 70, 0x0C + p, 50 + 30 * Math.sin(i / 9.0 + p)) }
         assertTrue("${b.size} byte", b.size < 110_000)
     }
+
+    private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+
+    /** Gli stessi byte che scrive OpenCarScan su telefono e PC: i viaggi passano dall'uno all'altro. */
+    @Test fun `stessi byte di OpenCarScan`() {
+        val b = ByteArrayOutputStream().also {
+            ObdRecFile.Writer(it, ObdRecFile.Header(1_700_000_000_000, "auto", "petrol")).apply {
+                value(0, 0x0D, 50.0); value(300, ObdPid.BOOST.pid, 120.25); code(400, "P0420", isNew = false)
+            }
+        }.toByteArray()
+        assertEquals("4f435352010000018bcfe568000461757" + "46f06706574726f6c000d904eac02ef0170f2bb0164f00420", hex(b))
+        val r = b.read()
+        assertEquals(120.25, r.series[ObdPid.BOOST.pid]!!.v[0], 0.0)
+        assertEquals("petrol", r.header.fuel)
+    }
+
+    /** Le registrazioni fatte prima (.obr) si leggono, e si mandano come .ocs senza perdere niente. */
+    @Test fun `file di prima`() {
+        val now = rec { value(0, 0x0D, 10.0); value(500, 0x0C, 900.0); gap(600) }
+        val cut = 14 + "auto-1".length // dove il formato nuovo ha in piu' il carburante, vuoto
+        val old = "OBXR".toByteArray() + now.copyOfRange(4, cut) + now.copyOfRange(cut + 1, now.size)
+        val r = old.read()
+        assertEquals("auto-1", r.header.car)
+        assertEquals(900.0, r.series[0x0C]!!.v[0], 0.0)
+        assertEquals(listOf(600L), r.gaps)
+        assertArrayEquals(now, ObdRecFile.toOcs(old))
+        assertArrayEquals(now, ObdRecFile.toOcs(now))
+    }
+
+    @Test fun `valori a un istante`() {
+        val r = rec { value(0, 0x0D, 10.0); value(1000, 0x0D, 20.0); value(1000, 0x05, 80.0); value(20_000, 0x0D, 30.0) }.read()
+        assertEquals(mapOf(0x0D to 10.0), r.at(999))
+        assertEquals(mapOf(0x0D to 20.0, 0x05 to 80.0), r.at(1000))
+        assertEquals(mapOf(0x0D to 30.0), r.at(20_000)) // il liquido e' troppo vecchio
+    }
+
+    // ---- conti del viaggio ----
+
+    private fun hour(vararg v: Pair<ObdPid, Double>, step: Int = 5) = rec { for (s in 0..3600 step step) for ((p, x) in v) value(s * 1000L, p.pid, x) }.read()
+    private val petrol = FuelCalc.Car(FuelType.PETROL, false, 0, 0)
+
+    @Test fun viaggio() {
+        val t = TripCalc.of(hour(ObdPid.SPEED to 100.0, ObdPid.RPM to 2500.0, ObdPid.MAF to 10.0), petrol)
+        assertEquals(100.0, t.km, 0.001)
+        assertEquals(3600.0, t.moving, 0.001)
+        assertEquals(3.287, t.litres!!, 0.01)
+        assertEquals(3.287, t.per100!!, 0.01)
+        assertEquals(6.0, TripCalc.of(hour(ObdPid.FUEL_RATE to 6.0, step = 10), petrol).litres!!, 0.001)
+        assertEquals(null, TripCalc.of(hour(ObdPid.SPEED to 10.0), petrol).litres)
+        assertEquals(null, TripCalc.of(hour(ObdPid.FUEL_RATE to 6.0), null).litres) // elettrica
+        // Due letture lontane un minuto: in mezzo non si sa niente.
+        assertEquals(0.0, TripCalc.of(hour(ObdPid.SPEED to 100.0, step = 60), petrol).km, 0.0)
+    }
+
+    // ---- limiti su ogni valore, terminale, cavo USB ----
+
+    @Test fun `limiti scelti`() {
+        val g = AlertGate()
+        val limits = mapOf(ObdPid.OIL to AlertGate.Limits(high = 110.0), ObdPid.BOOST to AlertGate.Limits(low = 90.0))
+        fun say(p: ObdPid, vararg v: Int) = v.sumOf { g.feed(listOf(NewReadings.Reading(p, 0, it.toDouble())), limits).size }
+        assertEquals(0, say(ObdPid.OIL, 111, 111, 90, 111, 112))
+        assertEquals(1, say(ObdPid.OIL, 113, 114, 115))
+        assertEquals(0, say(ObdPid.OIL, 109, 111, 111, 111)) // appena sotto non si riarma
+        assertEquals(1, say(ObdPid.OIL, 100, 111, 111, 111))
+        assertEquals(1, say(ObdPid.BOOST, 80, 80, 80, 80))
+        assertEquals(limits, ValueAlerts.parse(ValueAlerts.text(limits)))
+        assertTrue(ValueAlerts.parse("""{"COOLANT":{"high":90},"INESISTENTE":{"low":1}}""").isEmpty()) // il liquido ha il suo avviso
+    }
+
+    @Test fun `letture nuove`() {
+        val n = NewReadings()
+        val s = Obd.State(values = mapOf(0x0D to 10.0, 0x0C to 800.0), readAt = mapOf(0x0D to 5L, 0x0C to 3L))
+        assertEquals(listOf(ObdPid.RPM, ObdPid.SPEED), n.of(s).map { it.pid })
+        assertEquals(0, n.of(s).size)
+        assertEquals(listOf(ObdPid.SPEED), n.of(s.copy(readAt = mapOf(0x0D to 9L, 0x0C to 3L))).map { it.pid })
+    }
+
+    @Test fun `terminale di sola lettura`() {
+        for (c in listOf("010C", "0902", "03", "ATRV", "020C00")) assertTrue(c, Elm327.ReadOnly.typed(c))
+        for (c in listOf("04", "ATZ", "ATSP0", "ATSH6A8", "22D467", "2EF190", "010C\r04", "", "08")) assertFalse(c, Elm327.ReadOnly.typed(c))
+    }
+
+    @Test fun `adattatore USB`() = assertEquals(ObdSource(ObdSource.Kind.USB, "1a86:7523"), ObdSource.parse("usb:1a86:7523").also { assertEquals("usb:1a86:7523", it.key) })
 
     @Test(expected = ObdRecFile.BadFile::class) fun `altro file rifiutato`() { "ciao a tutti, non sono una registrazione".toByteArray().read() }
 

@@ -13,12 +13,17 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import dev.openboxauto.PhoneUi.dp
+import dev.openboxauto.obd.FuelCalc
+import dev.openboxauto.obd.FuelPrefs
+import dev.openboxauto.obd.FuelType
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdHistory
 import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.ObdRecCsv
 import dev.openboxauto.obd.ObdRecFile
 import dev.openboxauto.obd.ObdRecorder
+import dev.openboxauto.obd.Replay
+import dev.openboxauto.obd.TripCalc
 import dev.openboxauto.obd.ZeroTo100Calc
 import java.text.NumberFormat
 import java.time.Instant
@@ -80,7 +85,7 @@ class ObdRecordingsActivity : Activity() {
             when {
                 ObdRecorder.active -> ObdRecorder.stop()
                 !Obd.configured(this) -> Toast.makeText(this, R.string.rec_no_adapter, Toast.LENGTH_LONG).show()
-                else -> ObdRecorder.start(this, manual = true)
+                else -> { ObdRecorder.start(this, manual = true); askNotice() }
             }
             load()
         }.also {
@@ -96,6 +101,12 @@ class ObdRecordingsActivity : Activity() {
         val used = HistoryUi.size(this, list.sumOf { it.bytes })
         PhoneUi.row(opt, R.drawable.ic_memory, PhoneUi.BLUE, getString(R.string.rec_limit),
             getString(R.string.rec_limit_value, ObdRecorder.limitMb(this), used)) { chooseLimit() }
+        PhoneUi.row(opt, R.drawable.ic_backup, PhoneUi.LAVENDER, getString(R.string.rec_import), getString(R.string.rec_import_sub)) {
+            runCatching {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), REQ_IMPORT)
+            }.onFailure { Diag.error("importazione", it) }
+        }
         PhoneUi.addSection(page, opt)
         GarageUi.hint(page, getString(R.string.rec_rule, ObdRecorder.limitMb(this)))
 
@@ -122,6 +133,44 @@ class ObdRecordingsActivity : Activity() {
             }
         }
         PhoneUi.addSection(page, sec)
+    }
+
+    /** Da Android 13 la notifica della registrazione vuole il permesso; senza, si registra lo stesso. */
+    private fun askNotice() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    @Deprecated("Activity.onActivityResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_IMPORT || resultCode != RESULT_OK || data == null) return
+        val uris = data.clipData?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
+        val sim = ObdHistory.simulated(this)
+        Thread {
+            val files = uris.map { u -> runCatching { contentResolver.openInputStream(u)!!.use(::readSome) }.onFailure { Diag.error("importazione", it) }.getOrNull() }
+            ObdRecorder.import(applicationContext, sim, files) { got ->
+                runOnUiThread {
+                    Toast.makeText(this, listOf(ObdRecorder.Import.DONE to R.string.rec_imported, ObdRecorder.Import.ALREADY to R.string.rec_import_dup, ObdRecorder.Import.BAD to R.string.rec_import_bad)
+                        .mapNotNull { (k, t) -> got.count { it == k }.takeIf { it > 0 }?.let { getString(t, it) } }.joinToString("\n"), Toast.LENGTH_LONG).show()
+                    if (!isDestroyed) load()
+                }
+            }
+        }.start()
+    }
+
+    /** Null oltre [MAX_FILE]: non e' un viaggio. */
+    private fun readSome(i: java.io.InputStream): ByteArray? {
+        val o = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        while (o.size() <= MAX_FILE) { val n = i.read(buf); if (n < 0) return o.toByteArray(); o.write(buf, 0, n) }
+        return null
+    }
+
+    private companion object {
+        const val REQ_IMPORT = 0x0C6
+        /** Un viaggio di un giorno intero ci sta comodo. */
+        const val MAX_FILE = 64 * 1024 * 1024
     }
 
     private fun showState() {
@@ -218,6 +267,9 @@ class ObdRecordingActivity : Activity() {
         GarageUi.header(page, date(r.header.start), listOfNotNull(HistoryUi.duration(this, r.durationMs / 60_000),
             getString(R.string.hist_sim).takeIf { sim }).joinToString("\n"))
 
+        // ---- viaggio ----
+        showTrip(r)
+
         // ---- grafico ----
         val sec = PhoneUi.section(this, getString(R.string.rec_chart))
         val pad = dp(this, 14)
@@ -257,6 +309,10 @@ class ObdRecordingActivity : Activity() {
         PhoneUi.row(sec, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.rec_choose)) {
             chooseShown(r, chart.shown.map { it.first }) { apply(it) }
         }
+        PhoneUi.row(sec, R.drawable.ic_speed, PhoneUi.GREEN, getString(R.string.rec_play), getString(R.string.rec_play_sub)) {
+            Replay.start(r, cursor ?: 0)
+            startActivity(Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java))
+        }
         PhoneUi.addSection(page, sec)
         GarageUi.hint(page, getString(R.string.rec_chart_hint))
 
@@ -284,12 +340,60 @@ class ObdRecordingActivity : Activity() {
         PhoneUi.switchRow(f, R.drawable.ic_star, PhoneUi.GREEN, getString(R.string.rec_keep), getString(R.string.rec_keep_off), keep,
             subtitleOn = getString(R.string.rec_keep_on)) { keep = it; ObdRecorder.setKeep(this, sim, name, it) }
         PhoneUi.row(f, R.drawable.ic_backup, PhoneUi.BLUE, getString(R.string.rec_export), getString(R.string.rec_export_sub)) { export(r) }
+        PhoneUi.row(f, R.drawable.ic_link, PhoneUi.LAVENDER, getString(R.string.rec_send), getString(R.string.rec_send_sub)) { send(r) }
         PhoneUi.row(f, R.drawable.ic_power, PhoneUi.CORAL, getString(R.string.rec_delete)) {
             AlertDialog.Builder(this).setMessage(R.string.rec_delete_ask)
                 .setPositiveButton(R.string.hist_delete) { _, _ -> ObdRecorder.delete(this, sim, name) { runOnUiThread { finish() } } }
                 .setNegativeButton(R.string.obd_cancel, null).show()
         }
         PhoneUi.addSection(page, f)
+    }
+
+    private fun showTrip(r: ObdRecFile.Recording) {
+        val garage = Garage.cars(this).firstOrNull { it.id == r.header.car } ?: Garage.current(this).takeIf { sim }
+        val car = if (garage?.fuel == Refuels.ELECTRIC) null
+            else FuelCalc.Car(FuelType.of(garage?.fuel) ?: FuelType.of(r.header.fuel) ?: FuelType.PETROL, false, garage?.engineCc ?: 0, 0)
+        val t = TripCalc.of(r, car)
+        val s = PhoneUi.section(this, getString(R.string.trip_section)).apply { setPadding(0, 0, 0, dp(context, 8)) }
+        fun line(name: Int, value: String?) {
+            if (value == null) return
+            s.addView(LinearLayout(this).apply {
+                setPadding(dp(context, 16), dp(context, 5), dp(context, 16), dp(context, 3))
+                addView(HistoryUi.label(this@ObdRecordingActivity, getString(name), 15f, PhoneUi.MUTED), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(HistoryUi.label(this@ObdRecordingActivity, value, 16f, bold = true))
+            })
+        }
+        val unit = FuelPrefs.unit(this)
+        line(R.string.trip_distance, Units.far(t.km))
+        line(R.string.trip_moving, Units.lasting(t.moving))
+        line(R.string.trip_still, t.still.takeIf { it >= 1 }?.let(Units::lasting))
+        line(R.string.trip_average, ObdPid.SPEED.text(t.average))
+        line(R.string.trip_max, ObdPid.SPEED.text(t.max))
+        line(R.string.trip_fuel, t.litres?.let { "%.2f ".format(Locale.getDefault(), unit.volume(it)) + unit.volumeLabel })
+        line(R.string.trip_use, t.per100?.let { num(unit.economy(it)) + " " + unit.economyLabel })
+        line(R.string.trip_cost, t.litres?.let { l -> FuelPrefs.price(this, car!!.type)?.let { FuelPrefs.money(l * it.perLiter, it.day != null) } })
+        PhoneUi.addSection(page, s)
+        if (car == null) return
+        if (t.litres == null) GarageUi.hint(page, getString(R.string.trip_no_fuel))
+        else if (ObdPid.FUEL_RATE.pid !in r.series) GarageUi.hint(page, getString(R.string.trip_estimate))
+    }
+
+    /** A un altro telefono o al PC, dove lo apre OpenCarScan. */
+    private fun send(r: ObdRecFile.Recording) {
+        val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm").format(Instant.ofEpochMilli(r.header.start).atZone(ZoneId.systemDefault()))
+        val f = java.io.File(java.io.File(cacheDir, "share").apply { mkdirs() }, "OpenBoxAuto-$stamp.ocs")
+        ObdRecorder.export(this, sim, name, f) { ok ->
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (!ok) { Toast.makeText(this, R.string.rec_export_error, Toast.LENGTH_LONG).show(); return@runOnUiThread }
+                runCatching {
+                    val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.share", f)
+                    val send = Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    send.clipData = ClipData.newRawUri(null, uri)
+                    startActivity(Intent.createChooser(send, f.name))
+                }.onFailure { Diag.error("registrazione da mandare", it) }
+            }
+        }
     }
 
     private fun chooseShown(r: ObdRecFile.Recording, current: List<Int>, done: (List<Int>) -> Unit) {

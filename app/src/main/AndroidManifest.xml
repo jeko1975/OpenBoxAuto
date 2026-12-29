@@ -60,6 +60,10 @@
          consenso ogni volta e la notifica resta finche' dura. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Registrazione OBD a mano con lo schermo spento (RecordService.kt). Il secondo e' quello che Android
+         pretende per questo tipo di servizio quando l'adattatore non e' Bluetooth. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <!-- La radio via internet con lo schermo spento (radio/RadioService.kt). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
@@ -89,6 +93,9 @@
     </queries>
 
     <!-- usesCleartextTraffic: molte radio trasmettono solo in http. Tutto il resto dell'app usa https. -->
+    <!-- Cavi OBD USB: chi non ha la porta usa gli altri adattatori. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
     <application
         android:name=".OpenBoxApp"
         android:usesCleartextTraffic="true"
@@ -200,6 +207,14 @@
             android:exported="false" />
         <activity
             android:name=".ReportActivity"
+            android:exported="false" />
+        <service
+            android:name=".RecordService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        <activity
+            android:name=".ObdToolsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="false" />
         <activity
             android:name=".ObdRecordingsActivity"

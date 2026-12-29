@@ -107,7 +107,7 @@ class SimulatorTransport : ObdTransport {
                 val first = !searched
                 searched = true
                 val data = pid?.let { mode01(it) }
-                val body = if (data == null) "NO DATA" else fmt(diag.render(listOf(SimulatedDiag.Msg(0, "41%02X".format(pid) + data))).first())
+                val body = if (data == null) "NO DATA" else diag.render(listOf(SimulatedDiag.Msg(0, "41%02X".format(pid) + data))).joinToString("\r") { if (it.contains(' ')) it else fmt(it) }
                 // Prima richiesta: ricerca del protocollo, come l'ELM327 con ATSP0.
                 reply(prefix + (if (first) "SEARCHING...\r" else "") + body, if (first) 1500 else 40)
             }
@@ -195,6 +195,24 @@ class SimulatorTransport : ObdTransport {
             0x10 -> (maf * 100).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x5E -> (rate * 20).toInt().let { "%02X%02X".format(it / 256, it % 256) }
             0x44 -> 32768.let { "%02X%02X".format(it / 256, it % 256) } // lambda 1: benzina
+            0x06 -> "%02X".format((128 + 4 * sin(t / 3)).toInt())
+            0x07 -> "84"
+            0x0E -> "%02X".format(((if (speed < 1) 8.0 else 30 - load * 0.3) * 2 + 128).toInt())
+            0x15 -> "%02XFF".format((130 + 12 * sin(t / 5)).toInt())
+            0x1F -> "%04X".format(t.toInt())
+            0x21, 0x4D -> "0000"
+            0x23 -> "%04X".format(((40 + load * 1.6) * 10).toInt())
+            0x2E -> "%02X".format((if (speed < 1) 0.0 else load * 0.9).toInt())
+            0x30 -> "0E"
+            0x31 -> "%04X".format(412 + (t / 60).toInt())
+            0x34 -> "%04X8000".format((32768 * (1 + 0.03 * sin(t))).toInt())
+            0x43 -> "%04X".format((load * 0.9 * 255 / 100).toInt())
+            0x45, 0x47, 0x4C -> "%02X".format(((if (speed < 1) 0.0 else load * 0.8) * 255 / 100).toInt())
+            0x49 -> "%02X".format(((if (speed < 1) 0.0 else load * 0.7) * 255 / 100 + 38).toInt())
+            0x4E -> "%04X".format(1_310 + (t / 60).toInt())
+            0x61, 0x62 -> "%02X".format((125 + load * 0.9).toInt())
+            0x63 -> "%04X".format(230)
+            0x70 -> (32 * (100 + load * 1.2)).toInt().let { "03%04X%04X0000000000".format(it, it - 40) }
             0xA6 -> "%08X".format(((54_321 + t / 60) * 10).toInt()) // chilometri totali (solo con --es pids)
             0x51 -> if (scenario == SimScenario.DIESEL) "04" else "01" // gasolio o benzina
             else -> null
@@ -247,7 +265,8 @@ class SimulatorTransport : ObdTransport {
 
         /** PID che l'auto finta dice di avere (DebugObdActivity --es pids). */
         @Volatile
-        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x33, 0x3C, 0x41, 0x42, 0x46, 0x51, 0x5C)
+        var supported: Set<Int> = setOf(0x01, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x15, 0x1F, 0x21, 0x23, 0x2E, 0x2F, 0x30, 0x31, 0x33, 0x34,
+            0x3C, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x49, 0x4C, 0x4D, 0x4E, 0x51, 0x5C, 0x61, 0x62, 0x63, 0x70)
 
         @Volatile
         var withDtcs = true

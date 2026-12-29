@@ -159,6 +159,7 @@ class GarageCarActivity : Activity() {
         val s = dev.openboxauto.obd.ObdSource.parse(c.obdSource)
         return when (s.kind) {
             dev.openboxauto.obd.ObdSource.Kind.NONE -> getString(R.string.obd_device_none)
+            dev.openboxauto.obd.ObdSource.Kind.USB -> "USB"
             dev.openboxauto.obd.ObdSource.Kind.SIMULATOR -> getString(R.string.obd_simulator)
             else -> c.obdName.ifBlank { s.address }
         }

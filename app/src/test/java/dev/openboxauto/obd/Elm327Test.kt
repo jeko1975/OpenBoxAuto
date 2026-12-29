@@ -69,17 +69,34 @@ class Elm327Test {
         assertEquals(1726.0, Elm327(Wire { whole.map { it.toString() } }).read(ObdPid.RPM)!!, 0.0)
     }
 
-    /** Chilometri totali (PID A6): si arriva fino alla sua pagina solo se l'auto dice che c'e'. */
+    /** Chilometri totali (PID A6): si chiedono solo se l'auto dice di averli. */
     @Test fun chilometriTotali() {
-        val pages = mutableMapOf("0160" to "4160 00000001", "0180" to "4180 00000001", "01A0" to "41A0 04000000", "01A6" to "41A6 0008499A")
-        val wire = Wire { listOf((pages[it] ?: "NO DATA") + "\r\r>") }
-        assertEquals(54_313.0, Elm327(wire).odometer(setOf(0x0D, 0x60))!!, 0.05)
+        val wire = Wire { listOf((if (it == "01A6") "41A6 0008499A" else "NO DATA") + "\r\r>") }
+        assertEquals(54_313.0, Elm327(wire).odometer(setOf(0x0D, 0xA6))!!, 0.05)
         assertNull(Elm327(wire).odometer(setOf(0x0D)))
-        assertEquals(4, wire.sent.size) // la seconda volta nessuna richiesta
-        pages["01A0"] = "41A0 08000000" // c'e' la pagina, non il dato
-        assertNull(Elm327(wire).odometer(setOf(0x60)))
-        pages["0180"] = "NO DATA"
-        assertNull(Elm327(wire).odometer(setOf(0x60)))
+        assertEquals(1, wire.sent.size)
+    }
+
+    /** Un PID con due sensori, in una risposta a pezzi: resta solo quello che c'e', e una richiesta basta per tutti e due i valori. */
+    @Test fun piuValoriInUnaRisposta() {
+        val answers = mapOf("0100" to "4100 00000001", "0120" to "4120 00000001", "0140" to "4140 00000001",
+            "0160" to "4160 02010000", "0167" to "4167 01 6E 00", "0170" to "00C\r0:4170 03 0F00 0E\r1:80 0000000000 AA", "ATDPN" to "A6")
+        val wire = Wire { listOf((answers[it] ?: "NO DATA") + "\r\r>") }
+        val e = Elm327(wire)
+        val have = e.supportedPids()
+        assertTrue(ObdPid.COOLANT_1.pid in have && ObdPid.COOLANT_2.pid !in have)
+        assertTrue(ObdPid.BOOST_ASKED.pid in have && ObdPid.BOOST.pid in have)
+        val before = wire.sent.size
+        assertEquals(120.0, e.read(ObdPid.BOOST_ASKED)!!, 0.0)
+        assertEquals(116.0, e.read(ObdPid.BOOST)!!, 0.0)
+        assertEquals(before + 1, wire.sent.size)
+        assertEquals(70.0, e.read(ObdPid.COOLANT_1)!!, 0.0)
+    }
+
+    /** I nomi usati da registrazioni e CSV: ogni valore ha il suo numero. */
+    @Test fun numeriDiversi() {
+        assertEquals(ObdPid.entries.size, ObdPid.entries.map { it.pid }.toSet().size)
+        assertTrue(ObdPid.entries.all { it.did != 0 || it.at == 0 && it.bit == 0 || it.bytes + it.at <= 41 })
     }
 
     /** Con l'eco accesa il comando ripetuto non e' un dato; un byte nullo in mezzo si salta. */

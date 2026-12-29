@@ -47,7 +47,7 @@
     <string name="rec_stop">Detener grabación</string>
     <string name="rec_wait">Esperando los datos del coche…</string>
     <string name="rec_state">Desde hace %1$s · %2$s valores · %3$s</string>
-    <string name="rec_manual_hint">Sin Android Auto deja la app abierta, o Android puede cerrarla. Se detiene sola tras 3 minutos sin datos.</string>
+    <string name="rec_manual_hint">Sigue con la pantalla apagada o con otras apps abiertas. Se detiene sola tras 3 minutos sin datos.</string>
     <string name="rec_no_adapter">Elige antes un adaptador OBD</string>
     <string name="rec_auto">Grabar cada viaje</string>
     <string name="rec_auto_on">Empieza con Android Auto y termina cuando el coche se desconecta</string>

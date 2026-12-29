@@ -70,7 +70,7 @@ class PsaTest {
     @Test fun numeriDeiValori() {
         assertEquals(ObdPid.entries.size, ObdPid.entries.map { it.pid }.toSet().size)
         assertEquals(Psa.PIDS.size, Psa.PIDS.map { it.did }.toSet().size)
-        assertTrue(ObdPid.entries.all { it.pid in 1..0xEF })
+        assertTrue(ObdPid.entries.all { it.pid in 1..0xFFF && it.request < 0xEF })
         assertTrue(Psa.PIDS.all { ObdPid.ofHex(it.hex) == it && it.pid > 0xC8 })
     }
 

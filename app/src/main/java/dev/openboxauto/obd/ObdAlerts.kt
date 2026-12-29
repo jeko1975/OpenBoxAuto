@@ -113,7 +113,9 @@ object ObdAlerts {
                 BatteryHistory.enabled(context) }
         // La temperatura esterna, per il ghiaccio, nello stesso turno del carburante.
         val fuel = ((if (on(context, Setting.FUEL)) setOf(ObdPid.FUEL) else emptySet()) + DriveAlerts.pids(context)).takeIf { it.isNotEmpty() }
-        val steps = listOfNotNull(coolant, volts, coolant, fuel)
+        // Quelli scelti dall'utente, tre per turno.
+        val others = ValueAlerts.limits(context).keys.chunked(3).map { it.toSet() }
+        val steps = listOfNotNull(coolant, volts, coolant, fuel) + others
         val faults = faultsOn(context)
         return if (steps.isEmpty() && !faults) null else Obd.Watch(steps, faults)
     }
@@ -124,6 +126,8 @@ object ObdAlerts {
     private val listeners = mutableListOf<(ObdAlert) -> Unit>()
     private var engine: ObdAlertEngine? = null
     private var engineCar = ""
+    private var gate = AlertGate()
+    private var news = NewReadings()
     private var lastAt = 0L
 
     /** Ora dell'ultimo avviso mostrato: gli altri suoni aspettano (autovelox). */
@@ -138,6 +142,7 @@ object ObdAlerts {
     /** Impostazioni cambiate: si riparte da capo con le soglie nuove. */
     fun settingsChanged() {
         engine = null
+        gate = AlertGate()
         lastFaults = null
     }
 
@@ -148,10 +153,11 @@ object ObdAlerts {
         val now = SystemClock.elapsedRealtime()
         val car = Garage.current(context)?.id ?: "none"
         val e = engine?.takeIf { engineCar == car && now - lastAt < SAME_TRIP_MS }
-            ?: ObdAlertEngine(limits(context)).also { engine = it; engineCar = car }
+            ?: ObdAlertEngine(limits(context)).also { engine = it; engineCar = car; gate = AlertGate(); news = NewReadings() }
         lastAt = now
         val alerts = e.onValues(s.values, s.readAt).filter { enabled(context, it.kind) } +
-            listOfNotNull(if (faultsOn(context)) faults(context, car, s) else null)
+            listOfNotNull(if (faultsOn(context)) faults(context, car, s) else null) +
+            gate.feed(news.of(s), ValueAlerts.limits(context)).map { ObdAlert(ObdAlertKind.VALUE, it.value, pid = it.pid, limit = it.limit, low = it.low) }
         if (alerts.isEmpty()) return
         lastAlertAt = now
         // Il piu' grave per primo.
@@ -181,7 +187,7 @@ object ObdAlerts {
 
     // ---- testi della striscia ----
 
-    fun title(a: ObdAlert): String = if (!a.kind.car) DriveAlerts.title(a) else tr(when (a.kind) {
+    fun title(a: ObdAlert): String = if (!a.kind.car) DriveAlerts.title(a) else if (a.kind == ObdAlertKind.VALUE) a.pid!!.label else tr(when (a.kind) {
         ObdAlertKind.COOLANT -> R.string.obd_alert_coolant
         ObdAlertKind.VOLT_LOW_OFF, ObdAlertKind.VOLT_LOW_ON -> R.string.obd_alert_volt_low
         ObdAlertKind.VOLT_HIGH -> R.string.obd_alert_volt_high
@@ -191,7 +197,8 @@ object ObdAlerts {
     })
 
     /** Seconda riga, piccola: in che condizione. */
-    fun detail(a: ObdAlert): String = if (!a.kind.car) DriveAlerts.detail(a) else tr(when (a.kind) {
+    fun detail(a: ObdAlert): String = if (!a.kind.car) DriveAlerts.detail(a)
+        else if (a.kind == ObdAlertKind.VALUE) tr(if (a.low) R.string.alerts_under else R.string.alerts_over, a.pid!!.text(a.limit)) else tr(when (a.kind) {
         ObdAlertKind.VOLT_LOW_OFF -> R.string.obd_alert_engine_off
         ObdAlertKind.VOLT_LOW_ON, ObdAlertKind.VOLT_HIGH -> R.string.obd_alert_battery
         ObdAlertKind.DTC -> if (a.mil) R.string.obd_alert_mil else R.string.obd_alert_tap
@@ -205,6 +212,7 @@ object ObdAlerts {
             ObdAlertKind.COOLANT -> ObdPid.COOLANT
             ObdAlertKind.VOLT_LOW_OFF, ObdAlertKind.VOLT_LOW_ON, ObdAlertKind.VOLT_HIGH -> ObdPid.VOLTAGE
             ObdAlertKind.FUEL -> ObdPid.FUEL
+            ObdAlertKind.VALUE -> a.pid!!
             ObdAlertKind.DTC -> return a.codes.first() + if (a.codes.size > 1) " +${a.codes.size - 1}" else ""
             else -> return ""
         }
@@ -215,7 +223,7 @@ object ObdAlerts {
         ObdAlertKind.COOLANT -> R.drawable.ic_thermo
         ObdAlertKind.VOLT_LOW_OFF, ObdAlertKind.VOLT_LOW_ON, ObdAlertKind.VOLT_HIGH -> R.drawable.ic_battery
         ObdAlertKind.FUEL -> R.drawable.ic_fuel
-        ObdAlertKind.DTC, ObdAlertKind.MIL -> R.drawable.ic_obd
+        ObdAlertKind.DTC, ObdAlertKind.MIL, ObdAlertKind.VALUE -> R.drawable.ic_obd
         else -> DriveAlerts.icon(a)
     }
 

@@ -136,7 +136,7 @@ class FaultHistoryActivity : Activity() {
 
         // ---- valori salvati col guasto ----
         l.freeze[r.code]?.let { f ->
-            val rows = FreezePid.ALL.mapNotNull { p -> f.frame.values[p.pid]?.let { p.text(it) }?.let { "${p.label}: $it" } }
+            val rows = FreezePid.rows(f.frame.values).map { "${it.first}: ${it.second}" }
             if (rows.isEmpty()) return@let
             val sec = PhoneUi.section(this, getString(R.string.obd_diag_freeze))
             PhoneUi.row(sec, R.drawable.ic_list, PhoneUi.BLUE, getString(R.string.fh_freeze_read, FaultText.time(f.at)), rows.joinToString("\n"))

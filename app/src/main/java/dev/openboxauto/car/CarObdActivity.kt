@@ -15,16 +15,20 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import dev.openboxauto.Diag
 import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
+import dev.openboxauto.Units
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdDashStyle
 import dev.openboxauto.obd.ObdDiagView
 import dev.openboxauto.obd.ObdPid
+import dev.openboxauto.obd.ObdRecFile
 import dev.openboxauto.obd.ObdUi
 import dev.openboxauto.obd.ObdVehicle
+import dev.openboxauto.obd.Replay
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -45,9 +49,9 @@ import kotlin.math.roundToInt
  */
 open class CarObdActivity : Activity() {
 
-    private lateinit var root: FrameLayout
-    private lateinit var cluster: ObdClusterView
-    private lateinit var details: FrameLayout
+    protected lateinit var root: FrameLayout
+    protected lateinit var cluster: ObdClusterView
+    protected lateinit var details: FrameLayout
     private lateinit var dots: LinearLayout
     private var page = 0
     private val tag = "cruscotto@${System.identityHashCode(this)}"
@@ -160,7 +164,7 @@ open class CarObdActivity : Activity() {
         refresh()
     }
 
-    private fun showPage(p: Int) {
+    protected fun showPage(p: Int) {
         if (p == page) return
         page = p
         Diag.log("Cruscotto OBD: pagina ${p + 1}")
@@ -169,11 +173,12 @@ open class CarObdActivity : Activity() {
         details.animate().translationX(if (p == 1) 0f else w).setDuration(220).start()
         drawDots()
         // Ogni volta che si apre: la diagnosi si legge solo qui, non col cruscotto.
-        if (p == 1 && !diag.moving && !Obd.state.diagReading) Obd.requestDiagnosis()
+        if (p == 1 && replayed() == null && !diag.moving && !Obd.state.diagReading) Obd.requestDiagnosis()
     }
 
     private fun drawDots() {
         dots.removeAllViews()
+        if (mirrored) return
         dots.setPadding(0, 0, 0, px(8f))
         for (k in 0..1) {
             dots.addView(View(this).apply {
@@ -185,8 +190,16 @@ open class CarObdActivity : Activity() {
         }
     }
 
-    private fun refresh() {
-        val s = Obd.state
+    /** Una registrazione che si rivede al posto dei dati dal vivo (solo sul telefono, [PhoneObdActivity]). */
+    protected open fun replayed(): Obd.State? = null
+    /** Il cruscotto allo specchio: niente seconda pagina. */
+    protected open val mirrored: Boolean get() = false
+    /** Funzioni in piu' in fondo alla seconda pagina. */
+    protected open fun moreFunctions(): List<Pair<String, () -> Unit>> = emptyList()
+
+    protected fun refresh() {
+        val replay = replayed()
+        val s = replay ?: Obd.state
         val msg = when (s.status) {
             Obd.Status.CONNECTED -> null
             Obd.Status.NOT_SET -> getString(R.string.obd_hint_choose_phone)
@@ -194,7 +207,7 @@ open class CarObdActivity : Activity() {
             else -> ObdUi.status(s).first
         }
         cluster.update(s, msg)
-        diag.track(s, visible = page == 1)
+        if (replay == null) diag.track(s, visible = page == 1)
         fillDetails(s)
         drawDots()
     }
@@ -284,6 +297,7 @@ open class CarObdActivity : Activity() {
     }
 
     private fun fillFaults(box: LinearLayout, s: Obd.State) {
+        if (replayed() != null) return // e' un viaggio finito: niente da rileggere ne' da cancellare
         val connected = s.status == Obd.Status.CONNECTED
         diag.scale = scale
         diag.fill(box, getString(R.string.obd_dash_faults), s) { detailsKey = ""; refresh() }
@@ -306,6 +320,7 @@ open class CarObdActivity : Activity() {
                 refresh()
             }
         })
+        for ((t, go) in moreFunctions()) box.addView(button(t, 0xFF2A3340.toInt()) { go() })
         box.addView(button(getString(R.string.obd_dash_back), 0xFF2A3340.toInt()) { close("pulsante") })
     }
 
@@ -379,4 +394,126 @@ class CarObdActivity2 : CarObdActivity()
  */
 class PhoneObdActivity : CarObdActivity() {
     override val onHistory = { dev.openboxauto.FaultHistoryActivity.open(this) }
+
+    // ---- riflesso sul parabrezza: il cruscotto allo specchio, il telefono sdraiato sotto il vetro ----
+
+    private var hud = false
+    override val mirrored: Boolean get() = hud
+    override fun moreFunctions() = listOf<Pair<String, () -> Unit>>(getString(R.string.hud_title) to { setHud(true) })
+
+    @Suppress("DEPRECATION")
+    private fun setHud(on: Boolean) {
+        if (hud == on) return
+        hud = on
+        if (on) android.widget.Toast.makeText(this, R.string.hud_hint, android.widget.Toast.LENGTH_LONG).show()
+        showPage(0)
+        window.attributes = window.attributes.apply { screenBrightness = if (on) 1f else -1f }
+        root.systemUiVisibility = if (on) View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY else 0
+        cluster.scaleX = if (on) -1f else 1f
+        refresh()
+    }
+
+    // ---- riproduzione di una registrazione ([Replay]) ----
+
+    private var player: LinearLayout? = null
+    private var seek: SeekBar? = null
+    private var time: TextView? = null
+    private var play: TextView? = null
+    /** Il dito e' partito dalla barra della riproduzione: non e' uno scorrimento fra le pagine. */
+    private var onPlayer = false
+    private val frame = object : Runnable {
+        override fun run() {
+            refresh()
+            if (Replay.rec != null) root.postDelayed(this, if (Replay.playing) 40 else 250)
+        }
+    }
+
+    override fun replayed(): Obd.State? = Replay.state()?.also {
+        val r = Replay.rec ?: return@also
+        seek?.progress = (Replay.t / 100).toInt()
+        time?.text = "${Units.clock(Replay.t)} / ${Units.clock(r.durationMs)}"
+        play?.text = if (Replay.playing) "⏸\uFE0E" else "▶\uFE0E"
+        play?.contentDescription = getString(if (Replay.playing) R.string.rec_pause else R.string.rec_play)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.navigationBarColor = Color.BLACK // se no, col telefono sdraiato, una striscia bianca accanto al quadro
+        Replay.rec?.let(::addPlayer)
+        if (savedInstanceState?.getBoolean(EXTRA_HUD) ?: intent.getBooleanExtra(EXTRA_HUD, false)) root.post { setHud(true) }
+    }
+
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putBoolean(EXTRA_HUD, hud) }
+
+    private fun addPlayer(r: ObdRecFile.Recording) {
+        val d = resources.displayMetrics.density
+        val h = (48 * d).toInt()
+        val pad = (10 * d).toInt()
+        val bar = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(0xFF161B22.toInt()); setPadding(pad, 0, pad, 0) }
+        fun text(t: String, onClick: (() -> Unit)? = null) = TextView(this).apply {
+            text = t
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            minimumHeight = h
+            setPadding(pad, 0, pad, 0)
+            onClick?.let { f -> minimumWidth = h; setOnClickListener { f() } }
+            bar.addView(this)
+        }
+        play = text("") {
+            if (!Replay.playing && Replay.t >= r.durationMs) Replay.t = 0
+            Replay.playing = !Replay.playing
+            root.removeCallbacks(frame)
+            frame.run()
+        }
+        seek = SeekBar(this).apply {
+            max = (r.durationMs / 100).toInt()
+            contentDescription = getString(R.string.rec_play)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(b: SeekBar, v: Int, hand: Boolean) { if (hand) Replay.t = v * 100L }
+                override fun onStartTrackingTouch(b: SeekBar) {}
+                override fun onStopTrackingTouch(b: SeekBar) {}
+            })
+            bar.addView(this, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        time = text("")
+        lateinit var speed: TextView
+        speed = text("${Replay.speed}×") {
+            Replay.speed = when (Replay.speed) { 1 -> 2; 2 -> 5; 5 -> 20; else -> 1 }
+            speed.text = "${Replay.speed}×"
+        }
+        text("✕") { finish() }.contentDescription = getString(R.string.rec_close)
+        for (v in listOf(cluster, details)) v.layoutParams = FrameLayout.LayoutParams(-1, -1).apply { topMargin = h }
+        root.addView(bar, FrameLayout.LayoutParams(-1, h, Gravity.TOP))
+        player = bar
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (Replay.rec != null) root.post(frame)
+    }
+
+    override fun onPause() {
+        root.removeCallbacks(frame)
+        if (Replay.rec != null) Replay.playing = false
+        if (isFinishing) Replay.stop()
+        super.onPause()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (hud) {
+            if (ev.actionMasked == MotionEvent.ACTION_UP) setHud(false)
+            return true
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onPlayer = player?.let { ev.y < it.bottom } == true
+        return if (onPlayer) window.superDispatchTouchEvent(ev) else super.dispatchTouchEvent(ev)
+    }
+
+    @Deprecated("Activity.onBackPressed")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (hud) setHud(false) else super.onBackPressed()
+    }
+
+    companion object { const val EXTRA_HUD = "hud" }
 }

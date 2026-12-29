@@ -21,6 +21,8 @@ enum class ObdAlertKind(val severe: Boolean, val car: Boolean = true) {
     DTC(false),
     /** Spia motore appena accesa, senza codici nuovi. */
     MIL(false),
+    /** Limite scelto dall'utente su un altro valore ([ValueAlerts]). */
+    VALUE(false),
     /** Possibile ghiaccio: temperatura esterna bassa. */
     ICE(false, car = false),
     /** Previsto lungo il percorso: pioggia forte, neve, rischio di ghiaccio (drive/RouteWeather). */
@@ -47,6 +49,10 @@ data class ObdAlert(
     val source: dev.openboxauto.drive.TempSource? = null,
     /** Solo per il meteo lungo il percorso: la temperatura prevista li'; [value] sono i minuti. */
     val celsius: Double? = null,
+    /** Solo per [ObdAlertKind.VALUE]: quale valore, il limite passato e se e' quello basso. */
+    val pid: ObdPid? = null,
+    val limit: Double = 0.0,
+    val low: Boolean = false,
 )
 
 /**

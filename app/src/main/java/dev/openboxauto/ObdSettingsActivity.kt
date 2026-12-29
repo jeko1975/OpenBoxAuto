@@ -21,6 +21,7 @@ import dev.openboxauto.obd.ObdLog
 import dev.openboxauto.obd.ObdPrefs
 import dev.openboxauto.obd.ObdSource
 import dev.openboxauto.obd.ObdUi
+import dev.openboxauto.obd.ObdUsb
 import dev.openboxauto.obd.ObdVehicle
 
 /**
@@ -108,6 +109,12 @@ class ObdSettingsActivity : Activity() {
         PhoneUi.row(card, R.drawable.ic_thermo, PhoneUi.CORAL, getString(R.string.temp_unit_title), Temperature.label(this)) {
             Temperature.choose(this) { build() } // cambiano anche le soglie degli avvisi
         }
+        PhoneUi.row(card, R.drawable.ic_speed, PhoneUi.GREEN, getString(R.string.units_title), Units.label(this)) {
+            Units.choose(this) { build() }
+        }
+        PhoneUi.row(card, R.drawable.ic_car, PhoneUi.LAVENDER, getString(R.string.hud_title), getString(R.string.hud_sub)) {
+            startActivity(Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java).putExtra(dev.openboxauto.car.PhoneObdActivity.EXTRA_HUD, true))
+        }
         PhoneUi.addSection(page, card)
 
         // ---- storico: batteria, guasti e registrazioni ----
@@ -120,6 +127,9 @@ class ObdSettingsActivity : Activity() {
         }
         PhoneUi.row(history, R.drawable.ic_list, PhoneUi.CORAL, getString(R.string.rec_title), getString(R.string.rec_row)) {
             startActivity(Intent(this, ObdRecordingsActivity::class.java))
+        }
+        PhoneUi.row(history, R.drawable.ic_trip, PhoneUi.BLUE, getString(R.string.chart_live), getString(R.string.chart_live_sub)) {
+            ObdToolsActivity.open(this, ObdToolsActivity.Page.CHART)
         }
         PhoneUi.addSection(page, history)
 
@@ -134,6 +144,9 @@ class ObdSettingsActivity : Activity() {
             }
             row = PhoneUi.row(alerts, icon, if (s == ObdAlerts.Setting.FUEL) PhoneUi.AMBER else PhoneUi.CORAL,
                 getString(s.label), alertLabel(s)) { chooseAlert(s) { row?.subtitle?.text = alertLabel(s) } }
+        }
+        limitsRow = PhoneUi.row(alerts, R.drawable.ic_obd, PhoneUi.AMBER, getString(R.string.alerts_more), limitsLabel()) {
+            ObdToolsActivity.open(this, ObdToolsActivity.Page.LIMITS)
         }
         PhoneUi.switchRow(alerts, R.drawable.ic_obd, PhoneUi.AMBER, getString(R.string.obd_alert_set_faults),
             getString(R.string.obd_alert_off), ObdAlerts.faultsOn(this),
@@ -202,6 +215,9 @@ class ObdSettingsActivity : Activity() {
             getString(R.string.obd_read_only)) { ObdUi.showDetails(this) }
         PhoneUi.row(state, R.drawable.ic_backup, PhoneUi.GREY, getString(R.string.obd_log_title),
             getString(R.string.obd_log_sub)) { shareLog() }
+        PhoneUi.row(state, R.drawable.ic_list, PhoneUi.GREY, getString(R.string.terminal_title), getString(R.string.terminal_sub)) {
+            ObdToolsActivity.open(this, ObdToolsActivity.Page.TERMINAL)
+        }
         PhoneUi.addSection(page, state)
         showStatus()
     }
@@ -209,6 +225,7 @@ class ObdSettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         deviceRow?.subtitle?.text = deviceLabel()
+        limitsRow?.subtitle?.text = limitsLabel()
         showCar()
         Obd.addListener(update)
         Obd.acquire(TAG)
@@ -265,6 +282,12 @@ class ObdSettingsActivity : Activity() {
             startActivity(Intent.createChooser(send, getString(R.string.obd_log_title)))
         }.onFailure { Diag.error("condivisione del registro OBD", it) }
     }
+
+    private var limitsRow: PhoneUi.Row? = null
+
+    /** I valori con un limite scelto, o a cosa serve. */
+    private fun limitsLabel(): String =
+        dev.openboxauto.obd.ValueAlerts.limits(this).keys.joinToString(", ") { it.label }.ifEmpty { getString(R.string.alerts_more_sub) }
 
     /** "Da 110 °C in su", o spento. */
     private fun alertLabel(s: ObdAlerts.Setting): String =
@@ -357,6 +380,7 @@ class ObdSettingsActivity : Activity() {
             ObdSource.Kind.BLUETOOTH -> "${ObdPrefs.sourceName(this).ifEmpty { source.address }} · ${source.address}"
             ObdSource.Kind.BLE -> "${ObdPrefs.sourceName(this).ifEmpty { source.address }} · BLE · ${source.address}"
             ObdSource.Kind.WIFI -> "Wi-Fi · ${source.address}"
+            ObdSource.Kind.USB -> "${ObdPrefs.sourceName(this)} · USB"
         }
     }
 
@@ -401,15 +425,18 @@ class ObdSettingsActivity : Activity() {
     // ---- scelta dell'adattatore ----
 
     private fun chooseDevice() {
-        if (!ObdBluetooth.hasPermission(this)) {
+        val usb = ObdUsb.list(this)
+        val bluetooth = ObdBluetooth.hasPermission(this)
+        if (!bluetooth && usb.isEmpty()) {
             requestPermissions(arrayOf(ObdBluetooth.runtimePermission!!), REQ_BT)
             return
         }
-        if (!ObdBluetooth.isEnabled(this)) Toast.makeText(this, getString(R.string.obd_status_bt_off), Toast.LENGTH_LONG).show()
-        val bonded = ObdBluetooth.bonded(this).sortedWith(
+        if (usb.isEmpty() && !ObdBluetooth.isEnabled(this)) Toast.makeText(this, getString(R.string.obd_status_bt_off), Toast.LENGTH_LONG).show()
+        val bonded = (if (bluetooth) ObdBluetooth.bonded(this) else emptyList()).sortedWith(
             compareByDescending<ObdBluetooth.Device> { ObdBluetooth.looksLikeObd(it.name) }.thenBy { it.name.lowercase() })
         // fonte (null = cerca gli adattatori Bluetooth LE), nome, riga
         val choices = mutableListOf<Triple<ObdSource?, String, String>>()
+        usb.forEach { choices += Triple(ObdSource(ObdSource.Kind.USB, it.address), it.name, "${it.name}\nUSB") }
         choices += Triple(null, "", getString(R.string.obd_ble_scan))
         bonded.forEach { d ->
             val kind = if (d.le) ObdSource.Kind.BLE else ObdSource.Kind.BLUETOOTH
@@ -425,7 +452,13 @@ class ObdSettingsActivity : Activity() {
                 choices.indexOfFirst { it.first?.key == current }) { d, which ->
                 d.dismiss()
                 val (source, name) = choices[which]
-                if (source == null) scanBle() else choose(source, name)
+                when {
+                    source == null -> scanBle()
+                    source.kind == ObdSource.Kind.USB -> ObdUsb.ask(this, source.address) { ok ->
+                        if (ok) choose(source, name) else Toast.makeText(this, R.string.usb_denied, Toast.LENGTH_LONG).show()
+                    }
+                    else -> choose(source, name)
+                }
             }
             .setNeutralButton(R.string.obd_pair_title) { _, _ -> openBluetoothSettings() }
             .setNegativeButton(R.string.obd_cancel, null)

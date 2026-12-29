@@ -36,14 +36,14 @@ class Elm327(private val transport: ObdTransport) {
     }
 
     /**
-     * PID supportati (mode 01, PID 00/20/40): bitmap di 32 bit, il bit piu' alto e' il PID
+     * PID supportati (mode 01, PID 00/20/40... fino ad A0): bitmap di 32 bit, il bit piu' alto e' il PID
      * successivo alla base. L'ultimo bit dice se esiste la pagina dopo. La prima richiesta
      * fa partire la ricerca del protocollo, che puo' durare una decina di secondi.
      * Vuoto se l'auto non risponde (quadro spento).
      */
     fun supportedPids(): Set<Int> {
         val out = sortedSetOf<Int>()
-        for (base in listOf(0x00, 0x20, 0x40)) {
+        for (base in 0x00..0xA0 step 0x20) {
             if (base != 0 && base !in out) break
             val data = mode01(base, if (base == 0) 15000 else 3000)
             if (data.isEmpty()) break
@@ -55,7 +55,17 @@ class Elm327(private val transport: ObdTransport) {
             }
         }
         if (out.isNotEmpty()) protocol = runCatching { send("ATDPN", 2000).firstOrNull().orEmpty() }.getOrDefault("")
+        addSensors(out)
         return out
+    }
+
+    /** Dei PID con piu' valori ([ObdPid.at]) tiene solo quelli che l'auto ha: lo dice il primo byte della risposta. */
+    private fun addSensors(have: MutableSet<Int>) {
+        val shared = ObdPid.entries.filter { it.did == 0 && (it.bit != 0 || it.pid != it.request) && it.request in have }
+        for ((request, values) in shared.groupBy { it.request }) {
+            val data = if (values.all { it.bit == 0 }) null else mode01(request, 2000).firstOrNull()
+            for (p in values) if (if (p.bit == 0) true else data != null && p.present(data)) have += p.pid else have -= p.pid
+        }
     }
 
     /**
@@ -73,11 +83,21 @@ class Elm327(private val transport: ObdTransport) {
         return emptySet()
     }
 
+    private var shared = -1
+    private var sharedData: List<IntArray> = emptyList()
+    private val served = mutableSetOf<Int>()
+
     /** Valore di un PID della scheda; null se l'auto non lo da' in questo momento. */
     fun read(pid: ObdPid): Double? {
         require(pid.did == 0) { "${pid.name} si legge con psa()" }
-        val bytes = mode01(pid.pid, 2000).firstOrNull { it.size >= pid.bytes } ?: return null
-        return pid.decode(bytes)
+        // Piu' valori nella stessa risposta: finche' se ne leggono di diversi non la si richiede.
+        if (pid.request != shared || !served.add(pid.pid)) {
+            sharedData = mode01(pid.request, 2000)
+            shared = pid.request
+            served.clear()
+            served += pid.pid
+        }
+        return sharedData.firstNotNullOfOrNull { pid.value(it) }
     }
 
     /** Primo byte di dati di un PID del mode 01 (codici come il tipo di carburante); null se non risponde. */
@@ -85,15 +105,10 @@ class Elm327(private val transport: ObdTransport) {
 
     /**
      * Chilometri totali dal PID standard A6, se l'auto lo dichiara (poche, quasi tutte dal 2019 in poi);
-     * null altrimenti. [supported] arriva alla pagina 40: le altre si chiedono qui, solo se ci sono.
+     * null altrimenti.
      */
     fun odometer(supported: Set<Int>): Double? {
-        val have = supported.toMutableSet()
-        for (base in listOf(0x60, 0x80, 0xA0)) {
-            if (base !in have) return null
-            mode01(base, 3000).filter { it.size >= 4 }.forEach { have += DiagDecoder.bitmap(base, it.toList()) }
-        }
-        if (ODOMETER !in have) return null
+        if (ODOMETER !in supported) return null
         val b = mode01(ODOMETER, 2000).firstOrNull { it.size >= 4 } ?: return null
         return Psa.unsigned(b.copyOf(4)) / 10.0
     }
@@ -367,12 +382,23 @@ class Elm327(private val transport: ObdTransport) {
     // ---- basso livello ----
 
     /** Risposte "41 <pid> <dati>" alla richiesta del mode 01: solo i byte di dati, una per centralina. */
+    /**
+     * Le risposte lunghe arrivano a pezzi, "00C", "0:4170...", "1:...": qui diventano una riga sola. Se ne sono
+     * arrivate due intrecciate (due centraline) non si sa di chi e' ogni pezzo, e si lasciano perdere.
+     */
+    private fun joined(lines: List<String>): String? {
+        val size = lines.singleOrNull { it.length == 3 && HEX.matches(it) }?.toInt(16) ?: return null
+        val parts = lines.filter { it.length > 2 && it[1] == ':' }
+        if (parts.withIndex().any { (i, p) -> p[0].digitToIntOrNull(16) != i % 16 }) return null
+        return parts.joinToString("") { it.substring(2) }.takeIf { it.length >= size * 2 }?.take(size * 2)
+    }
+
     private fun mode01(pid: Int, timeoutMs: Long): List<IntArray> {
         check(!headers) { "lettura normale con le intestazioni accese" }
         val prefix = "41%02X".format(pid)
         val lines = send("01%02X".format(pid), timeoutMs)
         if (lines.any { it.startsWith("UNABLETOCONNECT") }) throw NoCarException()
-        return lines.filter { it.startsWith(prefix) && HEX.matches(it) }
+        return (lines + listOfNotNull(joined(lines))).filter { it.startsWith(prefix) && HEX.matches(it) }
             .map { hexBytes(it.substring(prefix.length)).toIntArray() }
     }
 
@@ -465,6 +491,10 @@ class Elm327(private val transport: ObdTransport) {
             return c in AT || c in CODES || c == VIN_REQUEST || c in Psa.REQUESTS ||
                 MODE01.matches(c) || MODE02.matches(c) || MODE06.matches(c)
         }
+
+        /** Quelle che si possono scrivere a mano nel terminale: niente che cambi le impostazioni dell'adattatore. */
+        fun typed(cmd: String): Boolean = cmd == "ATRV" || cmd == "ATDPN" || cmd in CODES || cmd == VIN_REQUEST ||
+            MODE01.matches(cmd) || MODE02.matches(cmd) || MODE06.matches(cmd)
 
         fun check(cmd: String) {
             if (!allowed(cmd)) throw IllegalArgumentException("Comando OBD non ammesso (sola lettura): $cmd")

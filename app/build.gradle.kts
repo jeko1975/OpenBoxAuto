@@ -68,6 +68,8 @@ dependencies {
     // Riproduttore della radio via internet (radio/Radio.kt): flussi MP3, AAC e HLS. Apache-2.0, dentro l'APK.
     implementation("androidx.media3:media3-exoplayer:1.6.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.6.1")
+    // Cavi OBD USB (obd/ObdUsb.kt): i chip seriali FTDI, CH340, CP210x, PL2303 e CDC. MIT, dentro l'APK.
+    implementation("com.github.mik3y:usb-serial-for-android:3.9.0")
     // Test unitari sul PC (app/src/test): .\build.ps1 testDebugUnitTest
     testImplementation("junit:junit:4.13.2")
     // org.json vero: quello di android.jar sul PC non fa niente (Backup, FuelTrip, FuelPrices).

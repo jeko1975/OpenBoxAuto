@@ -7,40 +7,14 @@ import dev.openboxauto.Temperature
 import dev.openboxauto.tr
 import java.util.Locale
 
-/** Un valore dei dati salvati al momento del guasto (mode 02): stessi PID del mode 01. */
-class FreezePid(
-    val pid: Int,
-    @StringRes private val labelRes: Int,
-    private val unit: () -> String,
-    private val bytes: Int,
-    private val decimals: Int,
-    private val format: (Double) -> String = { String.format(Locale.getDefault(), "%.${decimals}f", it) },
-    private val decode: (IntArray) -> Double,
-) {
-    val label: String get() = tr(labelRes)
+/** I valori che si cercano fra i dati salvati al momento del guasto (mode 02): gli stessi del mode 01. */
+object FreezePid {
+    internal val ALL: List<ObdPid> = ObdPid.entries.filter { it.did == 0 }
+    val PIDS: Set<Int> = ALL.map { it.request }.toSet()
 
-    /** "87 km/h"; null se i byte non bastano. */
-    fun text(data: List<Int>): String? {
-        if (data.size < bytes) return null
-        val u = unit()
-        return format(decode(data.toIntArray())) + if (u.isEmpty()) "" else " $u"
-    }
-
-    companion object {
-        private fun trim(it: IntArray) = (it[0] - 128) * 100.0 / 128
-
-        /** Prima i valori che si vedono anche dal vivo, poi quelli utili solo a capire un guasto. */
-        val ALL: List<FreezePid> = ObdPid.entries.filter { it.did == 0 }.map { p -> FreezePid(p.pid, p.labelRes, { p.unit }, p.bytes, p.decimals, { p.format(it) }, p.decode) } + listOf(
-            FreezePid(0x06, R.string.obd_diag_stft1, { "%" }, 1, 1, decode = ::trim),
-            FreezePid(0x07, R.string.obd_diag_ltft1, { "%" }, 1, 1, decode = ::trim),
-            FreezePid(0x08, R.string.obd_diag_stft2, { "%" }, 1, 1, decode = ::trim),
-            FreezePid(0x09, R.string.obd_diag_ltft2, { "%" }, 1, 1, decode = ::trim),
-            FreezePid(0x0E, R.string.obd_diag_timing, { "°" }, 1, 1) { it[0] / 2.0 - 64 },
-            FreezePid(0x23, R.string.obd_diag_rail, { "bar" }, 2, 0) { (it[0] * 256 + it[1]) / 10.0 },
-            FreezePid(0x1F, R.string.obd_diag_runtime, { "min" }, 2, 0) { (it[0] * 256 + it[1]) / 60.0 },
-        )
-
-        val PIDS: Set<Int> = ALL.map { it.pid }.toSet()
+    /** Nome e valore ("87 km/h") di quello che si sa leggere in [values]. */
+    fun rows(values: Map<Int, List<Int>>): List<Pair<String, String>> = ALL.mapNotNull { p ->
+        values[p.request]?.let { p.value(it.toIntArray()) }?.let { p.label to p.text(it) }
     }
 }
 

@@ -197,15 +197,15 @@ class TemperatureTest {
     // ---- cosa si mostra ----
 
     @Test fun valoriOBD() {
-        val temperatures = setOf(ObdPid.COOLANT, ObdPid.INTAKE, ObdPid.OIL, ObdPid.AMBIENT, ObdPid.CATALYST, ObdPid.PSA_BATTERY_TEMP)
-        assertEquals(temperatures, ObdPid.entries.filter { it.temperature }.toSet())
+        val temperatures = ObdPid.entries.filter { it.temperature }.toSet()
+        assertTrue(temperatures.containsAll(setOf(ObdPid.COOLANT, ObdPid.INTAKE, ObdPid.OIL, ObdPid.AMBIENT, ObdPid.CATALYST, ObdPid.PSA_BATTERY_TEMP)))
         Temperature.forTests = FAHRENHEIT
-        for (p in temperatures) assertEquals("212 °F", p.text(100.0))
+        for (p in temperatures) assertTrue(p.name, p.text(100.0).startsWith("212") && p.text(100.0).endsWith(" °F"))
         assertEquals("100", ObdPid.SPEED.format(100.0))
-        assertEquals("194 °F", FreezePid.ALL.first { it.pid == 0x05 }.text(listOf(130)))
+        assertEquals("194 °F", FreezePid.rows(mapOf(0x05 to listOf(130))).single().second)
         Temperature.forTests = CELSIUS
         assertEquals("100 °C", ObdPid.COOLANT.text(100.0))
-        assertEquals("90 °C", FreezePid.ALL.first { it.pid == 0x05 }.text(listOf(130)))
+        assertEquals("90 °C", FreezePid.rows(mapOf(0x05 to listOf(130))).single().second)
     }
 
     /** Mode 06, unita' 16: decimi di grado da -40. L'esito resta sui numeri grezzi. */

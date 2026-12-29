@@ -47,7 +47,7 @@
     <string name="rec_stop">Ferma registrazione</string>
     <string name="rec_wait">In attesa dei dati dell\'auto…</string>
     <string name="rec_state">Da %1$s · %2$s valori · %3$s</string>
-    <string name="rec_manual_hint">Senza Android Auto tieni aperta l\'app, se no Android può chiuderla. Si ferma da sola dopo 3 minuti senza dati.</string>
+    <string name="rec_manual_hint">Va avanti anche a schermo spento o con altre app aperte. Si ferma da sola dopo 3 minuti senza dati.</string>
     <string name="rec_no_adapter">Prima scegli un adattatore OBD</string>
     <string name="rec_auto">Registra ogni viaggio</string>
     <string name="rec_auto_on">Parte con Android Auto e finisce quando l\'auto si scollega</string>

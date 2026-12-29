@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import dev.openboxauto.Diag
 import dev.openboxauto.OpenBoxApp
+import dev.openboxauto.RecordService
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -96,6 +97,8 @@ object ObdRecorder {
         }
         Obd.spare = RINGS
         Obd.acquire(TAG, pids = setOf(ObdPid.SPEED), watch = Obd.Watch(emptyList(), faults = true))
+        // Con Android Auto ci pensa lui a tenere viva l'app.
+        if (manual) RecordService.start(app)
         Diag.log("Registrazione OBD: avviata ${if (manual) "a mano" else "col viaggio"}")
         ObdHistory.run("registrazione OBD") {
             dataAt = SystemClock.elapsedRealtime()
@@ -111,6 +114,7 @@ object ObdRecorder {
         }
         Obd.spare = emptyList()
         Obd.release(TAG)
+        RecordService.stop()
         val app = OpenBoxApp.instance
         ObdHistory.run("registrazione OBD") {
             // Fermata e riavviata subito: il controllo ormai e' di quella nuova.
@@ -126,8 +130,11 @@ object ObdRecorder {
     private val RINGS = listOf(
         listOf(ObdPid.RPM),
         listOf(ObdPid.LOAD, ObdPid.THROTTLE, ObdPid.MAP),
-        ObdPid.entries - setOf(ObdPid.SPEED, ObdPid.RPM, ObdPid.LOAD, ObdPid.THROTTLE, ObdPid.MAP),
-    )
+        // Senza questi, spessi, il consumo del viaggio non si puo' calcolare.
+        listOf(ObdPid.FUEL_RATE, ObdPid.MAF),
+    ) + (ObdPid.entries - setOf(ObdPid.SPEED, ObdPid.RPM, ObdPid.LOAD, ObdPid.THROTTLE, ObdPid.MAP, ObdPid.FUEL_RATE, ObdPid.MAF))
+        // Due alla volta: le auto recenti ne danno decine.
+        .withIndex().groupBy({ it.index % 2 }, { it.value }).values
 
     // ---- scrittura (thread di ObdHistory) ----
 
@@ -162,7 +169,7 @@ object ObdRecorder {
         val o = open ?: run {
             // Solo letture fatte da quando si registra, non quelle rimaste dallo stato di prima.
             val from = s.readAt.values.filter { it >= dataAt }.minOrNull() ?: return
-            open(context, sim, car, from, from + clock) ?: return
+            open(context, sim, car, FuelType.ofSae(s.fuelType)?.key.orEmpty(), from, from + clock) ?: return
         }
         val fresh = s.readAt.filter { (pid, at) -> at >= o.startElapsed && at > (o.seen[pid] ?: 0L) && pid in s.values }
         if (fresh.isNotEmpty()) {
@@ -198,15 +205,15 @@ object ObdRecorder {
         }
     }
 
-    private fun open(context: Context, sim: Boolean, car: String, elapsed: Long, start: Long): Open? {
+    private fun open(context: Context, sim: Boolean, car: String, fuel: String, elapsed: Long, start: Long): Open? {
         val dir = dir(context, sim).apply { mkdirs() }
         if (dir.usableSpace < MIN_FREE) { stop(Problem.NO_SPACE); return null }
         if (ObdRecRetention.full(items(dir), limit(context))) { stop(Problem.FULL); return null }
         prune(context, sim)
-        val f = File(dir, "$start.obr")
+        val f = File(dir, "$start.ocs")
         return try {
             val out = BufferedOutputStream(FileOutputStream(f), 8192)
-            Open(f, sim, car, out, ObdRecFile.Writer(out, ObdRecFile.Header(start, car)), elapsed, start).also { open = it }
+            Open(f, sim, car, out, ObdRecFile.Writer(out, ObdRecFile.Header(start, car, fuel)), elapsed, start).also { open = it }
         } catch (e: java.io.IOException) {
             Diag.error("registrazione OBD", e)
             stop(Problem.WRITE)
@@ -254,11 +261,11 @@ object ObdRecorder {
     // ---- file ----
 
     private fun dir(context: Context, sim: Boolean) = File(ObdHistory.root(context, sim), "rec")
-    private fun keepMark(f: File) = File(f.path.removeSuffix(".obr") + ".keep")
-    private fun summaryFile(f: File) = File(f.path.removeSuffix(".obr") + ".txt")
+    private fun keepMark(f: File) = File(f.path.dropLast(4) + ".keep")
+    private fun summaryFile(f: File) = File(f.path.dropLast(4) + ".txt")
 
     private fun files(dir: File) = dir.listFiles { f -> f.name.matches(NAME) }.orEmpty().sortedByDescending { startOf(it) }
-    private fun startOf(f: File) = f.name.removeSuffix(".obr").toLong()
+    private fun startOf(f: File) = f.name.dropLast(4).toLong()
 
     private fun items(dir: File) = files(dir).map {
         ObdRecRetention.Item(it.name, startOf(it), it.length(), keepMark(it).exists(), it == open?.file)
@@ -330,6 +337,39 @@ object ObdRecorder {
         }
     }
 
+    /** Il file da mandare a un altro dispositivo, in [to]. */
+    fun export(context: Context, sim: Boolean, name: String, to: File, done: (Boolean) -> Unit) {
+        val app = context.applicationContext
+        ObdHistory.run("registrazione da mandare") {
+            done(runCatching { to.writeBytes(ObdRecFile.toOcs(File(dir(app, sim), safe(name)).readBytes())) }
+                .onFailure { Diag.error("registrazione da mandare", it) }.isSuccess)
+        }
+    }
+
+    enum class Import { DONE, ALREADY, BAD }
+
+    /** Viaggi arrivati da un altro dispositivo, null se non si leggono. L'inizio, al millesimo, dice se ci sono gia'. */
+    fun import(context: Context, sim: Boolean, files: List<ByteArray?>, done: (List<Import>) -> Unit) {
+        val app = context.applicationContext
+        ObdHistory.run("importazione delle registrazioni") { done(files.map { b -> import(dir(app, sim), b) }) }
+    }
+
+    private fun import(dir: File, bytes: ByteArray?): Import {
+        val r = runCatching { ObdRecFile.read(bytes!!.inputStream()) }.getOrNull()
+        if (r == null || r.series.isEmpty() || r.header.start !in 1..99_999_999_999_999L) return Import.BAD
+        dir.mkdirs()
+        if (files(dir).any { startOf(it) == r.header.start }) return Import.ALREADY
+        val f = File(dir, "${r.header.start}.ocs")
+        val part = File(f.path + ".parte")
+        return try {
+            part.writeBytes(ObdRecFile.toOcs(bytes!!))
+            if (part.renameTo(f)) { summarize(f); Import.DONE } else Import.BAD
+        } catch (e: java.io.IOException) {
+            Diag.error("importazione", e)
+            Import.BAD
+        } finally { part.delete() }
+    }
+
     private fun safe(name: String) = name.also { require(it.matches(NAME)) }
-    private val NAME = Regex("[0-9]{1,15}\\.obr")
+    private val NAME = Regex("[0-9]{1,15}\\.(ocs|obr)")
 }

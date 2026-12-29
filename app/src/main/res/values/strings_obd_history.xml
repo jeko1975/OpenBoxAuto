@@ -47,7 +47,7 @@
     <string name="rec_stop">Stop recording</string>
     <string name="rec_wait">Waiting for data from the car…</string>
     <string name="rec_state">For %1$s · %2$s values · %3$s</string>
-    <string name="rec_manual_hint">Without Android Auto keep the app open, or Android may close it. It stops on its own after 3 minutes without data.</string>
+    <string name="rec_manual_hint">It goes on with the screen off or with other apps open. It stops on its own after 3 minutes without data.</string>
     <string name="rec_no_adapter">Choose an OBD adapter first</string>
     <string name="rec_auto">Record every trip</string>
     <string name="rec_auto_on">Starts with Android Auto and ends when the car disconnects</string>

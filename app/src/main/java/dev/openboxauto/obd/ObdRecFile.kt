@@ -6,17 +6,22 @@ import java.io.OutputStream
 import java.util.Locale
 
 /**
- * Formato delle registrazioni OBD (.obr) e conti sui dati registrati, senza Android (ObdRecFileTest).
+ * Formato delle registrazioni OBD (.ocs, lo stesso di OpenCarScan su telefono e PC) e conti sui dati
+ * registrati, senza Android (ObdRecFileTest).
  *
- * "OBXR", versione (1 byte), ora di inizio (ms, 8 byte), id dell'auto nel garage (1 byte di lunghezza e
- * testo); poi un pezzo per lettura: ms dalla lettura prima (varint), PID (1 byte), differenza dal
- * valore prima dello stesso PID in centesimi (varint zigzag). Circa 4 byte per valore: un'ora di
- * viaggio sta in 50-100 KB. Al posto del PID, da 0xF0 in su, gli eventi. Se l'app viene chiusa a
+ * "OCSR", versione (1 byte), ora di inizio (ms, 8 byte), id dell'auto nel garage e carburante (1 byte di
+ * lunghezza e testo); poi un pezzo per lettura: ms dalla lettura prima (varint), numero del valore
+ * ([ObdPid.pid]), differenza dal valore prima in centesimi (varint zigzag). Circa 4 byte per valore: un'ora
+ * di viaggio sta in poche centinaia di KB. Un numero oltre 0xFF sta dopo il byte EF, in due byte; da 0xF0 in su
+ * gli eventi. I file .obr di prima ("OBXR") sono uguali ma senza carburante, e si leggono ancora. Se l'app viene chiusa a
  * meta' di una scrittura il file resta buono fino all'ultima lettura intera.
  * Nel file non ci sono telaio, targa ne' indirizzo dell'adattatore.
  */
 object ObdRecFile {
-    private val MAGIC = "OBXR".toByteArray(Charsets.US_ASCII)
+    private val MAGIC = "OCSR".toByteArray(Charsets.US_ASCII)
+    private val OLD_MAGIC = "OBXR".toByteArray(Charsets.US_ASCII)
+    /** Il numero del valore sta nei due byte dopo. */
+    private const val WIDE = 0xEF
     private const val VERSION = 1
     /** Codice guasto gia' presente alla prima lettura; 2 byte del codice. */
     private const val EV_CODE_OLD = 0xF0
@@ -25,11 +30,17 @@ object ObdRecFile {
     /** Collegamento caduto: fra prima e dopo non si sa niente. */
     private const val EV_GAP = 0xF2
 
-    class Header(val start: Long, val car: String)
+    /** Due letture piu' lontane di cosi' non si uniscono. */
+    const val STEP_MS = 15_000L
+
+    class Header(val start: Long, val car: String, val fuel: String = "")
 
     /** Letture di un valore: ms dall'inizio e valore. */
     class Series(val pid: Int, val t: LongArray, val v: DoubleArray) {
         val size get() = t.size
+
+        /** Posto dell'ultima lettura non dopo [time]; -1 se non ce n'e'. */
+        fun upTo(time: Long): Int = t.binarySearch(time).let { if (it >= 0) it else -it - 2 }
     }
 
     data class Code(val t: Long, val code: String, val isNew: Boolean)
@@ -48,6 +59,11 @@ object ObdRecFile {
             val next = if (i >= 0) i else -i - 1
             return next < gaps.size && gaps[next] <= b
         }
+
+        /** I valori all'istante [t]; quelli troppo vecchi mancano. */
+        fun at(t: Long): Map<Int, Double> = buildMap {
+            for ((p, s) in series) s.upTo(t).let { if (it >= 0 && t - s.t[it] < STEP_MS) put(p, s.v[it]) }
+        }
     }
 
     class BadFile(message: String) : Exception(message)
@@ -60,13 +76,11 @@ object ObdRecFile {
             private set
 
         init {
-            val car = header.car.toByteArray(Charsets.UTF_8).let { if (it.size > 255) it.copyOf(255) else it }
             val b = ByteArrayOutputStream()
             b.write(MAGIC)
             b.write(VERSION)
             for (i in 7 downTo 0) b.write((header.start ushr (i * 8)).toInt() and 0xFF)
-            b.write(car.size)
-            b.write(car)
+            for (s in listOf(header.car, header.fuel)) s.toByteArray(Charsets.UTF_8).let { it.copyOf(minOf(255, it.size)) }.let { b.write(it.size); b.write(it) }
             emit(b)
         }
 
@@ -83,8 +97,9 @@ object ObdRecFile {
         }
 
         fun value(t: Long, pid: Int, v: Double) {
-            if (pid !in 1..0xEF || !v.isFinite()) return
-            val b = head(t, pid)
+            if (pid !in 1..0xFFFF || pid in WIDE..0xFF || !v.isFinite()) return
+            val b = head(t, if (pid > 0xFF) WIDE else pid)
+            if (pid > 0xFF) { b.write(pid shr 8); b.write(pid and 0xFF) }
             val raw = Math.round(v * 100)
             val d = raw - (lastV.put(pid, raw) ?: 0L)
             varint(b, (d shl 1) xor (d shr 63))
@@ -118,21 +133,33 @@ object ObdRecFile {
     }
 
     private fun readHeader(d: ByteArray): Pair<Header, Int> {
-        if (d.size < 14 || !d.copyOf(4).contentEquals(MAGIC)) throw BadFile("non e' una registrazione")
+        val old = d.size >= 4 && d.copyOf(4).contentEquals(OLD_MAGIC)
+        if (d.size < 14 || !old && !d.copyOf(4).contentEquals(MAGIC)) throw BadFile("non e' una registrazione")
         if (d[4].toInt() != VERSION) throw BadFile("versione ${d[4]}")
         var start = 0L
         for (i in 5..12) start = (start shl 8) or (d[i].toLong() and 0xFF)
-        val n = d[13].toInt() and 0xFF
-        if (d.size < 14 + n) throw BadFile("intestazione tagliata")
-        return Header(start, String(d, 14, n, Charsets.UTF_8)) to 14 + n
+        var i = 13
+        fun text(): String {
+            val n = if (i < d.size) d[i].toInt() and 0xFF else d.size
+            if (d.size < i + 1 + n) throw BadFile("intestazione tagliata")
+            return String(d, i + 1, n, Charsets.UTF_8).also { i += 1 + n }
+        }
+        return Header(start, text(), if (old) "" else text()) to i
     }
 
     /** Solo l'intestazione, per l'elenco. */
     fun header(input: InputStream): Header {
-        val b = ByteArray(14 + 255)
+        val b = ByteArray(15 + 2 * 255)
         var n = 0
         while (n < b.size) { val r = input.read(b, n, b.size - n); if (r <= 0) break; n += r }
         return readHeader(b.copyOf(n)).first
+    }
+
+    /** Lo stesso viaggio come lo legge OpenCarScan: ai file di prima si cambia solo l'intestazione. */
+    fun toOcs(d: ByteArray): ByteArray {
+        val (h, from) = readHeader(d)
+        if (d.copyOf(4).contentEquals(MAGIC)) return d
+        return ByteArrayOutputStream(d.size + 1).also { Writer(it, h); it.write(d, from, d.size - from) }.toByteArray()
     }
 
     fun read(input: InputStream): Recording {
@@ -159,7 +186,7 @@ object ObdRecFile {
         var lastT = 0L
         while (i < d.size) {
             t += varint()
-            val code = byte()
+            var code = byte()
             when {
                 end -> break
                 code == EV_GAP -> gaps += t
@@ -169,8 +196,9 @@ object ObdRecFile {
                     if (end) break
                     Dtc.decode(a, b)?.let { codes += Code(t, it, code == EV_CODE_NEW) }
                 }
-                code > 0xEF || code == 0 -> break // file rovinato: vale fin qui
+                code > WIDE || code == 0 -> break // file rovinato: vale fin qui
                 else -> {
+                    if (code == WIDE) code = (byte() shl 8) or byte()
                     val z = varint()
                     if (end) break
                     val b = bufs.getOrPut(code) { Buf() }

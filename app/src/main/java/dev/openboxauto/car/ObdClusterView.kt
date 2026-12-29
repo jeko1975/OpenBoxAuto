@@ -75,7 +75,7 @@ class ObdClusterView(context: Context) : View(context) {
         for (i in 0..4) {
             val v = s.values[PIDS[i].pid]
             has[i] = v != null && s.status == Obd.Status.CONNECTED
-            if (v != null) target[i] = v.toFloat().coerceIn(MIN[i], MAX[i])
+            if (v != null) target[i] = PIDS[i].let { if (it == ObdPid.SPEED) it.shown(v) else v }.toFloat().coerceIn(MIN[i], MAX[i])
         }
         if (!CarScreen.hides(this)) invalidate()
     }
@@ -165,7 +165,7 @@ class ObdClusterView(context: Context) : View(context) {
         override fun unit(id: String): String = ObdPid.valueOf(id).unit
         override fun label(id: String): String = ObdPid.valueOf(id).label
         override fun text(key: String): String = tr(when (key) {
-            "obd_unit_kmh" -> R.string.obd_unit_kmh
+            "obd_unit_kmh" -> if (dev.openboxauto.Units.imperial) R.string.val_unit_mph else R.string.obd_unit_kmh
             "obd_unit_rpm" -> R.string.obd_unit_rpm
             "obd_dash_rpm_scale" -> R.string.obd_dash_rpm_scale
             "obd_pid_coolant" -> R.string.obd_pid_coolant
@@ -211,7 +211,7 @@ class ObdClusterView(context: Context) : View(context) {
         dial(c, cxL, cy, r, p, 8000f, 1000f, 1000f, 6500f, frac(IR), tr(R.string.obd_dash_rpm_scale),
             null, IC, p)
         val speed = if (has[IS]) shown[IS].roundToInt().toString() else "--"
-        dial(c, cxR, cy, r, p, 240f, 20f, 1f, Float.MAX_VALUE, frac(IS), tr(R.string.obd_unit_kmh), speed, IF, p)
+        dial(c, cxR, cy, r, p, 240f, 20f, 1f, Float.MAX_VALUE, frac(IS), ObdPid.SPEED.unit, speed, IF, p)
         // Striscia centrale: spie, altri valori, ora.
         val x0 = cxL + r + pad * 0.5f
         val x1 = cxR - r - pad * 0.5f
@@ -443,7 +443,7 @@ class ObdClusterView(context: Context) : View(context) {
         text.typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
         text.textSize = r * 0.1f
         text.color = 0xFF9E9E9E.toInt()
-        c.drawText(tr(R.string.obd_unit_kmh), cx, cy + r * 0.32f, text)
+        c.drawText(ObdPid.SPEED.unit, cx, cy + r * 0.32f, text)
         c.drawText(if (has[IR]) "${(shown[IR] / 10).roundToInt() * 10} ${tr(R.string.obd_unit_rpm)}" else tr(R.string.obd_dash_rpm_scale), cx, cy + r * 0.72f, text)
         // Fianchi: a sinistra liquido e olio, a destra carburante, tensione e carico.
         val sideW = (w - 2 * r) / 2 - r * 0.2f
@@ -524,7 +524,7 @@ class ObdClusterView(context: Context) : View(context) {
         text.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         text.textSize = r * 0.11f
         text.color = CYAN
-        c.drawText(tr(R.string.obd_unit_kmh), cx, cy + r * 0.32f, text)
+        c.drawText(ObdPid.SPEED.unit, cx, cy + r * 0.32f, text)
         text.color = 0xFF8FA3BF.toInt()
         c.drawText(if (has[IR]) "${(shown[IR] / 10).roundToInt() * 10} ${tr(R.string.obd_unit_rpm)}" else "", cx, cy + r * 0.5f, text)
         drawLamps(c, cx, cy - r * 0.55f, r * 0.13f)
@@ -674,7 +674,7 @@ class ObdClusterView(context: Context) : View(context) {
     private fun kittPhrase(): String {
         if (st.status != Obd.Status.CONNECTED) return tr(R.string.kitt_say_no_obd)
         val parts = ArrayList<String>()
-        if (has[IS]) parts += tr(R.string.kitt_say_speed, target[IS].roundToInt())
+        if (has[IS]) parts += tr(if (dev.openboxauto.Units.imperial) R.string.kitt_say_speed_mph else R.string.kitt_say_speed, target[IS].roundToInt())
         if (has[IR]) parts += tr(R.string.kitt_say_rpm, target[IR].roundToInt())
         if (has[IC]) parts += tr(R.string.kitt_say_coolant, dev.openboxauto.Temperature.unit.spoken(target[IC].toDouble()))
         parts += tr(if (lamps().isEmpty()) R.string.kitt_say_ok else R.string.kitt_say_warning)
@@ -834,7 +834,7 @@ class ObdClusterView(context: Context) : View(context) {
         text.textAlign = Paint.Align.LEFT
         text.textSize = digitH * 0.22f
         text.color = K_TEAL
-        c.drawText(tr(R.string.obd_unit_kmh).uppercase(), x - dw * 0.05f, top + digitH, text)
+        c.drawText(ObdPid.SPEED.unit.uppercase(), x - dw * 0.05f, top + digitH, text)
         if (!radio) return
         if (side) {
             val gap = bh * 0.06f
@@ -1172,7 +1172,7 @@ class ObdClusterView(context: Context) : View(context) {
         text.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
         text.textSize = h * 0.05f
         text.color = NIGHT_DIM
-        c.drawText(tr(R.string.obd_unit_kmh), cx, h * 0.64f, text)
+        c.drawText(ObdPid.SPEED.unit, cx, h * 0.64f, text)
         val bw = min(w * 0.5f, h * 1.2f)
         line.strokeWidth = h * 0.012f
         line.color = NIGHT_DIM

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I nomi dei valori standard di ObdPid.kt oltre a quelli del cruscotto. -->
+<resources>
+    <string name="val_fuel_pressure">Fuel pressure</string>
+    <string name="val_rail_relative">Fuel rail pressure (over manifold)</string>
+    <string name="val_rail_absolute">Fuel rail pressure, absolute</string>
+    <string name="val_rail_asked">Fuel rail pressure, requested</string>
+    <string name="val_rail_actual">Fuel rail pressure, actual</string>
+    <string name="val_o2_volts">Oxygen sensor %1$d, voltage</string>
+    <string name="val_o2_ratio">Oxygen sensor %1$d, lambda</string>
+    <string name="val_o2_current">Oxygen sensor %1$d, current</string>
+    <string name="val_catalyst">Catalyst, bank %1$d, sensor %2$d</string>
+    <string name="val_egr">EGR valve, requested</string>
+    <string name="val_egr_actual">EGR valve, actual</string>
+    <string name="val_egr_error">EGR valve, error</string>
+    <string name="val_purge">Fuel vapour purge</string>
+    <string name="val_evap">Fuel vapour pressure</string>
+    <string name="val_warmups">Warm-ups since codes cleared</string>
+    <string name="val_km_clear">Distance since codes cleared</string>
+    <string name="val_km_mil">Distance with engine lamp on</string>
+    <string name="val_time_clear">Time since codes cleared</string>
+    <string name="val_time_mil">Time with engine lamp on</string>
+    <string name="val_load_absolute">Absolute load</string>
+    <string name="val_throttle_relative">Throttle, relative</string>
+    <string name="val_throttle_n">Throttle, sensor %1$s</string>
+    <string name="val_throttle_asked">Throttle, requested</string>
+    <string name="val_pedal">Accelerator pedal, sensor %1$s</string>
+    <string name="val_pedal_relative">Accelerator pedal, relative</string>
+    <string name="val_ethanol">Ethanol in fuel</string>
+    <string name="val_trim2_short">Short trim, rear sensor, bank %1$d</string>
+    <string name="val_trim2_long">Long trim, rear sensor, bank %1$d</string>
+    <string name="val_hybrid">Hybrid battery charge</string>
+    <string name="val_injection">Injection timing</string>
+    <string name="val_torque_asked">Torque, requested</string>
+    <string name="val_torque">Torque, actual</string>
+    <string name="val_torque_max">Reference torque</string>
+    <string name="val_torque_friction">Torque lost to friction</string>
+    <string name="val_maf">Air flow, sensor %1$s</string>
+    <string name="val_coolant">Coolant, sensor %1$d</string>
+    <string name="val_intake">Intake air, sensor %1$d</string>
+    <string name="val_boost_asked">Boost pressure, requested</string>
+    <string name="val_boost">Boost pressure, actual</string>
+    <string name="val_turbo_in">Turbo, air in</string>
+    <string name="val_turbo_out">Turbo, air out</string>
+    <string name="val_turbo_gas_in">Turbo, exhaust in</string>
+    <string name="val_turbo_gas_out">Turbo, exhaust out</string>
+    <string name="val_charge_air">Charge air after intercooler, sensor %1$d</string>
+    <string name="val_exhaust">Exhaust gas, bank %1$d, sensor %2$d</string>
+    <string name="val_dpf_delta">Particulate filter, pressure drop</string>
+    <string name="val_dpf_in">Particulate filter, gas in</string>
+    <string name="val_dpf_out">Particulate filter, gas out</string>
+    <string name="val_run_total">Total engine hours</string>
+    <string name="val_nox">NOx, sensor %1$d</string>
+    <string name="val_manifold_temp">Manifold surface</string>
+    <string name="val_adblue">AdBlue level</string>
+    <string name="val_adblue_sensor">AdBlue level, tank sensor</string>
+    <string name="val_adblue_dose">AdBlue dosing</string>
+    <string name="val_fuel_mass">Fuel used, by weight</string>
+    <string name="val_exhaust_flow">Exhaust flow</string>
+    <string name="val_fuel_stroke">Fuel per stroke</string>
+    <string name="val_gear_ratio">Gear ratio</string>
+    <string name="val_unit_bar" translatable="false">bar</string>
+    <string name="val_unit_degree" translatable="false">°</string>
+    <string name="val_unit_min" translatable="false">min</string>
+    <string name="val_unit_hours" translatable="false">h</string>
+    <string name="val_unit_pa" translatable="false">Pa</string>
+    <string name="val_unit_nm" translatable="false">Nm</string>
+    <string name="val_unit_ppm" translatable="false">ppm</string>
+    <string name="val_unit_ma" translatable="false">mA</string>
+    <string name="val_unit_mg" translatable="false">mg</string>
+    <string name="val_unit_kgh" translatable="false">kg/h</string>
+    <string name="val_unit_none" translatable="false">\u0020</string>
+    <string name="val_unit_mph" translatable="false">mph</string>
+    <string name="val_unit_mile" translatable="false">mi</string>
+    <string name="val_unit_psi" translatable="false">psi</string>
+    <string name="val_unit_galh" translatable="false">gal/h</string>
+</resources>

@@ -35,10 +35,10 @@ class ObdBluetoothOffException : IOException("Bluetooth spento")
 
 /**
  * Adattatore scelto, salvato in [ObdPrefs] come testo: "bt:<indirizzo>" (Bluetooth classico),
- * "ble:<indirizzo>" (Bluetooth LE), "wifi:<indirizzo>:<porta>", "sim" o "" (nessuno).
+ * "ble:<indirizzo>" (Bluetooth LE), "wifi:<indirizzo>:<porta>", "usb:<costruttore>:<modello>", "sim" o "" (nessuno).
  */
 data class ObdSource(val kind: Kind, val address: String = "") {
-    enum class Kind { NONE, BLUETOOTH, BLE, WIFI, SIMULATOR }
+    enum class Kind { NONE, BLUETOOTH, BLE, WIFI, USB, SIMULATOR }
 
     /** Adattatore Bluetooth (classico o LE): servono il Bluetooth acceso e il suo permesso. */
     val isBluetooth: Boolean get() = kind == Kind.BLUETOOTH || kind == Kind.BLE
@@ -49,6 +49,7 @@ data class ObdSource(val kind: Kind, val address: String = "") {
             Kind.BLUETOOTH -> "bt:$address"
             Kind.BLE -> "ble:$address"
             Kind.WIFI -> "wifi:$address"
+            Kind.USB -> "usb:$address"
             Kind.SIMULATOR -> "sim"
         }
 
@@ -57,6 +58,7 @@ data class ObdSource(val kind: Kind, val address: String = "") {
         Kind.BLUETOOTH -> BluetoothSppTransport(context.applicationContext, address)
         Kind.BLE -> BleTransport(context.applicationContext, address)
         Kind.WIFI -> ObdWifi.transport(context.applicationContext, address)
+        Kind.USB -> ObdUsb.Transport(context.applicationContext, address)
         Kind.SIMULATOR -> SimulatorTransport()
     }
 
@@ -68,6 +70,7 @@ data class ObdSource(val kind: Kind, val address: String = "") {
             key == "sim" -> ObdSource(Kind.SIMULATOR)
             key.startsWith("bt:") -> ObdSource(Kind.BLUETOOTH, key.removePrefix("bt:"))
             key.startsWith("ble:") -> ObdSource(Kind.BLE, key.removePrefix("ble:"))
+            key.startsWith("usb:") -> ObdSource(Kind.USB, key.removePrefix("usb:"))
             key.startsWith("wifi:") -> ObdWifi.parse(key.removePrefix("wifi:"))?.let { ObdSource(Kind.WIFI, it.toString()) } ?: NONE
             else -> NONE
         }

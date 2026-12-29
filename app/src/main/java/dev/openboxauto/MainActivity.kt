@@ -243,6 +243,10 @@ class MainActivity : ComponentActivity() {
         tempRow = PhoneUi.row(car, R.drawable.ic_thermo, PhoneUi.CORAL, getString(R.string.temp_unit_title), Temperature.label(this)) {
             Temperature.choose(this) { showTemperatureUnit() }
         }
+        lateinit var unitsRow: PhoneUi.Row
+        unitsRow = PhoneUi.row(car, R.drawable.ic_speed, PhoneUi.GREEN, getString(R.string.units_title), Units.label(this)) {
+            Units.choose(this) { unitsRow.subtitle.text = Units.label(this) }
+        }
         lateinit var musicRow: PhoneUi.Row
         musicRow = PhoneUi.row(car, R.drawable.ic_music, PhoneUi.GREEN, getString(R.string.setup_music_style_title),
             dev.openboxauto.car.MediaStyle.label(this)) {

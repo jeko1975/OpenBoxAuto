@@ -47,7 +47,7 @@
     <string name="rec_stop">Aufzeichnung beenden</string>
     <string name="rec_wait">Warten auf Daten vom Auto…</string>
     <string name="rec_state">Seit %1$s · %2$s Werte · %3$s</string>
-    <string name="rec_manual_hint">Ohne Android Auto die App geöffnet lassen, sonst kann Android sie schließen. Endet nach 3 Minuten ohne Daten von selbst.</string>
+    <string name="rec_manual_hint">Sie läuft bei ausgeschaltetem Bildschirm oder mit anderen Apps weiter. Sie endet von selbst nach 3 Minuten ohne Daten.</string>
     <string name="rec_no_adapter">Zuerst einen OBD-Adapter wählen</string>
     <string name="rec_auto">Jede Fahrt aufzeichnen</string>
     <string name="rec_auto_on">Beginnt mit Android Auto und endet, wenn das Auto getrennt wird</string>

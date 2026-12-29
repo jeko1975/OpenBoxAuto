@@ -93,8 +93,12 @@ object Obd {
     private const val PERIOD_MS = 1000L
     /** Col cruscotto a tutto schermo: un giro dopo l'altro, con una pausa breve. */
     private const val LIVE_PERIOD_MS = 120L
-    /** Col cruscotto: i valori lenti (temperature, carburante) una volta ogni tanti giri. */
+    /** Col cruscotto: la tensione chiesta all'adattatore una volta ogni tanti giri. */
     private const val SLOW_EVERY = 6
+    /** I valori lenti (temperature, sonde, contatori) a turno, pochi per giro: le auto recenti ne danno decine e le lancette aspetterebbero. */
+    private const val SLOW_PER_ROUND = 3
+    /** Senza lancette ce ne stanno di piu': fino a questo tempo dall'inizio del giro. */
+    private const val SLOW_MS = 600L
     /** Giri oltre i quali il motore non e' al minimo: niente cancellazione dei codici. */
     private const val CLEAR_MAX_RPM = 1100.0
     private const val WATCH_STEP_MS = 2000L
@@ -238,6 +242,17 @@ object Obd {
         synchronized(lock) { lock.notifyAll() }
     }
 
+    private class Raw(val cmd: String, val done: (List<String>?) -> Unit)
+    @Volatile private var raw: Raw? = null
+
+    /** Una richiesta scritta a mano ([Elm327.ReadOnly.typed]); [done] sul thread principale con le righe come arrivano, null se non risponde. */
+    fun request(cmd: String, done: (List<String>?) -> Unit) {
+        require(Elm327.ReadOnly.typed(cmd)) { cmd }
+        if (state.status != Status.CONNECTED) return done(null)
+        raw = Raw(cmd, done)
+        synchronized(lock) { lock.notifyAll() }
+    }
+
     /** Adattatore cambiato nella configurazione: si ricollega al nuovo. */
     fun sourceChanged() {
         synchronized(lock) {
@@ -320,7 +335,7 @@ object Obd {
                     continue
                 }
                 Diag.log("OBD: collegato a $name (${elm.version}, protocollo ${elm.protocol}), PID: " +
-                    supported.filter { ObdPid.of(it) != null }.joinToString(" ") { "%02X".format(it) })
+                    supported.sorted().joinToString(" ") { "%02X".format(it) })
                 linkCar = ""
                 FaultHistory.onLink()
                 readVin(context, elm, source)
@@ -340,6 +355,7 @@ object Obd {
                 backoff = 2000L
                 if (wantsAll) dtcRequested = true
                 var round = 0
+                var slowAt = 0
                 var watchRound = 0
                 var watchAt = 0L
                 var psaAt = psaAt0 + PSA_STEP_MS
@@ -365,6 +381,11 @@ object Obd {
                         s = readDiagnosis(gen, elm, s)
                         publish(gen, s)
                     }
+                    raw?.let { r ->
+                        raw = null
+                        val lines = try { elm.send(r.cmd, 5000) } catch (e: java.io.IOException) { main.post { r.done(null) }; throw e }
+                        main.post { r.done(lines) }
+                    }
                     val watch = watch
                     if (watch?.faults == true && t0 >= faultsAt) {
                         faultsAt = t0 + FAULTS_MS
@@ -384,15 +405,24 @@ object Obd {
                     val wanted = if (wantsAll) ObdPid.entries else (ObdPrefs.values(context) + extraPids + step).distinct()
                     val values = s.values.toMutableMap()
                     val readAt = s.readAt.toMutableMap()
-                    for (p in wanted) {
-                        if (p.did != 0 || p.pid !in supported || !alive(gen)) continue
-                        if (fast && !slowRound && p !in ObdPid.FAST && p.pid in values) continue
+                    val mine = wanted.filter { it.did == 0 && it.pid in supported }
+                    // Quello che serve al consumo si legge a ogni giro, come le lancette, e cosi' i valori con una
+                    // soglia: un avviso non puo' aspettare il giro lento.
+                    val burn = listOf(ObdPid.FUEL_RATE, ObdPid.MAF).firstOrNull { it.pid in supported }
+                    val guarded = ValueAlerts.limits(context).keys
+                    val (first, slow) = mine.partition { !wantsAll || it in ObdPid.FAST || it == burn || it in guarded || it in extraPids || it in step }
+                    fun read(p: ObdPid) {
                         val v = elm.read(p)
                         if (v == null) values.remove(p.pid) else {
                             values[p.pid] = v
                             readAt[p.pid] = SystemClock.elapsedRealtime()
                         }
                         if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
+                    }
+                    for (p in first) if (alive(gen)) read(p)
+                    for (n in slow.indices) {
+                        if (!alive(gen) || n >= SLOW_PER_ROUND && (fast || SystemClock.elapsedRealtime() - t0 > SLOW_MS)) break
+                        read(slow[slowAt++ % slow.size])
                     }
                     if (psa.isNotEmpty() && t0 >= psaAt && alive(gen)) {
                         psaAt = t0 + PSA_STEP_MS
@@ -730,6 +760,6 @@ object Obd {
         ObdHistory.onState(s)
         if (old.status != s.status && s.status != Status.CONNECTED) Diag.log("OBD: stato ${s.status}${if (s.device.isNotEmpty()) " (${s.device})" else ""}")
         val copy = synchronized(listeners) { listeners.toList() }
-        main.post { copy.forEach { runCatching { it() }.onFailure { e -> Diag.error("scheda OBD", e) } } }
+        main.post { Recent.onState(s); copy.forEach { runCatching { it() }.onFailure { e -> Diag.error("scheda OBD", e) } } }
     }
 }

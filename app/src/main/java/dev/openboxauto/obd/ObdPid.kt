@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import dev.openboxauto.R
 import dev.openboxauto.TempUnit
 import dev.openboxauto.Temperature
+import dev.openboxauto.Units
 import dev.openboxauto.tr
 import java.util.Locale
 
@@ -12,7 +13,10 @@ private const val DEGREES = 0
 
 /**
  * Valori che la scheda OBD sa leggere: PID standard del mode 01 (SAE J1979), sola lettura.
- * [decode] riceve i byte di dati della risposta (dopo "41 <pid>").
+ * [decode] riceve i byte del valore (dopo "41 <pid>", a partire da [at]).
+ *
+ * Di un PID con piu' valori il primo ha il numero del PID, gli altri lo stesso piu' 0x100, 0x200...: [pid] e' il numero
+ * nell'app, [request] quello che si chiede all'auto.
  *
  * Con [did] il valore non e' standard: e' un dato PSA ([Psa]) letto col servizio 22, e [pid] e' solo
  * il suo numero nell'app (preferenze, registrazioni), in una zona che il mode 01 non usa.
@@ -30,6 +34,12 @@ enum class ObdPid(
     val did: Int = 0,
     /** Fuori da qui il valore PSA non e' credibile e non si mostra. */
     val plausible: ClosedFloatingPointRange<Double>? = null,
+    /** Da quale byte comincia: certi PID danno piu' valori insieme. */
+    val at: Int = 0,
+    /** Bit del primo byte che dice se quel sensore c'e'; 0 = c'e' sempre. */
+    val bit: Int = 0,
+    /** Per i nomi con un numero dentro («Sonda lambda 2»). */
+    val args: List<String> = emptyList(),
 ) {
     SPEED(0x0D, R.string.obd_pid_speed, R.string.obd_unit_kmh, 1, 0, { it[0].toDouble() }),
     RPM(0x0C, R.string.obd_pid_rpm, R.string.obd_unit_rpm, 2, 0, { (it[0] * 256 + it[1]) / 4.0 }),
@@ -51,6 +61,140 @@ enum class ObdPid(
     // pressione dell'aria fuori, che tolta al collettore da' la pressione del turbo.
     CATALYST(0x3C, R.string.obd_pid_catalyst, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }),
     BARO(0x33, R.string.obd_diag_baro, R.string.obd_unit_kpa, 1, 0, { it[0].toDouble() }),
+    // Correzioni della miscela, accensione e iniezione.
+    TRIM_SHORT_1(0x06, R.string.obd_diag_stft1, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }),
+    TRIM_LONG_1(0x07, R.string.obd_diag_ltft1, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }),
+    TRIM_SHORT_2(0x08, R.string.obd_diag_stft2, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }),
+    TRIM_LONG_2(0x09, R.string.obd_diag_ltft2, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }),
+    TIMING(0x0E, R.string.obd_diag_timing, R.string.val_unit_degree, 1, 1, { it[0] / 2.0 - 64 }),
+    INJECTION(0x5D, R.string.val_injection, R.string.val_unit_degree, 2, 1, { (it[0] * 256 + it[1]) / 128.0 - 210 }),
+    LOAD_ABSOLUTE(0x43, R.string.val_load_absolute, R.string.obd_unit_percent, 2, 0, { (it[0] * 256 + it[1]) * 100.0 / 255 }),
+    TORQUE_ASKED(0x61, R.string.val_torque_asked, R.string.obd_unit_percent, 1, 0, { it[0] - 125.0 }),
+    TORQUE(0x62, R.string.val_torque, R.string.obd_unit_percent, 1, 0, { it[0] - 125.0 }),
+    TORQUE_MAX(0x63, R.string.val_torque_max, R.string.val_unit_nm, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }),
+    TORQUE_FRICTION(0x8E, R.string.val_torque_friction, R.string.obd_unit_percent, 1, 0, { it[0] - 125.0 }),
+    // Farfalla e pedale.
+    THROTTLE_RELATIVE(0x45, R.string.val_throttle_relative, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    THROTTLE_B(0x47, R.string.val_throttle_n, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, args = listOf("B")),
+    THROTTLE_C(0x48, R.string.val_throttle_n, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, args = listOf("C")),
+    THROTTLE_G(0x8D, R.string.val_throttle_n, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, args = listOf("G")),
+    THROTTLE_ASKED(0x4C, R.string.val_throttle_asked, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    PEDAL_D(0x49, R.string.val_pedal, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, args = listOf("D")),
+    PEDAL_E(0x4A, R.string.val_pedal, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, args = listOf("E")),
+    PEDAL_F(0x4B, R.string.val_pedal, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, args = listOf("F")),
+    PEDAL_RELATIVE(0x5A, R.string.val_pedal_relative, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    // Pressione del carburante.
+    FUEL_PRESSURE(0x0A, R.string.val_fuel_pressure, R.string.obd_unit_kpa, 1, 0, { it[0] * 3.0 }),
+    RAIL_RELATIVE(0x22, R.string.val_rail_relative, R.string.obd_unit_kpa, 2, 0, { (it[0] * 256 + it[1]) * 0.079 }),
+    RAIL(0x23, R.string.obd_diag_rail, R.string.val_unit_bar, 2, 0, { (it[0] * 256 + it[1]) / 10.0 }),
+    RAIL_ABSOLUTE(0x59, R.string.val_rail_absolute, R.string.val_unit_bar, 2, 0, { (it[0] * 256 + it[1]) / 10.0 }),
+    RAIL_ASKED(0x16D, R.string.val_rail_asked, R.string.val_unit_bar, 2, 0, { (it[0] * 256 + it[1]) / 10.0 }, at = 1, bit = 1),
+    RAIL_ACTUAL(0x26D, R.string.val_rail_actual, R.string.val_unit_bar, 2, 0, { (it[0] * 256 + it[1]) / 10.0 }, at = 3, bit = 2),
+    ETHANOL(0x52, R.string.val_ethanol, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    FUEL_MASS(0x9D, R.string.val_fuel_mass, R.string.fuel_unit_gs, 2, 2, { (it[0] * 256 + it[1]) / 50.0 }),
+    FUEL_STROKE(0xA2, R.string.val_fuel_stroke, R.string.val_unit_mg, 2, 1, { (it[0] * 256 + it[1]) / 32.0 }),
+    // Sonde lambda: a tensione (14-1B) o a larga banda (24-2B con la tensione, 34-3B con la corrente).
+    O2_1_VOLTS(0x14, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("1")),
+    O2_2_VOLTS(0x15, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("2")),
+    O2_3_VOLTS(0x16, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("3")),
+    O2_4_VOLTS(0x17, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("4")),
+    O2_5_VOLTS(0x18, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("5")),
+    O2_6_VOLTS(0x19, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("6")),
+    O2_7_VOLTS(0x1A, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("7")),
+    O2_8_VOLTS(0x1B, R.string.val_o2_volts, R.string.obd_unit_volt, 1, 2, { it[0] / 200.0 }, args = listOf("8")),
+    O2_1_WIDE(0x24, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("1")),
+    O2_1_WIDE_VOLTS(0x124, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("1")),
+    O2_2_WIDE(0x25, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("2")),
+    O2_2_WIDE_VOLTS(0x125, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("2")),
+    O2_3_WIDE(0x26, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("3")),
+    O2_3_WIDE_VOLTS(0x126, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("3")),
+    O2_4_WIDE(0x27, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("4")),
+    O2_4_WIDE_VOLTS(0x127, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("4")),
+    O2_5_WIDE(0x28, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("5")),
+    O2_5_WIDE_VOLTS(0x128, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("5")),
+    O2_6_WIDE(0x29, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("6")),
+    O2_6_WIDE_VOLTS(0x129, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("6")),
+    O2_7_WIDE(0x2A, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("7")),
+    O2_7_WIDE_VOLTS(0x12A, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("7")),
+    O2_8_WIDE(0x2B, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("8")),
+    O2_8_WIDE_VOLTS(0x12B, R.string.val_o2_volts, R.string.obd_unit_volt, 2, 2, { (it[0] * 256 + it[1]) / 8192.0 }, at = 2, args = listOf("8")),
+    O2_1_RATIO(0x34, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("1")),
+    O2_1_CURRENT(0x134, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("1")),
+    O2_2_RATIO(0x35, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("2")),
+    O2_2_CURRENT(0x135, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("2")),
+    O2_3_RATIO(0x36, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("3")),
+    O2_3_CURRENT(0x136, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("3")),
+    O2_4_RATIO(0x37, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("4")),
+    O2_4_CURRENT(0x137, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("4")),
+    O2_5_RATIO(0x38, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("5")),
+    O2_5_CURRENT(0x138, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("5")),
+    O2_6_RATIO(0x39, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("6")),
+    O2_6_CURRENT(0x139, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("6")),
+    O2_7_RATIO(0x3A, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("7")),
+    O2_7_CURRENT(0x13A, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("7")),
+    O2_8_RATIO(0x3B, R.string.val_o2_ratio, R.string.fuel_unit_lambda, 2, 2, { (it[0] * 256 + it[1]) * 2.0 / 65536 }, args = listOf("8")),
+    O2_8_CURRENT(0x13B, R.string.val_o2_current, R.string.val_unit_ma, 2, 2, { (it[0] * 256 + it[1]) / 256.0 - 128 }, at = 2, args = listOf("8")),
+    TRIM_REAR_SHORT_1(0x55, R.string.val_trim2_short, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }, args = listOf("1")),
+    TRIM_REAR_LONG_1(0x56, R.string.val_trim2_long, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }, args = listOf("1")),
+    TRIM_REAR_SHORT_2(0x57, R.string.val_trim2_short, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }, args = listOf("2")),
+    TRIM_REAR_LONG_2(0x58, R.string.val_trim2_long, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }, args = listOf("2")),
+    // Ricircolo dei gas e vapori del serbatoio.
+    EGR(0x2C, R.string.val_egr, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    EGR_ACTUAL(0x69, R.string.val_egr_actual, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, at = 2, bit = 2),
+    EGR_ERROR(0x2D, R.string.val_egr_error, R.string.obd_unit_percent, 1, 1, { (it[0] - 128) * 100.0 / 128 }),
+    PURGE(0x2E, R.string.val_purge, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    EVAP(0x32, R.string.val_evap, R.string.val_unit_pa, 2, 0, { Psa.signed(it) / 4.0 }),
+    EVAP_ABSOLUTE(0x53, R.string.val_evap, R.string.obd_unit_kpa, 2, 1, { (it[0] * 256 + it[1]) / 200.0 }),
+    EVAP_WIDE(0x54, R.string.val_evap, R.string.val_unit_pa, 2, 0, { Psa.signed(it) / 1.0 }),
+    // Aria, turbo e raffreddamento; il primo byte dice quali sensori ci sono.
+    MAF_A(0x66, R.string.val_maf, R.string.fuel_unit_gs, 2, 1, { (it[0] * 256 + it[1]) / 32.0 }, at = 1, bit = 1, args = listOf("A")),
+    MAF_B(0x166, R.string.val_maf, R.string.fuel_unit_gs, 2, 1, { (it[0] * 256 + it[1]) / 32.0 }, at = 3, bit = 2, args = listOf("B")),
+    COOLANT_1(0x67, R.string.val_coolant, DEGREES, 1, 0, { it[0] - 40.0 }, at = 1, bit = 1, args = listOf("1")),
+    COOLANT_2(0x167, R.string.val_coolant, DEGREES, 1, 0, { it[0] - 40.0 }, at = 2, bit = 2, args = listOf("2")),
+    INTAKE_1(0x68, R.string.val_intake, DEGREES, 1, 0, { it[0] - 40.0 }, at = 1, bit = 1, args = listOf("1")),
+    INTAKE_2(0x168, R.string.val_intake, DEGREES, 1, 0, { it[0] - 40.0 }, at = 2, bit = 2, args = listOf("2")),
+    BOOST_ASKED(0x70, R.string.val_boost_asked, R.string.obd_unit_kpa, 2, 0, { (it[0] * 256 + it[1]) / 32.0 }, at = 1, bit = 1),
+    BOOST(0x170, R.string.val_boost, R.string.obd_unit_kpa, 2, 0, { (it[0] * 256 + it[1]) / 32.0 }, at = 3, bit = 2),
+    TURBO_IN(0x75, R.string.val_turbo_in, DEGREES, 1, 0, { it[0] - 40.0 }, at = 1, bit = 1),
+    TURBO_OUT(0x175, R.string.val_turbo_out, DEGREES, 1, 0, { it[0] - 40.0 }, at = 2, bit = 2),
+    TURBO_GAS_IN(0x275, R.string.val_turbo_gas_in, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 3, bit = 4),
+    TURBO_GAS_OUT(0x375, R.string.val_turbo_gas_out, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 5, bit = 8),
+    CHARGE_AIR_1(0x77, R.string.val_charge_air, DEGREES, 1, 0, { it[0] - 40.0 }, at = 1, bit = 1, args = listOf("1")),
+    CHARGE_AIR_2(0x177, R.string.val_charge_air, DEGREES, 1, 0, { it[0] - 40.0 }, at = 2, bit = 2, args = listOf("2")),
+    CHARGE_AIR_3(0x277, R.string.val_charge_air, DEGREES, 1, 0, { it[0] - 40.0 }, at = 3, bit = 4, args = listOf("3")),
+    CHARGE_AIR_4(0x377, R.string.val_charge_air, DEGREES, 1, 0, { it[0] - 40.0 }, at = 4, bit = 8, args = listOf("4")),
+    MANIFOLD_TEMP(0x84, R.string.val_manifold_temp, DEGREES, 1, 0, { it[0] - 40.0 }),
+    // Scarico, filtro antiparticolato e AdBlue.
+    CATALYST_21(0x3D, R.string.val_catalyst, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, args = listOf("2", "1")),
+    CATALYST_12(0x3E, R.string.val_catalyst, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, args = listOf("1", "2")),
+    CATALYST_22(0x3F, R.string.val_catalyst, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, args = listOf("2", "2")),
+    EXHAUST_11(0x78, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 1, bit = 1, args = listOf("1", "1")),
+    EXHAUST_12(0x178, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 3, bit = 2, args = listOf("1", "2")),
+    EXHAUST_13(0x278, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 5, bit = 4, args = listOf("1", "3")),
+    EXHAUST_14(0x378, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 7, bit = 8, args = listOf("1", "4")),
+    EXHAUST_21(0x79, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 1, bit = 1, args = listOf("2", "1")),
+    EXHAUST_22(0x179, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 3, bit = 2, args = listOf("2", "2")),
+    EXHAUST_23(0x279, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 5, bit = 4, args = listOf("2", "3")),
+    EXHAUST_24(0x379, R.string.val_exhaust, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 7, bit = 8, args = listOf("2", "4")),
+    DPF_DELTA(0x7A, R.string.val_dpf_delta, R.string.obd_unit_kpa, 2, 1, { Psa.signed(it) / 100.0 }, at = 1, bit = 1),
+    DPF_IN(0x7C, R.string.val_dpf_in, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 1, bit = 1),
+    DPF_OUT(0x17C, R.string.val_dpf_out, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 3, bit = 2),
+    NOX_1(0x83, R.string.val_nox, R.string.val_unit_ppm, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }, at = 1, bit = 1, args = listOf("1")),
+    NOX_2(0x183, R.string.val_nox, R.string.val_unit_ppm, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }, at = 3, bit = 2, args = listOf("2")),
+    ADBLUE(0x85, R.string.val_adblue, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, at = 5),
+    ADBLUE_SENSOR(0x9B, R.string.val_adblue_sensor, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, at = 3),
+    ADBLUE_DOSE(0xA5, R.string.val_adblue_dose, R.string.obd_unit_percent, 1, 1, { it[0] / 2.0 }, at = 1, bit = 1),
+    EXHAUST_FLOW(0x9E, R.string.val_exhaust_flow, R.string.val_unit_kgh, 2, 0, { (it[0] * 256 + it[1]) / 5.0 }),
+    // Batteria ibrida, cambio e contatori.
+    HYBRID(0x5B, R.string.val_hybrid, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }),
+    GEAR_RATIO(0xA4, R.string.val_gear_ratio, R.string.val_unit_none, 2, 2, { (it[0] * 256 + it[1]) / 1000.0 }, at = 2, bit = 2),
+    RUNTIME(0x1F, R.string.obd_diag_runtime, R.string.val_unit_min, 2, 0, { (it[0] * 256 + it[1]) / 60.0 }),
+    RUN_TOTAL(0x7F, R.string.val_run_total, R.string.val_unit_hours, 4, 0, { Psa.unsigned(it) / 3600.0 }, at = 1, bit = 1),
+    KM_MIL(0x21, R.string.val_km_mil, R.string.psa_unit_km, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }),
+    TIME_MIL(0x4D, R.string.val_time_mil, R.string.val_unit_min, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }),
+    KM_CLEAR(0x31, R.string.val_km_clear, R.string.psa_unit_km, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }),
+    TIME_CLEAR(0x4E, R.string.val_time_clear, R.string.val_unit_min, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }),
+    WARMUPS(0x30, R.string.val_warmups, R.string.val_unit_none, 1, 0, { it[0].toDouble() }),
     // Dati PSA ([Psa]). I numeri 0xD0-0xDA restano nelle registrazioni: non vanno riusati per altro.
     PSA_CHARGE(0xD0, R.string.psa_charge, R.string.obd_unit_percent, 2, 0, { Psa.unsigned(it) / 16.0 }, 0xD467, 1.0..100.0),
     PSA_CURRENT(0xD1, R.string.psa_current, R.string.psa_unit_ampere, 4, 1, { Psa.signed(it) / 1024.0 }, 0xD497, -1500.0..500.0),
@@ -64,22 +208,44 @@ enum class ObdPid(
     PSA_FILTER_LEFT(0xD9, R.string.psa_filter_left, R.string.psa_unit_km, 2, 0, { Psa.signed(it) * 16.0 }, 0xD530, -100_000.0..500_000.0),
     PSA_ADBLUE(0xDA, R.string.psa_adblue, R.string.psa_unit_km, 1, 0, { it[0] * 50.0 }, 0xD513, 0.0..12_700.0);
 
-    val label: String get() = tr(labelRes)
+    val request: Int get() = pid and 0xFF
+
+    /** Il valore dai byte di dati della risposta; null se quel sensore non c'e' o i byte non bastano. */
+    fun value(data: IntArray): Double? =
+        if (data.size < at + bytes || !present(data)) null else decode(data.copyOfRange(at, at + bytes))
+
+    fun present(data: IntArray): Boolean = bit == 0 || data.isNotEmpty() && data[0] and bit != 0
+
+    val label: String get() = if (args.isEmpty()) tr(labelRes) else tr(labelRes, *args.map { it.toIntOrNull() ?: it }.toTypedArray())
     val temperature: Boolean get() = unitRes == DEGREES
     val unit: String get() = unit(Temperature.unit)
 
-    /** Nei file e nel registro le temperature restano in Celsius: [temp] e' li' [TempUnit.CELSIUS]. */
-    fun unit(temp: TempUnit): String = if (temperature) temp.symbol else tr(unitRes)
+    /** Unita' da mostrare; [imperial] converte miglia, psi e galloni ([Units]). */
+    fun unit(temp: TempUnit, imperial: Boolean = Units.imperial): String =
+        if (temperature) temp.symbol else tr(if (imperial) Units.of(unitRes)?.unitRes ?: unitRes else unitRes)
 
-    /** "Velocità (km/h)": colonna di un CSV, dove le temperature sono sempre in °C come i valori. */
-    val fileLabel: String get() = label + unit(TempUnit.CELSIUS).let { if (it.isBlank()) "" else " ($it)" }
+    /** "Velocità (km/h)": colonna di un CSV, dove le unita' sono sempre °C e metriche come i valori. */
+    val fileLabel: String get() = label + unit(TempUnit.CELSIUS, false).let { if (it.isBlank()) "" else " ($it)" }
 
-    /** "1800", "13.9" nel formato della lingua di sistema; [value] e' in Celsius anche se si mostra in Fahrenheit. */
-    fun format(value: Double, temp: TempUnit = Temperature.unit): String =
-        if (temperature) temp.number(value, decimals) else String.format(Locale.getDefault(), "%.${decimals}f", value)
+    /** Il numero nell'unita' che si mostra (per soglie e grafici); dentro l'app i valori sono sempre metrici. */
+    fun shown(value: Double, temp: TempUnit = Temperature.unit, imperial: Boolean = Units.imperial): Double =
+        if (temperature) temp.from(value) else value * (Units.of(unitRes)?.takeIf { imperial }?.factor ?: 1.0)
+
+    /** Il contrario di [shown]: una soglia scritta dall'utente. */
+    fun stored(shown: Double, temp: TempUnit = Temperature.unit, imperial: Boolean = Units.imperial): Double =
+        if (temperature) (if (temp == TempUnit.FAHRENHEIT) (shown - 32) * 5 / 9 else shown)
+        else shown / (Units.of(unitRes)?.takeIf { imperial }?.factor ?: 1.0)
+
+    /** "1800", "13.9" nel formato della lingua di sistema; [value] e' metrico e in Celsius anche se si mostra altro. */
+    fun format(value: Double, temp: TempUnit = Temperature.unit, imperial: Boolean = Units.imperial): String =
+        if (temperature) temp.number(value, decimals) else {
+            val d = decimals + if (imperial && Units.of(unitRes)?.more == true) 1 else 0
+            String.format(Locale.getDefault(), "%.${d}f", shown(value, temp, imperial).let { if (kotlin.math.abs(it) < 0.5 * Math.pow(10.0, -d.toDouble())) 0.0 else it })
+        }
 
     /** "87 km/h", "212 °F". */
-    fun text(value: Double, temp: TempUnit = Temperature.unit): String = "${format(value, temp)} ${unit(temp)}"
+    fun text(value: Double, temp: TempUnit = Temperature.unit, imperial: Boolean = Units.imperial): String =
+        "${format(value, temp, imperial)} ${unit(temp, imperial)}".trim()
 
     /** Codice esadecimale a due cifre, come si salva nelle preferenze ("0D"). */
     val hex: String get() = "%02X".format(pid)
@@ -90,9 +256,12 @@ enum class ObdPid(
 
         /**
          * Valori che cambiano in fretta: col cruscotto a tutto schermo si leggono a ogni giro,
-         * gli altri (temperature, carburante, tensione) uno ogni [Obd] SLOW_EVERY giri.
+         * gli altri (temperature, carburante, tensione) pochi alla volta, a turno.
          */
         val FAST: Set<ObdPid> get() = setOf(SPEED, RPM, LOAD, THROTTLE, MAP)
+
+        /** Quelli che si propongono anche prima di sapere cosa da' l'auto. */
+        val COMMON: Set<ObdPid> get() = entries.filterTo(linkedSetOf()) { it < TRIM_SHORT_1 }
 
         /** PID 01: spia del motore (MIL) e numero di codici memorizzati; non e' un valore della scheda. */
         const val MONITOR_STATUS = 0x01

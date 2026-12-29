@@ -35,6 +35,7 @@ import dev.openboxauto.obd.SimulatorTransport
  * --ez history true              apre la batteria nel tempo
  * --ez faults true              apre lo storico dei guasti; --ez report true il rapporto per il meccanico
  * --ez recordings true           apre le registrazioni OBD; --es rec start|stop le avvia e le ferma
+ * --es rec_import nome.ocs       importa un file dalla cache dell'app, come dal selettore
  * --ez rec_last true             apre l'ultima registrazione
  * --ez settings true             apre la configurazione OBD (non e' esportata)
  * --ez dash true                 apre il cruscotto a tutto schermo del telefono (non e' esportato)
@@ -51,6 +52,9 @@ import dev.openboxauto.obd.SimulatorTransport
  * --es stations_order price|distance --ei stations_radius 5|10|20|50
  * --ez fuel_reset true           azzera il viaggio dei consumi
  * --ez car_screens true|false    schermata diversa per ogni auto (CarScreens), senza conferma
+ * --es units auto|metric|imperial distanze e pressioni
+ * --es tools CHART|LIMITS|TERMINAL  apre il grafico dal vivo, i limiti o il terminale; --ez hud true lo specchio
+ * --es limits "BOOST=:110,OIL=90:" limiti minimo:massimo sugli altri valori ("" li toglie)
  * --es use_car <id>              auto in uso, come dal garage
  */
 class DebugObdActivity : Activity() {
@@ -61,6 +65,13 @@ class DebugObdActivity : Activity() {
             SimulatorTransport.supported = list.split(",").mapNotNull { it.trim().toIntOrNull(16) }.toSet() + ObdPid.MONITOR_STATUS
             Diag.log("OBD di prova: PID dell'auto finta $list")
         }
+        i.getStringExtra("units")?.let { k -> Units.Choice.entries.firstOrNull { it.key == k }?.let { LauncherPrefs.prefs(this).edit().putString(Units.KEY, k).apply() } }
+        i.getStringExtra("limits")?.let { list ->
+            val new = list.split(",").filter { '=' in it }.associate { e -> val (k, v) = e.split("="); ObdPid.valueOf(k) to v.split(":").map(String::toDoubleOrNull) }
+            for (p in dev.openboxauto.obd.ValueAlerts.limits(this).keys + new.keys) dev.openboxauto.obd.ValueAlerts.set(this, p, new[p]?.let { dev.openboxauto.obd.AlertGate.Limits(it[0], it[1]) })
+        }
+        i.getStringExtra("tools")?.let { ObdToolsActivity.open(this, ObdToolsActivity.Page.valueOf(it)) }
+        if (i.getBooleanExtra("hud", false)) startActivity(android.content.Intent(this, dev.openboxauto.car.PhoneObdActivity::class.java).putExtra("hud", true))
         i.getStringExtra("temp")?.let { k -> Temperature.Choice.entries.firstOrNull { it.key == k }?.let { Temperature.setChoice(this, it) } }
         if (i.hasExtra("parked")) SimulatorTransport.parked = i.getBooleanExtra("parked", false)
         i.getStringExtra("force")?.let { list ->
@@ -167,6 +178,9 @@ class DebugObdActivity : Activity() {
         when (i.getStringExtra("rec")) {
             "start" -> dev.openboxauto.obd.ObdRecorder.start(this, manual = true)
             "stop" -> dev.openboxauto.obd.ObdRecorder.stop()
+        }
+        i.getStringExtra("rec_import")?.let { n ->
+            dev.openboxauto.obd.ObdRecorder.import(this, dev.openboxauto.obd.ObdHistory.simulated(this), listOf(runCatching { java.io.File(cacheDir, n).readBytes() }.getOrNull())) { Diag.log("Importazione di prova: $it") }
         }
         if (i.getBooleanExtra("recordings", false)) startActivity(android.content.Intent(this, ObdRecordingsActivity::class.java))
         if (i.getBooleanExtra("rec_last", false)) openLastRecording()

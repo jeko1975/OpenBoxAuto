@@ -62,7 +62,7 @@ class ObdWifiTest {
         t.open()
         val e = Elm327(t).apply { init() }
         assertEquals("ELM327V1.5", e.version)
-        assertEquals(SimulatorTransport.supported, e.supportedPids() - 0x20 - 0x40)
+        assertEquals(SimulatorTransport.supported, e.supportedPids().filter { it <= 0xFF && it % 0x20 != 0 }.toSet())
         assertEquals(22.0, e.read(ObdPid.COOLANT)!!, 3.0)
         assertEquals(SimulatorTransport.VIN, e.vin())
         assertEquals(listOf("P0133", "P0420"), e.diagnosis { e.codes(3) }.codes.map { it.code })

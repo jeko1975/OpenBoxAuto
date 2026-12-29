@@ -156,7 +156,7 @@ object ReportContent {
         add(Block.Heading(tr(R.string.obd_diag_freeze)))
         val order = FaultText.sorted(d.log).map { it.code }
         val rows = d.log.freeze.values.sortedBy { f -> order.indexOf(f.frame.code).let { if (it < 0) order.size else it } }.mapNotNull { f ->
-            FreezePid.ALL.mapNotNull { p -> f.frame.values[p.pid]?.let { p.text(it) }?.let { p.label to it } }.takeIf { it.isNotEmpty() }?.let { f to it }
+            FreezePid.rows(f.frame.values).takeIf { it.isNotEmpty() }?.let { f to it }
         }
         if (rows.isEmpty()) add(result(d.log, FaultLog.FREEZE, null) { Cell(tr(R.string.obd_diag_freeze_none)) }.let { Block.Paragraph(it.text, color = it.color) })
         for ((f, values) in rows) {
