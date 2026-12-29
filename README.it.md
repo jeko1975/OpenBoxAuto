@@ -66,7 +66,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4 e della 0.35.5 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4, della 0.35.5 e della 0.35.6 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2761,7 +2761,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         lo stile in piccolo, se c'e' posto (non col Classico). Con «Dividi» e sul telefono provato, piu' stretti, la pagina e' quella di prima.
         `RadioFxView` disegna in scala. Provati i dodici stili. In OpenRadioTuner per Android c'e' da 640 dp.
       - **Riquadro schiacciato**: la riparazione non scattava se la misura nuova arrivava tardi (`bug_risolti.md`).
-    - **Dopo la 0.35.5** (su main, non ancora pubblicato): lo stile radio «Voce K.I.T.T.» ha cinque colonne invece di tre, come in OpenRadioTuner.
+    - **0.35.6** (29/12/2026; vista sul Realme, non ancora in auto): lo stile radio «Voce K.I.T.T.» ha cinque colonne invece di tre, come in OpenRadioTuner.
       Il cruscotto OBD K.I.T.T. resta a tre.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
