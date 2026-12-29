@@ -241,7 +241,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     }
 
     private fun resize(vd: VirtualDisplay, displayId: Int, width: Int, height: Int, dpi: Int) {
-        val old = vd.display?.let { d -> android.graphics.Point().also { d.getRealSize(it) } }
+        // Quella chiesta per ultima: la vera puo' essere ancora quella di prima.
+        val old = asked[displayId]?.size ?: vd.display?.let { d -> android.graphics.Point().also { d.getRealSize(it) } }
         vd.resize(width, height, dpi)
         // Cambia solo la densita' (zoom, riquadri grandi): l'area non cambia, niente stacco.
         // Lo stacco spegne il display per un attimo e su Android 17 il blocco «Display-off»
@@ -257,7 +258,9 @@ class OpenBoxService() : IOpenBoxService.Stub() {
         // altrimenti vengono fusi e SurfaceFlinger tiene la vecchia area.
         reattach(vd, width, height, 80)
         Log.i(TAG, "display $displayId ridimensionato a ${width}x$height")
-        checks.execute { check(vd, displayId, width, height) }
+        val mine = Asked(android.graphics.Point(width, height))
+        asked[displayId] = mine
+        checks.execute { check(vd, displayId, width, height, mine) }
     }
 
     private fun reattach(vd: VirtualDisplay, width: Int, height: Int, gapMs: Int) {
@@ -275,22 +278,35 @@ class OpenBoxService() : IOpenBoxService.Stub() {
     /**
      * A sistema occupato lo stacco e il riaggancio si fondono lo stesso e il contenuto resta schiacciato nell'area di
      * prima (Realme, 28/12/2026): si guarda dove disegna SurfaceFlinger e, se serve, si rifa' con piu' calma.
+     * La misura nuova puo' arrivare dopo 260 ms: finche' non c'e', o il display non si trova, si aspetta (29/12/2026).
      */
-    private fun check(vd: VirtualDisplay, displayId: Int, width: Int, height: Int) {
-        for (gap in intArrayOf(200, 400, 800)) {
+    private fun check(vd: VirtualDisplay, displayId: Int, width: Int, height: Int, mine: Asked) {
+        val gaps = ArrayDeque(listOf(200, 400, 800))
+        repeat(CHECKS) {
             Thread.sleep(150)
             synchronized(vd) {
-                if (synchronized(displays) { displays[displayId] } !== vd) return
+                // Tolto, o ridimensionato di nuovo: se ne occupa il controllo dopo.
+                if (synchronized(displays) { displays[displayId] } !== vd || asked[displayId] !== mine) return
                 val now = android.graphics.Point().also { vd.display?.getRealSize(it) }
-                // Ridimensionato di nuovo (se ne occupa il controllo dopo), o app ruotata: lati scambiati.
-                if (setOf(now.x, now.y) != setOf(width, height)) return
-                val stale = runCatching { dumpsys("SurfaceFlinger") { Projection.stale(it, displayId, width, height) } }.getOrNull()
-                if (stale != true) return
-                Log.w(TAG, "display $displayId: disegnato nell'area di prima, riaggancio la superficie ($gap ms)")
-                reattach(vd, width, height, gap)
+                // Con l'app ruotata i lati sono scambiati.
+                if (setOf(now.x, now.y) != setOf(width, height)) return@repeat
+                when (runCatching { dumpsys("SurfaceFlinger") { Projection.stale(it, displayId, width, height) } }.getOrNull()) {
+                    null -> return@repeat
+                    false -> return
+                    true -> {
+                        val gap = gaps.removeFirstOrNull() ?: return
+                        Log.w(TAG, "display $displayId: disegnato nell'area di prima, riaggancio la superficie ($gap ms)")
+                        reattach(vd, width, height, gap)
+                    }
+                }
             }
         }
+        Log.w(TAG, "display $displayId: area non verificata")
     }
+
+    /** L'ultima misura chiesta per ogni display. */
+    private class Asked(val size: android.graphics.Point)
+    private val asked = java.util.concurrent.ConcurrentHashMap<Int, Asked>()
 
     /**
      * Lo stacco e il riaggancio senza spegnere il display: nel mezzo c'e' una superficie d'appoggio. Senza superficie il
@@ -519,6 +535,8 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     companion object {
         private const val TAG = "OpenBoxService"
+        /** Quante volte guardare l'area dopo un cambio, ogni 150 ms. */
+        private const val CHECKS = 14
         private val ALLOWED_GLOBAL = setOf("stay_on_while_plugged_in", "force_resizable_activities", "adb_allowed_connection_time")
         private const val NAME = "OpenBoxAuto-car"
         private const val SHELL_PACKAGE = "com.android.shell"
