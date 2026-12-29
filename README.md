@@ -156,7 +156,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   data used by the radio today and this month.
   The page shows the stations as large logo cards, with Radio, Search and Favorites beside or below them and what is playing in a bar at the
   bottom: tap it for the full player, with the animated style, big controls and a seven-band equalizer (ready-made settings or your own
-  curve). Beside another Android Auto app the page stays within the part you can see.
+  curve). On a wide screen the animated style is also shown large on the right, next to the stations. Beside another Android Auto app the
+  page stays within the part you can see.
   A pause can keep your place: you can go back 30 seconds at a time, up to 5 minutes, then return to live. That sound stays in memory only
   and is gone when you change station or stop: nothing is recorded, and a pause downloads for 5 minutes at most.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from

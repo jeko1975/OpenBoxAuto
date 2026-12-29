@@ -66,6 +66,12 @@ open class CarRadioActivity : Activity() {
     /** La pagina grande del lettore, finche' e' aperta: col disegno dello stile. */
     private var full: Playing? = null
     private var fx: RadioFxView? = null
+    /** Dove e' largo: lo stile in grande a destra delle stazioni, col nome sotto, e in piccolo nella barra. */
+    private var hero: Playing? = null
+    private var heroFx: RadioFxView? = null
+    private var smallFx: RadioFxView? = null
+    /** Larghezza del riquadro di destra in dp, 0 se non c'e'. */
+    private var side = 0
     /** Con «Pausa e torna indietro» acceso ci sono due tasti in piu': cambiandolo si rifa' la pagina. */
     private var shifts = false
     /** Lo stile di adesso: cambiandolo si rifa' la pagina. */
@@ -145,24 +151,33 @@ open class CarRadioActivity : Activity() {
         if (root.width == 0) return
         val w = (root.width - root.paddingLeft - root.paddingRight) / density
         val now = w >= WIDE_DP && w > root.height / density
-        val fit = maxOf(2, ((w - if (now) RAIL_DP + 24 else 24) / if (large) 150 else 116).toInt())
-        if (now == wide && fit == columns) return
+        val right = if (now && w >= HERO_DP) (w * 0.38f).toInt().coerceIn(280, 640) else 0
+        val free = w - right - if (now) RAIL_DP + 24 else 24
+        val fit = maxOf(2, (free / if (large) 150 else 116).toInt())
+        if (now == wide && fit == columns && right == side) return
         wide = now
+        side = right
         columns = fit
-        column = dp(((w - if (now) RAIL_DP + 24 else 24) / fit).toInt())
+        column = dp((free / fit).toInt())
         cards = null
         style = RadioStyle.tuner(this)
         shifts = RadioShift.enabled(this)
         val open = full != null
         full = null
         fx = null
+        hero = null
+        heroFx = null
+        smallFx = null
         val text = if (::field.isInitialized) field.text.toString() else ""
         root.removeAllViews()
         bar = Playing(false)
         val pages = places(now)
         val middle = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(stations(text), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(if (right == 0) stations(text) else LinearLayout(context).apply {
+                addView(stations(text), LinearLayout.LayoutParams(0, MATCH, 1f))
+                addView(heroPanel(), LinearLayout.LayoutParams(dp(right), MATCH).apply { setMargins(0, dp(8), dp(8), dp(4)) })
+            }, LinearLayout.LayoutParams(MATCH, 0, 1f))
             addView(miniPlayer(now), LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(8), dp(4), dp(8), dp(if (now) 8 else 2)) })
         }
         root.addView(LinearLayout(this).apply {
@@ -228,6 +243,37 @@ open class CarRadioActivity : Activity() {
         }
     }
 
+    /** Lo stile in grande accanto alle stazioni. Un tocco apre il lettore, il pulsante sceglie un altro stile. */
+    private fun heroPanel() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = RadioFace.back(context, style)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        contentDescription = getString(R.string.radio_name)
+        setOnClickListener { openPlayer() }
+        val p = Playing(true)
+        val low = root.height / density < 420
+        p.name.textSize = if (large) 24f else 19f
+        p.song.textSize = if (large) 17f else 14f
+        if (low) { p.name.maxLines = 1; p.song.minLines = 1; p.song.maxLines = 1 }
+        val drawing = RadioFxView(context, style)
+        addView(drawing, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { bottomMargin = dp(10) })
+        addView(p.words, LinearLayout.LayoutParams(MATCH, WRAP))
+        if (!low) addView(soft(style.label) { CardSettings.chooseRadioStyle(this@CarRadioActivity, true) { refresh() } },
+            LinearLayout.LayoutParams(MATCH, dp(if (large) 56 else 44)).apply { topMargin = dp(10) })
+        hero = p
+        heroFx = drawing
+    }
+
+    /** Un pulsante di testo su fondo leggero. */
+    private fun soft(text: String, on: Boolean = false, onClick: () -> Unit) = TextView(this).apply {
+        RadioUi.line(this, if (large) 17f else 14f, if (on) style.accent else Color.WHITE)
+        this.text = text
+        gravity = Gravity.CENTER
+        setPadding(dp(10), 0, dp(10), 0)
+        background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), chipShape(0x1CFFFFFF), null)
+        setOnClickListener { onClick() }
+    }
+
     /** Un'icona senza fondo. */
     private fun plain(icon: Int, label: Int, onClick: () -> Unit) = ImageView(this).apply {
         setImageResource(icon)
@@ -262,6 +308,9 @@ open class CarRadioActivity : Activity() {
         val side = if (large) 60 else 44
         fun add(v: View, more: Int = 0) { if (large) sized(v, side, 32); addView(v, LinearLayout.LayoutParams(dp(side + more), dp(side))) }
         if (large) { bar.name.textSize = 18f; bar.song.textSize = 15f }
+        // Lo stile in piccolo, se al nome resta posto. Il classico e' gia' il logo.
+        if (this@CarRadioActivity.side > 0 && style.id != "classic" && (root.width - root.paddingLeft - root.paddingRight) / density >= if (large) 960 else HERO_DP)
+            addView(RadioFxView(context, style).also { smallFx = it }, LinearLayout.LayoutParams(dp(side * 8 / 5), dp(side)).apply { marginEnd = dp(8) })
         add(bar.art)
         addView(bar.words, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12); marginEnd = dp(4) })
         add(bar.star)
@@ -297,14 +346,6 @@ open class CarRadioActivity : Activity() {
                 for ((x, much) in v) addView(x, LinearLayout.LayoutParams(0, dp(if (large) 60 else 44), much).apply { marginStart = dp(4); marginEnd = dp(4) })
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(if (large) 14 else if (side) 8 else 14) })
             if (shifts) { p.rewind.background = chipShape(0x1CFFFFFF); row(p.rewind to 1f, p.live to 2f) }
-            fun soft(text: String, on: Boolean = false, onClick: () -> Unit) = TextView(context).apply {
-                RadioUi.line(this, if (large) 17f else 14f, if (on) style.accent else Color.WHITE)
-                this.text = text
-                gravity = Gravity.CENTER
-                setPadding(dp(10), 0, dp(10), 0)
-                background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), chipShape(0x1CFFFFFF), null)
-                setOnClickListener { onClick() }
-            }
             val eq = soft(getString(R.string.radio_eq), RadioEq.on(context)) { EqDialog.show(this@CarRadioActivity, (root.paddingLeft - root.paddingRight) / 2) { equalized?.setTextColor(if (RadioEq.on(this@CarRadioActivity)) style.accent else Color.WHITE) } }
             equalized = eq
             row(eq to 1f, soft(style.label) { CardSettings.chooseRadioStyle(this@CarRadioActivity, true) { refresh() } } to 1f)
@@ -348,6 +389,7 @@ open class CarRadioActivity : Activity() {
         full = null
         fx = null
         equalized = null
+        refresh() // quelli sotto ripartono
         val page = root.getChildAt(1) ?: return
         page.animate().translationY(root.height.toFloat()).setDuration(180).withEndAction { root.removeView(page) }.start()
     }
@@ -570,9 +612,13 @@ open class CarRadioActivity : Activity() {
         if (wide == null) return
         if (RadioStyle.tuner(this).id != style.id || RadioShift.enabled(this) != shifts) { wide = null; return build() }
         bar.paint()
+        hero?.paint()
         full?.paint()
         val s = Radio.station ?: RadioPrefs.last(this)
-        fx?.set(s, Radio.state == Radio.State.PLAYING, if (s == null) "" else RadioUi.status(this))
+        val text = if (s == null) "" else RadioUi.status(this)
+        fx?.set(s, Radio.state == Radio.State.PLAYING, text)
+        // Coperti dal lettore grande si fermano.
+        for (v in listOfNotNull(heroFx, smallFx)) v.set(s, Radio.state == Radio.State.PLAYING && full == null, text)
         paintCountry()
         if (tab == FAVORITES || countryShown != RadioPrefs.country(this) || flags.keys.toList() != RadioPrefs.countries(this)) load() else { fillTabs(); paintTabs(); adapter.notifyDataSetChanged() }
     }
@@ -663,6 +709,8 @@ open class CarRadioActivity : Activity() {
     companion object {
         /** Da questa larghezza i tre posti stanno a sinistra e la barra ha tutti i comandi. */
         private const val WIDE_DP = 520
+        /** Da questa larghezza c'e' anche lo stile in grande, a destra. */
+        private const val HERO_DP = 760
         /** Da questa altezza, in auto, i comandi sono grandi. */
         private const val LARGE_DP = 480
         private const val RAIL_DP = 84
