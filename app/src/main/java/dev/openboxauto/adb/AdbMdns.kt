@@ -93,7 +93,7 @@ object AdbMdns {
     }
 
     /** adbd ascolta su questa porta? (connessione locale, chiusa subito) */
-    private fun listening(port: Int): Boolean = runCatching {
+    fun listening(port: Int): Boolean = runCatching {
         Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 1_000) }
         true
     }.getOrDefault(false)

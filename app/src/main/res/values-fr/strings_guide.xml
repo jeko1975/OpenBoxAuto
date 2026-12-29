@@ -51,6 +51,8 @@
     <string name="guide_dev_awake_sub">«Rester activé» dans les Options pour les développeurs. Écran du téléphone éteint, Android met aussi en pause les applis de la voiture.</string>
     <string name="guide_dev_resize_title">Forcer le redimensionnement des activités</string>
     <string name="guide_dev_resize_sub">Les applis s\'adaptent quand vous déplacez la barre de l\'écran partagé. Vaut pour les applis ouvertes ensuite ; sur le téléphone, toutes les applis pourront passer en écran partagé.</string>
+    <string name="guide_dev_pair_title">Association sans expiration</string>
+    <string name="guide_dev_pair_sub">«Désactiver le délai d\'expiration de l\'autorisation ADB» dans les Options pour les développeurs. Android oublie l\'association après 7 jours, même si elle sert, et il faut la refaire après un redémarrage. Facultatif : les ordinateurs autorisés pour le débogage le restent aussi.</string>
     <string name="guide_end_title">Prêt à partir</string>
     <string name="guide_end_intro">C\'est tout. Ce qui manque encore apparaît aussi dans «À régler» en haut de la configuration.</string>
     <string name="guide_end_ok">Fait</string>

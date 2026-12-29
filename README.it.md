@@ -1158,7 +1158,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           - La porta di adbd (`service.adb.tls.port`) non e' leggibile dalle app (SELinux,
             `adbd_prop`): resta mDNS.
         - Prove (build di debug): `am start -n dev.openboxauto/.DebugServiceActivity --es pair
-          "123456"` (accoppia col codice; `"123456 37123"` con la porta), `--ez notify true` (la
+          "123456"` (accoppia col codice; `"123456 37123"` con la porta; aprendosi chiude pero' la finestra del codice: meglio `am
+          broadcast -n dev.openboxauto/.DebugPairReceiver --es code "123456 37123"`), `--ez notify true` (la
           notifica dell'accoppiamento), `--ez start true` (avvio), `--ez bootjob true` (programma
           il lavoro dell'accensione). Notte simulata: `svc wifi disable`, `pkill -f
           openboxauto_shell`, `--ez bootjob true`, schermo spento, `svc wifi enable`.
@@ -2734,6 +2735,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **App intere anche con la barra a scomparsa**: nello schermo diviso di Android Auto i riquadri finiscono prima dell'altra app
         con tutte e due le barre. Senza dock arrivano fino al bordo vero, oltre il margine dell'area visibile (`KeyPad.rim`).
         Resta coperta la parte sinistra delle app quando OpenBoxAuto sta nel riquadro stretto di destra (col launcher aperto).
+      - **Servizio che non ripartiva** (`bug_risolti.md`): l'avvio prova prima la porta dell'ultima volta e, se il Debug wireless non
+        si annuncia piu', lo spegne e lo riaccende. Nella guida c'e' «Accoppiamento senza scadenza» (facoltativa).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

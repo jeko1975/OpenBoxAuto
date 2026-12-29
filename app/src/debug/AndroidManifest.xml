@@ -2,6 +2,11 @@
 <!-- Solo build di debug: strumenti di prova. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- Solo la shell ha DUMP. -->
+        <receiver
+            android:name=".DebugPairReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
         <activity
             android:name=".DebugVoiceActivity"
             android:excludeFromRecents="true"

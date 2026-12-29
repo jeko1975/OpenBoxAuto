@@ -51,6 +51,8 @@
     <string name="guide_dev_awake_sub">«Rimani attivo» nelle Opzioni sviluppatore (su Realme «Mantieni lo schermo acceso durante la ricarica»). Con lo schermo del telefono spento Android mette in pausa anche le app sull\'auto.</string>
     <string name="guide_dev_resize_title">Forza attività ridimensionabili</string>
     <string name="guide_dev_resize_sub">Le app si adattano quando sposti la barra dello schermo diviso. Vale per le app aperte dopo; sul telefono tutte le app potranno andare in schermo diviso.</string>
+    <string name="guide_dev_pair_title">Accoppiamento senza scadenza</string>
+    <string name="guide_dev_pair_sub">«Disattiva timeout autorizzazione adb» nelle Opzioni sviluppatore. Android dimentica l\'accoppiamento dopo 7 giorni, anche se lo usi, e dopo un riavvio va rifatto. Facoltativa: restano autorizzati anche i computer a cui hai consentito il debug.</string>
     <string name="guide_end_title">Pronto a partire</string>
     <string name="guide_end_intro">È tutto. Quello che manca ancora compare anche in «Da sistemare» in cima alla configurazione.</string>
     <string name="guide_end_ok">Fatto</string>

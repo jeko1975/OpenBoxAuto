@@ -519,7 +519,7 @@ class OpenBoxService() : IOpenBoxService.Stub() {
 
     companion object {
         private const val TAG = "OpenBoxService"
-        private val ALLOWED_GLOBAL = setOf("stay_on_while_plugged_in", "force_resizable_activities")
+        private val ALLOWED_GLOBAL = setOf("stay_on_while_plugged_in", "force_resizable_activities", "adb_allowed_connection_time")
         private const val NAME = "OpenBoxAuto-car"
         private const val SHELL_PACKAGE = "com.android.shell"
         private const val INJECT_ASYNC = 0

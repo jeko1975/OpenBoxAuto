@@ -1,5 +1,16 @@
 # Bug risolti
 
+## 2026-12-29 — Servizio fermo dopo un aggiornamento: Debug wireless senza annuncio e accoppiamento scaduto (commit SHA_DA_METTERE)
+
+- **Sintomo**: sul Realme, aggiornata l'app, il servizio non ripartiva: «porta del Debug wireless non trovata». In auto la pagina d'attesa.
+- **Causa**, doppia: (1) `mdnsd` si era riavviato (Android 11 lo ferma e lo riaccende secondo chi lo usa) e adbd, acceso da prima, non si
+  riannuncia: la porta era aperta ma nessuno la diceva, nemmeno al PC. (2) L'accoppiamento del 22/12 era scaduto: Android dimentica le
+  chiavi adb dopo 7 giorni (`adb_allowed_connection_time`) e i collegamenti col Debug wireless non spostano la data, solo quelli USB
+  (`AdbDebuggingManager`: `MSG_WIFI_DEVICE_CONNECTED` non chiama `setLastConnectionTime`). Ricollegarsi ogni tanto quindi non serve: provato.
+- **Correzione**: l'avvio prova prima l'ultima porta riuscita; se la chiave e' rifiutata lo dice subito, senza toccare il Debug wireless; se
+  l'annuncio manca lo spegne e lo riaccende. Guida: «Accoppiamento senza scadenza» (`adb_allowed_connection_time=0`), a scelta dell'utente.
+- **Prova**: Realme: porta ricordata dopo un aggiornamento (servizio su in 4 s), ricerca in rete, riannuncio visto una volta dal vero.
+
 ## 2026-12-28 — Riquadro schiacciato in una parte dello schermo dopo un cambio di misura (commit e469415)
 
 - **Sintomo**: passando da schermo diviso a intero, a volte il contenuto restava stretto nella larghezza di prima, col nero accanto.

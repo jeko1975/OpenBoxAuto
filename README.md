@@ -570,9 +570,9 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   service itself survives that, but after a restart it can only start again once the phone
   joins a Wi-Fi network (OpenBoxAuto does it by itself and tells you if it can't). Without root
   there is no other way to get the shell user's permissions.
-- Android may forget debugging authorizations that have not been used for a while (developer
-  option *Disable adb authorization timeout* turns that off). If OpenBoxAuto says it is no
-  longer paired, pair it again.
+- **Android forgets the pairing after 7 days**, even if OpenBoxAuto uses it: the service keeps running, but after a
+  phone restart or an app update you have to pair again. The guided setup offers *Pairing that doesn't expire* (developer
+  option *Disable adb authorization timeout*): it also keeps the computers you allowed for debugging.
 - **Portrait-only apps** stay portrait, with side bands. On Android 16 and later the *Large
   panes* setting lowers the pane density until its short side reaches 600 dp, where Android
   ignores portrait locks: those apps then fill the pane in landscape, but everything looks a

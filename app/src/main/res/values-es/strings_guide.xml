@@ -51,6 +51,8 @@
     <string name="guide_dev_awake_sub">«Pantalla activa» en Opciones para desarrolladores. Con la pantalla del teléfono apagada, Android también pausa las apps del coche.</string>
     <string name="guide_dev_resize_title">Forzar actividades redimensionables</string>
     <string name="guide_dev_resize_sub">Las apps se adaptan al mover la barra de la pantalla dividida. Vale para las apps abiertas después; en el teléfono todas las apps podrán usar pantalla dividida.</string>
+    <string name="guide_dev_pair_title">Vinculación sin caducidad</string>
+    <string name="guide_dev_pair_sub">«Inhabilitar tiempo de espera de autorización de adb» en Opciones para desarrolladores. Android olvida la vinculación a los 7 días, aunque la uses, y tras reiniciar hay que repetirla. Opcional: los ordenadores con depuración permitida también siguen autorizados.</string>
     <string name="guide_end_title">Listo para salir</string>
     <string name="guide_end_intro">Eso es todo. Lo que aún falte aparece también en «Pendiente» arriba en la configuración.</string>
     <string name="guide_end_ok">Hecho</string>

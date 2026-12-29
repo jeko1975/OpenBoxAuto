@@ -51,6 +51,8 @@
     <string name="guide_dev_awake_sub">«Aktiv lassen» in den Entwickleroptionen. Bei ausgeschaltetem Handybildschirm pausiert Android auch die Apps im Auto.</string>
     <string name="guide_dev_resize_title">Größenänderung von Aktivitäten erzwingen</string>
     <string name="guide_dev_resize_sub">Apps passen sich an, wenn du die Trennleiste verschiebst. Gilt für danach geöffnete Apps; auf dem Handy können alle Apps in den geteilten Bildschirm.</string>
+    <string name="guide_dev_pair_title">Kopplung ohne Ablauf</string>
+    <string name="guide_dev_pair_sub">«Zeitüberschreitung für ADB-Autorisierung deaktivieren» in den Entwickleroptionen. Android vergisst die Kopplung nach 7 Tagen, auch wenn du sie nutzt; nach einem Neustart musst du neu koppeln. Optional: Auch Computer, denen du das Debugging erlaubt hast, bleiben zugelassen.</string>
     <string name="guide_end_title">Startklar</string>
     <string name="guide_end_intro">Das war\'s. Was noch fehlt, steht auch unter «Zu erledigen» oben in der Konfiguration.</string>
     <string name="guide_end_ok">Erledigt</string>

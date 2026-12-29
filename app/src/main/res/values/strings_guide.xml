@@ -51,6 +51,8 @@
     <string name="guide_dev_awake_sub">«Stay awake» in Developer options. With the phone screen off, Android also pauses the apps in the car.</string>
     <string name="guide_dev_resize_title">Force activities to be resizable</string>
     <string name="guide_dev_resize_sub">Apps adapt when you move the split screen bar. It applies to apps opened afterwards, and on the phone every app can go split screen.</string>
+    <string name="guide_dev_pair_title">Pairing that doesn\'t expire</string>
+    <string name="guide_dev_pair_sub">«Disable adb authorization timeout» in Developer options. Android forgets the pairing after 7 days, even if you use it, and after a restart you have to pair again. Optional: computers you allowed for debugging stay allowed too.</string>
     <string name="guide_end_title">Ready to go</string>
     <string name="guide_end_intro">That\'s all. Anything still missing also shows up under «To fix» at the top of the configuration.</string>
     <string name="guide_end_ok">Done</string>

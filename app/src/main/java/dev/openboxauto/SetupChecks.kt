@@ -21,6 +21,8 @@ object SetupChecks {
     const val STAY_ON = "stay_on_while_plugged_in"
     const val FORCE_RESIZABLE = "force_resizable_activities"
 
+    const val ADB_KEY_TIME = "adb_allowed_connection_time"
+
     /** Resta attivo con qualsiasi carica: USB, alimentatore e senza fili (1|2|4). */
     const val STAY_ON_ALL = "7"
 
@@ -64,6 +66,14 @@ object SetupChecks {
     /** Null se Android non la lascia leggere. */
     fun forceResizable(context: Context): Boolean? =
         runCatching { Settings.Global.getInt(context.contentResolver, FORCE_RESIZABLE, 0) != 0 }.getOrNull()
+
+    /**
+     * «Disattiva timeout autorizzazione adb» acceso: l'accoppiamento non scade. Altrimenti Android lo dimentica dopo 7
+     * giorni anche se lo si usa: i collegamenti col Debug wireless non spostano la scadenza, solo quelli USB
+     * (`AdbDebuggingManager`, da Android 11 in poi). Null se Android non la lascia leggere.
+     */
+    fun pairingKept(context: Context): Boolean? =
+        runCatching { Settings.Global.getString(context.contentResolver, ADB_KEY_TIME)?.trim() == "0" }.getOrNull()
 
     /** Realme, Oppo e OnePlus recenti: ColorOS, con il "monitoraggio autorizzazione" che limita la shell di adb. */
     fun isColorOs(): Boolean =

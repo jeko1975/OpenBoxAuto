@@ -278,7 +278,7 @@ class SetupGuideActivity : ComponentActivity() {
     private fun developerStep(): Step {
         val devOn = SetupChecks.developerOptions(this)
         val ready = SetupChecks.serviceReady()
-        // Con il servizio pronto le due opzioni si accendono da qui; senza, si apre la pagina.
+        // Con il servizio pronto le opzioni si accendono da qui; senza, si apre la pagina.
         // Il servizio lancia `settings put`: fuori dal thread principale.
         fun setting(key: String, value: String): () -> Unit = {
             Thread {
@@ -304,6 +304,11 @@ class SetupGuideActivity : ComponentActivity() {
                 getString(if (ready) R.string.guide_turn_on else R.string.guide_open),
                 if (ready) setting(SetupChecks.FORCE_RESIZABLE, "1") else ({ openDeveloperSettings() })),
         )
+        // Facoltativa: vale per tutte le chiavi adb del telefono, anche quelle dei computer. La sceglie l'utente.
+        if (ServiceStarter.supported) items += Item(R.drawable.ic_link, PhoneUi.AMBER, getString(R.string.guide_dev_pair_title),
+            getString(R.string.guide_dev_pair_sub), SetupChecks.pairingKept(this),
+            getString(if (ready) R.string.guide_turn_on else R.string.guide_open),
+            if (ready) setting(SetupChecks.ADB_KEY_TIME, "0") else ({ openDeveloperSettings() })).apply { optional = true }
         if (SetupChecks.isColorOs()) items += colorOsItem()
         return Step(R.drawable.ic_settings, getString(R.string.guide_dev_title), getString(R.string.guide_dev_intro), items)
     }
