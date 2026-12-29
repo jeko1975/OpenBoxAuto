@@ -152,6 +152,7 @@ object ObdUi {
                 row(p.label, "${valueText(s, p)} ${p.unit}")
             }
             if (Psa.PIDS.any { it.pid in sup }) box.addView(text(tr(R.string.psa_note), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })
+            if (Ev.PIDS.any { it.pid in sup }) box.addView(text(tr(R.string.ev_note), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })
             val missing = ObdPid.COMMON.filter { it.pid !in sup } // gli altri si dicono solo se ci sono
             if (missing.isNotEmpty()) box.addView(text(tr(R.string.obd_unsupported,
                 missing.joinToString(", ") { it.label }), OFF, 12f).apply { setPadding(0, dp(4), 0, 0) })

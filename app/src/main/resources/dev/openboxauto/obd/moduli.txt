@@ -1,0 +1,36 @@
+# Centraline da interrogare per marca (diagnosi di tutta l'auto) e tipo di guasto dei codici UDS (SAE J2012-DA, terzo byte).
+# marca|...: richiesta>risposta:tipo, senza ">" la risposta e' la richiesta + 8. Senza una riga per la marca si provano tutti gli indirizzi.
+make|hyundai;kia;genesis|7E0:engine 7E1:transmission 7E2:vehicle 7E3:motor 7E4:battery 7E5:charger 7E6 7E7 7D1:abs 7D2:airbag 7D4:steering 7C6:cluster 7A0:body 7A5 7B3:hvac 7B7:adas 730:adas 7C4:adas 7D0:adas 770:body 771 780 783 744:charger 725 736 796 7F1
+make|volkswagen;audi;seat;škoda;skoda;cupra;porsche|7E0:engine 7E1:transmission 7E2 7E5:battery 7E6:motor 710>77A:gateway 712>77C:steering 713>77D:abs 714>77E:cluster 715>77F:airbag 746>7B0:hvac 70E>778:body 70F>779:awd 70C>776:steering 767>7D1:telematics 773>7DD:media 744>7AE:charger 765>7CF:charger 757>7C1:adas 74F>7B9:adas 74A>7B4:door 74B>7B5:door 74C>7B6:door 74D>7B7:door 70A>774:adas 700>76A 711>77B 716>780 752>7BC 754>7BE 76D>7D7
+make|ford;lincoln;mazda|7E0:engine 7E1:transmission 7E2:charger 7E4:battery 7E6:motor 726:body 720:cluster 760:abs 737:airbag 730:steering 733:hvac 716:gateway 7D0:media 727:media 754:telematics 764:adas 706:adas 731 740:door 741:door 736:adas 703:awd 7A7 761
+make|toyota;lexus;subaru;daihatsu|7E0:engine 7E1:transmission 7E2:hybrid 7E3:battery 7D2:hybrid 7B0:abs 780:airbag 7A1:steering 7A2:steering 7C0:cluster 7C4:hvac 7D0:media 745:charger 790:adas 792:adas 7B3 7C6
+make|renault;dacia;nissan;infiniti;mitsubishi|7E0:engine 7E1:transmission 740>760:abs 742>762:steering 743>763:cluster 744>764:hvac 745>765:body 752>772:airbag 79B>7BB:battery 797>79A:vehicle 784>78C:motor 74D>76D:body 747>767:media 755>775 756>776 70E>70F 73F>761 792>793:charger
+make|peugeot;citroën;citroen;ds;opel;vauxhall|7E0:engine 7E1:transmission 6A8>688:engine 6A9>689:transmission 6AD>68D:abs 6B5>695:steering 6A6>686:hybrid 6A2>682:vehicle 6B4>694:battery 6B6>696:body 752>652:body 75D>65D:cluster 75F>65F:cluster 772>672:airbag 76D>66D:hvac 764>664:media 734>714 74A>64A:adas 744>644
+make|bmw;mini|6F1>612/12:engine 6F1>618/18:transmission 6F1>607/07:battery 6F1>61A/1A:charger 6F1>629/29:abs 6F1>630/30:steering 6F1>601/01:airbag 6F1>660/60:cluster 6F1>663/63:media 6F1>640/40:body 6F1>610/10:gateway 6F1>678/78:hvac 6F1>656/56:body 6F1>65D/5D:adas 6F1>621/21:adas 6F1>619/19:awd
+make|mg;roewe|7E0:engine 7E1:transmission 7E3:vehicle 7E5:battery 781:battery 710:gateway 720:abs 721:steering 730:airbag 740:body 750:hvac 760:cluster 765 770 776 784 785 790
+# Tipi di guasto: gli altri si mostrano col solo numero.
+fault|01 02 04 09|general
+fault|11|short_ground
+fault|12|short_battery
+fault|13|open
+fault|14|short_ground_open
+fault|15|short_battery_open
+fault|16 21 84|low
+fault|17 22 85|high
+fault|1C 1D 19|range
+fault|1E|resistance
+fault|1F|intermittent
+fault|23 24 2A|stuck_signal
+fault|29 26 27 28 86 81 83|invalid
+fault|31 25|no_signal
+fault|38 36 37 39 3A|frequency
+fault|41 42 43 44 45 46 47 48 49 04 96|internal
+fault|4A 51 52 54 55 56 57|configuration
+fault|4B 98|hot
+fault|61 62 63 64 65 66 67|implausible
+fault|71 72 73 77|stuck
+fault|74 75 76 78 79|mechanical
+fault|7A 7B 7D|leak
+fault|87 82 88|no_message
+fault|91 92 93 9A|performance
+fault|97|blocked

@@ -10,7 +10,8 @@ import java.io.IOException
  * di impostazione dell'adattatore elencati e le richieste che leggono: "01xx" (dati correnti),
  * "02xx00" (dati salvati al momento del guasto), "03", "07" e "0A" (codici memorizzati, in attesa
  * e permanenti), "06xx" (esito dei test interni), "0902" (numero di telaio) e i pochi "22xxxx"
- * elencati in [Psa] piu' "190209" (dati e guasti delle auto PSA, solo dentro [psa]). Nessun altro mode
+ * elencati in [Psa] piu' "190209" (dati e guasti delle auto PSA, solo dentro [psa]); dentro [at], a una centralina sola,
+ * le letture di [Ecus] e di [Ev] (servizi 19, 21 e 22). Nessun altro mode
  * puo' partire con [send]: il 04 (cancella i codici e azzera i controlli) sta solo in
  * [clearDtcs], quelli che scrivono nella centralina o comandano attuatori non sono nel codice.
  */
@@ -118,7 +119,7 @@ class Elm327(private val transport: ObdTransport) {
 
     /** Tensione misurata dall'adattatore sulla presa OBD (ATRV, "12.4V"); null se non la da'. */
     fun adapterVolts(): Double? {
-        if (voltsRefused || headers || psaAddress) return null
+        if (voltsRefused || headers || psaAddress || target != null) return null
         val v = try {
             send("ATRV", 1000).firstNotNullOfOrNull { VOLTS.matchEntire(it)?.groupValues?.get(1)?.toDoubleOrNull() }
         } catch (e: IOException) { null }
@@ -248,6 +249,120 @@ class Elm327(private val transport: ObdTransport) {
         } finally {
             if (manual && !ok(FLOW_AUTO) && !ok(FLOW_AUTO)) throw AdapterStateException("l'adattatore non torna al controllo di flusso automatico")
         }
+    }
+
+    // ---- una centralina alla volta (sola lettura) ----
+
+    /** Le richieste vanno (o forse vanno) solo a questa centralina. */
+    private var target: CanAddress? = null
+
+    /**
+     * Protocollo con cui torna il filtro alla fine di [at], quando ATDPN non l'ha detto: un'auto elettrica che non
+     * risponde alle richieste standard. Lo mette [choose].
+     */
+    fun choose(p: Char): Boolean {
+        if ("OK" !in send("ATTP$p", 2000)) return false
+        protocol = p.toString()
+        return true
+    }
+
+    /**
+     * Tratto di letture alla sola centralina [a]; alla fine si torna sempre alle richieste standard, anche con un
+     * errore, e se l'adattatore non lo conferma si lancia [AdapterStateException]. Null se l'adattatore non sa farlo.
+     */
+    fun <T> at(a: CanAddress, block: () -> T): T? {
+        check(!headers && !psaAddress && target == null) { "lettura a ${a.short} dentro un'altra" }
+        val base = protocol.lastOrNull() ?: return null
+        if (base !in "6789") return null
+        // Certe auto parlano a 11 e a 29 bit sugli stessi fili.
+        val other = when { a.wide && base in "68" -> base + 1; !a.wide && base in "79" -> base - 1; else -> null }
+        target = a // da subito: se la risposta si perde l'indirizzo potrebbe essere cambiato
+        try {
+            val setup = listOfNotNull(other?.let { "ATTP$it" }) + a.on + a.flow + FLOW_MANUAL
+            if (!setup.all { "OK" in send(it, 2000) }) return null
+            return block()
+        } finally {
+            leave(a, base, other != null)
+        }
+    }
+
+    private fun leave(a: CanAddress, base: Char, switched: Boolean) {
+        fun ok(cmd: String) = try { "OK" in send(cmd, 2000) } catch (e: IOException) { false }
+        repeat(2) {
+            // Tutti, anche se uno non riesce: chi non conosce ATFCSM non l'ha neanche acceso.
+            val flow = ok(FLOW_AUTO)
+            val ext = a.ext.isEmpty() || ok("ATCEA")
+            val priority = !a.wide || ok("ATCP18")
+            val back = !switched || ok("ATTP$base")
+            val header = ok(if (base in "79") "ATSHDB33F1" else "ATSH7DF")
+            val filter = ok("ATAR") || ok("ATCRA")
+            if (flow && ext && priority && back && header && filter) { target = null; return }
+        }
+        throw AdapterStateException("l'adattatore non torna alle richieste standard")
+    }
+
+    /**
+     * Quali di [slots] rispondono: un solo ritorno alle richieste standard per tutto il gruppo. Quelle con un indirizzo
+     * nel messaggio (BMW) non si provano da qui: si danno per presenti.
+     */
+    fun present(slots: List<Ecus.Slot>): List<Ecus.Slot> {
+        check(!headers && !psaAddress && target == null) { "ricerca dentro un'altra lettura" }
+        val base = protocol.lastOrNull() ?: return emptyList()
+        val (direct, extended) = slots.partition { it.address.ext.isEmpty() }
+        if (direct.isEmpty()) return extended
+        val out = mutableListOf<Ecus.Slot>()
+        val last = direct.last().address
+        target = last
+        try {
+            for (s in direct) {
+                target = s.address
+                if (!s.address.on.all { "OK" in send(it, 2000) }) continue
+                val lines = send(Ecus.FAULTS, 5000)
+                if (lines.any { it.startsWith("7F19") || it.startsWith("5902") || it.startsWith("0:59") }) out += s
+            }
+        } finally {
+            leave(last, base, false)
+        }
+        return out + extended
+    }
+
+    /** Risposta della centralina di [at] a [cmd]; «aspetta» (7F .. 78) e poi niente: si richiede. */
+    fun ask(cmd: String): Reply {
+        checkNotNull(target) { "$cmd senza una centralina" }
+        val mode = cmd.take(2).toInt(16)
+        val wait = "7F%02X78".format(mode)
+        var lines = emptyList<String>()
+        for (i in 1..3) {
+            lines = send(cmd, 5000)
+            if (wait !in lines || lines.any { it != wait && !it.startsWith("NODATA") }) break
+        }
+        return DiagDecoder.parse(mode, lines, can = true)
+    }
+
+    /**
+     * Guasti e nome del ricambio della centralina; null se a quell'indirizzo non c'e' nessuno. Anche un rifiuto dice che c'e'.
+     */
+    fun ecu(slot: Ecus.Slot): Ecu? = at(slot.address) {
+        val r = ask(Ecus.FAULTS)
+        if (r.messages.isEmpty() && !r.refused && r.outcome != Outcome.FAILED) return@at null
+        val info = linkedMapOf<Int, String>()
+        for (did in Ecus.INFO) {
+            val m = ask("22%04X".format(did)).messages.firstOrNull { it.bytes.size > 3 && it.bytes[1] * 256 + it.bytes[2] == did } ?: continue
+            Ecus.text(m.bytes.drop(3))?.let { info[did] = it }
+        }
+        // Un disturbo e nient'altro: se [present] non l'ha sentita non e' una centralina.
+        if (r.outcome == Outcome.FAILED && info.isEmpty() && slot.address.ext.isNotEmpty()) return@at null
+        val good = r.messages.filter { it.bytes.size >= 3 && it.bytes[1] == 0x02 }
+        val outcome = if (r.outcome == Outcome.OK && good.isEmpty()) Outcome.FAILED else r.outcome
+        Ecu(slot.address, slot.kind, outcome, good.flatMap { Ecus.faults(it.bytes) }.distinct(),
+            r.garbled || good.any { (it.bytes.size - 3) % 4 != 0 }, info)
+    }
+
+    /** Valori di una richiesta di [Ev], solo dentro [at]; vuoto se la centralina non risponde. */
+    fun ev(read: Ev.Read): Map<ObdPid?, Double> {
+        val echo = DiagDecoder.hexBytes(read.cmd).let { listOf(it[0] + 0x40) + it.drop(1) }
+        val data = ask(read.cmd).messages.firstOrNull { it.bytes.take(echo.size) == echo }?.bytes?.drop(echo.size) ?: return emptyMap()
+        return read.fields.mapNotNull { f -> f.decode(data)?.let { f.pid to it } }.toMap()
     }
 
     private val headerKind: HeaderKind get() = when (protocol.lastOrNull()) {
@@ -407,7 +522,7 @@ class Elm327(private val transport: ObdTransport) {
      * servizio ("SEARCHING...", "BUS INIT: ...OK"). Il prompt '>' chiude la risposta.
      */
     fun send(cmd: String, timeoutMs: Long): List<String> {
-        ReadOnly.check(cmd)
+        ReadOnly.check(cmd, target != null)
         return exchange(cmd, timeoutMs)
     }
 
@@ -425,7 +540,13 @@ class Elm327(private val transport: ObdTransport) {
     private fun exchange(cmd: String, timeoutMs: Long): List<String> {
         // Una richiesta standard (o la cancellazione) non va mai alla sola centralina PSA, e viceversa.
         val bare = cmd.replace(" ", "").uppercase()
-        check(bare.startsWith("AT") || (bare in Psa.REQUESTS) == psaAddress) { "$cmd all'indirizzo sbagliato" }
+        val right = when {
+            bare.startsWith("AT") -> true
+            target != null -> bare in ReadOnly.TARGETED
+            psaAddress -> bare in Psa.REQUESTS
+            else -> bare !in Psa.REQUESTS && bare !in ReadOnly.TARGETED
+        }
+        check(right) { "$cmd all'indirizzo sbagliato" }
         val input = transport.input
         val output = transport.output
         // Avanzi di una risposta precedente (arrivata dopo un timeout) farebbero confusione.
@@ -476,6 +597,12 @@ class Elm327(private val transport: ObdTransport) {
         private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATRV",
             "ATSH6A8", "ATCRA688", "ATSH7DF", "ATAR", "ATCRA", "ATFCSH6A8", "ATFCSD30000A", "ATFCSM1", "ATFCSM0") +
             PROTOCOLS.map { "ATTP$it" }
+        /** Letture di [Ecus] e [Ev]: solo dentro [at]. */
+        val TARGETED: Set<String> = Ecus.REQUESTS + Ev.REQUESTS
+        /** Indirizzi di quelle letture, e il ritorno a quelle standard. */
+        private val ADDRESSES: Set<String> by lazy {
+            (Ecus.ADDRESSES + Ev.ADDRESSES).flatMap { it.on + it.flow }.toSet() + setOf("ATCEA", "ATCP18", "ATSHDB33F1")
+        }
         /** Mode 09 solo per il numero di telaio: legge e basta. */
         private const val VIN_REQUEST = "0902"
         private val MODE01 = Regex("01[0-9A-F]{2}")
@@ -496,8 +623,11 @@ class Elm327(private val transport: ObdTransport) {
         fun typed(cmd: String): Boolean = cmd == "ATRV" || cmd == "ATDPN" || cmd in CODES || cmd == VIN_REQUEST ||
             MODE01.matches(cmd) || MODE02.matches(cmd) || MODE06.matches(cmd)
 
-        fun check(cmd: String) {
-            if (!allowed(cmd)) throw IllegalArgumentException("Comando OBD non ammesso (sola lettura): $cmd")
+        /** In piu', ma solo mentre si parla a una centralina sola ([Elm327.at]): indirizzi e letture delle tabelle. */
+        fun allowedAt(cmd: String): Boolean = cmd in TARGETED || cmd in ADDRESSES
+
+        fun check(cmd: String, toOne: Boolean = false) {
+            if (!allowed(cmd) && !(toOne && allowedAt(cmd))) throw IllegalArgumentException("Comando OBD non ammesso (sola lettura): $cmd")
         }
     }
 

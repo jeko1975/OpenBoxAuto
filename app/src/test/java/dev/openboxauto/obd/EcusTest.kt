@@ -1,0 +1,106 @@
+package dev.openboxauto.obd
+
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** Tutte le centraline ([Ecus]) e batteria delle elettriche ([Ev]), col simulatore. */
+class EcusTest {
+    @Before fun inizio() { SimulatorTransport.hurry = true }
+    @After fun fine() { SimulatorTransport.evCar = null; SimulatorTransport.hurry = false }
+
+    private fun elm() = Elm327(SimulatorTransport().apply { open() }).apply { init(); supportedPids() }
+
+    @Test fun centraline() {
+        val e = elm()
+        val slots = Ecus.slots("Hyundai", "A6").filter { it.address.tx in setOf("7E0", "7E1", "7E3") } + Ecus.slots("", "A6").filter { it.address.tx in setOf("720", "733", "760", "761") }
+        val here = e.present(slots)
+        assertEquals(listOf("7E0", "7E1", "720", "733", "760"), here.map { it.address.tx })
+        val by = here.mapNotNull { e.ecu(it) }.associateBy { it.address.tx }
+        assertEquals(listOf("P0133", "P0420"), by.getValue("7E0").faults.map { it.code })
+        assertEquals("SIM-ENGINE-01", by.getValue("7E0").info[0xF187])
+        assertEquals(emptyList<UdsFault>(), by.getValue("7E1").faults)
+        assertEquals(Outcome.UNSUPPORTED, by.getValue("733").outcome)
+        assertEquals(listOf(UdsFault("C0035", 0x13, 0x09), UdsFault("U0100", 0x87, 0x08)), by.getValue("760").faults)
+        assertEquals(listOf(UdsFault.State.PRESENT, UdsFault.State.STORED), by.getValue("760").faults.map { it.state })
+        assertEquals("open", Ecus.TYPES[0x13])
+        // Dopo, le richieste standard tornano a tutte.
+        assertNotNull(e.read(ObdPid.RPM))
+    }
+
+    @Test fun batteria() {
+        val e = elm()
+        for (car in Ev.CARS) {
+            SimulatorTransport.evCar = car
+            for (r in car.reads) {
+                val got = e.at(r.address) { e.ev(r) }!!
+                assertEquals("${car.names} ${r.cmd}", r.fields.map { it.pid }.toSet(), got.keys)
+                got[ObdPid.EV_SOC]?.let { assertEquals("${car.names}", 68.0, it, 1.1) }
+                got[ObdPid.EV_CELL_MAX]?.let { assertEquals("${car.names}", 3.84, it, 0.011) }
+                got[ObdPid.EV_TEMP_MIN]?.let { assertEquals("${car.names}", 24.0, it, 0.5) }
+                if (null in got) assertEquals("${car.names}", 23456.0, got[null]!!, 1.0)
+            }
+        }
+        assertNotNull(e.read(ObdPid.RPM))
+    }
+
+    @Test fun nomi() {
+        assertNotNull(Ev.of("Hyundai", "IONIQ 5"))
+        assertEquals(Ev.of("Volkswagen", "ID.4"), Ev.of("volkswagen", "id.4 pro"))
+        assertNotNull(Ev.of("Ford", "Mustang Mach-E"))
+        assertNotNull(Ev.of("BMW", "iX"))
+        assertTrue(Ev.of("BMW", "iX") !== Ev.of("BMW", "iX3"))
+        assertNull(Ev.of("BMW", "X3"))
+        assertNull(Ev.of("Geely", "Starray"))
+        assertNull(Ev.of("Hyundai", ""))
+        assertNull(Ev.of("Ford", "Mustang"))
+        for (m in listOf("Golf", "500", "Corsa", "208", "Kona", "ZS", "up!", "XC40")) assertFalse(m, Ev.surely(m))
+        for (m in listOf("e-Golf", "500e", "Corsa-e", "e-208", "Kona Electric", "ZS EV", "e-up!", "XC40 Recharge", "ID.3", "IONIQ 5", "Leaf")) assertTrue(m, Ev.surely(m))
+    }
+
+    /** Numeri che non tornano non si mostrano. */
+    @Test fun valoriNonCredibili() {
+        val soc = Ev.Field(ObdPid.EV_SOC, 0, 16, 0.01, 0.0, false, false)
+        assertEquals(50.0, soc.decode(listOf(0x13, 0x88))!!, 0.001)
+        assertNull(soc.decode(listOf(0xFF, 0xFF)))
+        assertNull(soc.decode(listOf(0x40, 0x00)))
+        assertNull(soc.decode(listOf(0x13)))
+        assertEquals(-12.5, Ev.Field(ObdPid.EV_CURRENT, 8, 16, 0.1, 0.0, true, false).decode(listOf(0, 0xFF, 0x83))!!, 0.001)
+        assertEquals(3.85, Ev.Field(ObdPid.EV_CELL_MAX, 0, 16, 0.001, 0.0, false, true).decode(listOf(0x0A, 0x0F))!!, 0.001)
+    }
+
+    /** Solo letture, e mai a tutte le centraline insieme. */
+    @Test fun solaLettura() {
+        for (c in Elm327.ReadOnly.TARGETED) assertTrue(c, Regex("19020D|21[0-9A-F]{2}|22[0-9A-F]{4}").matches(c))
+        for (c in listOf("14FFFFFF", "1003", "2EF19000", "2F0000", "3101FF00", "3E00", "1902FF", "22F190", "ATSH123", "ATSP7", "ATPP0CSV23")) assertFalse(c, Elm327.ReadOnly.allowed(c))
+        for (c in listOf("19020D", "22F187")) assertFalse(c, Elm327.ReadOnly.typed(c))
+        for (c in Elm327.ReadOnly.TARGETED - Psa.REQUESTS + listOf("ATSH7E4", "ATSHDA10F1", "ATCRA607", "ATCEA07", "ATCP18")) assertFalse(c, Elm327.ReadOnly.allowed(c))
+        val e = elm()
+        for (c in listOf("19020D", "22F187", "ATSH7E4")) assertThrows(c, IllegalArgumentException::class.java) { e.send(c, 100) }
+        assertThrows(IllegalStateException::class.java) { e.at(CanAddress("7E0", "7E8")) { e.send("010C", 100) } }
+        assertNotNull(e.read(ObdPid.RPM))
+    }
+
+    /** Un adattatore che non conosce un comando: niente letture, e si torna a quelle standard o ci si ferma. */
+    @Test fun indirizzi() {
+        assertEquals(listOf("ATCP17", "ATSHFC007B", "ATCRA17FE007B"), CanAddress("17FC007B", "17FE007B").on)
+        assertEquals(listOf("ATSH6F1", "ATCRA607", "ATCEA07"), CanAddress("6F1", "607", "07").on)
+        assertEquals("77A", Ecus.slots("Škoda", "6").first { it.kind == "gateway" }.address.rx)
+        assertEquals(239, Ecus.slots("", "A7").size)
+        assertTrue(Ecus.slots("Audi", "A3").isEmpty())
+        assertEquals(231, Ecus.slots("Geely", "6").size)
+    }
+
+    @Test fun testi() {
+        fun t(s: String) = Ecus.text(DiagDecoder.hexBytes(s))
+        assertEquals("8K0 907", t("384B302039303720202000"))
+        assertNull(t("FFFFFF"))
+        assertNull(t("0102AB"))
+    }
+}

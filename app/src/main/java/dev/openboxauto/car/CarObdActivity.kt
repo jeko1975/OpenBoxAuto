@@ -294,6 +294,7 @@ open class CarObdActivity : Activity() {
             })
         }
         if (dev.openboxauto.obd.Psa.PIDS.any { it.pid in sup }) box.addView(label(getString(R.string.psa_note), ObdUi.OFF, 12f))
+        if (dev.openboxauto.obd.Ev.PIDS.any { it.pid in sup }) box.addView(label(getString(R.string.ev_note), ObdUi.OFF, 12f))
     }
 
     private fun fillFaults(box: LinearLayout, s: Obd.State) {

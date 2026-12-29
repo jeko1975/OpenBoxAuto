@@ -33,7 +33,7 @@ class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? 
     private fun by(ecu: String) = if (many && ecu.isNotEmpty()) " · " + tr(R.string.obd_diag_ecu, ecu) else ""
     /** Cosa si vede: se non cambia non serve ricostruire. */
     fun key(s: Obd.State): String =
-        listOf(s.status, s.mil, s.dtcs, s.dtcReading, s.dtcFailed, s.diag, s.diagReading, s.testsReading, moving, allTests,
+        listOf(s.status, s.mil, s.dtcs, s.dtcReading, s.dtcFailed, s.diag, s.diagReading, s.testsReading, s.scan, moving, allTests,
             FaultText.briefKey(FaultHistory.live)).joinToString("|")
 
     /**
@@ -128,6 +128,7 @@ class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? 
         freeze(d.freeze, s.diagReading)
         readiness(d.sinceClear, d.thisTrip, s.diagReading)
         tests(d.tests, connected, s.testsReading, changed)
+        ecus(s.scan, connected)
     }
 
     private fun LinearLayout.codes(title: Int, hint: Int, list: CodeList?, reading: Boolean, failed: Boolean = false) {
@@ -246,6 +247,46 @@ class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? 
             allTests = !allTests
             changed()
         }
+    }
+
+    /** Tutte le centraline ([Ecus]): quelle con guasti per prime. */
+    private fun LinearLayout.ecus(scan: EcuScan?, connected: Boolean) {
+        heading(tr(R.string.ecus_title))
+        if (scan == null) {
+            line(tr(R.string.ecus_hint), ObdUi.OFF, 12f)
+            if (connected) button(tr(R.string.ecus_scan)) { Obd.requestScan() }
+            return
+        }
+        if (scan.running) line(tr(R.string.ecus_progress, scan.done, scan.total, scan.found.size), ObdUi.OFF)
+        else if (scan.total == 0) return line(tr(R.string.ecus_unsupported), ObdUi.OFF)
+        else {
+            val bad = scan.found.count { it.faults.isNotEmpty() }
+            if (scan.found.isEmpty()) line(tr(R.string.ecus_none), ObdUi.OFF)
+            else line(tr(R.string.ecus_summary, scan.found.size, bad), if (bad == 0) ObdUi.OK else ObdUi.WAIT, 15f)
+            if (scan.done < scan.total) line(tr(R.string.ecus_cut), ObdUi.WAIT, 13f)
+        }
+        for (e in scan.found.sortedByDescending { it.faults.isNotEmpty() }) {
+            line("${ObdDiagInfo.ecu(e.kind)} · ${e.address.short}", Color.WHITE, 15f, bold = true, top = 8f)
+            ObdDiagInfo.part(e)?.let { line(it, ObdUi.OFF, 12f) }
+            when {
+                e.outcome == Outcome.UNSUPPORTED -> line(tr(R.string.ecus_refused), ObdUi.OFF, 13f)
+                e.outcome != Outcome.OK -> line(tr(R.string.obd_dtc_failed), ObdUi.BAD, 13f)
+                e.faults.isEmpty() -> line(tr(if (e.partial) R.string.obd_diag_partial else R.string.obd_diag_no_codes), if (e.partial) ObdUi.BAD else ObdUi.OK, 13f)
+                else -> {
+                    for (f in e.faults) addView(LinearLayout(a).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(0, px(4f), 0, px(2f))
+                        addView(label("%s-%02X".format(f.code, f.type), ObdUi.WAIT, 18f).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) })
+                        ObdDtcInfo.describe(f.code, psa, make)?.let { addView(label(it, Color.WHITE, 14f)) }
+                        addView(label(ObdDiagInfo.fault(f), if (f.state == UdsFault.State.PRESENT) ObdUi.BAD else ObdUi.OFF, 13f))
+                        onCode?.let { tap -> isClickable = true; isFocusable = true; setOnClickListener { tap(f.code) } }
+                    })
+                    if (e.partial) line(tr(R.string.obd_diag_partial), ObdUi.BAD, 13f)
+                }
+            }
+        }
+        if (scan.running) button(tr(R.string.ecus_stop)) { Obd.requestScan(stop = true) }
+        else if (connected) button(tr(R.string.ecus_again)) { Obd.requestScan() }
     }
 
     private companion object { const val MOVING_KMH = 5.0 }

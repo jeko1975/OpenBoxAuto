@@ -304,7 +304,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   distances and, on diesels, particulate filter soot, regenerations, filter life and AdBlue range.
   Read-only, over a normal ELM327 adapter, when the car's make is one of these (chosen in the garage or
   read from the VIN). They are shown only if the same computer's coolant temperature or engine speed matches
-  the standard reading. The other computers (body, ABS, airbag) are on pins a normal ELM327 does
+  the standard reading. The other computers (body, ABS, airbag) are often on pins a normal ELM327 does
   not reach. Tested with the simulator, not yet in a car. On these cars about 1,300 more trouble codes name the part
   involved (when engines differ, the app lists each possible part), so the filter additive (Eolys), AdBlue and the particulate filter are told apart. The
   app also asks the engine computer for its own fault list, because the standard reading may leave out maker
@@ -343,6 +343,13 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   codes", and manufacturer-specific tests are shown by number, without guessing. All read-only;
   it does not tell whether a roadworthiness test will be passed. While driving, only the engine
   light and the stored codes are shown.
+- **All the control units.** With the car stopped, a button asks every control unit (ABS, airbag, steering, dashboard,
+  body...) for its faults, with the kind of fault, whether it is there now, and the part number. Read-only: it never opens a
+  diagnostic session, and does not clear those faults. Units on other pins or behind a gateway do not answer. Tested with the
+  simulator, not yet in a car.
+- **Electric cars.** Charge, health, voltage, current, power, temperatures and cell voltages of the traction battery on about 45
+  models, chosen by make and model in the garage, even when the car gives no standard OBD values. Tested with the simulator,
+  not yet in a car.
 - **Fault history.** For each car and each trouble code: when the app first and last saw it, whether it came back,
   its kind (stored, pending, permanent, PSA computer), the mileage if known, and what happened after the app
   cleared it. A failed or incomplete reading never counts as "fault gone", and the dates are those of the
@@ -637,8 +644,8 @@ debugging; OpenBoxAuto's own Kotlin implementation of adb's pairing protocol and
 SPAKE2, no code copied),
 [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) and
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
-[Open-Meteo](https://open-meteo.com/). PSA data identifiers from [OBDb](https://github.com/OBDb)
-(CC BY-SA 4.0), cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
+[Open-Meteo](https://open-meteo.com/). PSA data identifiers and the electric cars' battery data (`ev.txt`) from [OBDb](https://github.com/OBDb)
+([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), the PSA ones cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
 [arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Standard and manufacturer trouble codes from
 [dtc-database](https://github.com/Wal33D/dtc-database), the powertrain ones checked against
 [OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,

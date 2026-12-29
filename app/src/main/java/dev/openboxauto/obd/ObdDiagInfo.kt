@@ -102,6 +102,68 @@ object ObdDiagInfo {
         return tr(R.string.obd_test_values, n(t.value) + if (unit.isEmpty()) "" else " $unit", n(t.min), n(t.max))
     }
 
+    /** Nome di una centralina ([Ecus.Slot.kind]). */
+    fun ecu(kind: String): String = tr(when (kind) {
+        "engine" -> R.string.ecu_engine
+        "transmission" -> R.string.ecu_transmission
+        "abs" -> R.string.ecu_abs
+        "airbag" -> R.string.ecu_airbag
+        "steering" -> R.string.ecu_steering
+        "cluster" -> R.string.ecu_cluster
+        "body" -> R.string.ecu_body
+        "door" -> R.string.ecu_door
+        "hvac" -> R.string.ecu_hvac
+        "gateway" -> R.string.ecu_gateway
+        "battery" -> R.string.ecu_battery
+        "motor" -> R.string.ecu_motor
+        "charger" -> R.string.ecu_charger
+        "hybrid" -> R.string.ecu_hybrid
+        "vehicle" -> R.string.ecu_vehicle
+        "telematics" -> R.string.ecu_telematics
+        "media" -> R.string.ecu_media
+        "adas" -> R.string.ecu_adas
+        "awd" -> R.string.ecu_awd
+        else -> R.string.ecu_other
+    })
+
+    /** "presente adesso · circuito interrotto". */
+    fun fault(f: UdsFault): String = listOfNotNull(tr(when (f.state) {
+        UdsFault.State.PRESENT -> R.string.ecu_state_present
+        UdsFault.State.STORED -> R.string.ecu_state_stored
+        UdsFault.State.PENDING -> R.string.ecu_state_pending
+    }), when (Ecus.TYPES[f.type]) {
+        "general" -> R.string.fault_general
+        "short_ground" -> R.string.fault_short_ground
+        "short_battery" -> R.string.fault_short_battery
+        "open" -> R.string.fault_open
+        "short_ground_open" -> R.string.fault_short_ground_open
+        "short_battery_open" -> R.string.fault_short_battery_open
+        "low" -> R.string.fault_low
+        "high" -> R.string.fault_high
+        "range" -> R.string.fault_range
+        "resistance" -> R.string.fault_resistance
+        "intermittent" -> R.string.fault_intermittent
+        "stuck_signal" -> R.string.fault_stuck_signal
+        "invalid" -> R.string.fault_invalid
+        "no_signal" -> R.string.fault_no_signal
+        "frequency" -> R.string.fault_frequency
+        "internal" -> R.string.fault_internal
+        "configuration" -> R.string.fault_configuration
+        "hot" -> R.string.fault_hot
+        "implausible" -> R.string.fault_implausible
+        "stuck" -> R.string.fault_stuck
+        "mechanical" -> R.string.fault_mechanical
+        "leak" -> R.string.fault_leak
+        "no_message" -> R.string.fault_no_message
+        "performance" -> R.string.fault_performance
+        "blocked" -> R.string.fault_blocked
+        else -> null
+    }?.let { tr(it) }).joinToString(" · ")
+
+    /** "Ricambio 8K0907115 · software 0010"; null se non lo dice. */
+    fun part(e: Ecu): String? = listOfNotNull((e.info[0xF187] ?: e.info[0xF191])?.let { tr(R.string.ecus_part, it) },
+        (e.info[0xF189] ?: e.info[0xF195])?.let { tr(R.string.ecus_software, it) }).joinToString(" · ").ifEmpty { null }
+
     /** Perche' una lettura non ha dato niente; null se e' andata bene. */
     fun problem(o: Outcome): String? = when (o) {
         Outcome.OK -> null

@@ -2793,6 +2793,17 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         limiti e terminale di sola lettura (`ObdToolsActivity.kt`, `obd/ValueAlerts.kt`), riflesso sul parabrezza (`PhoneObdActivity`).
       - **Registrazioni**: quelle a mano vanno avanti a schermo spento (`RecordService.kt`). Il file e' ora `.ocs`, lo stesso di
         OpenCarScan, e si importa e si manda; i vecchi `.obr` si leggono ancora.
+    - **Dopo la 0.37.0** (29/12/2026; provate col simulatore, **mai su un'auto vera**; uguali in OpenCarScan):
+      - **Tutte le centraline** (`obd/Ecus.kt`, indirizzi e tipi di guasto in `moduli.txt`): col pulsante, ad auto ferma, si chiede a
+        ogni centralina l'elenco dei guasti (UDS `19020D`) e il ricambio (`22F187`, F191, F189, F195; mai telaio o seriale). Marche con
+        un elenco loro: gruppo Hyundai, gruppo Volkswagen, Ford, Toyota, Renault-Nissan, PSA, BMW, MG; le altre provano 700-7DE. Prima si
+        cerca chi risponde, a gruppi di 8 (`Elm327.present`), poi si legge (`Elm327.ecu`). Niente sessioni di diagnosi ne' cancellazione.
+      - **Batteria delle elettriche** (`obd/Ev.kt`, `ev.txt` dai dati OBDb, CC BY-SA 4.0: lo scrive `tools/ev.py` di OpenCarScan):
+        una quarantina di modelli, scelti con marca e modello del garage. Vale anche per le auto che non danno nessun PID standard.
+        I valori sono `ObdPid` coi numeri E0-EB, quindi vanno in grafici, limiti e registrazioni.
+      - **Sola lettura**: gli indirizzi (`ATSH`, `ATCRA`...) e i servizi 19, 21 e 22 passano solo dentro `Elm327.at`, dalle tabelle;
+        se poi l'adattatore non torna alle richieste standard il collegamento riparte e con lui non si riprova.
+      - Prova: `DebugObdActivity --es source sim --es ev Nissan:Leaf`, poi `--ez scan true`; `EcusTest`.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.
 

@@ -33,6 +33,8 @@ class SimulatorTransport : ObdTransport {
     private var searched = false
     /** Dopo ATSH6A8 le richieste vanno solo alla centralina motore PSA. */
     private var psaAddress = false
+    /** Dopo ATSH verso una centralina sola: il suo indirizzo. */
+    private var target = ""
     /** Dopo ATFCSM1 le risposte PSA lunghe arrivano intere; se no solo il primo frame, come dal vero. */
     private var flow = false
     private var open = false
@@ -43,7 +45,7 @@ class SimulatorTransport : ObdTransport {
     private val start = SystemClock.elapsedRealtime()
 
     override fun open() {
-        Thread.sleep(400) // come il collegamento Bluetooth, un po' di attesa
+        if (!hurry) Thread.sleep(400) // come il collegamento Bluetooth, un po' di attesa
         open = true
     }
 
@@ -75,7 +77,7 @@ class SimulatorTransport : ObdTransport {
     }
 
     private fun reply(text: String, delayMs: Long = 30) {
-        Thread.sleep(delayMs)
+        if (!hurry) Thread.sleep(delayMs)
         val bytes = "$text\r\r>".toByteArray(Charsets.US_ASCII)
         synchronized(pending) { bytes.forEach { pending.addLast(it) } }
     }
@@ -84,16 +86,21 @@ class SimulatorTransport : ObdTransport {
         val cmd = raw.replace(" ", "").uppercase()
         val prefix = if (echo) "$raw\r" else ""
         when {
-            cmd == "ATZ" -> { echo = true; spaces = true; headers = false; searched = false; psaAddress = false; flow = false; reply("$prefix\rELM327 v1.5", 300) }
+            cmd == "ATZ" -> { echo = true; spaces = true; headers = false; searched = false; psaAddress = false; target = ""; flow = false; reply("$prefix\rELM327 v1.5", 300) }
             cmd == "ATE0" -> { echo = false; reply("${prefix}OK") }
             cmd == "ATS0" -> { spaces = false; reply("${prefix}OK") }
             cmd == "ATDPN" -> reply(prefix + diag.protocol)
             cmd == "ATH1" && diag.refusesHeaders -> reply("$prefix?")
             cmd == "ATH1" || cmd == "ATH0" -> { headers = cmd == "ATH1"; reply("${prefix}OK") }
             cmd == "ATRV" -> reply("$prefix%.1fV".format(java.util.Locale.ROOT, volts(rpmNow()) - 0.1))
-            cmd.startsWith("ATSH") -> { psaAddress = cmd == "ATSH6A8"; reply("${prefix}OK") }
+            cmd.startsWith("ATSH") -> {
+                target = cmd.drop(4).takeIf { it != "7DF" && it != "DB33F1" }.orEmpty()
+                psaAddress = psa && target == "6A8"
+                reply("${prefix}OK")
+            }
             cmd == "ATFCSM1" || cmd == "ATFCSM0" -> { flow = cmd == "ATFCSM1"; reply("${prefix}OK") }
             cmd.startsWith("AT") -> reply("${prefix}OK")
+            target.isNotEmpty() && !psaAddress -> reply(prefix + ecuAnswer(cmd).joinToString("\r") { if (it.contains(' ')) it else fmt(it) }, 25)
             psa && psaAddress && cmd == Psa.FAULTS -> reply(prefix + psaFaultsAnswer().joinToString("\r") { fmt(it) }, 60)
             psaAddress || cmd.startsWith("22") -> reply(prefix + if (psa && psaAddress && cmd.length == 6 && cmd.startsWith("22")) fmt(psaAnswer(cmd.substring(2))) else "NO DATA")
             cmd in listOf("03", "07", "0A") || cmd.startsWith("02") || cmd.startsWith("06") ->
@@ -113,6 +120,55 @@ class SimulatorTransport : ObdTransport {
             }
             else -> reply("$prefix?")
         }
+    }
+
+    /** Le centraline finte: motore, cambio, ABS, quadro e un climatizzatore che non dice i guasti; piu' la batteria di [evCar]. */
+    private fun ecuAnswer(cmd: String): List<String> {
+        val bytes = evAnswer(cmd)
+        val hex = bytes ?: when (cmd) {
+            Ecus.FAULTS -> when (target) {
+                "7E0" -> "5902FF" + if (cleared) "" else codes.joinToString("") { SimulatedDiag.hex(it) + "002F" }
+                "7E1" -> "5902FF"
+                "760" -> "5902FF" + if (cleared) "" else "40351309" + "C1008708"
+                "720" -> "5902FF" + if (cleared) "" else "D1401604"
+                "733" -> "7F1911"
+                else -> null
+            }
+            "22F187", "22F189" -> ECU_NAMES[target]?.let { n -> "62" + cmd.drop(2) + (if (cmd == "22F187") n else "V0${n.last()}.10").toByteArray().joinToString("") { "%02X".format(it) } }
+            else -> if (target in ECU_NAMES) "7F2231" else null
+        } ?: return listOf("NO DATA")
+        return SimulatedDiag(SimScenario.CLEAN, false).render(listOf(SimulatedDiag.Msg(0, hex)))
+    }
+
+    /** La batteria di [evCar]: i valori messi nei bit che dice la tabella. */
+    private fun evAnswer(cmd: String): String? {
+        val r = evCar?.reads?.firstOrNull { it.cmd == cmd && it.address.tx.endsWith(target) } ?: return null
+        val t = (SystemClock.elapsedRealtime() - start) / 1000.0
+        val speed = mode01(0x0D)?.toInt(16) ?: 0
+        val bits = BooleanArray((r.fields.maxOf { it.bit + it.length } + 7) / 8 * 8)
+        for (f in r.fields) {
+            val v = when (f.pid) {
+                null -> 23_456.0
+                ObdPid.SPEED -> speed.toDouble()
+                ObdPid.EV_SOC -> 68.0 - t / 120
+                ObdPid.EV_SOH -> 96.0
+                ObdPid.EV_VOLTAGE -> 372 - speed * 0.1
+                ObdPid.EV_CURRENT -> 1.5 + speed * 0.7 + 18 * sin(t / 4) * (if (speed > 0) 1 else 0)
+                ObdPid.EV_RANGE -> 291 - t / 60
+                ObdPid.EV_TEMP -> 25.0
+                ObdPid.EV_TEMP_MAX -> 27.0
+                ObdPid.EV_TEMP_MIN -> 24.0
+                ObdPid.EV_CELL_MAX -> 3.84
+                ObdPid.EV_CELL_MIN -> 3.82
+                else -> 0.0
+            }
+            val n = Math.round((v - f.add) / f.scale)
+            for (i in 0 until f.length) {
+                val at = if (f.little) f.length - 8 - i / 8 * 8 + i % 8 else i
+                bits[f.bit + at] = n shr (f.length - 1 - i) and 1L == 1L
+            }
+        }
+        return "%02X".format(cmd.take(2).toInt(16) + 0x40) + cmd.drop(2) + bits.toList().chunked(8).joinToString("") { b -> "%02X".format(b.fold(0) { a, x -> a * 2 + if (x) 1 else 0 }) }
     }
 
     /** Servizio 22 della centralina motore PSA: una diesel con filtro e AdBlue; quello che non ha lo rifiuta (31). */
@@ -214,7 +270,7 @@ class SimulatorTransport : ObdTransport {
             0x63 -> "%04X".format(230)
             0x70 -> (32 * (100 + load * 1.2)).toInt().let { "03%04X%04X0000000000".format(it, it - 40) }
             0xA6 -> "%08X".format(((54_321 + t / 60) * 10).toInt()) // chilometri totali (solo con --es pids)
-            0x51 -> if (scenario == SimScenario.DIESEL) "04" else "01" // gasolio o benzina
+            0x51 -> if (evCar != null) "08" else if (scenario == SimScenario.DIESEL) "04" else "01" // elettrica, gasolio o benzina
             else -> null
         }
     }
@@ -293,6 +349,17 @@ class SimulatorTransport : ObdTransport {
         @Volatile
         var restVolts = 12.4
         private const val STARTUP_S = 25.0
+
+        /** Senza le attese di un adattatore vero: per i test. */
+        @Volatile
+        internal var hurry = false
+        /** L'auto elettrica di cui l'auto finta fa anche la batteria di trazione; null = a benzina. */
+        @Volatile
+        var evCar: Ev.Car? = null
+        /** Per le prove: vale al posto dell'auto del garage. */
+        @Volatile
+        var evTest: Ev.Car? = null
+        private val ECU_NAMES = mapOf("7E0" to "SIM-ENGINE-01", "7E1" to "SIM-GEARBOX-02", "760" to "SIM-ABS-03", "720" to "SIM-CLUSTER-04", "733" to "SIM-CLIMATE-05")
 
         /** L'auto finta e' una PSA diesel e da' anche i dati di [Psa] (--ez psa true). */
         @Volatile

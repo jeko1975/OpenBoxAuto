@@ -69,6 +69,8 @@ object Obd {
         val diagReading: Boolean = false,
         /** In corso la lettura dei test interni (mode 06), la piu' lunga. */
         val testsReading: Boolean = false,
+        /** Diagnosi di tutte le centraline ([requestScan]), null se non chiesta. */
+        val scan: EcuScan? = null,
         /** Tensione misurata dall'adattatore (ATRV) e quando: a ogni collegamento, poi solo se manca il PID 42. */
         val adapterVolts: Double? = null,
         val adapterVoltsAt: Long = 0L,
@@ -111,6 +113,8 @@ object Obd {
     private const val FAULTS_ALL_MS = 5 * 60_000L
     /** Durante la diagnosi: ogni quanto rileggere velocita' e giri. */
     private const val BREATHE_MS = 400L
+    private const val SCAN_MAX_KMH = 5.0
+    private const val SCAN_CHUNK = 8
 
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableListOf<() -> Unit>()
@@ -133,6 +137,7 @@ object Obd {
     @Volatile private var clearRequested = false
     @Volatile private var diagRequested = false
     @Volatile private var testsRequested = false
+    @Volatile private var scanRequested = false
     @Volatile private var sourceKey = ""
     /** Anelli di valori da leggere nel tempo che avanza ([readSpare]); vuoto = nessuna registrazione. */
     @Volatile var spare: List<List<ObdPid>> = emptyList()
@@ -142,6 +147,10 @@ object Obd {
     private const val PSA_PER_STEP = 3
     /** Ogni quanto rileggere i dati PSA che vanno solo nel registro ([Psa.TRIP_LOG]). */
     private const val PSA_LOG_MS = 5 * 60_000L
+    /** Batteria delle elettriche: una centralina per volta. */
+    private const val EV_STEP_MS = 1000L
+    /** Adattatore che con le letture [Ev] o [Ecus] non torna a quelle standard: con lui non si riprova. */
+    private var evRefusedBy = ""
     /** Adattatore ([ObdSource.key]) che dopo le letture PSA non torna a quelle standard: con lui non si riprova. */
     private var psaRefusedBy = ""
     /** Adattatore con cui neanche i protocolli uno per uno hanno trovato l'auto: non si riprova a ogni giro. */
@@ -227,6 +236,15 @@ object Obd {
         synchronized(lock) { lock.notifyAll() }
     }
 
+    /** Interroga tutte le centraline al prossimo giro, ad auto ferma; [stop] = basta cosi', si tiene quello che si e' trovato. */
+    fun requestScan(stop: Boolean = false) {
+        if (stop) { scanRequested = false; return }
+        if (state.status != Status.CONNECTED || state.scan?.running == true) return
+        scanRequested = true
+        publish(state.copy(scan = EcuScan(0)))
+        synchronized(lock) { lock.notifyAll() }
+    }
+
     /**
      * Cancella codici e spia (mode 04) al prossimo giro: solo dal pulsante del cruscotto, dopo
      * la doppia conferma. Il worker rilegge velocita' e giri e rifiuta se l'auto si muove o il
@@ -301,6 +319,8 @@ object Obd {
             val source = ObdPrefs.source(context)
             sourceKey = source.key
             val name = if (source.kind == ObdSource.Kind.SIMULATOR) tr(R.string.obd_simulator) else ObdPrefs.sourceName(context)
+            // Il simulatore fa la batteria dell'auto scelta, se e' un'elettrica.
+            if (source.kind == ObdSource.Kind.SIMULATOR) SimulatorTransport.evCar = SimulatorTransport.evTest ?: ObdVehicle.model(context).takeIf { Ev.surely(it) }?.let { Ev.of(ObdVehicle.effectiveMake(context), it) }
             val t = source.transport(context)
             if (t == null) {
                 publish(gen, State(Status.NOT_SET))
@@ -328,7 +348,14 @@ object Obd {
                     Diag.log("OBD: protocolli provati uno per uno: ${if (supported.isEmpty()) "nessuno risponde" else elm.protocol}")
                     if (supported.isEmpty()) oneByOneFailed = source.key
                 }
-                if (supported.isEmpty()) {
+                val evCar = evCar(context, source)
+                var ev = emptyMap<Int, Double>()
+                var evKm: Double? = null
+                if (supported.isEmpty() && evCar != null && elm.choose(if (evCar.reads[0].address.wide) '7' else '6')) {
+                    // Molte elettriche non rispondono alle richieste standard: ci sono se risponde la batteria.
+                    probeEv(elm, source, evCar, speed = true).let { ev = it.first; evKm = it.second }
+                }
+                if (supported.isEmpty() && ev.isEmpty()) {
                     publish(gen, State(Status.NO_CAR, device = name, adapter = elm.version, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key))
                     t.close()
                     nap(gen, 10_000)
@@ -342,15 +369,22 @@ object Obd {
                 val fuelType = if (ObdPid.FUEL_TYPE in supported) try { elm.readByte(ObdPid.FUEL_TYPE) } catch (e: java.io.IOException) { null } else null
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
                 val psa = probePsa(context, elm, source, supported)
+                val evSpeed = ObdPid.SPEED.pid !in supported
+                if (supported.isNotEmpty() && evCar != null && !Ev.excluded(fuelType)) probeEv(elm, source, evCar, evSpeed).let { ev = it.first; evKm = it.second }
+                if (evCar != null) Diag.log("OBD: batteria di trazione: " + ev.keys.mapNotNull { ObdPid.of(it)?.name }.joinToString(" ").ifEmpty { "nessun dato" })
+                val evReads = evCar?.reads.orEmpty().filter { r -> r.fields.any { it.pid?.pid in ev } }.groupBy { it.address }.values.toList()
+                var evRound = 0
+                var evAt = 0L
                 val psaAt0 = SystemClock.elapsedRealtime()
-                val km = psa[ObdPid.PSA_ODOMETER.pid] ?: try { elm.odometer(supported) } catch (e: java.io.IOException) { null }
+                val km = psa[ObdPid.PSA_ODOMETER.pid] ?: evKm ?: try { elm.odometer(supported) } catch (e: java.io.IOException) { null }
                 dev.openboxauto.CarKm.onRead(context, source, km, psa[ObdPid.PSA_OIL_NEXT.pid])
-                var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported + psa.keys,
-                    values = psa, readAt = psa.mapValues { psaAt0 }, fuelType = fuelType, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key)
+                var s = State(Status.CONNECTED, device = name, adapter = elm.version, protocol = elm.protocol, supported = supported + psa.keys + ev.keys,
+                    values = psa + ev, readAt = (psa + ev).mapValues { psaAt0 }, fuelType = fuelType, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key)
                 // Prima di dire «collegato»: da li' in poi una richiesta vale per questo collegamento.
                 clearRequested = false
                 diagRequested = false
                 testsRequested = false
+                scanRequested = false
                 publish(gen, s)
                 backoff = 2000L
                 if (wantsAll) dtcRequested = true
@@ -379,6 +413,10 @@ object Obd {
                     }
                     if (diagRequested || testsRequested) {
                         s = readDiagnosis(gen, elm, s)
+                        publish(gen, s)
+                    }
+                    if (scanRequested) {
+                        s = scan(gen, elm, source)
                         publish(gen, s)
                     }
                     raw?.let { r ->
@@ -439,6 +477,26 @@ object Obd {
                             psaLogAt = t0 + PSA_LOG_MS
                         }
                     }
+                    if (evReads.isNotEmpty() && t0 >= evAt && alive(gen)) {
+                        evAt = t0 + EV_STEP_MS
+                        val wantedIds = wanted.map { it.pid }.toSet() + if (evSpeed) setOf(ObdPid.SPEED.pid) else emptySet()
+                        // La potenza e la differenza fra le celle vengono da altri valori.
+                        val derived = ObdPid.EV_POWER.pid in wantedIds || ObdPid.EV_CELL_DELTA.pid in wantedIds || spare.isNotEmpty() // la registrazione li vuole tutti
+                        val some = evReads.filter { g -> derived || g.any { r -> r.fields.any { it.pid?.pid in wantedIds } } }
+                        if (some.isNotEmpty()) {
+                            val reads = some[evRound++ % some.size]
+                            val got = readEv(elm, source, reads, evSpeed).first
+                            for (p in reads.flatMap { r -> r.fields.mapNotNull { it.pid } }) if (p != ObdPid.SPEED || evSpeed) {
+                                val v = got[p.pid]
+                                if (v == null) values.remove(p.pid) else {
+                                    values[p.pid] = v
+                                    readAt[p.pid] = SystemClock.elapsedRealtime()
+                                    if (p == ObdPid.SPEED) speedAt = SystemClock.elapsedRealtime()
+                                }
+                            }
+                            Ev.derive(values, readAt, SystemClock.elapsedRealtime())
+                        }
+                    }
                     // Tensione dall'adattatore se l'auto non la da', con lo stesso passo del PID 42.
                     val av = if (ObdPid.VOLTAGE in wanted && ObdPid.VOLTAGE.pid !in supported && (!fast || slowRound)) elm.adapterVolts() else null
                     if (!fast) readSpare(gen, elm, supported, t0, values, readAt)
@@ -474,6 +532,71 @@ object Obd {
                 synchronized(lock) { if (transport === t) transport = null }
             }
         }
+    }
+
+    // ---- auto elettriche e tutte le centraline ----
+
+    /** La tabella della batteria di trazione di quest'auto; null se non c'e' o se l'adattatore non sa cambiare indirizzo. */
+    private fun evCar(context: android.content.Context, source: ObdSource): Ev.Car? = when {
+        evRefusedBy == source.key -> null
+        source.kind == ObdSource.Kind.SIMULATOR -> SimulatorTransport.evCar
+        else -> Ev.of(ObdVehicle.effectiveMake(context), ObdVehicle.model(context))
+    }
+
+    /** Valori di [reads] (con quelli ricavati) e chilometri totali; la velocita' solo con [speed]. */
+    private fun readEv(elm: Elm327, source: ObdSource, reads: List<Ev.Read>, speed: Boolean): Pair<Map<Int, Double>, Double?> {
+        val out = linkedMapOf<Int, Double>()
+        var km: Double? = null
+        for ((address, some) in reads.groupBy { it.address }) alone(source) {
+            elm.at(address) {
+                for (r in some) for ((p, v) in elm.ev(r)) if (p == null) km = v else if (p != ObdPid.SPEED || speed) out[p.pid] = v
+            }
+        }
+        Ev.derive(out, mutableMapOf(), 0)
+        return out to km
+    }
+
+    /** Tutti i valori della tabella; la velocita' da sola non dice che c'e' una batteria di trazione. */
+    private fun probeEv(elm: Elm327, source: ObdSource, car: Ev.Car, speed: Boolean): Pair<Map<Int, Double>, Double?> =
+        readEv(elm, source, car.reads, speed).takeIf { r -> r.first.keys.any { it != ObdPid.SPEED.pid } } ?: (emptyMap<Int, Double>() to null)
+
+    /** Una centralina che tace non ferma le altre; un adattatore che non torna indietro si', e con lui basta. */
+    private fun alone(source: ObdSource, block: () -> Unit) = try {
+        block()
+    } catch (e: Elm327.AdapterStateException) {
+        evRefusedBy = source.key
+        throw e
+    }
+
+    /** Diagnosi di tutte le centraline, una per volta: fra l'una e l'altra la velocita', e se l'auto si muove ci si ferma. */
+    private fun scan(gen: Int, elm: Elm327, source: ObdSource): State {
+        val slots = if (evRefusedBy == source.key) emptyList() else
+            Ecus.slots(if (source.kind == ObdSource.Kind.SIMULATOR) "Ford" else ObdVehicle.effectiveMake(dev.openboxauto.OpenBoxApp.instance), elm.protocol)
+        val t0 = SystemClock.elapsedRealtime()
+        val found = mutableListOf<Ecu>()
+        var speedLast = 0L
+        var done = 0
+        for (some in slots.chunked(SCAN_CHUNK)) {
+            if (!alive(gen)) throw InterruptedException()
+            if (!scanRequested) break
+            if (SystemClock.elapsedRealtime() - speedLast > BREATHE_MS && ObdPid.SPEED.pid in state.supported.orEmpty()) {
+                speedLast = SystemClock.elapsedRealtime()
+                val v = elm.read(ObdPid.SPEED)
+                if (v != null) {
+                    speedAt = SystemClock.elapsedRealtime()
+                    publish(gen, state.copy(values = state.values + (ObdPid.SPEED.pid to v), readAt = state.readAt + (ObdPid.SPEED.pid to speedAt)))
+                    if (v >= SCAN_MAX_KMH) break
+                }
+            }
+            // Prima chi c'e', un gruppo alla volta (svelto); poi le domande, che vogliono piu' comandi all'adattatore.
+            alone(source) { for (slot in elm.present(some)) elm.ecu(slot)?.let { found += it } }
+            done += some.size
+            publish(gen, state.copy(scan = EcuScan(slots.size, done, found.toList())))
+        }
+        scanRequested = false
+        Diag.log("OBD: centraline in ${(SystemClock.elapsedRealtime() - t0) / 1000} s su ${slots.size} indirizzi: " +
+            found.joinToString("; ") { e -> "${e.address.short} ${e.kind} ${e.outcome} ${e.faults.joinToString(" ") { "%s-%02X/%02X".format(it.code, it.type, it.status) }}".trim() }.ifEmpty { "nessuna" })
+        return state.copy(scan = (state.scan ?: EcuScan(0)).copy(total = slots.size, running = false))
     }
 
     /** Si puo' chiedere alla centralina motore PSA: marca del gruppo e adattatore che non ha gia' dato problemi. */
@@ -621,7 +744,7 @@ object Obd {
         // I controlli sulle emissioni sono ripartiti da zero: chi li mostrava li rivuole aggiornati.
         val again = state.diag?.sinceClear != null
         if (again) diagRequested = true
-        publish(state.copy(diag = null, diagReading = again))
+        publish(state.copy(diag = null, diagReading = again, scan = null))
         return readDtcs(elm, state).copy(clear = if (ok) Clear.DONE else Clear.FAILED)
     }
 

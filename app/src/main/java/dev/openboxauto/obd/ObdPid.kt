@@ -30,9 +30,9 @@ enum class ObdPid(
     /** Cifre decimali da mostrare. */
     val decimals: Int,
     val decode: (IntArray) -> Double,
-    /** Identificativo del servizio 22 ([Psa]); 0 = PID standard. */
+    /** Identificativo del servizio 22 ([Psa]), o [Ev.DID] per le auto elettriche; 0 = PID standard. */
     val did: Int = 0,
-    /** Fuori da qui il valore PSA non e' credibile e non si mostra. */
+    /** Fuori da qui il valore PSA o della batteria di trazione non e' credibile e non si mostra. */
     val plausible: ClosedFloatingPointRange<Double>? = null,
     /** Da quale byte comincia: certi PID danno piu' valori insieme. */
     val at: Int = 0,
@@ -206,7 +206,20 @@ enum class ObdPid(
     PSA_REGEN_SINCE(0xD7, R.string.psa_regen_since, R.string.psa_unit_km, 2, 0, { Psa.unsigned(it) / 16.0 }, 0xD519, 0.0..4095.0),
     PSA_REGEN_AVERAGE(0xD8, R.string.psa_regen_average, R.string.psa_unit_km, 2, 0, { Psa.unsigned(it) / 16.0 }, 0xD525, 0.0..4095.0),
     PSA_FILTER_LEFT(0xD9, R.string.psa_filter_left, R.string.psa_unit_km, 2, 0, { Psa.signed(it) * 16.0 }, 0xD530, -100_000.0..500_000.0),
-    PSA_ADBLUE(0xDA, R.string.psa_adblue, R.string.psa_unit_km, 1, 0, { it[0] * 50.0 }, 0xD513, 0.0..12_700.0);
+    PSA_ADBLUE(0xDA, R.string.psa_adblue, R.string.psa_unit_km, 1, 0, { it[0] * 50.0 }, 0xD513, 0.0..12_700.0),
+    // Batteria delle auto elettriche ([Ev]): i byte li legge ev.txt, qui la formula non serve. Numeri 0xE0-0xEB, anche nelle registrazioni.
+    EV_SOC(0xE0, R.string.ev_soc, R.string.obd_unit_percent, 1, 0, { it[0].toDouble() }, 0x10000, 0.0..100.5),
+    EV_SOH(0xE1, R.string.ev_soh, R.string.obd_unit_percent, 1, 0, { it[0].toDouble() }, 0x10000, 20.0..110.0),
+    EV_VOLTAGE(0xE2, R.string.ev_voltage, R.string.obd_unit_volt, 1, 0, { it[0].toDouble() }, 0x10000, 50.0..1000.0),
+    EV_CURRENT(0xE3, R.string.ev_current, R.string.psa_unit_ampere, 1, 1, { it[0].toDouble() }, 0x10000, -1200.0..1200.0),
+    EV_POWER(0xE4, R.string.ev_power, R.string.val_unit_kw, 1, 1, { it[0].toDouble() }, 0x10000, -1200.0..1200.0),
+    EV_TEMP(0xE5, R.string.ev_temp, DEGREES, 1, 0, { it[0].toDouble() }, 0x10000, -39.0..99.0),
+    EV_TEMP_MAX(0xE6, R.string.ev_temp_max, DEGREES, 1, 0, { it[0].toDouble() }, 0x10000, -39.0..99.0),
+    EV_TEMP_MIN(0xE7, R.string.ev_temp_min, DEGREES, 1, 0, { it[0].toDouble() }, 0x10000, -39.0..99.0),
+    EV_CELL_MAX(0xE8, R.string.ev_cell_max, R.string.obd_unit_volt, 1, 3, { it[0].toDouble() }, 0x10000, 1.5..4.6),
+    EV_CELL_MIN(0xE9, R.string.ev_cell_min, R.string.obd_unit_volt, 1, 3, { it[0].toDouble() }, 0x10000, 1.5..4.6),
+    EV_CELL_DELTA(0xEA, R.string.ev_cell_delta, R.string.val_unit_mv, 1, 0, { it[0].toDouble() }, 0x10000, 0.0..3000.0),
+    EV_RANGE(0xEB, R.string.ev_range, R.string.psa_unit_km, 1, 0, { it[0].toDouble() }, 0x10000, 0.0..1500.0);
 
     val request: Int get() = pid and 0xFF
 

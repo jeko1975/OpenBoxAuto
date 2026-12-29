@@ -90,6 +90,9 @@ class DebugObdActivity : Activity() {
         }
         if (i.hasExtra("start")) SimulatorTransport.startup = i.getBooleanExtra("start", false)
         if (i.hasExtra("km_test")) LauncherPrefs.prefs(this).edit().putBoolean(CarKm.KEY_TEST, i.getBooleanExtra("km_test", false)).apply()
+        // "Nissan:Leaf": la batteria di trazione di quell'auto; vuoto = quella del garage.
+        i.getStringExtra("ev")?.let { SimulatorTransport.evTest = dev.openboxauto.obd.Ev.of(it.substringBefore(':'), it.substringAfter(':', "")) }
+        if (i.getBooleanExtra("scan", false)) dev.openboxauto.obd.Obd.requestScan()
         if (i.hasExtra("psa")) SimulatorTransport.psa = i.getBooleanExtra("psa", false)
         i.getStringExtra("psacodes")?.let { list ->
             SimulatorTransport.psaCodes = list.split(",").map { it.trim().uppercase() }.filter { Regex("[PCBU][0-3][0-9A-F]{3}").matches(it) }

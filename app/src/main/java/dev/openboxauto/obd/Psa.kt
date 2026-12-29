@@ -19,7 +19,7 @@ import kotlin.math.abs
  */
 object Psa {
     /** Dati della scheda letti col servizio 22. */
-    val PIDS: List<ObdPid> = ObdPid.entries.filter { it.did != 0 }
+    val PIDS: List<ObdPid> = ObdPid.entries.filter { it.did in 1..0xFFFF }
 
     const val DID_RPM = 0xD400
     const val DID_COOLANT = 0xD40A
