@@ -29,7 +29,7 @@ indipendente.
 ## Accoppiamento passo per passo
 
 <p align="center">
-  <img src="docs/demo/openboxauto-pairing-it.webp" width="800" alt="Accoppiamento passo per passo: Risolvi, Accoppia, Debug wireless, Associa dispositivo con codice di accoppiamento, codice di 6 cifre scritto nella notifica di OpenBoxAuto, servizio pronto">
+  <img src="docs/demo/openboxauto-pairing-it.webp" width="800" alt="Accoppiamento passo per passo: Sistema, Accoppia, Debug wireless, Associa dispositivo con codice di accoppiamento, codice di 6 cifre scritto nella notifica di OpenBoxAuto, servizio pronto">
   <br><a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-pairing-it.mp4">Scarica il video</a> (MP4, 35 s, senza audio, 4 MB)
   <br><sub>Schermate vere di un Pixel 7 in inglese; altre notifiche e nomi di rete sono tolti.</sub>
 </p>
