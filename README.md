@@ -517,6 +517,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
    permission to turn Wireless debugging back on after a restart. On Realme/ColorOS first enable
    *Disable permission monitoring* in the developer options, and allow OpenBoxAuto's *Auto
    launch* so it can restart the service after a phone restart.
+
+   <img src="docs/demo/openboxauto-pairing.webp" width="720" alt="Pairing step by step: Fix, Pair, Wireless debugging, Pair device with pairing code, the 6-digit code typed into OpenBoxAuto's notification, service ready">
+   <br><sub>Step by step on a Pixel 7: <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-pairing.mp4">download the video</a> (MP4, 35 s, no sound, 4 MB). Made from real screens; other notifications and network names are removed.</sub>
+
 4. **Recommended developer options:** *Stay awake while charging* (up to Android 12, Android pauses
    the apps on the car display when the phone screen is off) and *Force activities to be resizable* (apps adapt
    when you resize a split-screen pane).
