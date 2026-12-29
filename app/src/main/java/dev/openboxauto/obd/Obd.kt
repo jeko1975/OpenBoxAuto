@@ -319,8 +319,8 @@ object Obd {
             val source = ObdPrefs.source(context)
             sourceKey = source.key
             val name = if (source.kind == ObdSource.Kind.SIMULATOR) tr(R.string.obd_simulator) else ObdPrefs.sourceName(context)
-            // Il simulatore fa la batteria dell'auto scelta, se e' un'elettrica.
-            if (source.kind == ObdSource.Kind.SIMULATOR) SimulatorTransport.evCar = SimulatorTransport.evTest ?: ObdVehicle.model(context).takeIf { Ev.surely(it) }?.let { Ev.of(ObdVehicle.effectiveMake(context), it) }
+            val evNamed = evNamed(context, source)
+            if (source.kind == ObdSource.Kind.SIMULATOR) SimulatorTransport.evCar = evNamed
             val t = source.transport(context)
             if (t == null) {
                 publish(gen, State(Status.NOT_SET))
@@ -348,7 +348,7 @@ object Obd {
                     Diag.log("OBD: protocolli provati uno per uno: ${if (supported.isEmpty()) "nessuno risponde" else elm.protocol}")
                     if (supported.isEmpty()) oneByOneFailed = source.key
                 }
-                val evCar = evCar(context, source)
+                val evCar = evNamed.takeIf { evRefusedBy != source.key }
                 var ev = emptyMap<Int, Double>()
                 var evKm: Double? = null
                 if (supported.isEmpty() && evCar != null && elm.choose(if (evCar.reads[0].address.wide) '7' else '6')) {
@@ -400,7 +400,8 @@ object Obd {
                 var psaLogAt = psaAt0 + PSA_LOG_MS
                 var faultsAt = SystemClock.elapsedRealtime() + WATCH_STEP_MS // prima i valori della scheda
                 var allFaultsAt = 0L
-                while (alive(gen) && ObdPrefs.source(context).key == sourceKey) {
+                // Scelta un'altra auto nel garage, o riconosciuta dal telaio: si riparte, se no la sua batteria non si vede.
+                while (alive(gen) && ObdPrefs.source(context).key == sourceKey && evNamed(context, source) === evNamed) {
                     val t0 = SystemClock.elapsedRealtime()
                     if (clearRequested) {
                         s = clearDtcs(elm, s)
@@ -536,11 +537,12 @@ object Obd {
 
     // ---- auto elettriche e tutte le centraline ----
 
-    /** La tabella della batteria di trazione di quest'auto; null se non c'e' o se l'adattatore non sa cambiare indirizzo. */
-    private fun evCar(context: android.content.Context, source: ObdSource): Ev.Car? = when {
-        evRefusedBy == source.key -> null
-        source.kind == ObdSource.Kind.SIMULATOR -> SimulatorTransport.evCar
-        else -> Ev.of(ObdVehicle.effectiveMake(context), ObdVehicle.model(context))
+    /** La batteria di trazione che spetta a marca e modello di adesso. Il simulatore la fa solo se il nome e' di un'elettrica. */
+    private fun evNamed(context: android.content.Context, source: ObdSource): Ev.Car? {
+        val sim = source.kind == ObdSource.Kind.SIMULATOR
+        val model = ObdVehicle.model(context)
+        return if (sim && SimulatorTransport.evTest != null) SimulatorTransport.evTest
+        else if (sim && !Ev.surely(model)) null else Ev.of(ObdVehicle.effectiveMake(context), model)
     }
 
     /** Valori di [reads] (con quelli ricavati) e chilometri totali; la velocita' solo con [speed]. */
