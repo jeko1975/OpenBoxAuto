@@ -1,6 +1,6 @@
 # Bug risolti
 
-## 2026-12-29 — Servizio fermo dopo un aggiornamento: Debug wireless senza annuncio e accoppiamento scaduto (commit SHA_DA_METTERE)
+## 2026-12-29 — Servizio fermo dopo un aggiornamento: Debug wireless senza annuncio e accoppiamento scaduto (commit ff51c66)
 
 - **Sintomo**: sul Realme, aggiornata l'app, il servizio non ripartiva: «porta del Debug wireless non trovata». In auto la pagina d'attesa.
 - **Causa**, doppia: (1) `mdnsd` si era riavviato (Android 11 lo ferma e lo riaccende secondo chi lo usa) e adbd, acceso da prima, non si
