@@ -2730,6 +2730,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         dell'altra app (`SurfaceRenderer.paneReserve`), quindi anche YouTube e le altre app si vedono intere. A scomparsa: si sposta la
         linguetta e i riquadri restano larghi come prima.
       - **Riquadro schiacciato dopo un cambio di misura**: il servizio se ne accorge e lo ripara (`bug_risolti.md`).
+    - **Dopo la 0.35.2** (29/12/2026; provato sul Realme col DHU, non ancora in auto):
+      - **App intere anche con la barra a scomparsa**: nello schermo diviso di Android Auto i riquadri finiscono prima dell'altra app
+        con tutte e due le barre. Senza dock arrivano fino al bordo vero, oltre il margine dell'area visibile (`KeyPad.rim`).
+        Resta coperta la parte sinistra delle app quando OpenBoxAuto sta nel riquadro stretto di destra (col launcher aperto).
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

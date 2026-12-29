@@ -114,10 +114,20 @@ class SurfaceRenderer(
     /** Pixel a destra coperti da un'altra app affiancata da Android Auto. */
     private fun coveredRight(): Int = visible?.let { KeyPad.hiddenRight(width, it.left, it.right) } ?: 0
 
-    /** Pixel a destra che i riquadri lasciano liberi: il dock e, solo col dock, cio' che copre Android Auto. */
-    private fun paneReserve(): Int = dockReserve().let { if (it > 0) it + coveredRight() else 0 }
+    /**
+     * Pixel a destra che i riquadri lasciano liberi: il dock e cio' che copre Android Auto. Senza dock arrivano fino al
+     * bordo vero, oltre il margine dell'area visibile, come a schermo intero (col dock quel bordo lo riempie lui).
+     */
+    private fun paneReserve(): Int {
+        val dock = dockReserve()
+        val covered = coveredRight()
+        if (dock > 0 || covered == 0) return dock + covered
+        return covered - rim
+    }
+    /** Ultimo margine conosciuto ([KeyPad.rim]): i pulsanti di Android Auto che vanno e vengono non muovono i riquadri. */
+    @Volatile private var rim = 0
 
-    /** I riquadri si stringono o si allargano per far posto al dock, dovunque sia. */
+    /** I riquadri si stringono o si allargano per far posto al dock e all'app affiancata da Android Auto. */
     private fun reservePanes(c: Compositor) {
         banner.setReserve(paneReserve())
         Thread {
@@ -977,12 +987,11 @@ class SurfaceRenderer(
         keyboard.setVisibleArea(visibleArea)
         anchorY = visibleArea.exactCenterY()
         touch.setAnchor(visibleArea.exactCenterX(), anchorY)
-        val before = coveredRight()
+        val before = paneReserve()
         visible = Rect(visibleArea)
-        if (coveredRight() != before) {
-            rail.setHidden(coveredRight())
-            if (dockReserve() > 0) compositor?.let { reservePanes(it) }
-        }
+        KeyPad.rim(visibleArea.left, (NavRail.EDGE_DP * surfaceDpi / 160f).toInt())?.let { rim = it }
+        rail.setHidden(coveredRight())
+        if (paneReserve() != before) compositor?.let { reservePanes(it) }
         CarPaneState.hiddenSides = ::hiddenSides
         CarPaneState.changed()
     }
@@ -998,7 +1007,7 @@ class SurfaceRenderer(
         val right = end - c.toPaneX(pane, area.right.toFloat())
         if (end - left - right < end / 4) return 0 to 0 // riquadro coperto quasi tutto: niente da salvare
         fun px(v: Float) = if (v < width / 6f) 0 else (v * c.displayScale()).toInt()
-        // Col dock i riquadri finiscono gia' prima dell'altra app ([paneReserve]).
+        // I riquadri finiscono gia' prima dell'altra app ([paneReserve]).
         return px(left) to if (paneReserve() > 0) 0 else px(right)
     }
 

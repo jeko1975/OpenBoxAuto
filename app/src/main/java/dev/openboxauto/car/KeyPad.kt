@@ -56,6 +56,12 @@ object KeyPad {
     fun hiddenRight(width: Int, areaLeft: Int, areaRight: Int): Int =
         (width - areaRight).takeIf { it >= width / 6 && areaRight - areaLeft >= width / 4 } ?: 0
 
+    /**
+     * Margine che Android Auto toglie all'area visibile su ogni lato: a destra si vede ancora per altrettanto. Si legge a
+     * sinistra ([areaLeft]); oltre [max] li' c'e' altro (i suoi pulsanti, un'app) e non si sa (null).
+     */
+    fun rim(areaLeft: Int, max: Int): Int? = areaLeft.takeIf { it in 0..max }
+
     private fun weight(id: String) = when (id) {
         " " -> 3.5f
         PAGE, DONE -> 1.25f

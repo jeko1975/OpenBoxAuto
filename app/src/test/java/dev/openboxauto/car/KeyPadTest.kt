@@ -51,5 +51,7 @@ class KeyPadTest {
         assertEquals(300, KeyPad.hiddenRight(800, 0, 500))
         assertEquals(0, KeyPad.hiddenRight(800, 8, 792))
         assertEquals(0, KeyPad.hiddenRight(800, 0, 100))
+        assertEquals(18, KeyPad.rim(18, 36))
+        assertNull(KeyPad.rim(239, 36)) // i pulsanti di Android Auto
     }
 }
