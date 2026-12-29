@@ -66,7 +66,7 @@ impostazioni si perdono. Esporta prima la configurazione.
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2 e della 0.35.3 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3 e della 0.35.4 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2744,7 +2744,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         con tutte e due le barre. Senza dock arrivano fino al bordo vero, oltre il margine dell'area visibile (`KeyPad.rim`).
       - **Servizio che non ripartiva** (`bug_risolti.md`): l'avvio prova prima la porta dell'ultima volta e, se il Debug wireless non
         si annuncia piu', lo spegne e lo riaccende. Nella guida c'e' «Accoppiamento senza scadenza» (facoltativa).
-    - **Dopo la 0.35.3** (29/12/2026; provato sul Realme col DHU, non ancora in auto):
+    - **0.35.4** (29/12/2026; app intere anche a sinistra; provato sul Realme col DHU, non ancora in auto):
       - **App intere anche se Android Auto copre la sinistra** (`Compositor.setReserved`): succede col launcher aperto e, nelle auto
         con guida a destra, ogni volta che c'e' un'altra app accanto. Per provarla col DHU: `driverposition = right` nel `.ini`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
