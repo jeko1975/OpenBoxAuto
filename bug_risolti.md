@@ -18,7 +18,7 @@
 - **Correzione**: il cruscotto prende i margini da `CarPaneState.hidden` e ricalcola colonne e barra dei Preferiti sulla larghezza che
   resta (`CarDashboardActivity.fit`); la tastiera sta in `KeyPad.span`. Lo sfondo resta su tutto il display.
 - **Prova**: `KeyPadTest`; Realme col DHU: diviso all'avvio e in diretta, tasti di destra, ritorno a schermo intero con la tastiera aperta,
-  due riquadri. Non provato in auto. La barra dei comandi e' stata spostata dopo (dopo la 0.35.1).
+  due riquadri. Non provato in auto. La barra dei comandi e' stata spostata dopo (0.35.2).
 
 ## 2026-12-28 — Android 17: riquadro fermo sull'immagine vecchia passando a «Intero» (commit 6e03d0a)
 - **Sintomo**: sul Pixel 7, passando da schermo diviso a «Intero» con YouTube aperto, a volte (2 su 3) il riquadro
