@@ -1,6 +1,6 @@
 # Bug risolti
 
-## 2026-12-29 — App coperte a sinistra nello schermo diviso di Android Auto (commit SHA_DA_METTERE)
+## 2026-12-29 — App coperte a sinistra nello schermo diviso di Android Auto (commit ccdd014)
 
 - **Sintomo**: col launcher di Android Auto aperto OpenBoxAuto sta nel riquadro stretto di destra e di YouTube si vedeva solo il lato destro.
   Con la guida a destra (schermo specchiato) succedeva sempre, accanto a qualsiasi altra app.
