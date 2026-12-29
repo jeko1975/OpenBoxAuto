@@ -2770,6 +2770,11 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Sono descritti in un file (`resources/dev/openboxauto/obd/cruscotti.json`) e disegnati da `car/DashSkins.kt`: nome e testi in
       `strings_cruscotti.xml`. JSON e testi non si modificano a mano: li scrive `tools/stili.py` di OpenCarScan con `--in`;
       `DashSkins.kt` e' lo stesso file di OpenCarScan col pacchetto cambiato.
+    - **Dopo la 0.35.6** (su main, non ancora pubblicato; non ancora in auto): **dieci stili nuovi della radio**, in tutto ventidue, per la
+      pagina e per la scheda: Corona, Matrice LED, Fiamme, Tramonto anni 80, Citta' di notte, Viaggio nello spazio, Altoparlante,
+      Registratore a bobine, Pianoforte (si abbassano i tasti delle note che spiccano sulla media), Lampada lava. Stanno in `RadioStyle.kt`,
+      uguali in OpenRadioTuner (Android e Windows): un ritocco va fatto in tutti e tre. `rnd` da' numeri a caso ma sempre gli stessi, cosi'
+      stelle e finestre non saltano da un fotogramma all'altro.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

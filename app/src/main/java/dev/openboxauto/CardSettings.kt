@@ -701,7 +701,7 @@ object CardSettings {
             .show()
     }
 
-    /** Uno dei dodici stili della radio, per la pagina ([tuner]) o per la scheda. */
+    /** Uno degli stili della radio, per la pagina ([tuner]) o per la scheda. */
     fun chooseRadioStyle(a: Activity, tuner: Boolean, onChosen: () -> Unit) {
         val styles = RadioStyle.all
         val now = if (tuner) RadioStyle.tuner(a) else RadioStyle.card(a)

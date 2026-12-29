@@ -55,6 +55,16 @@ object RadioStyle {
         Style("neon", R.string.radio_s_neon, R.string.radio_s_neon_hint, 0xFFFF4FD8.toInt(), 0xFF130A1F.toInt(), true),
         Style("scope", R.string.radio_s_scope, R.string.radio_s_scope_hint, 0xFF9DFF57.toInt(), 0xFF0A120A.toInt()),
         Style("kitt", R.string.radio_s_kitt, R.string.radio_s_kitt_hint, 0xFFFF5A4F.toInt(), 0xFF120606.toInt()),
+        Style("halo", R.string.radio_s_halo, R.string.radio_s_halo_hint, 0xFF8FA2FF.toInt(), 0xFF0E1224.toInt(), true),
+        Style("led", R.string.radio_s_led, R.string.radio_s_led_hint, 0xFF5CFF6E.toInt(), 0xFF0C120D.toInt()),
+        Style("flame", R.string.radio_s_flame, R.string.radio_s_flame_hint, 0xFFFF8A3D.toInt(), 0xFF1A0B06.toInt()),
+        Style("sunset", R.string.radio_s_sunset, R.string.radio_s_sunset_hint, 0xFFFF5FA2.toInt(), 0xFF160A2E.toInt()),
+        Style("city", R.string.radio_s_city, R.string.radio_s_city_hint, 0xFFFFD76A.toInt(), 0xFF0B1122.toInt()),
+        Style("space", R.string.radio_s_space, R.string.radio_s_space_hint, 0xFF8FD3FF.toInt(), 0xFF05070F.toInt()),
+        Style("speaker", R.string.radio_s_speaker, R.string.radio_s_speaker_hint, 0xFFFFB454.toInt(), 0xFF17150F.toInt()),
+        Style("reel", R.string.radio_s_reel, R.string.radio_s_reel_hint, 0xFFF0C27A.toInt(), 0xFF1A1612.toInt()),
+        Style("piano", R.string.radio_s_piano, R.string.radio_s_piano_hint, 0xFF5FE0BE.toInt(), 0xFF101615.toInt()),
+        Style("lava", R.string.radio_s_lava, R.string.radio_s_lava_hint, 0xFFC58BFF.toInt(), 0xFF170C26.toInt()),
     )
 
     fun card(context: Context) = read(context, KEY_CARD)
@@ -214,6 +224,17 @@ internal class RadioFxView(context: Context, private val style: RadioStyle.Style
     }
 
     private fun fade(color: Int, a: Float) = (color and 0xFFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
+
+    /** Da qui a [Canvas.restore] si disegna solo dentro il riquadro, con gli angoli tondi. */
+    private fun inside(c: Canvas, w: Float, h: Float) {
+        c.save()
+        r.set(0f, 0f, w, h)
+        path.reset(); path.addRoundRect(r, 6f, 6f, Path.Direction.CW)
+        c.clipPath(path)
+    }
+
+    /** Un numero fra 0 e 1 sempre uguale per lo stesso [i]: stelle e finestre stanno ferme al loro posto. */
+    private fun rnd(i: Int): Float = (sin(i * 12.9898 + 4.1) * 43758.5453).let { (it - kotlin.math.floor(it)).toFloat() }
 
     private fun logo(c: Canvas, x: Float, y: Float, side: Float, round: Float) {
         r.set(x - side / 2, y - side / 2, x + side / 2, y + side / 2)
@@ -420,6 +441,200 @@ internal class RadioFxView(context: Context, private val style: RadioStyle.Style
                     }
                 }
             }
+            "halo" -> {
+                val s = min(w, h)
+                val k = if (s > 90) 48 else 24
+                val r1 = s * 0.29f
+                for (i in 0 until k) {
+                    val an = i * 2 * PI.toFloat() / k + turn * 0.15f
+                    val v = band(if (i < k / 2) i else k - 1 - i, k / 2) * lev
+                    val r2 = r1 + s * (0.015f + 0.165f * v)
+                    line(c, m + cos(an) * r1, n + sin(an) * r1, m + cos(an) * r2, n + sin(an) * r2, fade(a, 0.35f + 0.65f * v), max(1.5f, s * 0.018f))
+                }
+                logo(c, m, n, s * 0.5f * (1 + 0.05f * bass * lev), s)
+            }
+            "led" -> {
+                box(c, 0f, 0f, w, h, 5f, 0xFF0A0D0B.toInt())
+                val k = (w / 9).toInt().coerceIn(5, 24)
+                val rows = (h / 8).toInt().coerceIn(4, 14)
+                val sw = (w - 6) / k
+                val sh = (h - 6) / rows
+                val rad = min(sw, sh) * 0.38f
+                for (i in 0 until k) {
+                    val on = band(i, k) * lev * rows
+                    for (q in 0 until rows) disc(c, 3 + (i + 0.5f) * sw, h - 3 - (q + 0.5f) * sh, rad, when {
+                        on <= q + 0.3f -> 0xFF1B2620.toInt()
+                        q >= rows * 0.8f -> 0xFFFF5A4F.toInt()
+                        q >= rows * 0.6f -> 0xFFFFD45C.toInt()
+                        else -> a
+                    })
+                }
+            }
+            "flame" -> {
+                val k = (w / 18).toInt().coerceIn(5, 20)
+                val step = w / k
+                for ((size, color) in FLAME) for (i in 0 until k) {
+                    val x = (i + 0.5f) * step
+                    val tall = h * size * (0.07f + 0.88f * band(i, k) * lev * (0.86f + 0.14f * sin(t * 9 + i * 2.1f)))
+                    val g = step * (0.45f + 0.5f * size)
+                    val lean = sin(t * 5 + i * 1.3f) * step * 0.35f * lev
+                    p.style = Paint.Style.FILL; p.color = color
+                    path.reset()
+                    path.moveTo(x - g, h)
+                    path.quadTo(x - g * 0.8f, h - tall * 0.5f, x + lean, h - tall)
+                    path.quadTo(x + g * 0.8f, h - tall * 0.5f, x + g, h)
+                    c.drawPath(path, p)
+                }
+            }
+            "sunset" -> {
+                val hor = h * 0.62f
+                val rad = min(w * 0.3f, h * 0.42f) * (1 + 0.05f * bass * lev)
+                val k = (w / 12).toInt().coerceIn(6, 32)
+                val step = w / k
+                val sky = 0xFF24104A.toInt()
+                inside(c, w, h)
+                box(c, 0f, 0f, w, hor, 0f, sky)
+                for (i in 0 until k) { val b = 2 + h * 0.4f * band(i, k) * lev; box(c, i * step + 1, hor - b, step - 2, b, 0f, 0xFF4A2B8C.toInt()) }
+                c.save()
+                c.clipRect(0f, 0f, w, hor)
+                path.reset(); path.addCircle(m, hor - rad * 0.15f, rad, Path.Direction.CW)
+                c.clipPath(path)
+                box(c, m - rad, hor - rad * 1.2f, rad * 2, rad * 1.2f, 0f, 0xFFFFB347.toInt())
+                box(c, m - rad, hor - rad * 0.55f, rad * 2, rad, 0f, fade(a, 0.75f)) // sotto e' piu' rosa
+                for (i in 0 until 5) box(c, m - rad, hor - rad * (0.68f - i * 0.15f), rad * 2, rad * (0.025f + 0.014f * i), 0f, sky)
+                c.restore()
+                box(c, 0f, hor, w, h - hor, 0f, 0xFF120626.toInt())
+                for (i in -9..9) line(c, m + i * w * 0.06f, hor, m + i * w * 0.24f, h, fade(a, 0.55f), 1f)
+                for (i in 0 until 6) {
+                    val f = (i + turn * 0.6f) % 6 / 6
+                    val y = hor + (h - hor) * f * f
+                    line(c, 0f, y, w, y, fade(a, 0.2f + 0.8f * f), 1f)
+                }
+                line(c, 0f, hor, w, hor, fade(a, 0.6f + 0.4f * bass * lev), 1.6f)
+                c.restore()
+            }
+            "city" -> {
+                val sky = 0xFF0A1230.toInt()
+                inside(c, w, h)
+                box(c, 0f, 0f, w, h, 0f, sky)
+                for (i in 0 until 18) disc(c, w * rnd(i), h * 0.6f * rnd(i + 50), 0.8f, fade(Color.WHITE, 0.3f + 0.5f * rnd(i + 90)))
+                disc(c, w * 0.84f, h * 0.17f, h * 0.08f, 0xFFF3EBCB.toInt())
+                disc(c, w * 0.84f - h * 0.035f, h * 0.155f, h * 0.07f, sky)
+                val k = (w / 26).toInt().coerceIn(4, 13)
+                val step = w / k
+                val ww = (step - 3) / 5
+                val gap = max(5f, h * 0.045f)
+                for (i in 0 until k) {
+                    val v = band(i, k) * lev
+                    val tall = h * (0.2f + 0.22f * rnd(i + 7) + 0.42f * v)
+                    val x = i * step + 1
+                    box(c, x, h - tall, step - 2, tall + 2, 1.5f, if (i % 2 == 1) 0xFF1D2A50.toInt() else 0xFF263663.toInt())
+                    var q = 0
+                    while ((q + 1.4f) * gap < tall) {
+                        for (j in 0..1) box(c, x + ww * (0.9f + j * 2), h - (q + 1) * gap, ww * 1.3f, gap * 0.5f, 0.5f, if (rnd(i * 31 + q * 7 + j) < 0.2f + 0.65f * v) a else 0xFF111A38.toInt())
+                        q++
+                    }
+                }
+                c.restore()
+            }
+            "space" -> {
+                inside(c, w, h)
+                box(c, 0f, 0f, w, h, 0f, 0xFF04060F.toInt())
+                for ((k, much) in GLOW) disc(c, m, n, min(w, h) * k * (1 + 0.5f * bass * lev), fade(a, much * (0.4f + 0.6f * lev)))
+                val far = kotlin.math.hypot(w, h) * 0.55f
+                for (i in 0 until if (w > 120) 80 else 30) {
+                    val an = rnd(i) * 2 * PI.toFloat()
+                    val f = (rnd(i + 100) + turn * (0.1f + 0.12f * rnd(i + 200))) % 1f
+                    val r1 = far * f * f
+                    val r0 = r1 * (0.94f - 0.2f * bass * lev)
+                    line(c, m + cos(an) * r0, n + sin(an) * r0, m + cos(an) * r1, n + sin(an) * r1, fade(if (i % 3 != 0) Color.WHITE else a, 0.15f + 0.85f * f), 0.7f + 2 * f * f)
+                }
+                c.restore()
+            }
+            "speaker" -> {
+                val rad = min(w, h) * 0.47f
+                val push = bass * lev
+                disc(c, m, n, rad, 0xFF30353D.toInt())
+                ring(c, m, n, rad - 1, 0xFF5A616C.toInt(), 2f)
+                for (i in 0 until 8) { val an = i * PI.toFloat() / 4 + 0.39f; disc(c, m + cos(an) * rad * 0.91f, n + sin(an) * rad * 0.91f, rad * 0.035f, 0xFF0E1013.toInt()) }
+                disc(c, m, n, rad * 0.82f, 0xFF0D0F12.toInt())
+                disc(c, m, n, rad * (0.7f + 0.05f * push), 0xFF262B32.toInt())
+                for (i in 4..6) ring(c, m, n, rad * i / 10 * (1 + 0.09f * push), 0xFF3A414B.toInt(), 1.2f)
+                ring(c, m, n, rad * (0.76f + 0.03f * push), fade(a, 0.2f + 0.8f * push), max(1.5f, rad * 0.03f))
+                disc(c, m, n, rad * 0.27f * (1 + 0.22f * push), 0xFF111418.toInt())
+                arc(c, m, n, rad * 0.19f * (1 + 0.22f * push), 200f, 70f, 0x59FFFFFF, max(1f, rad * 0.03f))
+                val count = ((m - rad - 4) / 12).toInt().coerceIn(0, 6)
+                for (i in 1..count) for (from in floatArrayOf(-26f, 154f)) arc(c, m, n, rad + i * 12, from, 52f, fade(a, (0.08f + 0.92f * band(i * 2, 16)) * lev), 2.5f)
+            }
+            "reel" -> {
+                val steel = 0xFFD3D8DE.toInt()
+                val dark = 0xFF2C2F35.toInt()
+                box(c, 0f, 0f, w, h, 7f, dark)
+                box(c, 3f, 3f, w - 6, h - 6, 5f, 0xFF3A3E46.toInt())
+                val rad = min(w * 0.225f, h * 0.35f)
+                val y = h * 0.42f
+                for (s in intArrayOf(-1, 1)) line(c, m + s * (w * 0.25f + rad * 0.55f), y + rad * 0.5f, m + s * w * 0.06f, h * 0.88f, 0xFF8A5A3C.toInt(), 1.5f)
+                for (s in intArrayOf(-1, 1)) {
+                    val x = m + s * w * 0.25f
+                    disc(c, x, y, rad, 0xFF5B626D.toInt())
+                    disc(c, x, y, rad * (0.86f - s * 0.05f), 0xFF6B4530.toInt()) // il nastro avvolto
+                    c.save()
+                    c.rotate(turn * 57.3f % 360, x, y)
+                    for (i in 0 until 3) { box(c, x - rad * 0.13f, y - rad * 0.97f, rad * 0.26f, rad * 0.97f, rad * 0.1f, steel); c.rotate(120f, x, y) }
+                    disc(c, x, y, rad * 0.32f, steel)
+                    disc(c, x, y, rad * 0.1f, dark)
+                    c.rotate(60f, x, y)
+                    for (i in 0 until 3) { disc(c, x, y - rad * 0.2f, rad * 0.045f, dark); c.rotate(120f, x, y) }
+                    c.restore()
+                    ring(c, x, y, rad, steel, max(1.2f, rad * 0.05f))
+                    val v = (if (s < 0) shown.left else shown.right) * lev * 6
+                    for (i in 0 until 6) box(c, m + s * (w * 0.13f + i * w * 0.05f) - w * 0.018f, h * 0.86f, w * 0.036f, h * 0.05f, 1f,
+                        if (v <= i + 0.3f) 0xFF22252A.toInt() else if (i > 4) 0xFFFF5A4F.toInt() else a)
+                }
+                box(c, m - w * 0.07f, h * 0.8f, w * 0.14f, h * 0.13f, 3f, 0xFF17191D.toInt())
+            }
+            "piano" -> {
+                val k = (w / 24).toInt().coerceIn(5, 14)
+                val step = w / k
+                val top = if (h > 70) h * 0.42f else 0f
+                val mean = shown.bands.average().toFloat() * lev
+                for (i in 0 until k) {
+                    val b = band(i, k) * lev
+                    val v = ((b - mean) * 6 - 0.2f).coerceIn(0f, 1f) // premuto se spicca sugli altri
+                    if (top > 0) for (q in 0 until 5) box(c, i * step + 3, top - 4 - (q + 1) * top * 0.18f, step - 6, top * 0.13f, 2f, fade(a, if (b * 5 > q + 0.4f) 0.95f - q * 0.13f else 0.07f))
+                    box(c, i * step + 0.7f, top, step - 1.4f, h - top - 3 + 2 * v, 3f, 0xFFF3F0E7.toInt())
+                    if (v > 0.02f) box(c, i * step + 0.7f, top, step - 1.4f, h - top - 3 + 2 * v, 3f, fade(a, v * 0.85f))
+                }
+                for (i in 0 until k - 1) if (i % 7 != 2 && i % 7 != 6) box(c, (i + 1) * step - step * 0.29f, top, step * 0.58f, (h - top) * 0.58f, 2f, 0xFF17181C.toInt())
+                box(c, 0f, top, w, 2.5f, 0f, 0xFF8C2F39.toInt())
+            }
+            "lava" -> {
+                val wax = 0xFFFF5C8A.toInt()
+                val metal = 0xFFC3C8D0.toInt()
+                val count = (w / (h * 0.62f)).toInt().coerceIn(1, 3)
+                for (q in 0 until count) {
+                    val x = w * (q + 0.5f) / count
+                    val bw = min(h * 0.34f, w / count * 0.7f)
+                    val y0 = h * 0.12f
+                    val gh = h * 0.68f
+                    val s0 = turn * (0.5f + 0.13f * q) + q * 2
+                    for (g in 4..6) disc(c, x, y0 + gh / 2, min(h * 0.42f, w / count / 2) * g / 6, fade(a, (0.02f + 0.05f * bass) * lev))
+                    c.save()
+                    r.set(x - bw / 2, y0, x + bw / 2, y0 + gh)
+                    path.reset(); path.addRoundRect(r, bw * 0.4f, bw * 0.4f, Path.Direction.CW)
+                    c.clipPath(path)
+                    box(c, x - bw / 2, y0, bw, gh, 0f, 0xFF3A1A66.toInt())
+                    disc(c, x, y0 + gh + bw * 0.12f, bw * 0.55f, wax)
+                    disc(c, x, y0 - bw * 0.3f, bw * 0.45f, wax)
+                    for (i in 0 until 6) disc(c, x + sin(s0 * 0.7f + i * 2.4f) * bw * 0.22f, y0 + gh * (0.5f + 0.44f * sin(s0 * (0.6f + 0.09f * i) + i * 1.9f)),
+                        bw * (0.1f + 0.07f * rnd(i + q)) * (1 + 0.6f * band(i * 3, 16) * lev), if (i % 2 == 1) wax else 0xFFFF7D6E.toInt())
+                    box(c, x - bw * 0.36f, y0 + gh * 0.08f, bw * 0.09f, gh * 0.8f, bw * 0.045f, 0x2EFFFFFF)
+                    c.restore()
+                    box(c, x - bw * 0.3f, h * 0.02f, bw * 0.6f, h * 0.12f, 3f, metal)
+                    box(c, x - bw * 0.42f, h * 0.78f, bw * 0.84f, h * 0.1f, 3f, metal)
+                    box(c, x - bw * 0.58f, h * 0.87f, bw * 1.16f, h * 0.11f, 4f, 0xFF9AA1AC.toInt())
+                }
+            }
             else -> logo(c, m, n, min(w, h), min(w, h) * 0.2f)
         }
     }
@@ -427,6 +642,10 @@ internal class RadioFxView(context: Context, private val style: RadioStyle.Style
     private companion object {
         val MONO: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         /** Quanto puo' essere alto un disegno rispetto alla larghezza, dove quasi quadrato starebbe male. */
-        val TALL = mapOf("eighties" to 0.6f, "scope" to 0.75f, "bars" to 0.8f)
+        val TALL = mapOf("eighties" to 0.6f, "scope" to 0.75f, "bars" to 0.8f, "led" to 0.65f, "flame" to 0.75f, "sunset" to 0.68f, "city" to 0.75f, "space" to 0.75f, "reel" to 0.66f, "piano" to 0.62f)
+        /** Le fiamme, da fuori a dentro: grandezza e colore. */
+        val FLAME = listOf(1f to 0xFFE8431A.toInt(), 0.68f to 0xFFFF9A2B.toInt(), 0.36f to 0xFFFFE98A.toInt())
+        /** Il chiarore in fondo allo spazio: raggio e forza. */
+        val GLOW = listOf(0.26f to 0.04f, 0.17f to 0.06f, 0.1f to 0.09f, 0.05f to 0.3f)
     }
 }
