@@ -43,6 +43,12 @@ data class Station(
             (0 until a.length()).mapNotNull { fromJson(a.getJSONObject(it)) }
         }.getOrDefault(emptyList())
 
+        /** [list] nell'ordine di [ids]; chi non c'e' resta in fondo. */
+        fun ordered(list: List<Station>, ids: List<String>): List<Station> {
+            val at = ids.withIndex().associate { it.value to it.index }
+            return list.sortedBy { at[it.id] ?: ids.size }
+        }
+
         fun write(list: List<Station>): String = JSONArray().apply { list.forEach { put(it.toJson()) } }.toString()
     }
 }

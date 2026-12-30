@@ -205,4 +205,12 @@ class RadioRulesTest {
         assertEquals(0f, levels(1000.0, 0.0).bands.max(), 0.01f)
         assertTrue(levels(440.0, 0.1).wave.all { it in -1f..1f })
     }
+
+    @Test fun `le preferite si ordinano e nessuna si perde`() {
+        val l = listOf("a", "b", "c", "d").map { Station(it, it, "http://$it") }
+        fun ids(vararg v: String) = Station.ordered(l, v.toList()).map { it.id }
+        assertEquals(listOf("d", "b", "a", "c"), ids("d", "b", "a", "c"))
+        assertEquals(listOf("c", "a", "b", "d"), ids("c", "tolta", "a"))
+        assertEquals(l, Station.ordered(l, emptyList()))
+    }
 }

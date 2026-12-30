@@ -25,6 +25,7 @@
     <string name="radio_next">Station suivante</string>
     <string name="radio_previous">Station précédente</string>
     <string name="radio_star">Favori</string>
+    <string name="radio_move">Faites glisser pour réordonner</string>
     <string name="radio_popular">Populaires</string>
     <string name="radio_update">Actualiser la liste</string>
     <string name="radio_updated">%1$s : %2$d stations</string>

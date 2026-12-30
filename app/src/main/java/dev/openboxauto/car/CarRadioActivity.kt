@@ -24,7 +24,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.GridView
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -88,7 +87,7 @@ open class CarRadioActivity : Activity() {
     private lateinit var nations: LinearLayout
     private val flags = LinkedHashMap<String, TextView>()
     private lateinit var field: EditText
-    private lateinit var list: GridView
+    private lateinit var list: SortGrid
     /** Popolari e categorie a schede, il resto a righe. */
     private var cards: Boolean? = null
     private var columns = 1
@@ -473,12 +472,16 @@ open class CarRadioActivity : Activity() {
             setPadding(dp(16), dp(24), dp(16), dp(24))
         }
         addView(note, LinearLayout.LayoutParams(MATCH, WRAP))
-        list = GridView(context).apply {
-            stretchMode = GridView.STRETCH_COLUMN_WIDTH
+        list = SortGrid(context).apply {
+            stretchMode = android.widget.GridView.STRETCH_COLUMN_WIDTH
             selector = ColorDrawable(0x18FFFFFF)
             clipToPadding = false
             setPadding(0, 0, 0, dp(10))
             setOnItemClickListener { _, _, i, _ -> shown.getOrNull(i)?.let { hideKeyboard(this); Radio.play(it, shown) } }
+            // Le preferite si ordinano dalla maniglia: finche' una e' in mano comanda [shown].
+            grip = dp(if (large) 64 else 52)
+            onMove = { from, to -> shown = shown.toMutableList().apply { add(to, removeAt(from)) }; this@CarRadioActivity.adapter.notifyDataSetChanged() }
+            onDrop = { if (it) RadioPrefs.order(this@CarRadioActivity, shown.map(Station::id)); favorites() }
         }
         addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
     }
@@ -584,7 +587,7 @@ open class CarRadioActivity : Activity() {
 
     private fun paintCountry() { country.text = (if (flags.size > 1) "" else countryShown).ifEmpty { "\uD83C\uDF10" } + (if (RadioCheck.running) " ${RadioCheck.percent}%" else if (RadioDirectory.downloading) " \u21BB" else "") }
 
-    private fun favorites() = RadioPrefs.favorites(this).let { show(it, if (it.isEmpty()) R.string.radio_no_favorites else null) }
+    private fun favorites() { if (list.held < 0) RadioPrefs.favorites(this).let { show(it, if (it.isEmpty()) R.string.radio_no_favorites else null) } }
 
     private fun fill(l: StationList, n: Int) {
         // Cambiando paese la categoria puo' non esserci piu'.
@@ -616,6 +619,7 @@ open class CarRadioActivity : Activity() {
         note.isClickable = message == R.string.radio_no_list
         list.visibility = if (message == null) View.VISIBLE else View.GONE
         val asCards = tab == POPULAR || tab.genre != null
+        list.sortable = tab == FAVORITES && l.size > 1
         if (asCards != cards) {
             cards = asCards
             list.numColumns = if (asCards) columns else 1
@@ -654,6 +658,7 @@ open class CarRadioActivity : Activity() {
         val name = TextView(this@CarRadioActivity).apply { RadioUi.line(this, 17f, Color.WHITE) }
         val sub = TextView(this@CarRadioActivity).apply { RadioUi.line(this, 13f, RadioUi.MUTED) }
         val star = ImageView(this@CarRadioActivity).apply { scaleType = ImageView.ScaleType.CENTER; contentDescription = getString(R.string.radio_star) }
+        val grip = ImageView(this@CarRadioActivity).apply { scaleType = ImageView.ScaleType.CENTER; contentDescription = getString(R.string.radio_move); setImageResource(R.drawable.ic_drag); setColorFilter(RadioUi.MUTED) }
         private fun words() = LinearLayout(this@CarRadioActivity).apply { orientation = LinearLayout.VERTICAL; addView(name); addView(sub) }
         val view: ViewGroup = if (cards == true) LinearLayout(this@CarRadioActivity).apply {
             orientation = LinearLayout.VERTICAL
@@ -677,6 +682,7 @@ open class CarRadioActivity : Activity() {
             addView(art, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginStart = dp(4) })
             addView(words(), LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12) })
             addView(star, LinearLayout.LayoutParams(dp(60), dp(60)))
+            addView(grip, LinearLayout.LayoutParams(dp(if (large) 64 else 52), dp(60)))
         }
     }
 
@@ -689,6 +695,7 @@ open class CarRadioActivity : Activity() {
             val s = shown[i]
             val now = Radio.station?.id == s.id && Radio.state != Radio.State.OFF
             row.art.set(s)
+            row.grip.visibility = if (list.sortable) View.VISIBLE else View.GONE
             row.name.text = s.name
             row.name.setTextColor(if (now) style.accent else Color.WHITE)
             row.name.typeface = if (now) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -712,7 +719,7 @@ open class CarRadioActivity : Activity() {
         // Sulla fila delle schede lo scorrimento e' il suo, non quello che chiude.
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) onTabs = ::tabs.isInitialized && android.graphics.Rect().let { r ->
             listOf(tabs, nations).any { (it.parent as View).getGlobalVisibleRect(r) && r.contains(ev.x.toInt(), ev.y.toInt()) } }
-        if (!phone && !onTabs) swipe.onTouch(ev)
+        if (!phone && !onTabs && !(::list.isInitialized && list.held >= 0)) swipe.onTouch(ev)
         return super.dispatchTouchEvent(ev)
     }
 
