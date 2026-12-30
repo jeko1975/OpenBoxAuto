@@ -21,7 +21,7 @@ internal object LightRules {
      * col sito di chi ospita tutti.
      */
     fun key(s: Station): String? {
-        val name = RadioRules.plain(QUALITY.replace(s.name, " "))
+        val name = RadioRules.same(QUALITY.replace(s.name, " ").trim())
         if (name.length < 2 || s.site.isEmpty() || Categorizer.SHARED.any { s.site == it || s.site.endsWith(".$it") }) return null
         return "$name/${s.site}/${s.country}"
     }

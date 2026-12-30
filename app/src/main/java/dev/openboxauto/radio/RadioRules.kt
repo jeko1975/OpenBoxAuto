@@ -49,7 +49,7 @@ internal object RadioRules {
             val id = o.optString("stationuuid").also { ids += it }
             if (id.isEmpty() || name.isEmpty() || !playable(url)) return@forEach
             val tags = o.optString("tags").trim()
-            val key = plain(name) + "/" + o.optString("countrycode")
+            val key = same(name) + "/" + o.optString("countrycode")
             val logo = o.optString("favicon").trim().takeIf(::playable) ?: ""
             val s = Station(id, name, url, o.optInt("hls") == 1 || url.substringBefore('?').endsWith(".m3u8", true),
                 logo, o.optString("countrycode"), o.optString("state").trim(),
@@ -89,6 +89,9 @@ internal object RadioRules {
 
     /** Senza accenti, maiuscole e segni: per confrontare i nomi. */
     fun plain(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).lowercase().filter { it.isLetterOrDigit() }
+
+    /** Due voci con questo in comune sono la stessa radio. Il «+» conta: NRJ+ e Radio Subasio+ sono altri canali. Un nome di soli segni vale com'e'. */
+    fun same(name: String): String = plain(name.replace("+", " plus ")).ifEmpty { name }
 
     /** Quelle con tutte le parole di [text] nel nome, nella provincia o nel genere: prima chi comincia cosi', in fondo chi le ha solo nel genere. */
     fun filter(list: List<Station>, text: String): List<Station> {
