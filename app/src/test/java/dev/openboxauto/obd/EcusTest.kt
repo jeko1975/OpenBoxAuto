@@ -112,7 +112,7 @@ class EcusTest {
         assertEquals(239, Ecus.slots("", "A7").size)
         assertTrue(Ecus.slots("Audi", "A3").isEmpty())
         assertEquals(230, Ecus.slots("Honda", "6").size)
-        assertEquals(listOf(243, 252), listOf("6", "7").map { Ecus.slots("Geely", it).size })
+        assertEquals(listOf(246, 255), listOf("6", "7").map { Ecus.slots("Geely", it).size })
         // La risposta del gruppo Geely si ricava dalla richiesta.
         for (s in Ecus.slots("Geely", "6")) if (s.address.wide) assertEquals(0x1C000E80L + (s.address.tx.takeLast(4).toLong(16) shl 13), s.address.rx.toLong(16))
     }

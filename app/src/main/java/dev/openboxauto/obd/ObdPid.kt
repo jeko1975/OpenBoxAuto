@@ -229,6 +229,15 @@ enum class ObdPid(
         else if (request == 0x83 && data[at] == 0xFF && data[at + 1] == 0xFF) null // NOx: sonda ancora fredda
         else decode(data.copyOfRange(at, at + bytes))
 
+    /** Falso per i numeri con cui una centralina dice «non lo so» senza usare tutti FF. */
+    fun credible(v: Double): Boolean = when (this) {
+        SPEED -> v != 192.0 && v != 255.0
+        RPM -> v < 16000
+        VOLTAGE -> v in 6.0..16.5
+        COOLANT, INTAKE, OIL, AMBIENT -> v > -40 && v < 200
+        else -> true
+    }
+
     fun present(data: IntArray): Boolean = bit == 0 || data.isNotEmpty() && data[0] and bit != 0
 
     val label: String get() = if (args.isEmpty()) tr(labelRes) else tr(labelRes, *args.map { it.toIntOrNull() ?: it }.toTypedArray())
@@ -286,6 +295,30 @@ enum class ObdPid(
 
         /** PID 51: tipo di carburante (codice SAE J1979, letto una volta per collegamento). */
         const val FUEL_TYPE = 0x51
+    }
+}
+
+/**
+ * Quanto moltiplicare certi valori: l'auto puo' dichiarare un massimo suo (PID 4F: sonde lambda e pressione del collettore;
+ * PID 50: aria aspirata), 0 = quello solito. Renault e Dacia per esempio danno la pressione a passi di 10 kPa.
+ */
+class ObdScales(private val limits: IntArray = IntArray(0), private val air: IntArray = IntArray(0)) {
+    /** Dai valori salvati con un guasto, dove stanno insieme agli altri ([bytes]). */
+    constructor(values: Map<Int, List<Int>>) : this(values[0x4F].orEmpty().toIntArray(), values[0x50].orEmpty().toIntArray())
+
+    val bytes: Map<Int, List<Int>> get() = mapOf(0x4F to limits.toList(), 0x50 to air.toList()).filterValues { it.isNotEmpty() }
+
+    fun of(p: ObdPid): Double {
+        if (p == ObdPid.MAF) return air.firstOrNull()?.takeIf { it > 0 }?.let { it * 1000.0 / 65535 } ?: 1.0
+        if (limits.size < 4 || p.did != 0) return 1.0
+        val second = p.at == 2
+        val (top, usual) = when (p.request) {
+            0x0B -> limits[3] * 10 to 255
+            in 0x24..0x2B -> if (second) limits[1] to 8 else limits[0] to 2
+            in 0x34..0x3B -> if (second) limits[2] to 128 else limits[0] to 2
+            else -> 0 to 1
+        }
+        return if (top == 0) 1.0 else top.toDouble() / usual
     }
 }
 

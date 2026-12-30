@@ -75,6 +75,8 @@ class Elm327(private val transport: ObdTransport) {
         if (out.isNotEmpty() || empty) protocol = findProtocol()
         // Certe auto rispondono con l'elenco vuoto ma i valori li danno: si provano i soliti.
         if (out.isEmpty() && empty) for (p in USUAL) if (mode01(p, 2000).any { it.isNotEmpty() }) out += p
+        fun first(pid: Int) = (if (pid in out) mode01(pid, 2000).firstOrNull { b -> b.any { it != 0 } } else null) ?: IntArray(0)
+        scales = ObdScales(first(0x4F), first(0x50))
         addSensors(out)
         return out
     }
@@ -118,6 +120,11 @@ class Elm327(private val transport: ObdTransport) {
         return emptySet()
     }
 
+    /** Massimi dichiarati dall'auto. */
+    private var scales = ObdScales()
+    /** Quanti valori ha ogni centralina: quella che ne ha di piu' e' sempre quella del motore. */
+    private val rank = mutableMapOf<String, Int>()
+
     private var shared = -1
     private var sharedData: List<IntArray> = emptyList()
     private val served = mutableSetOf<Int>()
@@ -127,12 +134,47 @@ class Elm327(private val transport: ObdTransport) {
         require(pid.did == 0) { "${pid.name} si legge con psa()" }
         // Piu' valori nella stessa risposta: finche' se ne leggono di diversi non la si richiede.
         if (pid.request != shared || !served.add(pid.pid)) {
-            sharedData = mode01(pid.request, 2000)
+            sharedData = best(pid, mode01(pid.request, 2000))
             shared = pid.request
             served.clear()
             served += pid.pid
         }
-        return sharedData.firstNotNullOfOrNull { pid.value(it) }
+        return sharedData.firstNotNullOfOrNull { pid.value(it) }?.let { it * scales.of(pid) }
+    }
+
+    /** Se piu' centraline danno valori diversi (ibride): per la velocita' il piu' alto, per il resto quella del motore. */
+    private fun best(p: ObdPid, data: List<IntArray>): List<IntArray> {
+        val have = data.mapNotNull { b -> p.value(b)?.let { it to b } }
+        if (have.size < 2) return data
+        val good = have.filter { p.credible(it.first) }.ifEmpty { have }
+        val top = good.maxOf { it.first }
+        val low = good.minOf { it.first }
+        return when {
+            p == ObdPid.SPEED -> good.sortedByDescending { it.first }.map { it.second }
+            top - low > maxOf(3.0, 0.1 * maxOf(kotlin.math.abs(top), kotlin.math.abs(low))) -> engineFirst(p).ifEmpty { good.map { it.second } }
+            else -> good.map { it.second }
+        }
+    }
+
+    /** La stessa richiesta con le intestazioni: prima la centralina che ha piu' valori. */
+    private fun engineFirst(p: ObdPid): List<IntArray> = try {
+        diagnosis {
+            if (!headers) return@diagnosis emptyList()
+            if (rank.isEmpty()) for (base in listOf(0x00, 0x20, 0x40, 0x60)) {
+                var more = false
+                for (m in request(1, "01%02X".format(base)).messages) if (m.bytes.getOrNull(1) == base) {
+                    val some = DiagDecoder.bitmap(base, m.bytes.drop(2))
+                    rank[m.ecu] = (rank[m.ecu] ?: 0) + some.size
+                    if (base + 0x20 in some) more = true
+                }
+                if (!more) break
+            }
+            request(1, "01%02X".format(p.request)).messages.filter { it.bytes.getOrNull(1) == p.request }
+                .sortedWith(compareBy({ -(rank[it.ecu] ?: 0) }, { it.ecu })).map { it.bytes.drop(2).toIntArray() }
+                .filter { b -> p.value(b)?.let { p.credible(it) } == true }
+        }
+    } catch (e: AdapterStateException) {
+        throw IOException(e.message)
     }
 
     /** Primo byte di dati di un PID del mode 01 (codici come il tipo di carburante); null se non risponde. */
@@ -201,7 +243,9 @@ class Elm327(private val transport: ObdTransport) {
     private fun headersOn() {
         if (headers || headersRefused) return
         headers = true // da subito: se la risposta si perde potrebbero essere accese
-        if ("OK" in send("ATH1", 2000)) return
+        val said = send("ATH1", 2000)
+        if ("OK" in said) return
+        if (said == listOf("?")) headers = false // comando sconosciuto: di sicuro sono rimaste spente
         headersOff()
         headersRefused = true
     }
@@ -460,7 +504,7 @@ class Elm327(private val transport: ObdTransport) {
             if (r.outcome == Outcome.FAILED) partial = true
             data(r, pid).forEach { m -> values[m.ecu]?.putIfAbsent(pid, m.bytes) }
         }
-        return FreezeFrames(Outcome.OK, owners.map { (ecu, code) -> FreezeFrame(ecu, code, values.getValue(ecu)) }, partial)
+        return FreezeFrames(Outcome.OK, owners.map { (ecu, code) -> FreezeFrame(ecu, code, values.getValue(ecu).let { if (it.isEmpty()) it else it + scales.bytes }) }, partial)
     }
 
     /**

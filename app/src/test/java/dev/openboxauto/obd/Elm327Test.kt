@@ -237,6 +237,41 @@ class Elm327Test {
         assertNull(car(two + ("0100" to "410000180000") + ("ATH1" to "?")).first.apply { supportedPids() }.vin())
     }
 
+    /** Risposte registrate su auto vere (archivi OBDb): i giri del motore elettrico non coprono quelli del motore. */
+    @Test fun dueCentralineDiverse() {
+        val units = mapOf("0100" to "410000180000\r410000180000\r4100983B8010", "ATDPN" to "7", "H:0100" to "18DAF1DF06410000180000\r18DAF1DB06410000180000\r18DAF115064100983B8010",
+            "010C" to "410C1B83\r410C0FD2\r410C1E6B", "H:010C" to "18DAF1DF04410C1B83\r18DAF11504410C0FD2\r18DAF1DB04410C1E6B",
+            "010D" to "410D00\r410D83\r410DFF", "0142" to "4142005A\r41422FA8", "0105" to "4105F0\r410556")
+        val (e, w) = car(units)
+        e.supportedPids()
+        repeat(2) {
+            assertEquals(1012.5, e.read(ObdPid.RPM)!!, 0.0)
+            assertEquals("ATH0", w.sent.last())
+        }
+        assertEquals(2, w.sent.count { it == "0100" }) // quella con le intestazioni una volta sola
+        assertEquals(131.0, e.read(ObdPid.SPEED)!!, 0.0) // Renault ZOE
+        val n = w.sent.size
+        assertEquals(12.2, e.read(ObdPid.VOLTAGE)!!, 0.01) // Volvo XC60
+        assertEquals(46.0, e.read(ObdPid.COOLANT)!!, 0.0) // Renault Clio
+        assertEquals(n + 2, w.sent.size)
+        // Un clone senza intestazioni: la prima risposta.
+        assertEquals(1760.75, car(units + ("ATH1" to "?")).first.apply { supportedPids() }.read(ObdPid.RPM)!!, 0.0)
+    }
+
+    /** PID 4F e 50: Renault Megane, diesel Volkswagen e Peugeot 308 dichiarano massimi loro. */
+    @Test fun scaleDichiarate() {
+        val lists = mapOf("0100" to "410000210001", "0120" to "412010001001", "0140" to "414000030000", "ATDPN" to "6")
+        fun read(p: ObdPid, raw: String, limits: String = "00000000", air: String = "00000000") =
+            car(lists + ("014F" to "414F$limits") + ("0150" to "4150$air") + ("01%02X".format(p.request) to raw)).first.apply { supportedPids() }.read(p)!!
+        assertEquals(100.0, read(ObdPid.MAP, "410B0A", limits = "000000FF"), 0.01)
+        assertEquals(100.4, read(ObdPid.MAP, "410B40", limits = "00000028"), 0.01)
+        assertEquals(99.0, read(ObdPid.MAP, "410B63"), 0.0)
+        assertEquals(1.0, read(ObdPid.O2_1_WIDE, "41240800FFFF", limits = "20000000"), 0.0)
+        assertEquals(1.0, read(ObdPid.O2_1_RATIO, "413408008000", limits = "20000000"), 0.0)
+        assertEquals(11.81, read(ObdPid.MAF, "41100306", air = "64000000"), 0.01)
+        assertEquals(7.74, read(ObdPid.MAF, "41100306"), 0.0)
+    }
+
     /** Elenco dei valori vuoto: si provano i soliti. */
     @Test fun elencoVuoto() {
         val (e, _) = car(mapOf("0100" to "BUS INIT: ...OK\r41 00 00 00 00 00", "ATDPN" to "A5", "010C" to "41 0C 1A F8", "0105" to "41 05 7B"))

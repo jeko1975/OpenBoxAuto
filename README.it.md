@@ -32,6 +32,8 @@ Il Realme GT2 europeo non si sblocca dall'app ufficiale (Deep Testing), quindi n
 schermo dell'auto **qualsiasi app**, comprese quelle di streaming. Lo schermo del telefono resta
 indipendente.
 
+> ⚠️ **Le funzioni OBD si usano a proprio rischio.** Gli autori non rispondono di eventuali danni all'auto, a persone o a cose. Leggi l'[esclusione di responsabilità](#esclusione-di-responsabilità-per-le-funzioni-obd) prima di collegare un adattatore.
+
 ## Accoppiamento passo per passo
 
 <p align="center">
@@ -63,6 +65,19 @@ OpenBoxAuto → ⋮ → **Consenti impostazioni con limitazioni** (da Android 13
 **Per aggiornare** apri il nuovo APK sopra la versione vecchia: le impostazioni restano. Una build di
 debug (compilata da te o scaricata da Actions) ha un'altra firma: va prima disinstallata, e le
 impostazioni si perdono. Esporta prima la configurazione.
+
+## Esclusione di responsabilità per le funzioni OBD
+
+**Chi usa le funzioni OBD di OpenBoxAuto lo fa interamente a proprio rischio, e lo accetta.**
+
+- **Nessuna garanzia.** OpenBoxAuto è un progetto amatoriale e gratuito, fornito «così com'è». Valori, codici di errore, descrizioni e avvisi possono essere sbagliati, in ritardo, incompleti o mancare. L'app non è uno strumento di diagnosi professionale ed è stata provata su pochissime auto vere.
+- **Nessuna responsabilità.** Nei limiti massimi consentiti dalla legge, gli autori e chi collabora al progetto non rispondono di alcun danno o costo che derivi dall'uso dell'app, dal non poterla usare o dall'essersi fidati di quello che mostra. Sono compresi i danni all'auto, alle sue centraline, alla batteria, all'antifurto, all'adattatore, al telefono o al PC, e poi guasti, riparazioni, perdita di dati o della garanzia, multe, incidenti e danni a persone o cose.
+- **La tua auto, il tuo adattatore.** L'app parla con le centraline attraverso un adattatore che non produciamo e non controlliamo. Certe auto reagiscono male anche alle sole letture. Se succede qualcosa di strano (spie, clacson, antifurto, comportamenti insoliti) stacca subito l'adattatore. Non lasciarlo collegato ad auto parcheggiata: può scaricare la batteria.
+- **Cancellare i codici di errore** elimina dati che al meccanico possono servire e azzera i controlli sulle emissioni. Non ripara il guasto. Non cancellarli senza conoscerne la causa.
+- **In strada.** Non usare mai l'app mentre guidi e rispetta le leggi del tuo paese. Non affidarle mai la sicurezza: gli strumenti e le spie dell'auto vengono sempre prima.
+- **Prima di riparare o sostituire qualcosa** fai controllare l'auto da un meccanico qualificato.
+
+Se non accetti, non usare le funzioni OBD. Queste condizioni si aggiungono alle sezioni 15 e 16 della [licenza GPL-3.0](LICENSE) e non limitano i diritti e le responsabilità che la legge non permette di escludere.
 
 ## Provato con
 
@@ -2807,6 +2822,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Geely EM-i, EX5 e Volvo EX30** (0.38.1, 30/12/2026): centralina a `1DD01635`, da aciseau/geely-ex5-obd-mqtt-gateway e
         ifmeidan/ex-30-driver-display (MIT). Sulle EM-i **non ancora verificate**. A motore a 11 bit e batteria a 29 si cambia protocollo
         dentro `Elm327.at`; un'ibrida che si dichiara a benzina (PID 51) si interroga lo stesso (`Ev.excluded`).
+      - **Dopo la 0.38.1** (30/12/2026), dalle risposte registrate su auto vere negli archivi OBDb: scale dichiarate dall'auto (PID 4F e 50,
+        `ObdScales`); se piu' centraline danno valori diversi (ibride) vale quella col maggior numero di valori, e per la velocita' il piu' alto
+        (`Elm327.best`); altri indirizzi in `moduli.txt`.
       - Prova: `DebugObdActivity --es source sim --es ev Nissan:Leaf`, poi `--ez scan true`; `EcusTest`.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.

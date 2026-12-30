@@ -22,6 +22,8 @@
   <br><sub>Emulator and phone, values from the built-in simulator.</sub>
 </p>
 
+> ⚠️ **The OBD functions are used at your own risk.** The authors are not liable for any damage to the car, to people or to property. Read the [OBD disclaimer](#obd-disclaimer) before connecting an adapter.
+
 **Any Android app on your car's screen, through Android Auto, without root and without other apps.**
 
 OpenBoxAuto turns your phone into an "AI box" like the Ottocast ones, with no extra hardware.
@@ -283,7 +285,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   the screen off, with buttons to extend, walk back or say you are back. The card shows the countdown, on the phone and
   in the car, and reconnecting the car ends it. If the app knows you are far away the first reminder comes earlier
   (a straight-line estimate). It is only a reminder: it does not pay or extend anything with the parking operator.
-- **OBD card.** Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
+- **OBD card** ([read the disclaimer](#obd-disclaimer) first). Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
   stored trouble codes from an ELM327 adapter, classic Bluetooth, Bluetooth LE (such as
   Veepeak OBDCheck BLE+) or Wi-Fi. Choose
   the adapter (paired, found by a Bluetooth LE search, or a Wi-Fi address with a step-by-step
@@ -635,6 +637,19 @@ and start `desktop-head-unit.exe` from `extras\google\auto` in its own window.
   frame: switch to another Android Auto app and back to get a fresh surface.
 - Android Auto updates can change behaviour; this approach is not allowed on the Play Store.
 - Not a replacement for paying attention to the road: use it with care and follow local laws.
+
+## OBD disclaimer
+
+**By using OpenBoxAuto's OBD functions, you accept that you do so entirely at your own risk.**
+
+- **No warranty.** OpenBoxAuto is a free hobby project, provided "as is". Values, trouble codes, descriptions and alerts can be wrong, late, incomplete or missing. The app is not a professional diagnostic tool and has been tried on very few real cars.
+- **No liability.** To the fullest extent permitted by law, the authors and contributors are not liable for any damage or cost arising from the use of the app, from being unable to use it, or from trusting what it shows. This includes damage to the car, its control units, battery, alarm or adapter, to the phone or PC, breakdowns, repairs, loss of data or warranty, fines, accidents, and harm to people or property.
+- **Your car, your adapter.** The app talks to the car's control units through an adapter we neither make nor check. Some cars react badly even to read requests. If anything unusual happens (warning lights, horn, alarm, odd behaviour), unplug the adapter at once. Don't leave it plugged in with the car parked: it can drain the battery.
+- **Clearing trouble codes** erases data a mechanic may need and resets the emission readiness checks. It does not repair the fault. Don't clear codes without knowing the cause.
+- **On the road.** Never operate the app while driving, and follow the law of your country. Never rely on it for safety: the car's own instruments and warning lights always come first.
+- **Before repairing or replacing anything**, have the car checked by a qualified mechanic.
+
+If you don't accept this, don't use the OBD functions. These terms add to sections 15 and 16 of the [GPL-3.0 licence](LICENSE), and do not limit rights or liability that the law does not allow to be excluded.
 
 ## Credits
 
