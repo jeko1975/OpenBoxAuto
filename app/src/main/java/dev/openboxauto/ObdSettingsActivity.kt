@@ -74,7 +74,7 @@ class ObdSettingsActivity : Activity() {
         deviceRow = PhoneUi.row(adapter, R.drawable.ic_bluetooth, ObdUi.ACCENT, getString(R.string.obd_device_title),
             deviceLabel()) { chooseDevice() }
         PhoneUi.row(adapter, R.drawable.ic_link, PhoneUi.GREY, getString(R.string.obd_type_title),
-            getString(R.string.obd_type_value))
+            getString(R.string.obd_type_value) + "\n\n" + getString(R.string.obd_adapter_notes))
         PhoneUi.row(adapter, R.drawable.ic_wifi, PhoneUi.GREY, getString(R.string.obd_wifi_title),
             getString(R.string.obd_wifi_sub)) { chooseWifi() }
         PhoneUi.row(adapter, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.obd_pair_title),

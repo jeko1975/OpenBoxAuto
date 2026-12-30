@@ -32,7 +32,8 @@ import java.util.concurrent.TimeUnit
  * caratteristica in cui si scrivono i comandi e una che notifica le risposte. Qui le due
  * diventano i flussi di byte che [Elm327] gia' usa per il Bluetooth classico.
  *
- * Non serve accoppiarlo: si sceglie dalla ricerca ([ObdBleScan]) e ci si collega per indirizzo.
+ * Di solito non serve accoppiarlo: si sceglie dalla ricerca ([ObdBleScan]) e ci si collega per indirizzo. OBDLink CX
+ * e WiCAN invece rispondono solo da accoppiati: la richiesta di Android compare quando si accendono le notifiche ([enableNotify]).
  */
 class BleTransport(private val context: Context, private val address: String) : ObdTransport {
 
@@ -168,28 +169,48 @@ class BleTransport(private val context: Context, private val address: String) : 
             throw IOException("l'adattatore Bluetooth LE non ha un canale seriale conosciuto")
         }
         writeChar = write
-        enableNotify(g, notify)
+        enableNotify(g, notify, device)
         Diag.log("OBD: Bluetooth LE collegato (servizio ${short(notify.service.uuid)}, notifica ${short(notify.uuid)}, scrittura ${short(write.uuid)})")
     }
 
+    /**
+     * Accende le notifiche. Qui un adattatore protetto chiede l'accoppiamento: si aspetta che l'utente confermi, e se
+     * Android non riprova da solo si ripete. Un altro errore non ferma: certi cloni lo danno e rispondono lo stesso, e se
+     * non rispondono lo dice il protocollo.
+     */
     @SuppressLint("MissingPermission")
-    private fun enableNotify(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
+    private fun enableNotify(g: BluetoothGatt, c: BluetoothGattCharacteristic, device: BluetoothDevice) {
         if (!g.setCharacteristicNotification(c, true)) throw IOException("notifiche Bluetooth LE rifiutate")
         val cccd = c.getDescriptor(CCCD) ?: return // senza descrittore alcuni notificano comunque
         val value = if (c.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0)
             BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
-        events.clear()
-        val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            g.writeDescriptor(cccd, value) == BluetoothGatt.GATT_SUCCESS
-        } else {
-            @Suppress("DEPRECATION")
-            cccd.value = value
-            @Suppress("DEPRECATION")
-            g.writeDescriptor(cccd)
+        fun switchOn(): Event? {
+            events.clear()
+            val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                g.writeDescriptor(cccd, value) == BluetoothGatt.GATT_SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                cccd.value = value
+                @Suppress("DEPRECATION")
+                g.writeDescriptor(cccd)
+            }
+            if (!ok) throw IOException("notifiche Bluetooth LE non attivate")
+            return await("desc", 5000) ?: if (device.bondState == BluetoothDevice.BOND_BONDING) await("desc", PAIRING_MS) else null
         }
-        if (!ok) throw IOException("notifiche Bluetooth LE non attivate")
-        val e = await("desc", 5000) ?: throw IOException("notifiche Bluetooth LE senza risposta")
-        if (e.status != BluetoothGatt.GATT_SUCCESS) throw IOException("notifiche Bluetooth LE: errore ${e.status}")
+        var e = switchOn()
+        if (e != null && wantsPairing(e.status) || e == null && device.bondState == BluetoothDevice.BOND_BONDING) {
+            Diag.log("OBD: l'adattatore vuole l'accoppiamento")
+            if (device.bondState == BluetoothDevice.BOND_NONE) device.createBond()
+            val end = System.currentTimeMillis() + PAIRING_MS
+            while (device.bondState != BluetoothDevice.BOND_BONDED && System.currentTimeMillis() < end) {
+                if (closed) throw IOException("collegamento perso durante l'accoppiamento")
+                Thread.sleep(200)
+            }
+            if (device.bondState != BluetoothDevice.BOND_BONDED) throw IOException("l'adattatore risponde solo dopo l'accoppiamento")
+            e = switchOn()
+            if (e != null && wantsPairing(e.status)) throw IOException("notifiche Bluetooth LE rifiutate anche dopo l'accoppiamento (errore ${e.status})")
+        }
+        if (e?.status != BluetoothGatt.GATT_SUCCESS) Diag.log("OBD: notifiche Bluetooth LE non confermate (${e?.status ?: "nessuna risposta"}), si prosegue")
     }
 
     @SuppressLint("MissingPermission")
@@ -204,6 +225,8 @@ class BleTransport(private val context: Context, private val address: String) : 
 
     companion object {
         private val CCCD: UUID = uuid("2902")
+        /** Quanto si aspetta la conferma dell'accoppiamento: un codice di sei cifre va anche scritto. */
+        private const val PAIRING_MS = 30_000L
 
         /**
          * Coppie conosciute (servizio, notifica, scrittura). FFF0/FFF1/FFF2 e' quella di Veepeak
@@ -212,24 +235,40 @@ class BleTransport(private val context: Context, private val address: String) : 
          * Microchip/ISSC (piu' caratteristiche: la prima che capita puo' non essere quella giusta), E7810A71 di certi
          * vLinker e Veepeak, Nordic UART degli adattatori su ESP32. Non provate su adattatori veri: gli
          * identificativi sono quelli di AndrOBD e di altri progetti aperti, concordi fra loro.
+         * In fondo: FEE0 dei WiCAN (dal manuale di MeatPi), poi DODYMPS, iOBD2 mini, TOPDON e Kiwi 3, letti da adattatori
+         * veri nello studio DongleScope. Chi ha altro ancora passa dalla ricerca generica di [pick].
          */
         private val KNOWN = listOf(
             Triple("fff0", "fff1", "fff2"),
             Triple("ffe0", "ffe1", "ffe1"),
+            Triple("ffe0", "ffe1", "ffe2"),
             Triple("18f0", "2af0", "2af1"),
             Triple("49535343-fe7d-4ae5-8fa9-9fafd205e455", "49535343-1e4d-4bd9-ba61-23c647249616", "49535343-8841-43f4-a8d4-ecbe34729bb3"),
             Triple("e7810a71-73ae-499d-8c15-faa9aef0c3f2", "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f", "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"),
             Triple("6e400001-b5a3-f393-e0a9-e50e24dcca9e", "6e400003-b5a3-f393-e0a9-e50e24dcca9e", "6e400002-b5a3-f393-e0a9-e50e24dcca9e"),
+            Triple("fee0", "fee1", "fee3"),
+            Triple("1000", "1002", "1001"),
+            Triple("e010", "e011", "e011"),
+            Triple("0783b03e-8535-b5a0-7140-a304d2495cb7", "0783b03e-8535-b5a0-7140-a304d2495cb8", "0783b03e-8535-b5a0-7140-a304d2495cba"),
+            Triple("e47c8027-cca1-4e3b-981f-bdc47abeb5b5", "cacc07ff-ffff-4c48-8fae-a9ef71b75e26", "1cce1ea8-bd34-4813-a00a-c76e028fadcb"),
         )
 
         /**
          * Servizi che da soli fanno pensare a un adattatore OBD: chi li annuncia senza un nome si mostra lo stesso
          * nella ricerca. FFE0 e le seriali generiche no: le annunciano anche lampadine, bilance e telecomandi.
          */
-        private val ADAPTER_SERVICES = setOf("fff0", "18f0", "e7810a71-73ae-499d-8c15-faa9aef0c3f2")
+        private val ADAPTER_SERVICES = setOf("fff0", "18f0", "beef", "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+            "0783b03e-8535-b5a0-7140-a304d2495cb7", "e47c8027-cca1-4e3b-981f-bdc47abeb5b5")
         internal fun looksLikeAdapter(services: List<UUID>): Boolean = services.any { short(it) in ADAPTER_SERVICES }
-        /** Servizi standard che non portano dati: si saltano nella ricerca generica. */
-        private val STANDARD = setOf("1800", "1801", "180a", "180f")
+        /**
+         * Servizi che si saltano nella ricerca generica: quelli standard (18xx, tranne 18F0 che e' di Vgate) non portano dati,
+         * e in quelli per aggiornare il modulo Bluetooth (Nordic, Dialog, Silicon Labs, Telink) non si scrive mai.
+         */
+        private val UPDATE = setOf("fe59", "fef5", "1d14d6ee-fd63-4fa1-bfa4-8f47b42119f0", "00010203-0405-0607-0809-0a0b0c0d1912")
+        internal fun skipped(service: String): Boolean = service in UPDATE || service.length == 4 && service.startsWith("18") && service != "18f0"
+
+        /** Esiti che vogliono dire "prima l'accoppiamento": autenticazione, cifratura, e il 137 generico di Android. */
+        internal fun wantsPairing(status: Int): Boolean = status in setOf(5, 8, 12, 15, 137)
 
         /** Da "fff1" o dall'UUID intero. */
         private fun uuid(s: String): UUID = UUID.fromString(if (s.length == 4) "0000$s-0000-1000-8000-00805f9b34fb" else s)
@@ -254,7 +293,7 @@ class BleTransport(private val context: Context, private val address: String) : 
                 return notify to write
             }
             for (service in g.services) {
-                if (short(service.uuid) in STANDARD) continue
+                if (skipped(short(service.uuid))) continue
                 val notify = service.characteristics.firstOrNull { canNotify(it) } ?: continue
                 val write = service.characteristics.firstOrNull { canWrite(it) && it !== notify }
                     ?: service.characteristics.firstOrNull { canWrite(it) } ?: continue

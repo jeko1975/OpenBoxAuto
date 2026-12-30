@@ -49,7 +49,7 @@ object ObdUsb {
     }
 
     /** Le velocita' di fabbrica dei cavi ELM327, dalla piu' comune: vale la prima a cui risponde. */
-    private val BAUD = listOf(38_400, 115_200, 9_600, 500_000)
+    private val BAUD = listOf(38_400, 115_200, 9_600, 230_400, 500_000, 921_600, 2_000_000, 460_800, 57_600, 19_200)
 
     class Transport(private val context: Context, private val address: String) : ObdTransport {
         private var port: UsbSerialPort? = null
@@ -66,7 +66,9 @@ object ObdUsb {
             port = p
             if (closed) { close(); throw IOException("chiuso") }
             for (b in BAUD) {
-                p.setParameters(b, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE)
+                if (closed) throw IOException("chiuso")
+                // Le piu' alte non le regge ogni chip: si passa alla successiva.
+                if (runCatching { p.setParameters(b, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE) }.isFailure) continue
                 runCatching { p.dtr = true; p.rts = true }
                 runCatching { p.purgeHwBuffers(true, true) }
                 p.write("ATE0\r".toByteArray(), 500) // mai un invio da solo: l'ELM327 ripeterebbe l'ultimo comando, qualunque fosse

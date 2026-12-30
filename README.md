@@ -287,7 +287,7 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   (a straight-line estimate). It is only a reminder: it does not pay or extend anything with the parking operator.
 - **OBD card** ([read the disclaimer](#obd-disclaimer) first). Live car data (speed, RPM, coolant, load, fuel, module voltage, intake air) and
   stored trouble codes from an ELM327 adapter, classic Bluetooth, Bluetooth LE (such as
-  Veepeak OBDCheck BLE+) or Wi-Fi. Choose
+  Veepeak OBDCheck BLE+, Vgate, vLinker, OBDLink CX, UniCarScan, Kiwi 3 or WiCAN; [full list](https://github.com/jeko1975/OpenCarScan#adapters)), Wi-Fi or a USB cable. Choose
   the adapter (paired, found by a Bluetooth LE search, or a Wi-Fi address with a step-by-step
   test) and 2-4 values on the phone; it
   connects while the car is connected, for the speed, and otherwise only while the card is on

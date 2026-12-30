@@ -134,4 +134,6 @@
     <string name="rp_ev_before">Health at the first reading</string>
     <string name="rp_ev_life">Average use since new</string>
     <string name="rp_ev_note">Health is the figure the car itself declares: it is not a capacity test, and makers work it out in different ways. If you are buying the car, also compare the range at full charge with the one it had when new, look at the difference between the cells with the battery nearly empty and ask for the battery warranty papers.</string>
+    <string name="obd_wifi_places">Common addresses: tap yours</string>
+    <string name="obd_adapter_notes">Over Bluetooth LE, OBDLink CX and WiCAN want to be paired: confirm the request that appears. OBDLink CX pairs only in the first five minutes after you plug it in, WiCAN asks for its own code. On a WiCAN, first set the elm327 protocol in its page. BlueDriver and the other adapters that only talk to their own app do not work.</string>
 </resources>

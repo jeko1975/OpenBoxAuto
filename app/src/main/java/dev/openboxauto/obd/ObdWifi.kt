@@ -43,6 +43,22 @@ object ObdWifi {
         override fun toString() = "$host:$port"
     }
 
+    /** Indirizzi di fabbrica conosciuti, dal piu' comune: (indirizzo, chi lo usa). Il WiCAN va messo prima sul protocollo elm327. */
+    val PLACES = listOf(
+        "192.168.0.10:35000" to "ELM327, OBDLink MX, WiCAN PRO",
+        "192.168.80.1:3333" to "WiCAN",
+        "192.168.4.1:35000" to "ESP32",
+        "192.168.1.10:35000" to "ELM327",
+        "169.254.1.10:23" to "OBDLink WiFi",
+    )
+
+    /** Da proporre: l'ultimo usato, o quello di fabbrica che sta sulla rete Wi-Fi di adesso. */
+    fun proposed(context: Context): Address {
+        val last = lastAddress(context)
+        fun near(a: Address) = network(context, InetAddress.getByName(a.host)) != null
+        return if (near(last)) last else PLACES.mapNotNull { parse(it.first) }.firstOrNull(::near) ?: last
+    }
+
     /** "192.168.0.10:35000"; null se non e' un indirizzo IPv4 con una porta valida. */
     fun parse(text: String?): Address? {
         val t = text?.trim() ?: return null

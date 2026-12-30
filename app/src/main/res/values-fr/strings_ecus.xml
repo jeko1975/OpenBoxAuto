@@ -132,4 +132,6 @@
     <string name="rp_ev_before">Santé à la première lecture</string>
     <string name="rp_ev_life">Consommation moyenne depuis l\'origine</string>
     <string name="rp_ev_note">La santé est le chiffre déclaré par la voiture : ce n\'est pas un test de capacité et chaque constructeur la calcule à sa façon. Si vous achetez la voiture, comparez aussi l\'autonomie à pleine charge avec celle d\'origine, regardez l\'écart entre les cellules quand la batterie est presque vide et demandez les documents de garantie de la batterie.</string>
+    <string name="obd_wifi_places">Adresses courantes : touchez la vôtre</string>
+    <string name="obd_adapter_notes">En Bluetooth LE, OBDLink CX et WiCAN doivent être associés : confirmez la demande qui s\'affiche. OBDLink CX ne s\'associe que dans les cinq premières minutes après le branchement, WiCAN demande son propre code. Sur un WiCAN, réglez d\'abord le protocole elm327 dans sa page. BlueDriver et les autres adaptateurs qui ne parlent qu\'à leur propre application ne fonctionnent pas.</string>
 </resources>

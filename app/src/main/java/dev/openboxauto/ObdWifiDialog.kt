@@ -23,7 +23,7 @@ import dev.openboxauto.obd.ObdWifi
 object ObdWifiDialog {
 
     fun ask(a: Activity, onOk: (ObdWifi.Address) -> Unit) {
-        val last = ObdWifi.lastAddress(a)
+        val last = ObdWifi.proposed(a)
         fun field(hintRes: Int, value: String, type: Int) = EditText(a).apply {
             hint = a.getString(hintRes)
             inputType = type
@@ -39,6 +39,17 @@ object ObdWifiDialog {
             addView(TextView(a).apply { setText(R.string.obd_wifi_ask); textSize = 14f })
             addView(label(R.string.obd_wifi_host)); addView(host)
             addView(label(R.string.obd_wifi_port)); addView(port)
+            addView(label(R.string.obd_wifi_places))
+            for ((address, who) in ObdWifi.PLACES) addView(TextView(a).apply {
+                text = "$address · $who"
+                textSize = 15f
+                minHeight = dp(a, 48)
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                val out = android.util.TypedValue()
+                a.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+                setBackgroundResource(out.resourceId)
+                setOnClickListener { ObdWifi.parse(address)?.let { host.setText(it.host); port.setText(it.port.toString()) } }
+            })
         }
         val dialog = AlertDialog.Builder(a)
             .setTitle(R.string.obd_wifi_name)

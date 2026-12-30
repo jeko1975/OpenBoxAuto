@@ -132,4 +132,6 @@
     <string name="rp_ev_before">Zustand bei der ersten Messung</string>
     <string name="rp_ev_life">Durchschnittsverbrauch seit Neuzustand</string>
     <string name="rp_ev_note">Der Zustand ist der Wert, den das Auto selbst angibt: kein Kapazitätstest, und jeder Hersteller berechnet ihn anders. Beim Kauf auch die Reichweite bei voller Ladung mit der im Neuzustand vergleichen, den Unterschied zwischen den Zellen bei fast leerer Batterie ansehen und die Unterlagen zur Batteriegarantie verlangen.</string>
+    <string name="obd_wifi_places">Übliche Adressen: tippe auf deine</string>
+    <string name="obd_adapter_notes">Über Bluetooth LE müssen OBDLink CX und WiCAN gekoppelt werden: Bestätige die Anfrage, die erscheint. OBDLink CX lässt sich nur in den ersten fünf Minuten nach dem Einstecken koppeln, WiCAN fragt nach seinem eigenen Code. Stelle bei einem WiCAN zuerst auf seiner Seite das Protokoll elm327 ein. BlueDriver und andere Adapter, die nur mit ihrer eigenen App sprechen, funktionieren nicht.</string>
 </resources>

@@ -909,6 +909,10 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           che le abbia (se nessuna va, il registro elenca servizi e caratteristiche). Comandi a
           pezzi da 20 byte, risposte dalle notifiche: per `Elm327` e' lo stesso flusso di byte.
           Il Wi-Fi e' arrivato con la 0.23.0 (`obd/ObdWifi.kt`).
+          Dal confronto con una trentina di progetti aperti (dopo la 0.38.3): WiCAN (FEE0), TOPDON, Kiwi 3, DODYMPS, iOBD2
+          mini, FFE0 con scrittura su FFE2; mai scritture nei servizi che aggiornano il modulo Bluetooth (`skipped`);
+          OBDLink CX e WiCAN si accoppiano da qui (`enableNotify`); indirizzi Wi-Fi conosciuti (`ObdWifi.PLACES`) e altre
+          velocita' USB. Nessuno di questi e' provato su un adattatore vero.
         - Inizializzazione `ATZ ATE0 ATL0 ATS0 ATH0 ATSP0`, PID supportati da 0100/0120/0140,
           protocollo con `ATDPN`. Valori (mode 01): velocita' 0D, giri 0C, liquido 05, carico 04,
           carburante 2F, tensione centralina 42, aria aspirata 0F; si mostrano solo quelli che
