@@ -1,6 +1,6 @@
 # Bug risolti
 
-## 2026-12-30 — OBD: errori trovati confrontando il codice con altri progetti (commit SHA_QUI)
+## 2026-12-30 — OBD: errori trovati confrontando il codice con altri progetti (commit cd81fcd)
 
 Nessuno segnalato dall'uso; stesse correzioni in OpenCarScan. Provati con adattatori finti (`Elm327Test`, `EcusTest`), non in auto.
 
