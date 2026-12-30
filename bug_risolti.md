@@ -1,5 +1,15 @@
 # Bug risolti
 
+## 2026-12-30 — OBD: errori trovati con le risposte registrate su auto vere (commit d3f662e)
+
+Trovati facendo leggere al nostro codice le risposte raccolte da OBDb su 553 modelli; stesse correzioni in OpenCarScan. Non provati in auto.
+
+- **Pressione del collettore 10 invece di 100 kPa** su Renault e Dacia, 64 invece di 100 su Fiat e Jeep: l'auto dichiara la sua scala
+  (PID 4F e 50) e non la si leggeva. Riguarda anche la sonda lambda dei diesel Volkswagen e l'aria aspirata di certe Peugeot.
+- **Giri, tensione e temperature che saltavano** sulle ibride (Renault, Dacia, Jeep, Fiat, Volvo, Honda): valeva la prima centralina
+  che rispondeva. Ora vale quella del motore; per la velocita' la piu' alta, senza i 192 e 255 che vogliono dire «non disponibile».
+- **38 centraline** che rispondono e non si cercavano.
+
 ## 2026-12-30 — OBD: errori trovati confrontando il codice con altri progetti (commit cd81fcd)
 
 Nessuno segnalato dall'uso; stesse correzioni in OpenCarScan. Provati con adattatori finti (`Elm327Test`, `EcusTest`), non in auto.
