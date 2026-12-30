@@ -1677,6 +1677,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Chiavi: `stations_order`, `stations_radius`. Prove: `DebugObdActivity --es at 45.46,9.19`
           (posizione inventata), `--ez stations_card true`, `--es stations_order distance`,
           `--ei stations_radius 20`. Test: `FuelStationsTest`.
+        - **Colonnine di OpenStreetMap** (30/12/2026; `obd/Chargers.kt`, elenchi in `data/chargers/`, `ChargersTest`): con una plug-in
+          nel garage la scheda ha benzina e colonnine, con un'elettrica solo le colonnine; il menu le accende sempre o mai. Gli
+          elenchi di Italia, Francia e Spagna li fa `tools/chargers.py` e GitHub li rifa' il 3 di ogni mese (`chargers.yml`); il
+          telefono scarica quello del paese una volta alla settimana in Wi-Fi e la posizione non esce. AC o DC, potenza e prezzo al
+          kWh solo se OSM li dice: in Italia il tipo c'e' per 1.655 posti su 7.296, il prezzo per 86. Ordine: distanza, con 2 km in
+          piu' a chi non dice il tipo; prezzo spento dopo un anno. Prezzi completi solo dalla piattaforma del GSE, per ora non aperta.
+          Viste sul Realme con posizioni inventate (Italia e Francia), tocco e menu compresi; non sul DHU ne' in auto.
         - Provato il 23/12 sul DHU col Pixel 7, dati veri e posizione inventata: elenco per prezzo e
           per distanza (gli stessi distributori calcolati a parte sugli stessi file), prezzo
           vecchio, menu, i messaggi senza carburante, con un carburante senza prezzi, fuori

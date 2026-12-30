@@ -713,7 +713,7 @@ open class CarDashboardActivity : Activity() {
                 "parking" -> parkingCard()
                 "obd" -> ObdCard(this, card(getString(R.string.obd_card), dev.openboxauto.obd.ObdUi.ACCENT), phone).view
                 "fuel" -> FuelCard(this, card(getString(R.string.fuel_card), FuelStyle.ACCENT), phone).also { fuel = it }.view
-                "stations" -> FuelStopsCard(this, card(getString(R.string.stations_card), FuelStopsCard.ACCENT), phone) { navigate(it) }.also { stations = it }.view
+                "stations" -> FuelStopsCard(this, card(getString(R.string.stations_card), FuelStopsCard.ACCENT), phone) { lat, lon -> navigate(lat, lon) }.also { stations = it }.view
                 "radio" -> RadioCard(this, card(getString(R.string.radio_name), RadioStyle.card(this).accent)) { openRadio() }.also { radio = it }.view
                 WidgetPrefs.SMART_HOME -> SmartHomeCard(this, card(getString(R.string.smart_card), dev.openboxauto.smarthome.SmartHomeUi.ACCENT), phone) {
                     startActivity(Intent(this, dev.openboxauto.SmartHomeActivity::class.java))
@@ -725,6 +725,8 @@ open class CarDashboardActivity : Activity() {
             }.also { v ->
                 // Sul telefono, stretto: le schede con piu' testo prendono tutta la larghezza.
                 if (phone && cols == 2 && w.id in WIDE_ON_PHONE) v.layoutParams = CardGrid.Span(2, 1)
+                // Benzina e colonnine insieme: due posti in altezza.
+                if (phone && cols == 2 && w.id == "stations" && dev.openboxauto.obd.Chargers.wanted(this)) v.layoutParams = CardGrid.Span(2, 2)
                 if (w.id == "favorites" && (favCells > 1 || favRows > 1)) v.layoutParams = CardGrid.Span(favCells, favRows)
                 if (w.id == "radio" && RadioSize.get(this) != "1x1") v.layoutParams =
                     CardGrid.Span(if (phone) cols else minOf(RadioSize.cols(this), cols), minOf(RadioSize.rows(this), if (rows > 0) rows else 2))
@@ -1498,13 +1500,11 @@ open class CarDashboardActivity : Activity() {
         navigate({ dev.openboxauto.Navigators.intent(this, p.address) }) { dev.openboxauto.Navigators.amArgs(this, p.address) }
     }
 
-    /** Distributore della scheda «Distributori»: verso le sue coordinate, che nel registro non vanno. */
-    private fun navigate(s: dev.openboxauto.obd.FuelStop) {
-        Diag.log("Navigazione verso un distributore")
-        dev.openboxauto.drive.RouteWeather.destination(s.station.lat, s.station.lon)
-        navigate({ dev.openboxauto.Navigators.intent(this, s.station.lat, s.station.lon) }) {
-            dev.openboxauto.Navigators.amArgs(this, s.station.lat, s.station.lon)
-        }
+    /** Distributore o colonnina della scheda «Distributori»: verso le sue coordinate, che nel registro non vanno. */
+    private fun navigate(lat: Double, lon: Double) {
+        Diag.log("Navigazione verso un distributore o una colonnina")
+        dev.openboxauto.drive.RouteWeather.destination(lat, lon)
+        navigate({ dev.openboxauto.Navigators.intent(this, lat, lon) }) { dev.openboxauto.Navigators.amArgs(this, lat, lon) }
     }
 
     /** Nel navigatore preferito (Maps o Waze, scelto sul telefono): [intent] sul telefono, [amArgs] sull'auto. */

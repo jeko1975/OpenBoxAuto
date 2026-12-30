@@ -673,10 +673,14 @@ object CardSettings {
         val petrols = dev.openboxauto.obd.PetrolChoice.entries
         val petrolNames = arrayOf(a.getString(R.string.stations_petrol_95), a.getString(R.string.stations_petrol_95e5), a.getString(R.string.stations_petrol_98))
         val petrol = petrols.indexOf(dev.openboxauto.obd.FuelCountries.petrol(a))
+        val power = dev.openboxauto.obd.Chargers
+        val shows = arrayOf(a.getString(R.string.chargers_auto), a.getString(R.string.chargers_always), a.getString(R.string.chargers_never))
+        val show = power.show(a).ordinal
         val items = listOfNotNull(
             "${a.getString(R.string.stations_set_order)}: ${orders[if (stops.byPrice(a)) 0 else 1]}",
             "${a.getString(R.string.stations_set_radius)}: ${km(stops.radius(a))}",
             "${a.getString(R.string.stations_set_petrol)}: ${petrolNames[petrol]}",
+            "${a.getString(R.string.chargers_label)}: ${shows[show]}",
             a.getString(R.string.stations_sources),
             "${a.getString(R.string.stations_set_fuel)}: ${stops.fuel(a)?.label ?: a.getString(R.string.stations_fuel_unset)}".takeIf { !onCar(a) },
         )
@@ -692,9 +696,11 @@ object CardSettings {
                         dev.openboxauto.obd.FuelCountries.setPetrol(a, petrols[it])
                         dev.openboxauto.obd.FuelPrices.recheck()
                     }
-                    3 -> AlertDialog.Builder(a).setTitle(R.string.stations_sources).setMessage(R.string.stations_sources_text)
+                    3 -> choose(R.string.chargers_label, shows, show) { power.setShow(a, dev.openboxauto.obd.Chargers.Show.entries[it]) }
+                    4 -> AlertDialog.Builder(a).setTitle(R.string.stations_sources)
+                        .setMessage(a.getString(R.string.stations_sources_text) + "\n\n" + a.getString(R.string.chargers_source))
                         .setPositiveButton(android.R.string.ok, null).show()
-                    4 -> dev.openboxauto.car.FuelStopsCard.openGarage(a)
+                    5 -> dev.openboxauto.car.FuelStopsCard.openGarage(a)
                 }
             }
             .setNegativeButton(R.string.dash_cancel, null)

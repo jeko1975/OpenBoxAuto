@@ -405,7 +405,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   address. You choose the petrol: 95 with or without E10, or 98. The country follows the phone's network. Germany is
   left out: its open price service forbids requests the user did not start and filtered results. It uses the same daily download as the
   Fuel card, filtered on the phone. With the card on, the low-fuel alert leads to the nearest
-  station that is not expensive.
+  station that is not expensive. With a plug-in hybrid in the garage it also lists the nearest charging stations, and with an electric
+  car only those: AC or DC, power and price per kWh **where OpenStreetMap has them**. The price is there for about 1 station in 100;
+  otherwise the card says it is not known. The country's list ([data/chargers](data/chargers/README.md)) is refreshed monthly and searched on the phone.
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
   adapter, fuel, tank and displacement, and due dates (road tax, insurance, roadworthiness test, service). Due dates within
   30 days are shown in the garage and on the main page, and a phone notification reminds you
@@ -666,8 +668,8 @@ SPAKE2, no code copied),
 [arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Standard and manufacturer trouble codes from
 [dtc-database](https://github.com/Wal33D/dtc-database), the powertrain ones checked against
 [OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,
-[notice](app/src/main/resources/dev/openboxauto/obd/NOTICE-dtc.txt)). Speed camera data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
-contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md)). The YouTube receiver follows the protocol
+[notice](app/src/main/resources/dev/openboxauto/obd/NOTICE-dtc.txt)). Speed camera and charging station data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (see [data/speedcams](data/speedcams/README.md) and [data/chargers](data/chargers/README.md)). The YouTube receiver follows the protocol
 described by [yt-cast-receiver](https://github.com/patrickkfkan/yt-cast-receiver) (MIT). YouTube is a trademark of Google LLC;
 this project is not affiliated with Google. The AirPlay receiver is built from
 [UxPlay](https://github.com/FDH2/UxPlay) and [android-airplay-server](https://github.com/jqssun/android-airplay-server) (GPL-3.0),

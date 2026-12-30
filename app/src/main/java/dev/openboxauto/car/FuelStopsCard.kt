@@ -21,6 +21,9 @@ import dev.openboxauto.Garage
 import dev.openboxauto.GarageActivity
 import dev.openboxauto.GarageCarActivity
 import dev.openboxauto.R
+import dev.openboxauto.obd.ChargerList
+import dev.openboxauto.obd.ChargerStop
+import dev.openboxauto.obd.Chargers
 import dev.openboxauto.obd.FuelCountry
 import dev.openboxauto.obd.FuelOffer
 import dev.openboxauto.obd.FuelPrefs
@@ -40,13 +43,13 @@ import kotlin.math.min
 /**
  * Scheda «Distributori» del cruscotto: i piu' convenienti nei dintorni per il carburante dell'auto
  * in uso ([FuelStops], dati aperti dei ministeri di Italia, Francia e Spagna). Un tocco su un distributore fa partire la
- * navigazione ([onPick]). Se manca qualcosa (carburante, posizione, rete) dice cosa.
+ * navigazione ([onPick], latitudine e longitudine). Con un'elettrica o una plug-in ci sono anche le colonnine ([Chargers]). Se manca qualcosa (carburante, posizione, rete) dice cosa.
  *
  * Come [FuelCard] lavora solo mentre e' visibile; il cruscotto chiama [update] ogni secondo.
  */
 class FuelStopsCard(
     private val activity: Activity, val view: LinearLayout, private val phone: Boolean,
-    onPick: (FuelStop) -> Unit,
+    onPick: (Double, Double) -> Unit,
 ) {
     private val density = activity.resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
@@ -100,22 +103,40 @@ class FuelStopsCard(
         if (!active) return
         FuelPrices.refreshIfDue(activity)
         val r = FuelStops.get(activity) { update() }
-        val ok = r.status == Status.OK
+        val power = Chargers.get(activity) { update() }
+        val charge = power.status != Chargers.Status.OFF
+        // Un'elettrica non ha carburante: contano solo le colonnine.
+        val electric = charge && Chargers.electric(activity)
+        val stops = if (r.status == Status.OK) r.stops else emptyList()
+        val ok = stops.isNotEmpty() || power.stops.isNotEmpty()
         list.visibility = if (ok) View.VISIBLE else View.GONE
-        hint.visibility = if (ok) View.GONE else View.VISIBLE
+        // Con le colonnine si dice anche quale delle due parti manca, in una riga sotto l'elenco.
+        val missing = when {
+            r.status != Status.OK && !electric -> problem(activity, r, phone)
+            charge && power.status != Chargers.Status.OK -> problem(activity, power)
+            else -> null
+        }
+        hint.visibility = if (missing == null) View.GONE else View.VISIBLE
+        hint.maxLines = if (ok) 1 else 4
+        hint.textSize = if (ok) 11f else 13f
+        (hint.layoutParams as LinearLayout.LayoutParams).let {
+            val h = if (ok) LinearLayout.LayoutParams.WRAP_CONTENT else 0
+            if (it.height != h) { it.height = h; it.weight = if (ok) 0f else 1f; hint.layoutParams = it }
+        }
         val radius = distance(activity, FuelStops.radius(activity).toDouble(), 0)
         // Sempre scritto che le distanze non sono su strada; il giorno dei dati solo se non sono di oggi o ieri.
         val stale = r.day?.takeIf { ChronoUnit.DAYS.between(it, LocalDate.now()) > STALE_DAYS }
-        status.visibility = if (r.type != null) View.VISIBLE else View.GONE
-        status.text = listOfNotNull(r.type?.label, activity.getString(R.string.stations_within, radius),
+        status.visibility = if (r.type != null || charge) View.VISIBLE else View.GONE
+        status.text = listOfNotNull(listOfNotNull(r.type?.label, activity.getString(R.string.chargers_label).takeIf { charge }).joinToString(" + "), activity.getString(R.string.stations_within, radius),
             stale?.let { activity.getString(R.string.stations_data_of, FuelPrefs.shortDay(it)) }).joinToString(" · ")
-        source.text = (listOfNotNull(r.country) + r.stops.map { it.station.country }).distinct().filter { it != FuelCountry.IT }.joinToString { it.source }
+        source.text = (listOfNotNull(r.country) + r.stops.map { it.station.country }).distinct().filter { it != FuelCountry.IT && r.type != null }.map { it.source }
+            .plus(listOfNotNull(OSM.takeIf { power.stops.isNotEmpty() })).joinToString()
         source.visibility = if (source.text.isEmpty()) View.GONE else View.VISIBLE
         status.setTextColor(if (stale != null) FuelView.AMBER else ObdUi.OFF)
-        if (ok) { list.set(r.stops); return }
-        hint.text = problem(activity, r, phone)
+        if (ok) list.set(stops, power.stops)
+        hint.text = missing
         // Sul telefono il carburante si sceglie da qui; sull'auto le pagine del garage non si aprono.
-        if (phone && r.status == Status.NO_FUEL) hint.setOnClickListener { openGarage(activity) }
+        if (phone && r.status == Status.NO_FUEL && !electric) hint.setOnClickListener { openGarage(activity) }
         else { hint.setOnClickListener(null); hint.isClickable = false }
     }
 
@@ -124,6 +145,25 @@ class FuelStopsCard(
         const val ACCENT = 0xFFFFCBA4.toInt()
         /** I dati escono ogni mattina con i prezzi del giorno prima. */
         private const val STALE_DAYS = 2L
+
+        /** La licenza ODbL chiede di dirlo dove si vedono i dati. */
+        private const val OSM = "© OpenStreetMap"
+
+        /** Perche' non ci sono colonnine da mostrare. */
+        fun problem(context: Context, r: Chargers.Result): String = when (r.status) {
+            Chargers.Status.NO_PERMISSION -> context.getString(R.string.stations_no_permission)
+            Chargers.Status.NO_POSITION -> context.getString(R.string.stations_no_position)
+            Chargers.Status.OUTSIDE -> context.getString(R.string.stations_outside)
+            Chargers.Status.WAITING -> context.getString(R.string.chargers_waiting)
+            Chargers.Status.EMPTY -> context.getString(R.string.chargers_empty, distance(context, FuelStops.radius(context).toDouble(), 0))
+            Chargers.Status.OFF, Chargers.Status.OK -> "…"
+        }
+
+        /** "DC 150 kW · AC 22 kW": che ricarica e', per quanto dice OpenStreetMap. */
+        fun kind(c: dev.openboxauto.obd.Charger): String {
+            fun one(name: String, kw: Double?) = kw?.let { if (it > 0) "$name ${String.format(Locale.getDefault(), if (it % 1 == 0.0) "%.0f" else "%.1f", it)} kW" else name }
+            return listOfNotNull(one("DC", c.dc), one("AC", c.ac)).joinToString(" · ").ifEmpty { tr(R.string.chargers_no_type) }
+        }
 
         fun openGarage(a: Activity) = a.startActivity(Garage.current(a)
             ?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
@@ -161,10 +201,11 @@ class FuelStopsCard(
 /**
  * L'elenco: prezzo in grande, insegna, self o servito e giorno del prezzo, distanza. Da 3 a 5
  * righe secondo l'altezza. Il giorno di un prezzo vecchio e' in ambra, con quanti giorni ha, e il
- * prezzo e' spento: puo' non valere piu'.
+ * prezzo e' spento: puo' non valere piu'. Le colonnine stanno sotto i distributori, con un fulmine al posto del prezzo se
+ * OpenStreetMap non lo dice.
  */
 @SuppressLint("ViewConstructor")
-class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : View(context) {
+class FuelStopsView(context: Context, private val onPick: (Double, Double) -> Unit) : View(context) {
 
     private val d = resources.displayMetrics.density
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
@@ -173,21 +214,35 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
     private val path = Path()
     private val rect = RectF()
     private var stops: List<FuelStop> = emptyList()
-    private var pressed: FuelStop? = null
+    private var chargers: List<ChargerStop> = emptyList()
+    /** [FuelStop] o [ChargerStop]. */
+    private var pressed: Any? = null
 
     init { isClickable = true }
 
-    fun set(list: List<FuelStop>) {
-        if (list == stops) return
+    fun set(list: List<FuelStop>, power: List<ChargerStop>) {
+        if (list == stops && power == chargers) return
         stops = list
-        contentDescription = list.joinToString { "${it.station.brand} ${FuelPrefs.money(it.offer.price, true, 3)}" }
+        chargers = power
+        contentDescription = (list.map { "${it.station.brand} ${FuelPrefs.money(it.offer.price, true, 3)}" } +
+            power.map { "${name(it)} ${FuelStopsCard.kind(it.charger)}" }).joinToString()
         invalidate()
     }
 
-    private fun rows(): Int = min(stops.size, (height / (MIN_ROW * d)).toInt().coerceIn(MIN_ROWS, FuelStops.MAX))
+    private fun rows(): Int = min(stops.size + chargers.size, max((height / (MIN_ROW * d)).toInt().coerceIn(MIN_ROWS, FuelStops.MAX),
+        // Con le colonnine l'elenco e' doppio: in una scheda alta le righe in piu' restano comode.
+        if (chargers.isEmpty()) 0 else (height / (EASY_ROW * d)).toInt().coerceAtMost(MAX_ROWS)))
     private fun rowH(): Float = min(height.toFloat() / max(rows(), MIN_ROWS), 46 * d)
 
-    private fun at(y: Float): FuelStop? = if (rows() == 0) null else stops.take(rows()).getOrNull((y / rowH()).toInt())
+    /** Quanti distributori e quante colonnine si vedono. */
+    private fun split() = ChargerList.share(rows(), stops.size, chargers.size)
+    private fun at(y: Float): Any? = split().let { (s, c) -> (stops.take(s) + chargers.take(c)).getOrNull((y / rowH()).toInt()) }
+    private fun place(o: Any?): Pair<Double, Double>? = when (o) {
+        is FuelStop -> o.station.lat to o.station.lon
+        is ChargerStop -> o.charger.lat to o.charger.lon
+        else -> null
+    }
+    private fun name(s: ChargerStop) = s.charger.name.ifEmpty { tr(R.string.chargers_one) }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -198,9 +253,9 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
                 val p = pressed
                 pressed = null
                 invalidate()
-                if (p != null && event.x in 0f..width.toFloat() && at(event.y)?.station == p.station) {
+                if (p != null && event.x in 0f..width.toFloat() && place(at(event.y)) == place(p)) {
                     playSoundEffect(android.view.SoundEffectConstants.CLICK)
-                    onPick(p)
+                    place(p)?.let { onPick(it.first, it.second) }
                 }
             }
             MotionEvent.ACTION_CANCEL -> { pressed = null; invalidate() }
@@ -232,8 +287,10 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
         // Colonna dei prezzi larga quanto il prezzo piu' lungo: le insegne partono tutte insieme.
         text.typeface = Typeface.DEFAULT_BOLD
         text.textSize = big
-        val shown = stops.take(rows())
-        val priceW = min(shown.maxOfOrNull { text.measureText(FuelPrefs.money(it.offer.price, true, 3)) } ?: 0f, w * 0.34f)
+        val (many, more) = split()
+        val shown = stops.take(many)
+        val power = chargers.take(more)
+        val priceW = min((shown.map { FuelPrefs.money(it.offer.price, true, 3) } + power.mapNotNull { price(it) }).maxOfOrNull { text.measureText(it) } ?: (big * 1.2f), w * 0.34f)
         // Dove finisce la distanza, prima della freccia, e dove comincia l'insegna.
         val ah = min(10 * d, rowH * 0.28f)
         val right = w - 10 * d - ah * 0.5f
@@ -273,6 +330,53 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
             line(c, s.station.brand, x, mid - sub * 0.12f, name, room, Color.WHITE, Typeface.DEFAULT_BOLD)
             line(c, subtitle(s, dayFirst, short), x, mid + sub * 1.08f, sub, room, if (s.old) FuelView.AMBER else ObdUi.OFF)
         }
+        power.forEachIndexed { i, s ->
+            val y = (many + i) * rowH
+            val mid = y + rowH / 2
+            if (s == pressed) {
+                fill.color = 0x26FFFFFF
+                rect.set(0f, y, w, y + rowH)
+                c.drawRoundRect(rect, 8 * d, 8 * d, fill)
+            }
+            if (many + i > 0) { fill.color = 0x14FFFFFF; c.drawRect(0f, y, w, y + 1 * d, fill) }
+            val price = price(s)
+            if (price == null) bolt(c, min(priceW, big * 1.2f) / 2, mid, big * 1.15f)
+            else line(c, price, 0f, mid + big * 0.35f, big, priceW + 1, if (old(s)) ObdUi.OFF else CHARGE, Typeface.DEFAULT_BOLD)
+            stroke.color = 0x88FFFFFF.toInt()
+            stroke.strokeWidth = max(1.8f * d, ah * 0.16f)
+            path.reset()
+            path.moveTo(w - 2 * d - ah * 0.5f, mid - ah / 2); path.lineTo(w - 2 * d, mid); path.lineTo(w - 2 * d - ah * 0.5f, mid + ah / 2)
+            c.drawPath(path, stroke)
+            val km = FuelStopsCard.distance(context, s.km)
+            line(c, km, right, mid + name * 0.35f, name, w * 0.26f, CHARGE, align = Paint.Align.RIGHT)
+            val room = right - text.measureText(km) - 8 * d - x
+            line(c, name(s), x, mid - sub * 0.12f, name, room, Color.WHITE, Typeface.DEFAULT_BOLD)
+            line(c, told(s), x, mid + sub * 1.08f, sub, room, ObdUi.OFF)
+        }
+    }
+
+    private fun price(s: ChargerStop): String? = s.charger.price?.let { if (it == 0.0) tr(R.string.chargers_free) else FuelPrefs.money(it, true, 2) }
+
+    /** Prezzo scritto da tanto: si vede spento, col mese e l'anno. */
+    private fun old(s: ChargerStop) = s.charger.day?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) > PRICE_DAYS } ?: true
+
+    /** Tipo e potenza, poi com'e' il prezzo: di quando e', o che non si sa. */
+    private fun told(s: ChargerStop): String {
+        val c = s.charger
+        val since = c.day?.let { String.format(Locale.ROOT, "%02d/%d", it.monthValue, it.year) }
+        val price = if (c.price == null) listOf(tr(R.string.chargers_no_price)) else listOfNotNull(tr(R.string.chargers_kwh).takeIf { c.price > 0 }, since)
+        return (listOf(FuelStopsCard.kind(c)) + price + listOfNotNull(tr(R.string.chargers_customers).takeIf { c.customers })).joinToString(" · ")
+    }
+
+    /** Fulmine alto [h], col centro in ([x], [y]). */
+    private fun bolt(c: Canvas, x: Float, y: Float, h: Float) {
+        val u = h / 10
+        fill.color = CHARGE
+        path.reset()
+        path.moveTo(x + u, y - 5 * u); path.lineTo(x - 3 * u, y + 0.8f * u); path.lineTo(x - 0.3f * u, y + 0.8f * u)
+        path.lineTo(x - u, y + 5 * u); path.lineTo(x + 3 * u, y - 1 * u); path.lineTo(x + 0.3f * u, y - 1 * u)
+        path.close()
+        c.drawPath(path, fill)
     }
 
     /** Al confine: distributori di due paesi nello stesso elenco. */
@@ -300,7 +404,13 @@ class FuelStopsView(context: Context, private val onPick: (FuelStop) -> Unit) : 
     }
 
     private companion object {
+        /** Verde delle colonnine: distinto dall'albicocca dei distributori. */
+        const val CHARGE = 0xFF8CE99A.toInt()
+        /** Oltre un anno il prezzo di una ricarica e' quasi di sicuro cambiato. */
+        const val PRICE_DAYS = 365L
         const val MIN_ROWS = 3
+        const val MAX_ROWS = 8
+        const val EASY_ROW = 44
         /** Il carattere piu' piccolo (dp) prima di tagliare. */
         const val MIN_TEXT = 9
         /** Sotto questa altezza (dp) una riga non si legge e non si tocca bene. */

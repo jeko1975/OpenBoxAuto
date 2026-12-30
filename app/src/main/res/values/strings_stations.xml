@@ -33,4 +33,17 @@
     <string name="stations_petrol_98">98</string>
     <string name="stations_sources">Data sources</string>
     <string name="stations_sources_text">Your location stays on the phone: the app downloads each country\'s national file (up to 7.5 MB, once a day, less often on mobile data) and works out the distances here.\n\nItaly: MIMIT, IODL 2.0 licence.\n\nFrance: prix-carburants.gouv.fr, Licence Ouverte 2.0. It does not publish brands: the address is shown.\n\nSpain: Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico. Prices in force on the day shown.\n\nFrance and Spain do not say whether a pump is self-service or attended. The day of each price is on the card. The app has selected and sorted the data; the ministries have no part in it.\n\nGermany is missing: the terms of its data do not allow a card that updates by itself.</string>
+    <string name="chargers_label">Charging stations</string>
+    <string name="chargers_one">Charging station</string>
+    <string name="chargers_free">Free</string>
+    <string name="chargers_kwh">per kWh</string>
+    <string name="chargers_no_price">price not known</string>
+    <string name="chargers_no_type">type not known</string>
+    <string name="chargers_customers">customers only</string>
+    <string name="chargers_waiting">The list of charging stations is not here yet: retrying shortly</string>
+    <string name="chargers_empty">No charging station within %1$s</string>
+    <string name="chargers_auto">only for electric and plug-in cars</string>
+    <string name="chargers_always">always</string>
+    <string name="chargers_never">never</string>
+    <string name="chargers_source">Charging stations: © OpenStreetMap contributors, ODbL licence. Written by volunteers: some are missing, the type is often not stated and the price almost never. Sorted by distance; those without a type come a little later. DC is fast charging, AC the slower one.</string>
 </resources>

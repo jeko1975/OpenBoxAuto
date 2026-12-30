@@ -33,4 +33,17 @@
     <string name="stations_petrol_98">98</string>
     <string name="stations_sources">Fuentes de los datos</string>
     <string name="stations_sources_text">Tu ubicación se queda en el móvil: la aplicación descarga el archivo nacional del país (7,5 MB como máximo, una vez al día, menos a menudo con datos móviles) y calcula aquí las distancias.\n\nItalia: MIMIT, licencia IODL 2.0.\n\nFrancia: prix-carburants.gouv.fr, Licence Ouverte 2.0. No publica las marcas: se muestra la dirección.\n\nEspaña: Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico. Precios en vigor el día indicado.\n\nFrancia y España no dicen si el surtidor es de autoservicio. El día de cada precio está en la tarjeta. La aplicación elige y ordena los datos; los ministerios no participan en ello.\n\nFalta Alemania: las condiciones de sus datos no permiten una tarjeta que se actualiza sola.</string>
+    <string name="chargers_label">Puntos de recarga</string>
+    <string name="chargers_one">Punto de recarga</string>
+    <string name="chargers_free">Gratis</string>
+    <string name="chargers_kwh">por kWh</string>
+    <string name="chargers_no_price">precio desconocido</string>
+    <string name="chargers_no_type">tipo desconocido</string>
+    <string name="chargers_customers">solo clientes</string>
+    <string name="chargers_waiting">La lista de puntos de recarga aún no ha llegado: reintento en breve</string>
+    <string name="chargers_empty">Ningún punto de recarga a menos de %1$s</string>
+    <string name="chargers_auto">solo con eléctricos e híbridos enchufables</string>
+    <string name="chargers_always">siempre</string>
+    <string name="chargers_never">nunca</string>
+    <string name="chargers_source">Puntos de recarga: © OpenStreetMap contributors, licencia ODbL. Los escriben voluntarios: algunos faltan, el tipo a menudo no consta y el precio casi nunca. Por distancia; los que no indican el tipo van un poco después. DC es la carga rápida, AC la más lenta.</string>
 </resources>

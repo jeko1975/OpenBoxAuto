@@ -33,4 +33,17 @@
     <string name="stations_petrol_98">98</string>
     <string name="stations_sources">Datenquellen</string>
     <string name="stations_sources_text">Der Standort bleibt auf dem Handy: Die App lädt die landesweite Datei (höchstens 7,5 MB, einmal am Tag, mit mobilen Daten seltener) und berechnet die Entfernungen hier.\n\nItalien: MIMIT, Lizenz IODL 2.0.\n\nFrankreich: prix-carburants.gouv.fr, Licence Ouverte 2.0. Marken werden nicht veröffentlicht: Angezeigt wird die Adresse.\n\nSpanien: Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico. Preise, die am angezeigten Tag gelten.\n\nFrankreich und Spanien geben nicht an, ob es Selbstbedienung ist. Der Tag jedes Preises steht auf der Karte. Die App wählt und sortiert die Daten; die Ministerien sind daran nicht beteiligt.\n\nDeutschland fehlt: Die Bedingungen der Daten erlauben keine Karte, die sich von selbst aktualisiert.</string>
+    <string name="chargers_label">Ladesäulen</string>
+    <string name="chargers_one">Ladesäule</string>
+    <string name="chargers_free">Gratis</string>
+    <string name="chargers_kwh">pro kWh</string>
+    <string name="chargers_no_price">Preis unbekannt</string>
+    <string name="chargers_no_type">Typ unbekannt</string>
+    <string name="chargers_customers">nur für Kunden</string>
+    <string name="chargers_waiting">Die Liste der Ladesäulen ist noch nicht da: neuer Versuch in Kürze</string>
+    <string name="chargers_empty">Keine Ladesäule im Umkreis von %1$s</string>
+    <string name="chargers_auto">nur bei Elektroautos und Plug-in-Hybriden</string>
+    <string name="chargers_always">immer</string>
+    <string name="chargers_never">nie</string>
+    <string name="chargers_source">Ladesäulen: © OpenStreetMap contributors, ODbL-Lizenz. Von Freiwilligen eingetragen: Manche fehlen, der Typ ist oft nicht angegeben und der Preis fast nie. Nach Entfernung sortiert; die ohne Typ kommen etwas später. DC ist Schnellladen, AC das langsamere.</string>
 </resources>

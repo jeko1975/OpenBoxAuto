@@ -125,7 +125,10 @@ object Ev {
 
     /** Ibrida che si ricarica dalla presa e va a benzina: lo dice il nome. Restano fuori quelle che esistono anche a gasolio (Mercedes, Volvo D6). */
     fun petrolPlugIn(make: String, model: String): Boolean =
-        !plain(make).startsWith("mercedes") && plain(model).let { PLUG.containsMatchIn(it) && !DIESEL.containsMatchIn(it) }
+        !plain(make).startsWith("mercedes") && PLUG.containsMatchIn(plain(model)) && !DIESEL.containsMatchIn(plain(model))
+    /** Si ricarica dalla presa, per quanto dice il nome: plug-in di ogni carburante ed elettriche che si chiamano cosi'. */
+    fun plugIn(make: String, model: String): Boolean = plain(model).let { PLUG.containsMatchIn(it) || BEV.containsMatchIn(it) } || plain(make) == "tesla"
+    private val BEV = Regex("\\bb?ev\\b|elet?[ckt]tr|500e|recharge|\\be[ -](?!pace|class)[a-z0-9]")
     private val PLUG = Regex("phev|plug|\\bgte\\b|\\bt[68]\\b|\\bem ?i\\b|starship")
     private val DIESEL = Regex("diesel|\\bd[0-9]?\\b|[tc]r?di\\b|hdi\\b")
 

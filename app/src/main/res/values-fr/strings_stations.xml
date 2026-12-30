@@ -33,4 +33,17 @@
     <string name="stations_petrol_98">98</string>
     <string name="stations_sources">Sources des données</string>
     <string name="stations_sources_text">Votre position reste sur le téléphone : l\'application télécharge le fichier national du pays (7,5 Mo au plus, une fois par jour, moins souvent en données mobiles) et calcule les distances ici.\n\nItalie : MIMIT, licence IODL 2.0.\n\nFrance : prix-carburants.gouv.fr, Licence Ouverte 2.0. Les enseignes ne sont pas publiées : l\'adresse est affichée.\n\nEspagne : Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico. Prix en vigueur le jour indiqué.\n\nLa France et l\'Espagne ne précisent pas si la pompe est en libre-service. Le jour de chaque prix est sur la carte. Les données sont choisies et triées par l\'application ; les ministères n\'y sont pour rien.\n\nL\'Allemagne manque : les conditions de ses données ne permettent pas une carte qui se met à jour toute seule.</string>
+    <string name="chargers_label">Bornes de recharge</string>
+    <string name="chargers_one">Borne de recharge</string>
+    <string name="chargers_free">Gratuit</string>
+    <string name="chargers_kwh">le kWh</string>
+    <string name="chargers_no_price">prix inconnu</string>
+    <string name="chargers_no_type">type inconnu</string>
+    <string name="chargers_customers">réservé aux clients</string>
+    <string name="chargers_waiting">La liste des bornes n\'est pas encore arrivée : nouvel essai bientôt</string>
+    <string name="chargers_empty">Aucune borne à moins de %1$s</string>
+    <string name="chargers_auto">seulement pour électriques et hybrides rechargeables</string>
+    <string name="chargers_always">toujours</string>
+    <string name="chargers_never">jamais</string>
+    <string name="chargers_source">Bornes : © OpenStreetMap contributors, licence ODbL. Saisies par des bénévoles : certaines manquent, le type n\'est pas toujours indiqué et le prix presque jamais. Classées par distance ; celles sans type viennent un peu après. DC est la recharge rapide, AC la plus lente.</string>
 </resources>

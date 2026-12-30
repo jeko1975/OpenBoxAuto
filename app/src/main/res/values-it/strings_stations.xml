@@ -33,4 +33,17 @@
     <string name="stations_petrol_98">98</string>
     <string name="stations_sources">Fonti dei dati</string>
     <string name="stations_sources_text">La posizione resta sul telefono: si scarica il file nazionale del paese (al massimo 7,5 MB, una volta al giorno, più di rado su rete mobile) e le distanze si calcolano qui.\n\nItalia: MIMIT, licenza IODL 2.0.\n\nFrancia: prix-carburants.gouv.fr, Licence Ouverte 2.0. Non pubblica le insegne: si vede l\'indirizzo.\n\nSpagna: Origen de los datos: Ministerio para la Transición Ecológica y el Reto Demográfico. Prezzi in vigore nel giorno indicato.\n\nFrancia e Spagna non dicono se la pompa è self o servita. Il giorno di ogni prezzo è sulla scheda. I dati sono scelti e ordinati dall\'app; i ministeri non c\'entrano.\n\nManca la Germania: le condizioni dei suoi dati non permettono una scheda che si aggiorna da sola.</string>
+    <string name="chargers_label">Colonnine</string>
+    <string name="chargers_one">Colonnina</string>
+    <string name="chargers_free">Gratis</string>
+    <string name="chargers_kwh">al kWh</string>
+    <string name="chargers_no_price">prezzo non noto</string>
+    <string name="chargers_no_type">tipo non noto</string>
+    <string name="chargers_customers">per i clienti</string>
+    <string name="chargers_waiting">L\'elenco delle colonnine non è ancora arrivato: riprovo fra poco</string>
+    <string name="chargers_empty">Nessuna colonnina entro %1$s</string>
+    <string name="chargers_auto">solo con elettriche e plug-in</string>
+    <string name="chargers_always">sempre</string>
+    <string name="chargers_never">mai</string>
+    <string name="chargers_source">Colonnine: © OpenStreetMap contributors, licenza ODbL. Le scrivono dei volontari: alcune mancano, il tipo spesso non c\'è e il prezzo quasi mai. Sono in ordine di distanza; quelle senza tipo vengono un po\' dopo. DC è la ricarica veloce, AC quella più lenta.</string>
 </resources>
