@@ -25,4 +25,10 @@ class ManifestJobsTest {
         assertEquals(emptySet<String>(), jobs - declared)
         assertTrue("setPersisted", "android.permission.RECEIVE_BOOT_COMPLETED" in manifest)
     }
+
+    /** Chi riceve un broadcast ha 10 secondi: accoppiare e avviare il servizio ne prende di piu' (ANR del 30/12/2026). */
+    @Test fun `l'accoppiamento non trattiene il broadcast`() {
+        val adb = File(src, "java/dev/openboxauto/adb").listFiles()!!.filter { "goAsync()" in it.readText() }
+        assertEquals(emptyList<File>(), adb)
+    }
 }

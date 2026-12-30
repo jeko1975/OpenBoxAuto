@@ -177,6 +177,10 @@
         <receiver
             android:name=".adb.PairingReceiver"
             android:exported="false" />
+        <service
+            android:name=".adb.PairJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Adattatore OBD e valori della scheda OBD. -->
         <activity

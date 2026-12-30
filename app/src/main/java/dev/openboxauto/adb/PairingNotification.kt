@@ -5,9 +5,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.RemoteInput
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.PersistableBundle
 import android.provider.Settings
 import dev.openboxauto.Diag
 import dev.openboxauto.PhoneUi
@@ -25,6 +32,8 @@ object PairingNotification {
     private const val CHANNEL = "adb_pairing"
     private const val ID = 7304
     private const val KEY_CODE = "code"
+    private const val KEY_PORT = "port"
+    private const val JOB_ID = 7305
 
     private fun manager(context: Context): NotificationManager {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -93,19 +102,35 @@ object PairingNotification {
 
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "accoppiamento") }
 
-    /** Accoppia e poi avvia il servizio, aggiornando la notifica a ogni passo. */
-    fun pairAndStart(context: Context, input: String, finish: () -> Unit = {}) {
+    /**
+     * Accoppia e poi avvia il servizio, aggiornando la notifica a ogni passo. Ci vuole anche piu' di mezzo minuto, e a chi
+     * riceve un broadcast Android da' 10 secondi, poi chiude l'app (ANR sul Pixel, 30/12/2026): lo fa [PairJob].
+     */
+    fun pairAndStart(context: Context, input: String) {
         val app = context.applicationContext
         val parsed = parse(input)
         if (parsed == null) {
             show(app, app.getString(R.string.adb_pair_bad_code), input = true)
-            finish()
             return
         }
         show(app, app.getString(R.string.adb_pair_working), input = false)
+        val job = JobInfo.Builder(JOB_ID, ComponentName(app, PairJob::class.java))
+            .setExtras(PersistableBundle().apply { putString(KEY_CODE, parsed.first); putInt(KEY_PORT, parsed.second ?: 0) })
+            // Subito: il codice vale finche' la finestra e' aperta.
+            .apply { if (Build.VERSION.SDK_INT >= 31) setExpedited(true) else setOverrideDeadline(0) }
+            .build()
+        val ok = runCatching { app.getSystemService(JobScheduler::class.java).schedule(job) == JobScheduler.RESULT_SUCCESS }
+            .onFailure { Diag.error("lavoro dell'accoppiamento", it) }.getOrDefault(false)
+        if (!ok) run(app, parsed.first, parsed.second) {}
+    }
+
+    internal fun run(app: Context, job: JobParameters, finish: () -> Unit) =
+        run(app, job.extras.getString(KEY_CODE).orEmpty(), job.extras.getInt(KEY_PORT).takeIf { it > 0 }, finish)
+
+    private fun run(app: Context, code: String, port: Int?, finish: () -> Unit) {
         executor.execute {
             try {
-                ServiceStarter.pair(app, parsed.first, parsed.second)
+                ServiceStarter.pair(app, code, port)
                 show(app, app.getString(R.string.adb_pair_starting), input = false)
                 val ok = ServiceStarter.start(app, "dopo l'accoppiamento")
                 show(app, if (ok) app.getString(R.string.adb_pair_done_text) else ServiceStarter.statusText(),
@@ -127,7 +152,17 @@ object PairingNotification {
 class PairingReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val code = PairingNotification.codeFrom(intent) ?: return
-        val pending = goAsync()
-        PairingNotification.pairAndStart(context, code) { pending.finish() }
+        PairingNotification.pairAndStart(context, code)
     }
+}
+
+/** L'accoppiamento e l'avvio del servizio di [PairingNotification.pairAndStart]: tiene viva l'app finche' non ha finito. */
+class PairJob : JobService() {
+    override fun onStartJob(params: JobParameters): Boolean {
+        PairingNotification.run(applicationContext, params) { jobFinished(params, false) }
+        return true
+    }
+
+    /** Fermato da Android: il lavoro continua finche' l'app e' viva, riprovare con lo stesso codice non serve. */
+    override fun onStopJob(params: JobParameters): Boolean = false
 }

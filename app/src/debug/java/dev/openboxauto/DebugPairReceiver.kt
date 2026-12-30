@@ -11,7 +11,6 @@ import android.content.Intent
  */
 class DebugPairReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val pending = goAsync()
-        dev.openboxauto.adb.PairingNotification.pairAndStart(context, intent.getStringExtra("code").orEmpty()) { pending.finish() }
+        dev.openboxauto.adb.PairingNotification.pairAndStart(context, intent.getStringExtra("code").orEmpty())
     }
 }
