@@ -55,7 +55,9 @@ indipendente.
 
 **Se OpenBoxAuto sparisce da Android Auto**: scollega e ricollega l'auto; guarda che sia spuntata nell'elenco delle app delle
 impostazioni di Android Auto; spegni e riaccendi *Origini sconosciute*; termina Android Auto dalle impostazioni del telefono e
-ricollega. Se non torna: OpenBoxAuto → Diagnosi → **Provenienza dal Play Store**. Non disinstallare l'app: si perdono le impostazioni. Puo' succedere anche con tutto a posto: per
+ricollega. Se non torna: OpenBoxAuto → Diagnosi → **Provenienza dal Play Store**, che pero' **non sempre basta**: su un Pixel 7 con un'auto vera
+(30/12/2026) Android Auto ha chiesto al Play Store se l'app era dell'account e l'ha nascosta lo stesso («app owners empty», «Package DENIED»
+nel registro). Col DHU quel controllo non c'e'. Non disinstallare l'app: si perdono le impostazioni. Puo' succedere anche con tutto a posto: per
 [Google](https://developer.android.com/training/cars/testing#unknown-sources) *Origini sconosciute* non vale per le app fatte con
 la libreria per auto, come questa, che dovrebbero arrivare dal Play Store.
 
@@ -87,7 +89,7 @@ Se non accetti, non usare le funzioni OBD. Queste condizioni si aggiungono alle 
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4, della 0.35.5, della 0.35.6, della 0.36.0, della 0.37.0, della 0.38.0, della 0.38.1, della 0.38.2, della 0.38.3 e della 0.39.0 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4, della 0.35.5, della 0.35.6, della 0.36.0, della 0.37.0, della 0.38.0, della 0.38.1, della 0.38.2, della 0.38.3, della 0.39.0 e della 0.40.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -1677,13 +1679,13 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         - Chiavi: `stations_order`, `stations_radius`. Prove: `DebugObdActivity --es at 45.46,9.19`
           (posizione inventata), `--ez stations_card true`, `--es stations_order distance`,
           `--ei stations_radius 20`. Test: `FuelStationsTest`.
-        - **Colonnine di OpenStreetMap** (30/12/2026; `obd/Chargers.kt`, elenchi in `data/chargers/`, `ChargersTest`): con una plug-in
+        - **Colonnine di OpenStreetMap** (0.40.0; `obd/Chargers.kt`, elenchi in `data/chargers/`, `ChargersTest`): con una plug-in
           nel garage la scheda ha benzina e colonnine, con un'elettrica solo le colonnine; il menu le accende sempre o mai. Gli
           elenchi di Italia, Francia e Spagna li fa `tools/chargers.py` e GitHub li rifa' il 3 di ogni mese (`chargers.yml`); il
           telefono scarica quello del paese una volta alla settimana in Wi-Fi e la posizione non esce. AC o DC, potenza e prezzo al
           kWh solo se OSM li dice: in Italia il tipo c'e' per 1.655 posti su 7.296, il prezzo per 86. Ordine: distanza, con 2 km in
           piu' a chi non dice il tipo; prezzo spento dopo un anno. Prezzi completi solo dalla piattaforma del GSE, per ora non aperta.
-          Viste sul Realme con posizioni inventate (Italia e Francia), tocco e menu compresi; non sul DHU ne' in auto.
+          Viste sul Realme con posizioni inventate (Italia e Francia), tocco e menu compresi, e col Pixel sul DHU; non in auto.
         - Provato il 23/12 sul DHU col Pixel 7, dati veri e posizione inventata: elenco per prezzo e
           per distanza (gli stessi distributori calcolati a parte sugli stessi file), prezzo
           vecchio, menu, i messaggi senza carburante, con un carburante senza prezzi, fuori
@@ -2582,7 +2584,8 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           scartata («not available for category=NAVIGATION»), col DHU mai. In auto partiva solo perche' riaperta da sola come ultimo
           navigatore usato (sul DHU); al viaggio dopo l'ultimo era un altro, e nell'elenco non c'era. Quindi vederla sul DHU non dice
           niente sull'auto.
-        - **Non provato**: in auto, se la provenienza basta. Si guarda nell'elenco delle app, non se parte da sola.
+        - **In auto non basta** (30/12/2026, Pixel 7, con provenienza Play): Android Auto chiede al Play Store di chi e' l'app, vedi «Se OpenBoxAuto
+          sparisce». Per Google serve un'installazione vera dal Play Store, anche dal canale di test interno.
       - **Provenienza dal Play Store, senza PC** (`InstallSourceUi.kt`, `service/Reinstall.kt`, `strings_install.xml`): pulsante in
         Diagnosi e nel passo Android Auto della configurazione guidata. L'app si reinstalla da sola, stessa versione, dallo stesso
         APK, dichiarando `com.android.vending`; si chiude, si riapre e dice com'e' andata. Le impostazioni restano.
