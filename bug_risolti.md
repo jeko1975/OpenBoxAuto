@@ -1,5 +1,12 @@
 # Bug risolti
 
+## 2026-12-30 — Distributori: niente prezzi con una plug-in scollegata (commit 1dd7123)
+
+- **Sintomo**: con una Geely EM-i nel garage e il carburante su «Come dice l'auto», la scheda diceva «Manca il carburante dell'auto».
+- **Causa**: senza adattatore collegato, o se l'auto non da' il PID 51, nessuno dice il carburante.
+- **Correzione**: le ibride plug-in riconosciute dal nome (`Ev.petrolPlugIn`) valgono benzina; restano fuori quelle che esistono anche a
+  gasolio (Mercedes, Volvo D6). Scelta nel garage e risposta dell'auto valgono sempre prima.
+
 ## 2026-12-30 — OBD: errori trovati con le risposte registrate su auto vere (commit d3f662e)
 
 Trovati facendo leggere al nostro codice le risposte raccolte da OBDb su 553 modelli; stesse correzioni in OpenCarScan. Non provati in auto.
