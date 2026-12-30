@@ -46,4 +46,7 @@
     <string name="chargers_always">always</string>
     <string name="chargers_never">never</string>
     <string name="chargers_source">Charging stations: © OpenStreetMap contributors, ODbL licence. Written by volunteers: some are missing, the type is often not stated and the price almost never. Sorted by distance; those without a type come a little later. DC is fast charging, AC the slower one.</string>
+    <string name="chargers_list">list price</string>
+    <string name="chargers_list_source">operators\' price lists</string>
+    <string name="chargers_list_text">Prices with ~ are list prices, Italy only: what the operator publishes on its site, or what you pay with the Enel On Your Way app for operators that don\'t publish one. VAT included, without a subscription, read every day. They can change from one station to another: the one that counts is the one shown before you start charging.</string>
 </resources>

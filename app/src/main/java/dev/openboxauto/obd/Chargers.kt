@@ -25,6 +25,8 @@ data class Charger(
     val price: Double?,
     /** Quando la scheda e' stata controllata o modificata: il prezzo e' di allora o di prima. */
     val day: LocalDate?, val points: Int, val customers: Boolean,
+    /** Il listino del gestore, quando si riconosce. */
+    val list: ListPrice? = null,
 ) {
     fun km(lat: Double, lon: Double): Double = FuelStation(this.lat, this.lon, "", false, emptyList()).km(lat, lon)
 }
@@ -80,6 +82,9 @@ object Chargers {
     private const val BASE = "https://raw.githubusercontent.com/${UpdateCheck.REPO}/main/data/chargers/"
     private const val HOUR_MS = 3_600_000L
     private const val REFRESH_MS = 7 * 24 * HOUR_MS
+    /** Il listino dei gestori: pochi KB, si scarica ogni giorno su qualsiasi rete. Solo l'Italia. */
+    private const val PRICES = "prices_IT"
+    private const val PRICES_MS = 24 * HOUR_MS
     private const val POSITION_MS = HOUR_MS
     private const val MAX_BYTES = 8 * 1024 * 1024
     private const val AROUND_KM = 60.0
@@ -105,7 +110,7 @@ object Chargers {
     enum class Status { OFF, OK, NO_PERMISSION, NO_POSITION, OUTSIDE, WAITING, EMPTY }
     data class Result(val status: Status, val stops: List<ChargerStop> = emptyList())
 
-    private data class Ask(val country: FuelCountry, val file: Long, val lat: Double, val lon: Double, val radius: Int) {
+    private data class Ask(val country: FuelCountry, val file: Long, val prices: Long, val lat: Double, val lon: Double, val radius: Int) {
         fun same(o: Ask?) = o != null && copy(lat = o.lat, lon = o.lon) == o && moved(o.lat, o.lon) < SAME_KM
         fun moved(la: Double, lo: Double) = FuelStation(la, lo, "", false, emptyList()).km(lat, lon)
     }
@@ -122,6 +127,7 @@ object Chargers {
     private var around: Around? = null
 
     private fun file(context: Context, c: FuelCountry) = File(context.noBackupFilesDir, "chargers_${c.name}.tsv")
+    private fun prices(context: Context) = File(context.noBackupFilesDir, "chargers_$PRICES.tsv")
 
     /** Dalla scheda visibile, ogni secondo: l'ultima risposta, subito; se la domanda e' cambiata la ricalcola a parte e chiama [changed]. */
     fun get(context: Context, changed: () -> Unit): Result {
@@ -132,16 +138,20 @@ object Chargers {
         val f = file(context, country)
         refreshIfDue(context, country, f)
         if (!f.exists()) return Result(Status.WAITING)
-        val ask = Ask(country, f.lastModified(), pos.first, pos.second, FuelStops.radius(context))
+        val ask = Ask(country, f.lastModified(), if (country == FuelCountry.IT) prices(context).lastModified() else 0L, pos.first, pos.second, FuelStops.radius(context))
         if (ask.same(asked)) return answer
         if (!busy) {
             busy = true
+            val listed = prices(context)
             worker.execute {
                 val r = runCatching {
-                    val near = around?.takeIf { it.ask.country == country && it.ask.file == ask.file && ask.moved(it.ask.lat, it.ask.lon) < MOVED_KM }
-                        ?: Around(ask, f.bufferedReader().useLines { ChargerList.parse(it, country.name, ask.lat, ask.lon, AROUND_KM) } ?: throw IOException("elenco non riconosciuto")).also {
+                    val near = around?.takeIf { it.ask.country == country && it.ask.file == ask.file && it.ask.prices == ask.prices && ask.moved(it.ask.lat, it.ask.lon) < MOVED_KM }
+                        ?: Around(ask, f.bufferedReader().useLines { ChargerList.parse(it, country.name, ask.lat, ask.lon, AROUND_KM) } ?: throw IOException("elenco non riconosciuto")).let { a ->
+                            val p = if (ask.prices == 0L) null else listed.bufferedReader().useLines { ChargerPrices.parse(it, LocalDate.now()) }
+                            if (p == null) a else Around(ask, a.all.map { it.copy(list = p.of(it)) })
+                        }.also {
                             around = it
-                            Diag.log("Colonnine: ${it.all.size} nei dintorni")
+                            Diag.log("Colonnine: ${it.all.size} nei dintorni, ${it.all.count { c -> c.list != null }} col listino")
                         }
                     ChargerList.nearest(near.all, ask.lat, ask.lon, ask.radius.toDouble(), FuelStops.MAX)
                         .let { Result(if (it.isEmpty()) Status.EMPTY else Status.OK, it) }
@@ -156,7 +166,7 @@ object Chargers {
     private var nextCheck = 0L
     private var checked: FuelCountry? = null
 
-    /** Una volta alla settimana e in Wi-Fi; se l'elenco manca, subito e su qualsiasi rete. Dopo un errore si riprova dopo un'ora. */
+    /** L'elenco una volta alla settimana e in Wi-Fi, il listino ogni giorno; cio' che manca, subito e su qualsiasi rete. Dopo un errore si riprova dopo un'ora. */
     private fun refreshIfDue(context: Context, c: FuelCountry, f: File) {
         val up = SystemClock.elapsedRealtime()
         if (downloading || up < nextCheck && c == checked) return
@@ -165,27 +175,36 @@ object Chargers {
         val net = context.getSystemService(ConnectivityManager::class.java)
         if (net.activeNetwork == null) return
         val now = System.currentTimeMillis()
-        val next = prefs(context).getLong(KEY_NEXT + c.name, 0L)
-        if (now < next && next - now <= if (f.exists()) REFRESH_MS else HOUR_MS) return // oltre: orologio spostato, o copia sparita
-        if (f.exists() && net.isActiveNetworkMetered) return
+        fun due(name: String, f: File, every: Long): Boolean {
+            val next = prefs(context).getLong(KEY_NEXT + name, 0L)
+            return now >= next || next - now > if (f.exists()) every else HOUR_MS // oltre: orologio spostato, o copia sparita
+        }
+        val p = prices(context)
+        val list = due(c.name, f, REFRESH_MS) && !(f.exists() && net.isActiveNetworkMetered)
+        val listed = c == FuelCountry.IT && due(PRICES, p, PRICES_MS)
+        if (!list && !listed) return
         downloading = true
         val app = context.applicationContext
         Thread({
-            val ok = try {
-                Diag.log("Colonnine ${c.name}: ${download(c, f)} da OpenStreetMap")
-                true
-            } catch (e: Exception) {
-                Diag.log("Colonnine ${c.name}: elenco non scaricato (${e.javaClass.simpleName}: ${e.message})")
-                false
+            fun load(name: String, f: File, every: Long, good: (Sequence<String>) -> Boolean) {
+                val ok = try {
+                    Diag.log("Colonnine $name: ${download(name, f, good)} byte")
+                    true
+                } catch (e: Exception) {
+                    Diag.log("Colonnine $name: non scaricato (${e.javaClass.simpleName}: ${e.message})")
+                    false
+                }
+                prefs(app).edit().putLong(KEY_NEXT + name, System.currentTimeMillis() + if (ok) every else HOUR_MS).apply()
             }
-            prefs(app).edit().putLong(KEY_NEXT + c.name, System.currentTimeMillis() + if (ok) REFRESH_MS else HOUR_MS).apply()
+            if (list) load(c.name, f, REFRESH_MS) { !ChargerList.parse(it, c.name).isNullOrEmpty() }
+            if (listed) load(PRICES, p, PRICES_MS) { ChargerPrices.parse(it, LocalDate.now()) != null }
             downloading = false
         }, "ColonnineRete").apply { isDaemon = true }.start()
     }
 
-    /** Scarica, controlla e solo dopo sostituisce il file di prima. Bloccante. */
-    private fun download(c: FuelCountry, f: File): Int {
-        val h = URL("$BASE${c.name}.tsv").openConnection() as HttpURLConnection
+    /** Scarica, controlla e solo dopo sostituisce il file di prima; quanti byte. Bloccante. */
+    private fun download(name: String, f: File, good: (Sequence<String>) -> Boolean): Int {
+        val h = URL("$BASE$name.tsv").openConnection() as HttpURLConnection
         val bytes = try {
             h.connectTimeout = 15_000
             h.readTimeout = 30_000
@@ -205,11 +224,10 @@ object Chargers {
         } finally {
             h.disconnect()
         }
-        val list = ChargerList.parse(bytes.inputStream().bufferedReader().lineSequence(), c.name)
-        if (list.isNullOrEmpty()) throw IOException("file non riconosciuto")
+        if (!good(bytes.inputStream().bufferedReader().lineSequence())) throw IOException("file non riconosciuto")
         val tmp = File(f.path + ".tmp")
         tmp.writeBytes(bytes)
         if (!tmp.renameTo(f)) throw IOException("file non salvato")
-        return list.size
+        return bytes.size
     }
 }

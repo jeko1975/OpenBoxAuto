@@ -699,7 +699,7 @@ object CardSettings {
                     }
                     3 -> choose(R.string.chargers_label, shows, show) { power.setShow(a, dev.openboxauto.obd.Chargers.Show.entries[it]) }
                     4 -> AlertDialog.Builder(a).setTitle(R.string.stations_sources)
-                        .setMessage(a.getString(R.string.stations_sources_text) + "\n\n" + a.getString(R.string.chargers_source))
+                        .setMessage(a.getString(R.string.stations_sources_text) + "\n\n" + a.getString(R.string.chargers_source) + "\n\n" + a.getString(R.string.chargers_list_text))
                         .setPositiveButton(android.R.string.ok, null).show()
                     5 -> dev.openboxauto.car.FuelStopsCard.openGarage(a)
                 }

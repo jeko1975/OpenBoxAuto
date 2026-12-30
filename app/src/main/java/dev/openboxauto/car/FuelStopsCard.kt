@@ -130,7 +130,7 @@ class FuelStopsCard(
         status.text = listOfNotNull(listOfNotNull(r.type?.label, activity.getString(R.string.chargers_label).takeIf { charge }).joinToString(" + "), activity.getString(R.string.stations_within, radius),
             stale?.let { activity.getString(R.string.stations_data_of, FuelPrefs.shortDay(it)) }).joinToString(" · ")
         source.text = (listOfNotNull(r.country) + r.stops.map { it.station.country }).distinct().filter { it != FuelCountry.IT && r.type != null }.map { it.source }
-            .plus(listOfNotNull(OSM.takeIf { power.stops.isNotEmpty() })).joinToString()
+            .plus(listOfNotNull(OSM.takeIf { power.stops.isNotEmpty() }, activity.getString(R.string.chargers_list_source).takeIf { power.stops.any { listed(it.charger) != null } })).joinToString()
         source.visibility = if (source.text.isEmpty()) View.GONE else View.VISIBLE
         status.setTextColor(if (stale != null) FuelView.AMBER else ObdUi.OFF)
         if (ok) list.set(stops, power.stops)
@@ -162,8 +162,21 @@ class FuelStopsCard(
         /** "DC 150 kW · AC 22 kW": che ricarica e', per quanto dice OpenStreetMap. */
         fun kind(c: dev.openboxauto.obd.Charger): String {
             fun one(name: String, kw: Double?) = kw?.let { if (it > 0) "$name ${String.format(Locale.getDefault(), if (it % 1 == 0.0) "%.0f" else "%.1f", it)} kW" else name }
-            return listOfNotNull(one("DC", c.dc), one("AC", c.ac)).joinToString(" · ").ifEmpty { tr(R.string.chargers_no_type) }
+            // In grande c'e' il prezzo dell'alternata: quello della continua, se e' un altro, sta qui.
+            val fast = listed(c)?.takeIf { it.ac != null && it.dc != null && it.dc != it.ac }?.let { " " + about(it.dc!!) }.orEmpty()
+            return listOfNotNull(one("DC", c.dc)?.plus(fast), one("AC", c.ac)).joinToString(" · ").ifEmpty { tr(R.string.chargers_no_type) }
         }
+
+        /** Oltre un anno il prezzo di una ricarica e' quasi di sicuro cambiato. */
+        private const val PRICE_DAYS = 365L
+
+        /** Il prezzo di OpenStreetMap e' troppo vecchio per fidarsi. */
+        fun old(c: dev.openboxauto.obd.Charger) = c.day?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) > PRICE_DAYS } ?: true
+
+        /** Il listino del gestore, se vale lui: quello scritto per quella colonnina passa davanti finche' e' recente, o se e' gratis. */
+        fun listed(c: dev.openboxauto.obd.Charger) = c.list?.takeIf { c.price == null || c.price > 0 && old(c) }
+
+        fun about(v: Double) = "~" + FuelPrefs.money(v, true, 2)
 
         fun openGarage(a: Activity) = a.startActivity(Garage.current(a)
             ?.let { Intent(a, GarageCarActivity::class.java).putExtra(GarageCarActivity.EXTRA_CAR, it.id) }
@@ -202,7 +215,7 @@ class FuelStopsCard(
  * L'elenco: prezzo in grande, insegna, self o servito e giorno del prezzo, distanza. Da 3 a 5
  * righe secondo l'altezza. Il giorno di un prezzo vecchio e' in ambra, con quanti giorni ha, e il
  * prezzo e' spento: puo' non valere piu'. Le colonnine stanno sotto i distributori, con un fulmine al posto del prezzo se
- * OpenStreetMap non lo dice.
+ * non lo dicono ne' OpenStreetMap ne' il listino del gestore; quello di listino ha una «~» davanti.
  */
 @SuppressLint("ViewConstructor")
 class FuelStopsView(context: Context, private val onPick: (Double, Double) -> Unit) : View(context) {
@@ -341,7 +354,7 @@ class FuelStopsView(context: Context, private val onPick: (Double, Double) -> Un
             if (many + i > 0) { fill.color = 0x14FFFFFF; c.drawRect(0f, y, w, y + 1 * d, fill) }
             val price = price(s)
             if (price == null) bolt(c, min(priceW, big * 1.2f) / 2, mid, big * 1.15f)
-            else line(c, price, 0f, mid + big * 0.35f, big, priceW + 1, if (old(s)) ObdUi.OFF else CHARGE, Typeface.DEFAULT_BOLD)
+            else line(c, price, 0f, mid + big * 0.35f, big, priceW + 1, if (FuelStopsCard.listed(s.charger) == null && FuelStopsCard.old(s.charger)) ObdUi.OFF else CHARGE, Typeface.DEFAULT_BOLD)
             stroke.color = 0x88FFFFFF.toInt()
             stroke.strokeWidth = max(1.8f * d, ah * 0.16f)
             path.reset()
@@ -355,16 +368,13 @@ class FuelStopsView(context: Context, private val onPick: (Double, Double) -> Un
         }
     }
 
-    private fun price(s: ChargerStop): String? = s.charger.price?.let { if (it == 0.0) tr(R.string.chargers_free) else FuelPrefs.money(it, true, 2) }
+    private fun price(s: ChargerStop): String? = FuelStopsCard.listed(s.charger)?.let { FuelStopsCard.about(it.main) } ?: s.charger.price?.let { if (it == 0.0) tr(R.string.chargers_free) else FuelPrefs.money(it, true, 2) }
 
-    /** Prezzo scritto da tanto: si vede spento, col mese e l'anno. */
-    private fun old(s: ChargerStop) = s.charger.day?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) > PRICE_DAYS } ?: true
-
-    /** Tipo e potenza, poi com'e' il prezzo: di quando e', o che non si sa. */
+    /** Tipo e potenza, poi com'e' il prezzo: di listino, di quando e' (se e' vecchio si vede spento), o che non si sa. */
     private fun told(s: ChargerStop): String {
         val c = s.charger
         val since = c.day?.let { String.format(Locale.ROOT, "%02d/%d", it.monthValue, it.year) }
-        val price = if (c.price == null) listOf(tr(R.string.chargers_no_price)) else listOfNotNull(tr(R.string.chargers_kwh).takeIf { c.price > 0 }, since)
+        val price = if (FuelStopsCard.listed(c) != null) listOf(tr(R.string.chargers_list)) else if (c.price == null) listOf(tr(R.string.chargers_no_price)) else listOfNotNull(tr(R.string.chargers_kwh).takeIf { c.price > 0 }, since)
         return (listOf(FuelStopsCard.kind(c)) + price + listOfNotNull(tr(R.string.chargers_customers).takeIf { c.customers })).joinToString(" · ")
     }
 
@@ -406,8 +416,6 @@ class FuelStopsView(context: Context, private val onPick: (Double, Double) -> Un
     private companion object {
         /** Verde delle colonnine: distinto dall'albicocca dei distributori. */
         const val CHARGE = 0xFF8CE99A.toInt()
-        /** Oltre un anno il prezzo di una ricarica e' quasi di sicuro cambiato. */
-        const val PRICE_DAYS = 365L
         const val MIN_ROWS = 3
         const val MAX_ROWS = 8
         const val EASY_ROW = 44

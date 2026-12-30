@@ -46,4 +46,7 @@
     <string name="chargers_always">immer</string>
     <string name="chargers_never">nie</string>
     <string name="chargers_source">Ladesäulen: © OpenStreetMap contributors, ODbL-Lizenz. Von Freiwilligen eingetragen: Manche fehlen, der Typ ist oft nicht angegeben und der Preis fast nie. Nach Entfernung sortiert; die ohne Typ kommen etwas später. DC ist Schnellladen, AC das langsamere.</string>
+    <string name="chargers_list">Listenpreis</string>
+    <string name="chargers_list_source">Preislisten der Betreiber</string>
+    <string name="chargers_list_text">Preise mit ~ sind Listenpreise, nur in Italien: die der Betreiber auf seiner Website veröffentlicht, oder die der App Enel On Your Way für Betreiber ohne eigene Preisliste. Inklusive MwSt., ohne Abo, täglich gelesen. Sie können je nach Säule abweichen: Es gilt der Preis, der vor dem Laden angezeigt wird.</string>
 </resources>

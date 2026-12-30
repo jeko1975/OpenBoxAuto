@@ -50,4 +50,31 @@ class ChargersTest {
         for ((make, model) in listOf("Opel" to "Crossland X", "Jaguar" to "E-Pace", "Mercedes-Benz" to "E-Class", "Toyota" to "Yaris Hybrid", "Volkswagen" to "Golf"))
             assertFalse(model, Ev.plugIn(make, model))
     }
+
+    @Test fun listini() {
+        val file = """
+            #chargerprices	1	IT	2026-12-30
+            #read	https://a	2026-12-30
+            neogy|alperia	Neogy	46.5,10.4,47.1,12	0.45	0.55	2026-12-30		https://n
+            neogy|alperia	Neogy		0.67	0.79;100:0.98	2026-12-30		https://n
+            enel|ewiva	Enel		0.73	0.79;100:0.82	2026-12-01		https://e
+            a2a	A2A		0.73		2026-12-01	Enel On Your Way	https://e
+            rotta	x	1,2	a	b	c	d	e
+        """.trimIndent()
+        val today = java.time.LocalDate.of(2026, 12, 31)
+        assertNull(ChargerPrices.parse("<html>".lineSequence(), today))
+        val p = ChargerPrices.parse(file.lineSequence(), today)!!
+        fun of(name: String, ac: Double?, dc: Double?, lat: Double = 45.0, lon: Double = 11.0) = p.of(Charger(lat, lon, name, ac, dc, null, null, 0, false))
+        assertEquals(0.73 to null, of("Enel X Way", null, null)!!.let { it.ac to it.dc }) // tipo non detto: alternata
+        assertEquals(0.73 to 0.79, of("ENEL", 22.0, 50.0)!!.let { it.ac to it.dc })
+        assertEquals(null to 0.82, of("Ewiva", null, 300.0)!!.let { it.ac to it.dc })
+        assertEquals(0.82, of("Ewiva", null, 100.0)!!.main, 0.0)
+        assertNull(of("Enelbar", 22.0, null))
+        assertNull(of("", 22.0, null))
+        assertEquals("Enel On Your Way", of("a2a", 22.0, null)!!.app)
+        assertNull(of("A2A", null, 50.0)) // la continua non e' nel listino
+        assertEquals(0.45, of("Alperia AG", 22.0, null, 46.6)!!.main, 0.0)
+        assertEquals(0.67, of("Neogy", 22.0, null)!!.main, 0.0)
+        assertNull(ChargerPrices.parse(file.lineSequence(), today.plusDays(90))!!.of(Charger(45.0, 11.0, "Enel", 22.0, null, null, null, 0, false)))
+    }
 }

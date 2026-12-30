@@ -12,4 +12,14 @@ The data is incomplete and may be out of date: few stations have a price, and in
 The date of the OpenStreetMap data is in the first line of each file, the format in the header of the script. To correct
 a station, edit it on [openstreetmap.org](https://www.openstreetmap.org/): it arrives here at the next update.
 
+## List prices
+
+`prices_IT.tsv` is a separate file, not made from OpenStreetMap: the pay-per-use prices per kWh (VAT included, no
+subscription) that the operators publish on their own sites, read every day by
+[`tools/charger_prices.py`](../../tools/charger_prices.py). Each row says where it comes from. For operators that don't
+publish a price it is the one paid with the Enel On Your Way app. They are indicative: the price shown before charging is
+the one that counts. This project is not affiliated with those operators.
+
+---
+
 Phones never query Overpass: the script asks once per country, and a GitHub workflow runs it once a month.

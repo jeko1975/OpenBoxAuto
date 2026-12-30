@@ -1,0 +1,33 @@
+#chargerprices	1	IT	2026-12-30
+#read	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf	2026-12-30
+#read	https://eniplenitude.com/mobilita-elettrica/tariffe-ricarica-auto-elettrica	2026-12-30
+#read	https://www.neogy.it/rete-di-ricarica/direct-payment.html	2026-12-30
+#read	https://electripglobal.com/colonnine-ricarica/milano	2026-12-30
+#read	https://powy.energy/en/charge-your-ev/costi-di-ricarica/	2026-12-30
+plenitude|eni|be charge|becharge	Plenitude		0.65	0.85;75:0.9	2026-12-30		https://eniplenitude.com/mobilita-elettrica/tariffe-ricarica-auto-elettrica
+neogy|alperia|dolomiti energia	Neogy	46.22,11.14,46.4,11.4;46.4,11.1,46.53,11.6;46.53,10.38,47.1,12	0.45	0.55	2026-12-30		https://www.neogy.it/rete-di-ricarica/direct-payment.html
+neogy|alperia|dolomiti energia	Neogy		0.67	0.79;100:0.98	2026-12-30		https://www.neogy.it/rete-di-ricarica/direct-payment.html
+electrip	Electrip		0.6	0.65;100:0.75	2026-12-30		https://electripglobal.com/colonnine-ricarica/milano
+powy	Powy		0.72	0.88;61:0.92;150:0.97	2026-12-30		https://powy.energy/en/charge-your-ev/costi-di-ricarica/
+enel|enelx|ewiva	Enel		0.73	0.79;100:0.82	2026-12-01		https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+a2a	A2A		0.73	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+acea	ACEA		0.73	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+magis|agsm	Magis		0.78	0.85;100:0.85	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+allego	Allego		0.73	0.83;100:0.85	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+atlante	Atlante		0.73	0.82;100:0.88	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+chargepoint|charge point	Charge Point		0.73	0.8;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+duferco	Duferco		0.8	0.83;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+e.on|eon	E.ON		0.73	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+electra	Electra		0.83	0.83;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+emobitaly	EMOBITALY		0.78	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+free to x|free2x|freeto	Free2X		0.73	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+go electric|goelectric	Go Electric Stations		0.82	0.89;100:0.98	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+hera	Hera		0.75	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+ionity	Ionity		0.73	0.85;100:0.85	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+iplanet|ip planet	Iplanet		0.73	0.83;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+on charge|oncharge	On Charge		0.73	0.85;100:0.98	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+repower	REPOWER		0.73	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+r-ev	R-ev		0.73	0.79;100:0.89	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+route220|route 220|evway	Route220		0.73	0.8;100:0.85	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+uattzy	Uattzy		0.73	0.79;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf
+viafast	Viafast		0.83	0.83;100:0.83	2026-12-01	Enel On Your Way	https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf

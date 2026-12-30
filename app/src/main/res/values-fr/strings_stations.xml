@@ -46,4 +46,7 @@
     <string name="chargers_always">toujours</string>
     <string name="chargers_never">jamais</string>
     <string name="chargers_source">Bornes : © OpenStreetMap contributors, licence ODbL. Saisies par des bénévoles : certaines manquent, le type n\'est pas toujours indiqué et le prix presque jamais. Classées par distance ; celles sans type viennent un peu après. DC est la recharge rapide, AC la plus lente.</string>
+    <string name="chargers_list">tarif affiché</string>
+    <string name="chargers_list_source">tarifs des opérateurs</string>
+    <string name="chargers_list_text">Les prix avec ~ sont des tarifs publics, en Italie seulement : ceux que l\'opérateur publie sur son site, ou ceux de l\'appli Enel On Your Way pour les opérateurs qui n\'en publient pas. TVA comprise, sans abonnement, lus chaque jour. Ils peuvent changer d\'une borne à l\'autre : seul compte celui affiché avant la recharge.</string>
 </resources>

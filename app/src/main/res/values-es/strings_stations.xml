@@ -46,4 +46,7 @@
     <string name="chargers_always">siempre</string>
     <string name="chargers_never">nunca</string>
     <string name="chargers_source">Puntos de recarga: © OpenStreetMap contributors, licencia ODbL. Los escriben voluntarios: algunos faltan, el tipo a menudo no consta y el precio casi nunca. Por distancia; los que no indican el tipo van un poco después. DC es la carga rápida, AC la más lenta.</string>
+    <string name="chargers_list">tarifa</string>
+    <string name="chargers_list_source">tarifas de los operadores</string>
+    <string name="chargers_list_text">Los precios con ~ son de tarifa, solo en Italia: los que el operador publica en su web, o los de la app Enel On Your Way para los operadores que no los publican. IVA incluido, sin suscripción, leídos cada día. Pueden cambiar de un punto a otro: vale el que ves antes de cargar.</string>
 </resources>

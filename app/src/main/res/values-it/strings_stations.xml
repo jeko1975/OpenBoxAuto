@@ -46,4 +46,7 @@
     <string name="chargers_always">sempre</string>
     <string name="chargers_never">mai</string>
     <string name="chargers_source">Colonnine: © OpenStreetMap contributors, licenza ODbL. Le scrivono dei volontari: alcune mancano, il tipo spesso non c\'è e il prezzo quasi mai. Sono in ordine di distanza; quelle senza tipo vengono un po\' dopo. DC è la ricarica veloce, AC quella più lenta.</string>
+    <string name="chargers_list">listino</string>
+    <string name="chargers_list_source">listini dei gestori</string>
+    <string name="chargers_list_text">I prezzi con ~ sono di listino, solo in Italia: quelli che il gestore pubblica sul suo sito, o quelli con l\'app Enel On Your Way per i gestori che non li pubblicano. IVA compresa, senza abbonamento, letti ogni giorno. Possono cambiare da una colonnina all\'altra: vale quello che vedi prima di ricaricare.</string>
 </resources>
