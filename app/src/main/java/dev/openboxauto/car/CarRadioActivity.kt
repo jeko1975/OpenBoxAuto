@@ -119,7 +119,7 @@ open class CarRadioActivity : Activity() {
             isFocusableInTouchMode = true // la tastiera non si apre da sola
             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob -> if (r - l != or_ - ol || b - t != ob - ot) post { build() } }
         }
-        setContentView(root)
+        setContentView(if (phone) dev.openboxauto.PhoneUi.betweenBars(root) else root)
         if (!phone) CarTheme.applyNight(root)
         tab = if (RadioPrefs.favorites(this).isEmpty()) POPULAR else FAVORITES
     }

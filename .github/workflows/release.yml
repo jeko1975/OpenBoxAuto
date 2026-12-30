@@ -14,6 +14,8 @@
 # Prova senza pubblicare: Actions → Release → Run workflow (da main). Controlla i secret,
 # compila e firma, e lascia l'APK firmato fra gli artefatti invece di creare la release. Le note
 # che userebbe si leggono nel riepilogo dell'esecuzione.
+#
+# In tutti e due i casi fra gli artefatti c'e' anche il pacchetto .aab firmato per il Play Store.
 name: Release
 
 on:
@@ -93,7 +95,7 @@ jobs:
           OPENBOX_KEYSTORE_PASSWORD: ${{ secrets.OPENBOX_KEYSTORE_PASSWORD }}
           OPENBOX_KEY_ALIAS: ${{ secrets.OPENBOX_KEY_ALIAS }}
           OPENBOX_KEY_PASSWORD: ${{ secrets.OPENBOX_KEY_PASSWORD }}
-        run: gradle assembleRelease --console=plain
+        run: gradle assembleRelease bundleRelease --console=plain
 
       - name: Verifica la firma
         run: |
@@ -111,6 +113,21 @@ jobs:
           mkdir -p out
           cp "$apk" "out/OpenBoxAuto-$VERSION.apk"
           (cd out && sha256sum "OpenBoxAuto-$VERSION.apk" > "OpenBoxAuto-$VERSION.apk.sha256")
+
+      - name: Pacchetto per il Play Store
+        run: |
+          aab=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$aab" | grep -q "jar verified" || { echo "::error title=Pacchetto non firmato::$aab"; exit 1; }
+          mkdir -p play
+          cp "$aab" "play/OpenBoxAuto-$VERSION.aab"
+          (cd play && sha256sum "OpenBoxAuto-$VERSION.aab" > "OpenBoxAuto-$VERSION.aab.sha256")
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenBoxAuto-${{ env.VERSION }}-play
+          path: play/*
+          if-no-files-found: error
+          retention-days: 14
 
       - name: APK firmato di prova (avvio a mano, niente release)
         if: github.ref_type != 'tag'

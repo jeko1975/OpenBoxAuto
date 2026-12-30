@@ -22,6 +22,19 @@ import android.widget.TextView
  */
 object PhoneUi {
 
+    /** Il sistema disegna sotto le barre (Android 15 e successivi): [content] sta fra le barre, la fotocamera e la tastiera. */
+    fun betweenBars(content: android.view.View) = android.widget.FrameLayout(content.context).apply {
+        background = content.background?.constantState?.newDrawable()
+        addView(content, android.widget.FrameLayout.LayoutParams(-1, -1))
+        setOnApplyWindowInsetsListener { v, i ->
+            if (android.os.Build.VERSION.SDK_INT >= 30)
+                i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout() or android.view.WindowInsets.Type.ime())
+                    .let { v.setPadding(it.left, it.top, it.right, it.bottom) }
+            else @Suppress("DEPRECATION") v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom)
+            i
+        }
+    }
+
     const val BG = 0xFF0B0E12.toInt()
     const val SURFACE = 0xFF161B22.toInt()
     const val SURFACE_2 = 0xFF1E242D.toInt()
