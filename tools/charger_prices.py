@@ -84,7 +84,7 @@ def enel(text):
             own = prices
     missing = ENEL_NAMES.keys() - rows.keys()
     if not own or len(missing) > 5:
-        raise ValueError(f"tabella non riconosciuta, mancano {sorted(missing)}")
+        raise ValueError(f"tabella non riconosciuta, mancano {sorted(missing)}; comincia con {text[:900]!r}")
     row = lambda keys, name, p, who: (keys, name, "", {0: p[0]}, {0: p[1], 100: p[2]}, day, who, ENEL)
     return [row("enel|enelx|ewiva", "Enel", own, "")] + [row(k, n, rows[n], ENEL_APP) for n, k in ENEL_NAMES.items() if n in rows]
 
