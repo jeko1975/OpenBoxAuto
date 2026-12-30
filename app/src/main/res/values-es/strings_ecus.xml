@@ -94,7 +94,6 @@
     <string name="cells_summary">%1$d celdas · mínima %2$s V (n.º %3$d) · máxima %4$s V (n.º %5$d) · diferencia %6$d mV</string>
     <string name="cells_note">Una celda muy por debajo de las demás limita toda la batería. En marcha o cargando las diferencias son mayores.</string>
     <string name="trip_energy">Energía eléctrica usada</string>
-    <string name="trip_energy_in">Energía cargada</string>
     <string name="trip_energy_use">Consumo eléctrico</string>
     <string name="cells_axis">Cada barra es la distancia de una celda a la media (%1$s V); escala ±%2$d mV</string>
     <string name="qc_title">Control rápido</string>
@@ -129,4 +128,8 @@
     <string name="qc_tyres_ok">Presiones de los neumáticos normales (de %1$s a %2$s)</string>
     <string name="qc_tyre_low">%1$s baja: %2$s</string>
     <string name="qc_tyre_diff">%1$s: %2$s, menos que la del otro lado</string>
+    <string name="rp_ev">Batería de tracción</string>
+    <string name="rp_ev_before">Salud en la primera lectura</string>
+    <string name="rp_ev_life">Consumo medio desde nueva</string>
+    <string name="rp_ev_note">La salud es la cifra que declara el propio coche: no es una prueba de capacidad y cada fabricante la calcula a su manera. Si vas a comprar el coche, compara también la autonomía a plena carga con la que tenía de nuevo, mira la diferencia entre las celdas con la batería casi vacía y pide los papeles de la garantía de la batería.</string>
 </resources>

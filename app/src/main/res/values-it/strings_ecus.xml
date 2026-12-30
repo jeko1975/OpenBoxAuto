@@ -94,7 +94,6 @@
     <string name="cells_summary">%1$d celle · minima %2$s V (n. %3$d) · massima %4$s V (n. %5$d) · differenza %6$d mV</string>
     <string name="cells_note">Una cella molto sotto le altre limita tutta la batteria. In marcia o in carica le differenze sono più grandi.</string>
     <string name="trip_energy">Energia elettrica usata</string>
-    <string name="trip_energy_in">Energia caricata</string>
     <string name="trip_energy_use">Consumo elettrico</string>
     <string name="cells_axis">Ogni barra è la distanza di una cella dalla media (%1$s V); scala ±%2$d mV</string>
     <string name="qc_title">Controllo rapido</string>
@@ -129,4 +128,8 @@
     <string name="qc_tyres_ok">Pressioni delle gomme normali (da %1$s a %2$s)</string>
     <string name="qc_tyre_low">%1$s bassa: %2$s</string>
     <string name="qc_tyre_diff">%1$s: %2$s, meno di quella dell\'altro lato</string>
+    <string name="rp_ev">Batteria di trazione</string>
+    <string name="rp_ev_before">Salute alla prima lettura</string>
+    <string name="rp_ev_life">Consumo medio da nuova</string>
+    <string name="rp_ev_note">La salute è il numero che dichiara l\'auto: non è una prova della capacità e ogni costruttore la calcola a modo suo. Se stai comprando l\'auto confronta anche l\'autonomia a piena carica con quella da nuova, guarda la differenza fra le celle con la batteria quasi scarica e chiedi i documenti della garanzia sulla batteria.</string>
 </resources>

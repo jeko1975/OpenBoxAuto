@@ -97,6 +97,9 @@ data class SavedFreeze(val at: Long, val frame: FreezeFrame)
 /** Controlli sulle emissioni letti [at]. */
 data class SavedReadiness(val at: Long, val sinceClear: List<Readiness>, val thisTrip: List<Readiness>)
 
+/** La batteria di trazione come l'ha detta l'auto, al piu' una volta al giorno: [values] per nome di [ObdPid], [cells] volt per numero di cella. */
+data class SavedEv(val at: Long, val values: Map<String, Double>, val cells: Map<Int, Double> = emptyMap(), val km: Odometer? = null)
+
 /** Com'e' andata l'ultima lettura di un tipo, riuscita o no; [complete] = OK e per intero. */
 data class Attempt(val at: Long, val outcome: Outcome, val complete: Boolean)
 
@@ -109,6 +112,8 @@ data class FaultLog(
     val readiness: SavedReadiness? = null,
     /** L'ultima lettura di ogni tipo ([FaultKind.key], [FREEZE], [READINESS]): il rapporto dice anche cosa non si e' letto. */
     val tries: Map<String, Attempt> = emptyMap(),
+    /** Dal piu' vecchio. */
+    val ev: List<SavedEv> = emptyList(),
 ) {
     fun tried(kind: FaultKind): Attempt? = tries[kind.key]
 
@@ -198,6 +203,15 @@ data class FaultLog(
         return tried.copy(readiness = SavedReadiness(at, clear.ecus, trip?.ecus.orEmpty()))
     }
 
+    /** Valori della batteria di trazione; vuoto se l'auto non ne ha. Nello stesso giorno vale l'ultima lettura di ogni valore. */
+    fun onEv(values: Map<String, Double>, cells: Map<Int, Double>, at: Long, km: Odometer? = null): FaultLog {
+        val mine = values.filterKeys { it in EV }
+        if (mine.isEmpty() && cells.isEmpty()) return this
+        val old = ev.lastOrNull()?.takeIf { it.at / DAY_MS == at / DAY_MS }
+        val now = SavedEv(at, old?.values.orEmpty() + mine, cells.ifEmpty { old?.cells.orEmpty() }, km ?: old?.km)
+        return copy(ev = trimEv(if (old == null) ev + now else ev.dropLast(1) + now))
+    }
+
     // ---- file ----
 
     fun toJson(): JSONObject = JSONObject()
@@ -211,6 +225,12 @@ data class FaultLog(
             }
         })
         .put("tries", JSONObject().apply { tries.forEach { (k, t) -> put(k, JSONObject().put("at", t.at).put("is", t.outcome.name).put("full", t.complete)) } })
+        .put("ev", JSONArray().apply {
+            ev.forEach { e ->
+                put(JSONObject().put("at", e.at).putOpt("km", e.km?.encode()).put("v", JSONObject(e.values as Map<*, *>))
+                    .put("c", JSONObject().apply { e.cells.forEach { (n, v) -> put("$n", v) } }))
+            }
+        })
         .apply { readiness?.let { r -> put("ready", JSONObject().put("at", r.at).put("clear", json(r.sinceClear)).put("trip", json(r.thisTrip))) } }
 
     /**
@@ -238,9 +258,19 @@ data class FaultLog(
         freeze = (freeze.keys + o.freeze.keys).associateWith { c -> listOfNotNull(freeze[c], o.freeze[c]).maxBy { it.at } },
         readiness = listOfNotNull(readiness, o.readiness).maxByOrNull { it.at },
         tries = (tries.keys + o.tries.keys).associateWith { k -> listOfNotNull(tries[k], o.tries[k]).maxBy { it.at } },
+        ev = trimEv((ev + o.ev).sortedBy { it.at }.distinctBy { it.at / DAY_MS }),
     )
 
     companion object {
+        /** Quello che del rapporto sulla batteria di trazione si tiene. */
+        private val EV = setOf(ObdPid.EV_SOC, ObdPid.EV_SOH, ObdPid.EV_VOLTAGE, ObdPid.EV_TEMP, ObdPid.EV_TEMP_MAX, ObdPid.EV_TEMP_MIN, ObdPid.EV_CELL_MAX,
+            ObdPid.EV_CELL_MIN, ObdPid.EV_CELL_DELTA, ObdPid.EV_RANGE, ObdPid.EV_ENERGY_IN, ObdPid.EV_ENERGY_OUT).map { it.name }.toSet()
+        private const val DAY_MS = 86_400_000L
+        private const val MAX_EV = 200
+
+        /** La prima lettura resta: e' il confronto di tutte le altre. */
+        private fun trimEv(e: List<SavedEv>) = if (e.size <= MAX_EV) e else e.take(1) + e.takeLast(MAX_EV - 1)
+
         const val FREEZE = "f"
         const val READINESS = "r"
         private const val VERSION = 1
@@ -295,7 +325,7 @@ data class FaultLog(
                     Outcome.entries.firstOrNull { it.name == a.optString("is") }?.let { k to Attempt(a.optLong("at"), it, a.optBoolean("full")) }
                 }.toMap()
             }.orEmpty()
-            return FaultLog(faults, reads, freeze, ready?.takeIf { it.sinceClear.isNotEmpty() }, tries)
+            return FaultLog(faults, reads, freeze, ready?.takeIf { it.sinceClear.isNotEmpty() }, tries, o.optJSONArray("ev").objects().mapNotNull(::ev))
         }
 
         private fun record(f: JSONObject): FaultRecord? {
@@ -314,6 +344,12 @@ data class FaultLog(
             }.ifEmpty { listOf(FaultEvent(FaultEventType.SEEN, first)) }
             return FaultRecord(code, first, maxOf(first, f.optLong("last")), f.km("firstKm"), f.km("lastKm"),
                 f.optLong("before").takeIf { it > 0 }, f.optInt("returns").coerceAtLeast(0), kinds, trim(events))
+        }
+
+        private fun ev(e: JSONObject): SavedEv? {
+            val at = e.optLong("at").takeIf { it > 0 } ?: return null
+            fun numbers(k: String) = e.optJSONObject(k)?.let { m -> m.keys().asSequence().associateWith { m.optDouble(it) }.filterValues { it.isFinite() } }.orEmpty()
+            return SavedEv(at, numbers("v").filterKeys { it in EV }, numbers("c").mapNotNull { (n, v) -> n.toIntOrNull()?.let { it to v } }.toMap().toSortedMap(), e.km("km"))
         }
 
         private fun readiness(a: JSONArray?): List<Readiness> = a.objects().map { e ->

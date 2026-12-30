@@ -94,7 +94,6 @@
     <string name="cells_summary">%1$d cellules · minimum %2$s V (n° %3$d) · maximum %4$s V (n° %5$d) · écart %6$d mV</string>
     <string name="cells_note">Une cellule nettement sous les autres limite toute la batterie. En roulant ou en charge, les écarts sont plus grands.</string>
     <string name="trip_energy">Énergie électrique utilisée</string>
-    <string name="trip_energy_in">Énergie chargée</string>
     <string name="trip_energy_use">Consommation électrique</string>
     <string name="cells_axis">Chaque barre est l\'écart d\'une cellule par rapport à la moyenne (%1$s V) ; échelle ±%2$d mV</string>
     <string name="qc_title">Contrôle rapide</string>
@@ -129,4 +128,8 @@
     <string name="qc_tyres_ok">Pressions des pneus normales (de %1$s à %2$s)</string>
     <string name="qc_tyre_low">%1$s faible : %2$s</string>
     <string name="qc_tyre_diff">%1$s : %2$s, moins que celle de l\'autre côté</string>
+    <string name="rp_ev">Batterie de traction</string>
+    <string name="rp_ev_before">Santé à la première lecture</string>
+    <string name="rp_ev_life">Consommation moyenne depuis l\'origine</string>
+    <string name="rp_ev_note">La santé est le chiffre déclaré par la voiture : ce n\'est pas un test de capacité et chaque constructeur la calcule à sa façon. Si vous achetez la voiture, comparez aussi l\'autonomie à pleine charge avec celle d\'origine, regardez l\'écart entre les cellules quand la batterie est presque vide et demandez les documents de garantie de la batterie.</string>
 </resources>

@@ -57,6 +57,10 @@ object FaultHistory {
     internal fun onDiagnosis(context: Context, car: String, sim: Boolean, freeze: FreezeFrames, clear: ReadinessList, trip: ReadinessList) =
         change(context, car, sim) { it.onFreeze(freeze, now()).onReadiness(clear, trip, now()) }
 
+    /** Batteria di trazione: [values] come in [Obd.State], [cells] le ultime celle lette. */
+    internal fun onEv(context: Context, car: String, sim: Boolean, values: Map<Int, Double>, cells: Map<Int, Double>) =
+        change(context, car, sim) { l -> l.onEv(ObdPid.entries.mapNotNull { p -> values[p.pid]?.let { p.name to it } }.toMap(), cells, now(), km(context, car, sim)) }
+
     private fun now() = System.currentTimeMillis()
 
     /** Chilometri dell'auto adesso, null se non si sanno. Una lettura non di oggi vale solo come indicazione. */
@@ -74,7 +78,7 @@ object FaultHistory {
             if (log == old) return@run
             dirty = true
             val news = log.faults.size != old.faults.size || log.reads.keys != old.reads.keys || log.freeze.keys != old.freeze.keys ||
-                (log.readiness == null) != (old.readiness == null) ||
+                (log.readiness == null) != (old.readiness == null) || log.ev != old.ev ||
                 log.tries.mapValues { it.value.copy(at = 0) } != old.tries.mapValues { it.value.copy(at = 0) } || log.faults.any { (c, r) -> old.faults[c]?.events != r.events }
             if (news) log.faults.values.filter { old.faults[it.code]?.events != it.events }.forEach { r ->
                 Diag.log("OBD: storico dei guasti: ${r.code} ${r.events.last().type.key}")
@@ -144,7 +148,7 @@ object FaultHistory {
     fun all(context: Context): Map<String, FaultLog> = ObdHistory.io.submit(Callable {
         save(context)
         dir(context, false).listFiles().orEmpty().filter { it.name.endsWith(".json") }
-            .associate { it.name.removeSuffix(".json") to read(it) }.filter { (id, l) -> CAR.matches(id) && l.faults.isNotEmpty() }
+            .associate { it.name.removeSuffix(".json") to read(it) }.filter { (id, l) -> CAR.matches(id) && (l.faults.isNotEmpty() || l.ev.isNotEmpty()) }
     }).get()
 
     /** Unisce gli storici di un backup a quelli del telefono, solo per le auto che nel garage ci sono; restituisce quante. */

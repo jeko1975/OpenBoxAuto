@@ -19,8 +19,10 @@ import dev.openboxauto.obd.FreezeFrame
 import dev.openboxauto.obd.FreezeFrames
 import dev.openboxauto.obd.Ignition
 import dev.openboxauto.obd.Monitor
+import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.Odometer
 import dev.openboxauto.obd.Outcome
+import dev.openboxauto.obd.QuickCheck
 import dev.openboxauto.obd.Readiness
 import dev.openboxauto.obd.ReadinessList
 import dev.openboxauto.obd.VoltSource
@@ -89,8 +91,8 @@ class ReportTest {
                 ReadinessList(Outcome.OK, listOf(Readiness("7E8", true, 2, true, Monitor.entries.associateWith { it.ordinal % 2 == 0 }))), t0 + 3 * hour)
     }
 
-    private fun data(log: FaultLog = rich(), c: Garage.Car? = car, plate: Boolean = false, vin: Boolean = false, battery: List<Ignition> = emptyList(), km: CarKm.Value? = null) =
-        ReportData(c, c == null, t0 + 4 * hour, km, log, true, battery, plate, vin)
+    private fun data(log: FaultLog = rich(), c: Garage.Car? = car, plate: Boolean = false, vin: Boolean = false, battery: List<Ignition> = emptyList(), km: CarKm.Value? = null, check: List<QuickCheck.Finding>? = null) =
+        ReportData(c, c == null, t0 + 4 * hour, km, log, true, battery, plate, vin, check)
 
     /** Larghezze finte ma non uniformi: le lettere strette e larghe contano. */
     private val measurer = Measurer { t, s -> t.sumOf { c -> when (c) { in "iljI.,:;'| " -> 0.28; in "mwMW@—" -> 0.9; else -> if (c.isUpperCase()) 0.68 else 0.55 } }.toFloat() * s.size * if (s.bold) 1.06f else 1f }
@@ -121,7 +123,37 @@ class ReportTest {
             language(l)
             for (n in listOf(0, 2, 11, 40)) check(pages(data(rich(n), plate = true, vin = true, battery = battery())))
             check(pages(data(FaultLog())))
+            check(pages(data(electric(), check = checks)))
         }
+    }
+
+    // ---- batteria di trazione e controllo rapido ----
+
+    private val checks = QuickCheck.of(mapOf(ObdPid.VOLTAGE.pid to 12.1, ObdPid.EV_SOH.pid to 76.0, ObdPid.TYRE_FL.pid to 2.4, ObdPid.TYRE_FR.pid to 1.9), null, false, null)
+
+    private fun electric(): FaultLog {
+        fun v(soh: Double) = mapOf("EV_SOC" to 64.0, "EV_SOH" to soh, "EV_ENERGY_OUT" to 9000.0, "EV_ENERGY_IN" to 9800.0, "SPEED" to 3.0)
+        return FaultLog().onEv(v(95.0), emptyMap(), t0, Odometer(20_000, false))
+            .onEv(v(93.0), (1..96).associateWith { 3.82 }, t0 + 100 * 24 * hour, Odometer(60_000, false))
+            .onEv(mapOf("EV_SOC" to 63.0), emptyMap(), t0 + 100 * 24 * hour + hour)
+    }
+
+    @Test fun batteriaDiTrazione() {
+        val log = electric()
+        assertEquals(2, log.ev.size) // la terza e' dello stesso giorno
+        assertEquals(63.0, log.ev[1].values["EV_SOC"]!!, 0.0)
+        assertEquals(96, log.ev[1].cells.size)
+        assertFalse("SPEED" in log.ev[1].values)
+        assertEquals(log, FaultLog.fromJson(org.json.JSONObject(log.toJson().toString())))
+        assertEquals(log.ev, FaultLog().merge(log).ev)
+        val t = text(pages(data(log)))
+        for (x in listOf("Batteria di trazione", "93 %", "95 %", "15,0 kWh/100 km", "96 celle")) assertTrue(x, x in t)
+        assertFalse("Batteria di trazione" in text(pages(data()))) // auto a benzina
+    }
+
+    @Test fun controlloRapidoSoloDalVivo() {
+        assertTrue("76 %" in text(pages(data(check = checks))))
+        assertFalse("Controllo rapido" in text(pages(data())))
     }
 
     /** I dati salvati al guasto seguono l'unita' scelta e la scrivono sempre. */

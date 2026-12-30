@@ -94,7 +94,6 @@
     <string name="cells_summary">%1$d Zellen · niedrigste %2$s V (Nr. %3$d) · höchste %4$s V (Nr. %5$d) · Unterschied %6$d mV</string>
     <string name="cells_note">Eine Zelle deutlich unter den anderen begrenzt die ganze Batterie. Beim Fahren oder Laden sind die Unterschiede größer.</string>
     <string name="trip_energy">Verbrauchte elektrische Energie</string>
-    <string name="trip_energy_in">Geladene Energie</string>
     <string name="trip_energy_use">Stromverbrauch</string>
     <string name="cells_axis">Jeder Balken zeigt den Abstand einer Zelle vom Mittelwert (%1$s V); Skala ±%2$d mV</string>
     <string name="qc_title">Schnellprüfung</string>
@@ -129,4 +128,8 @@
     <string name="qc_tyres_ok">Reifendrücke normal (%1$s bis %2$s)</string>
     <string name="qc_tyre_low">%1$s niedrig: %2$s</string>
     <string name="qc_tyre_diff">%1$s: %2$s, weniger als auf der anderen Seite</string>
+    <string name="rp_ev">Antriebsbatterie</string>
+    <string name="rp_ev_before">Zustand bei der ersten Messung</string>
+    <string name="rp_ev_life">Durchschnittsverbrauch seit Neuzustand</string>
+    <string name="rp_ev_note">Der Zustand ist der Wert, den das Auto selbst angibt: kein Kapazitätstest, und jeder Hersteller berechnet ihn anders. Beim Kauf auch die Reichweite bei voller Ladung mit der im Neuzustand vergleichen, den Unterschied zwischen den Zellen bei fast leerer Batterie ansehen und die Unterlagen zur Batteriegarantie verlangen.</string>
 </resources>

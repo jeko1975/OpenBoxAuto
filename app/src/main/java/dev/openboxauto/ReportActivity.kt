@@ -16,7 +16,10 @@ import dev.openboxauto.obd.FaultText
 import dev.openboxauto.obd.Ignition
 import dev.openboxauto.obd.Obd
 import dev.openboxauto.obd.ObdHistory
+import dev.openboxauto.obd.Ev
 import dev.openboxauto.obd.ObdPid
+import dev.openboxauto.obd.ObdVehicle
+import dev.openboxauto.obd.QuickCheck
 import dev.openboxauto.report.PdfOut
 import dev.openboxauto.report.ReportContent
 import dev.openboxauto.report.ReportData
@@ -61,10 +64,11 @@ class ReportActivity : Activity() {
     private var pages = 0
 
     /** Le letture dell'auto chieste da qui: cosa manca. */
-    private enum class Read { NO, CODES, ALL, DONE }
+    private enum class Read { NO, CODES, ALL, CELLS, DONE }
     private var read = Read.NO
     private var codesShown = false
     private var readAt = 0L
+    private var check: List<QuickCheck.Finding>? = null
     private val update: () -> Unit = { track() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,7 +95,7 @@ class ReportActivity : Activity() {
         super.onResume()
         if (live) {
             Obd.addListener(update)
-            Obd.acquire(TAG, pids = setOf(ObdPid.SPEED))
+            Obd.acquire(TAG, all = true) // tutti: servono al controllo rapido e alla batteria di trazione
         }
         track()
     }
@@ -123,9 +127,19 @@ class ReportActivity : Activity() {
             else if (read == Read.CODES && !s.dtcReading) {
                 if (known && !moving(s)) { read = Read.ALL; Obd.requestDiagnosis() }
                 else if (!codesShown) { codesShown = true; make() } // in marcia almeno i codici
-            } else if (read == Read.ALL && !s.diagReading) { read = Read.DONE; readAt = System.currentTimeMillis(); make() }
+            } else if (read == Read.ALL && !s.diagReading) {
+                if (listOf(ObdPid.EV_SOC, ObdPid.EV_SOH, ObdPid.EV_VOLTAGE).any { it.pid in s.values } && Ev.cellsOf(ObdVehicle.effectiveMake(this)).isNotEmpty()) { read = Read.CELLS; Obd.requestCells() } else done(s)
+            } else if (read == Read.CELLS && s.cells?.running != true) done(s)
         }
         show(s, connected)
+    }
+
+    private fun done(s: Obd.State) {
+        read = Read.DONE
+        readAt = System.currentTimeMillis()
+        check = QuickCheck.of(s.values, s.adapterVolts, s.mil, s.diag)
+        FaultHistory.onEv(this, car, sim, s.values, s.cells?.volts.orEmpty())
+        make()
     }
 
     private fun show(s: Obd.State, connected: Boolean) {
@@ -206,7 +220,7 @@ class ReportActivity : Activity() {
     private fun make(mine: Int, log: FaultLog, battery: List<Ignition>) {
         val result = runCatching {
             val data = ReportData(if (sim) null else Garage.get(this, car), sim, System.currentTimeMillis(), CarKm.of(this, if (sim) CarKm.SIM else car),
-                log, FaultText.psa(this, car, sim, log), battery, plate, vin)
+                log, FaultText.psa(this, car, sim, log), battery, plate, vin, check)
             val dir = File(cacheDir, "share").apply { mkdirs() }
             val out = File(dir, "$PREFIX-${LocalDate.now()}.pdf")
             dir.listFiles().orEmpty().filter { it.name.startsWith(PREFIX) && it != out }.forEach { it.delete() }

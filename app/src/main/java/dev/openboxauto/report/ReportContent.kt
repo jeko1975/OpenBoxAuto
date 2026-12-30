@@ -14,10 +14,14 @@ import dev.openboxauto.obd.FaultText
 import dev.openboxauto.obd.FreezePid
 import dev.openboxauto.obd.Ignition
 import dev.openboxauto.obd.ObdDiagInfo
+import dev.openboxauto.obd.ObdDiagView
 import dev.openboxauto.obd.ObdDtcInfo
+import dev.openboxauto.obd.ObdPid
 import dev.openboxauto.obd.Odometer
 import dev.openboxauto.obd.Outcome
+import dev.openboxauto.obd.QuickCheck
 import dev.openboxauto.obd.VoltSource
+import dev.openboxauto.Units
 import dev.openboxauto.tr
 import dev.openboxauto.trn
 import java.time.LocalDate
@@ -35,6 +39,8 @@ class ReportData(
     val battery: List<Ignition>,
     val plate: Boolean = false,
     val vin: Boolean = false,
+    /** Il controllo rapido di adesso; null ad auto scollegata: vale solo su valori appena letti. */
+    val check: List<QuickCheck.Finding>? = null,
 )
 
 /**
@@ -47,9 +53,11 @@ object ReportContent {
         add(Block.Title(tr(R.string.rp_title), emptyList()))
         if (d.sim) add(Block.Paragraph(tr(R.string.rp_sim), TextStyle.STRONG, Ink.BAD))
         car(context, d)
+        check(d)
         readings(d)
         faults(context, d)
         freeze(d)
+        traction(context, d)
         battery(d)
         readiness(d)
         add(Block.Box(tr(R.string.rp_limit)))
@@ -81,6 +89,18 @@ object ReportContent {
             }
         } ?: tr(R.string.rp_km_unknown), if (d.km == null) Ink.MUTED else Ink.TEXT))
         add(Block.Field(tr(R.string.rp_date), FaultText.time(d.now)))
+    }
+
+    // ---- controllo rapido ----
+
+    private fun ink(l: QuickCheck.Level) = when (l) { QuickCheck.Level.OK -> Ink.GOOD; QuickCheck.Level.WARN -> Ink.ACCENT; QuickCheck.Level.BAD -> Ink.BAD }
+
+    private fun MutableList<Block>.check(d: ReportData) {
+        val all = d.check ?: return
+        add(Block.Heading(tr(R.string.qc_title)))
+        val worst = QuickCheck.verdict(all)
+        add(Block.Paragraph(tr(when (worst) { QuickCheck.Level.OK -> R.string.qc_ok; QuickCheck.Level.WARN -> R.string.qc_warn; QuickCheck.Level.BAD -> R.string.qc_bad }), TextStyle.STRONG, ink(worst)))
+        for (f in all) add(Block.Paragraph((if (f.level == QuickCheck.Level.OK) "" else "! ") + ObdDiagView.text(f), color = if (f.level == QuickCheck.Level.OK) Ink.TEXT else ink(f.level)))
     }
 
     // ---- cosa si e' letto ----
@@ -163,6 +183,32 @@ object ReportContent {
             add(Block.Values(tr(R.string.obd_diag_freeze_code, f.frame.code), tr(R.string.fh_freeze_read, FaultText.time(f.at)), values))
         }
     }
+
+    // ---- batteria di trazione ----
+
+    /** L'ultima lettura della batteria di un'elettrica o ibrida, per chi la compra o la vende; niente se l'auto non ne ha. */
+    private fun MutableList<Block>.traction(context: Context, d: ReportData) {
+        val e = d.log.ev.lastOrNull() ?: return
+        fun v(p: ObdPid) = e.values[p.name]
+        fun field(p: ObdPid, color: Int = Ink.TEXT) { v(p)?.let { add(Block.Field(p.label, p.text(it), color)) } }
+        add(Block.Heading(tr(R.string.rp_ev)))
+        v(ObdPid.EV_SOH)?.let { field(ObdPid.EV_SOH, if (it >= 80) Ink.GOOD else if (it >= 70) Ink.ACCENT else Ink.BAD) }
+        // Il confronto ha senso solo fra letture lontane.
+        d.log.ev.firstOrNull { ObdPid.EV_SOH.name in it.values }?.takeIf { e.at - it.at > EV_APART_MS && v(ObdPid.EV_SOH) != null }?.let {
+            add(Block.Field(tr(R.string.rp_ev_before), listOfNotNull(ObdPid.EV_SOH.text(it.values.getValue(ObdPid.EV_SOH.name)), FaultText.day(it.at), it.km?.let { k -> FaultText.km(context, k) }).joinToString(" · ")))
+        }
+        for (p in listOf(ObdPid.EV_SOC, ObdPid.EV_RANGE, ObdPid.EV_VOLTAGE)) field(p)
+        if (e.cells.isNotEmpty()) add(Block.Field(tr(R.string.cells_title), ObdDiagView.summary(e.cells)))
+        else for (p in listOf(ObdPid.EV_CELL_MIN, ObdPid.EV_CELL_MAX, ObdPid.EV_CELL_DELTA)) field(p)
+        for (p in listOf(ObdPid.EV_TEMP, ObdPid.EV_TEMP_MIN, ObdPid.EV_TEMP_MAX, ObdPid.EV_ENERGY_IN, ObdPid.EV_ENERGY_OUT)) field(p)
+        val km = e.km?.km ?: 0
+        // Da nuova: energia uscita su tutti i chilometri. Fuori da questi limiti uno dei due numeri non e' quello che sembra.
+        v(ObdPid.EV_ENERGY_OUT)?.takeIf { km >= 1000 }?.let { it / km * 100 }?.takeIf { it in 5.0..60.0 }?.let { add(Block.Field(tr(R.string.rp_ev_life), Units.energyUse(it))) }
+        add(Block.Paragraph(tr(R.string.fh_freeze_read, FaultText.time(e.at)), TextStyle.SMALL, Ink.MUTED))
+        add(Block.Paragraph(tr(R.string.rp_ev_note), TextStyle.SMALL, Ink.MUTED))
+    }
+
+    private const val EV_APART_MS = 30 * 86_400_000L
 
     // ---- batteria ----
 

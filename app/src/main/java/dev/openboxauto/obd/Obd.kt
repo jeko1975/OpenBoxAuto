@@ -691,6 +691,7 @@ object Obd {
         cellsRequested = false
         if (found.size < MIN_CELLS) found = emptyMap()
         Diag.log("OBD: celle: ${found.size}" + if (found.isEmpty()) "" else ", da %.3f a %.3f V".format(java.util.Locale.ROOT, found.values.min(), found.values.max()))
+        if (found.isNotEmpty()) history { c, car, sim -> FaultHistory.onEv(c, car, sim, state.values, found) }
         return state.copy(cells = CellScan(false, found, System.currentTimeMillis()))
     }
 
@@ -973,6 +974,7 @@ object Obd {
             history { c, car, sim ->
                 FaultHistory.onRead(c, car, sim, mapOf(FaultKind.PENDING to pending, FaultKind.PERMANENT to permanent))
                 FaultHistory.onDiagnosis(c, car, sim, freeze, clear, trip)
+                FaultHistory.onEv(c, car, sim, state.values, emptyMap())
             }
             publish(gen, state.copy(diagReading = false))
         }

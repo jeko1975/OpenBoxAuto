@@ -96,7 +96,6 @@
     <string name="cells_summary">%1$d cells · lowest %2$s V (no. %3$d) · highest %4$s V (no. %5$d) · difference %6$d mV</string>
     <string name="cells_note">A cell well below the others limits the whole battery. While driving or charging the differences are larger.</string>
     <string name="trip_energy">Electric energy used</string>
-    <string name="trip_energy_in">Energy charged</string>
     <string name="trip_energy_use">Electric consumption</string>
     <string name="cells_axis">Each bar is how far a cell is from the average (%1$s V); scale ±%2$d mV</string>
     <string name="qc_title">Quick check</string>
@@ -131,4 +130,8 @@
     <string name="qc_tyres_ok">Tyre pressures normal (from %1$s to %2$s)</string>
     <string name="qc_tyre_low">%1$s low: %2$s</string>
     <string name="qc_tyre_diff">%1$s: %2$s, less than the tyre on the other side</string>
+    <string name="rp_ev">Traction battery</string>
+    <string name="rp_ev_before">Health at the first reading</string>
+    <string name="rp_ev_life">Average use since new</string>
+    <string name="rp_ev_note">Health is the figure the car itself declares: it is not a capacity test, and makers work it out in different ways. If you are buying the car, also compare the range at full charge with the one it had when new, look at the difference between the cells with the battery nearly empty and ask for the battery warranty papers.</string>
 </resources>
