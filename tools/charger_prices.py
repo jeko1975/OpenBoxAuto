@@ -75,15 +75,13 @@ def enel(text):
     if not d:
         raise ValueError("manca la data del listino")
     day = datetime.date(int(d[3]), months.index(d[2]) + 1, int(d[1]))
-    rows, own = {}, None
-    for m in re.finditer(r"(?m)^[ \t\f]*(?:(\S[^\n]*?)[ \t]{2,})?(\d,\d\d)[^\d\n]+(\d,\d\d)[^\d\n]+(\d,\d\d)[^\d\n]*$", text):
-        prices = [float(m[i].replace(",", ".")) for i in (2, 3, 4)]
-        if m[1]:
-            rows[m[1].strip()] = prices
-        elif not own:  # la prima e' la tariffa intera, le altre fasce orarie e penali
-            own = prices
+    # La tariffa intera di Enel e' prima della tabella; le righe non aiutano, ogni versione di pdftotext le spezza a modo suo.
+    own = [float(v.replace(",", ".")) for v in re.findall(r"(\d,\d\d)[^\d\n]{1,4}kWh", text.partition("Operatore")[0])[:3]]
+    rows = {}
+    for m in re.finditer(r"(?m)^[ \t\f]*(\S[^\n]*?)[ \t]{2,}(\d,\d\d)[^\d\n]+(\d,\d\d)[^\d\n]+(\d,\d\d)[^\d\n]*$", text):
+        rows[m[1].strip()] = [float(m[i].replace(",", ".")) for i in (2, 3, 4)]
     missing = ENEL_NAMES.keys() - rows.keys()
-    if not own or len(missing) > 5:
+    if len(own) != 3 or own != sorted(own) or len(missing) > 5:
         raise ValueError(f"tabella non riconosciuta, mancano {sorted(missing)}; comincia con {text[:900]!r}")
     row = lambda keys, name, p, who: (keys, name, "", {0: p[0]}, {0: p[1], 100: p[2]}, day, who, ENEL)
     return [row("enel|enelx|ewiva", "Enel", own, "")] + [row(k, n, rows[n], ENEL_APP) for n, k in ENEL_NAMES.items() if n in rows]
@@ -107,7 +105,7 @@ def read_neogy():
     ac, dc, top = find(rf"escluso l.Alto Adige .{{0,90}}?alternata {EUR}/kWh .{{0,20}}?Fast corrente continua {EUR}/kWh .{{0,20}}?Hyper corrente continua {EUR}", t)
     ac2, dc2 = find(rf"stazioni Neogy in Alto Adige .{{0,90}}?alternata {EUR}/kWh .{{0,30}}?corrente continua {EUR}", t)
     keys = "neogy|alperia|dolomiti energia"
-    return [(keys, "Neogy", SOUTH_TYROL, {0: ac2}, {0: dc2}, None, "", NEOGY), (keys, "Neogy", "", {0: ac}, {0: dc, 100: top}, None, "", NEOGY)]
+    return [(keys, "Neogy (Alto Adige)", SOUTH_TYROL, {0: ac2}, {0: dc2}, None, "", NEOGY), (keys, "Neogy", "", {0: ac}, {0: dc, 100: top}, None, "", NEOGY)]
 
 
 def read_electrip():

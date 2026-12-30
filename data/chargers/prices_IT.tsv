@@ -5,7 +5,7 @@
 #read	https://electripglobal.com/colonnine-ricarica/milano	2026-12-30
 #read	https://powy.energy/en/charge-your-ev/costi-di-ricarica/	2026-12-30
 plenitude|eni|be charge|becharge	Plenitude		0.65	0.85;75:0.9	2026-12-30		https://eniplenitude.com/mobilita-elettrica/tariffe-ricarica-auto-elettrica
-neogy|alperia|dolomiti energia	Neogy	46.22,11.14,46.4,11.4;46.4,11.1,46.53,11.6;46.53,10.38,47.1,12	0.45	0.55	2026-12-30		https://www.neogy.it/rete-di-ricarica/direct-payment.html
+neogy|alperia|dolomiti energia	Neogy (Alto Adige)	46.22,11.14,46.4,11.4;46.4,11.1,46.53,11.6;46.53,10.38,47.1,12	0.45	0.55	2026-12-30		https://www.neogy.it/rete-di-ricarica/direct-payment.html
 neogy|alperia|dolomiti energia	Neogy		0.67	0.79;100:0.98	2026-12-30		https://www.neogy.it/rete-di-ricarica/direct-payment.html
 electrip	Electrip		0.6	0.65;100:0.75	2026-12-30		https://electripglobal.com/colonnine-ricarica/milano
 powy	Powy		0.72	0.88;61:0.92;150:0.97	2026-12-30		https://powy.energy/en/charge-your-ev/costi-di-ricarica/
