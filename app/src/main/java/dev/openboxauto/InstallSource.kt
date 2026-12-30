@@ -31,6 +31,15 @@ object InstallSource {
 
     fun fromPlay(context: Context): Boolean = installer(context) == Reinstall.PLAY_STORE
 
+    /**
+     * Installata davvero dal Play Store, non solo dichiarata tale da adb. Li' l'app e' divisa in piu' APK (reinstallarla
+     * dal solo base.apk non riesce) e ha un'altra firma: anche gli aggiornamenti arrivano solo dal Play Store.
+     */
+    fun reallyFromPlay(context: Context): Boolean = runCatching {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            context.packageManager.getInstallSourceInfo(context.packageName).initiatingPackageName == Reinstall.PLAY_STORE
+    }.getOrDefault(false)
+
     /** Prima di reinstallare: l'app si chiude, l'esito lo dice alla riapertura. */
     fun begin(context: Context) { prefs(context).edit().putBoolean(KEY_PENDING, true).commit() }
 

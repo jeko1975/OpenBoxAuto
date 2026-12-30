@@ -2880,6 +2880,10 @@ L'APK esce in `app\build\outputs\apk\debug\app-debug.apk`.
   file restano solo le sue note, con un avviso nell'esecuzione. Un tag con `-` (es. `v0.20.0-beta1`) esce come
   pre-release. Da Actions → Release → Run workflow su main fa la stessa prova senza
   pubblicare (APK firmato fra gli artefatti, note nel riepilogo).
+- **Play Store** (solo test interno): la prova da Actions lascia fra gli artefatti anche `OpenBoxAuto-<versione>-play`, col `.aab`
+  firmato da caricare; ogni caricamento vuole un `versionCode` mai usato. La release passa da R8, che toglie il codice inutilizzato
+  delle librerie ma lascia intero quello dell'app (perche', in `app/proguard-rules.pro`), e il pacchetto porta con se' i file con cui il
+  Play Store legge gli errori, Kotlin e nativi. Le note nelle cinque lingue si incollano nella pagina della release.
 - **Firma**: `app/build.gradle.kts` legge `OPENBOX_KEYSTORE_FILE`, `OPENBOX_KEYSTORE_PASSWORD`,
   `OPENBOX_KEY_ALIAS`, `OPENBOX_KEY_PASSWORD` dall'ambiente; nel repository non c'e' nessuna
   chiave (`*.jks` e `*.keystore` sono in `.gitignore`).

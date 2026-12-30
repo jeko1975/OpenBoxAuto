@@ -461,7 +461,7 @@ class MainActivity : ComponentActivity() {
         }
         PhoneUi.row(diag, R.drawable.ic_settings, PhoneUi.GREY, getString(R.string.setup_install_title), InstallSource.describe(this))
         PhoneUi.row(diag, R.drawable.ic_car, PhoneUi.AMBER, getString(R.string.install_play_title), InstallSourceUi.subtitle(this)) { InstallSourceUi.ask(this) }
-        updateRows(diag)
+        if (!InstallSource.reallyFromPlay(this)) updateRows(diag) // dal Play Store si aggiorna da li'
         logView = TextView(this).apply {
             textSize = 11f
             typeface = Typeface.MONOSPACE

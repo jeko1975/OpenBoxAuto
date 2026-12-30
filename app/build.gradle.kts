@@ -11,14 +11,17 @@ android {
         applicationId = "dev.openboxauto"
         minSdk = 29
         targetSdk = 36 // il minimo per il Play Store dal 31/08/2026
-        versionCode = 59
-        versionName = "0.40.1"
+        versionCode = 60
+        versionName = "0.40.2"
         // Il ricevitore AirPlay (src/main/cpp): telefoni a 64 e 32 bit, ed emulatore.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     ndkVersion = "27.0.12077973"
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
+
+    // Pacchetto del Play Store: tutte le lingue nell'APK di base, perche' il servizio avviato dalla shell legge solo quello.
+    bundle { language { enableSplit = false } }
 
     buildFeatures {
         aidl = true
@@ -41,7 +44,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 toglie il codice inutilizzato delle librerie e mette nel pacchetto il file con cui il Play Store legge
+            // gli errori; il codice dell'app resta com'e' (vedi proguard-rules.pro).
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Nomi delle funzioni di libairplay.so, per gli errori del codice nativo sul Play Store.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }

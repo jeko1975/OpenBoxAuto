@@ -32,7 +32,7 @@ object UpdateCheck {
         }
     }
 
-    fun enabled(context: Context) = LauncherPrefs.prefs(context).getBoolean(KEY_ON, false)
+    fun enabled(context: Context) = LauncherPrefs.prefs(context).getBoolean(KEY_ON, false) && !InstallSource.reallyFromPlay(context)
 
     fun setEnabled(context: Context, on: Boolean) {
         LauncherPrefs.prefs(context).edit().putBoolean(KEY_ON, on).apply()

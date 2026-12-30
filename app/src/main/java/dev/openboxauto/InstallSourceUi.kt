@@ -13,6 +13,7 @@ object InstallSourceUi {
     fun subtitle(a: Activity): String = a.getString(if (InstallSource.fromPlay(a)) R.string.install_play_sub_ok else R.string.install_play_sub)
 
     fun ask(a: Activity) {
+        if (InstallSource.reallyFromPlay(a)) { message(a, a.getString(R.string.install_play_sub_ok)); return }
         val text = buildString {
             append(a.getString(R.string.install_play_ask))
             if (InstallSource.fromPlay(a)) append("\n\n").append(a.getString(R.string.install_play_ask_already))
