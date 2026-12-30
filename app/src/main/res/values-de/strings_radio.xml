@@ -125,4 +125,13 @@ Tatsächlich empfangen: Hören, Sendertest, Listen und Logos.</string>
     <string name="radio_eq_treble">Mehr Höhen</string>
     <string name="radio_eq_voice">Klare Stimmen</string>
     <string name="radio_close">Schließen</string>
+    <string name="radio_channels">Themenkanäle (%1$d)</string>
+    <string name="radio_add">Sender hinzufügen</string>
+    <string name="radio_add_url">Stream-Adresse (http…)</string>
+    <string name="radio_add_name">Name</string>
+    <string name="radio_add_hint">Für Sender, die in der Liste fehlen. Beginnt der Name wie der eines Senders, erscheint er auch unter dessen Themenkanälen.</string>
+    <string name="radio_add_none">Unter dieser Adresse antwortet kein Sender</string>
+    <string name="radio_add_ok">Hinzufügen</string>
+    <string name="radio_remove">Entfernen</string>
+    <string name="radio_remove_text">%1$s entfernen? Du hast den Sender selbst hinzugefügt: Die Adresse geht verloren.</string>
 </resources>

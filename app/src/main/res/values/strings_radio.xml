@@ -125,4 +125,13 @@ Counted as received: listening, station test, lists and logos.</string>
     <string name="radio_eq_treble">More treble</string>
     <string name="radio_eq_voice">Clear voices</string>
     <string name="radio_close">Close</string>
+    <string name="radio_channels">Themed channels (%1$d)</string>
+    <string name="radio_add">Add a station</string>
+    <string name="radio_add_url">Stream address (http…)</string>
+    <string name="radio_add_name">Name</string>
+    <string name="radio_add_hint">For stations missing from the list. If the name starts like a broadcaster’s, it also shows among its themed channels.</string>
+    <string name="radio_add_none">No radio answers at this address</string>
+    <string name="radio_add_ok">Add</string>
+    <string name="radio_remove">Remove</string>
+    <string name="radio_remove_text">Remove %1$s? You added it yourself: its address will be lost.</string>
 </resources>

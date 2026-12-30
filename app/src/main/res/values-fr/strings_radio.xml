@@ -125,4 +125,13 @@ Ce sont les octets vraiment reçus : écoute, essai des stations, listes et logo
     <string name="radio_eq_treble">Plus d’aigus</string>
     <string name="radio_eq_voice">Voix claires</string>
     <string name="radio_close">Fermer</string>
+    <string name="radio_channels">Chaînes thématiques (%1$d)</string>
+    <string name="radio_add">Ajouter une radio</string>
+    <string name="radio_add_url">Adresse du flux (http…)</string>
+    <string name="radio_add_name">Nom</string>
+    <string name="radio_add_hint">Pour les radios absentes de la liste. Si le nom commence comme celui d’une station, elle apparaît aussi parmi ses chaînes thématiques.</string>
+    <string name="radio_add_none">Aucune radio ne répond à cette adresse</string>
+    <string name="radio_add_ok">Ajouter</string>
+    <string name="radio_remove">Retirer</string>
+    <string name="radio_remove_text">Retirer %1$s ? Vous l’avez ajoutée vous-même : son adresse sera perdue.</string>
 </resources>

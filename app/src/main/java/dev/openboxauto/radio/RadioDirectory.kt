@@ -68,11 +68,11 @@ object RadioDirectory {
         val copy = file(context, country)
         val old = if (copy.exists()) Station.list(copy.readText()) else emptyList()
         val age = now - copy.lastModified()
-        if (old.isNotEmpty() && age in 0..FRESH_MS) return keep(country, StationList(old), now + FRESH_MS - age)
+        if (old.isNotEmpty() && age in 0..FRESH_MS) return keep(country, old, now + FRESH_MS - age)
         return try { download(context, country) } catch (e: Exception) {
             if (old.isEmpty()) throw e
             Diag.log("Radio: elenco non raggiungibile, uso la copia (${e.message})")
-            keep(country, StationList(old), now + 3_600_000L) // fra un'ora si riprova
+            keep(country, old, now + 3_600_000L) // fra un'ora si riprova
         }
     }
 
@@ -103,18 +103,18 @@ object RadioDirectory {
         RadioLight.save(context, country, every)
         File(context.cacheDir, "radio_${country.ifEmpty { "world" }}.json").delete() // quello della 0.30.0
         Diag.log("Radio: ${l.size} stazioni (${country.ifEmpty { "mondo" }}) in ${System.currentTimeMillis() - t0} ms")
-        return keep(country, StationList(l), System.currentTimeMillis() + FRESH_MS)
+        return keep(country, l, System.currentTimeMillis() + FRESH_MS)
     }
 
-    private fun keep(country: String, list: StationList, until: Long) = list.also {
+    private fun keep(country: String, list: List<Station>, until: Long) = StationList(RadioExtra.with(country, list)).also {
         if (loaded.size > 5) loaded.clear() // girando fra tante nazioni la memoria non cresce
         loaded[country] = Loaded(it, until)
     }
 
     /** Le radio delle nazioni [countries] con quelle parole nel nome, nella provincia o nel genere; se non ce ne sono, si chiede al resto del mondo. */
     fun search(context: Context, countries: List<String>, text: String, done: (List<Station>?) -> Unit) = run(done) {
-        val here = RadioRules.filter(countries.filter { it.isNotEmpty() }.flatMap { load(context, it).all }, text)
-        here.ifEmpty { RadioRules.parse(get(RadioRules.query("", text))) }
+        val here = RadioRules.filter(RadioAdd.all(context) + countries.filter { it.isNotEmpty() }.flatMap { load(context, it).all }, text)
+        here.ifEmpty { RadioRules.filter(RadioExtra.ALL, text) + RadioRules.parse(get(RadioRules.query("", text))) }
     }
 
     /**
@@ -129,8 +129,19 @@ object RadioDirectory {
         choose(if (lists.isEmpty()) null else lists.flatMap { it.all })
     }
 
+    /** I canali della stessa emittente di [s] ([RadioFamily]), dagli elenchi gia' scaricati: alla rete non si chiede niente. */
+    fun family(context: Context, s: Station, done: (List<Station>) -> Unit) = run({ done(it.orEmpty()) }) {
+        val c = listOf(s.country, "").firstOrNull { file(context, it).exists() }
+        val all = if (c == null) emptyList() else loaded[c]?.list?.all ?: RadioExtra.with(c, Station.list(file(context, c).readText()))
+        RadioFamily.of(s, (all + RadioAdd.all(context)).filter { it.country == s.country })
+    }
+
     /** I dati di adesso di una radio salvata tempo fa; null se non c'e' piu'. */
-    internal fun byId(id: String): Station? = RadioRules.parse(get("/json/stations/byuuid/$id")).firstOrNull()
+    internal fun byId(id: String): Station? = when {
+        id.startsWith(AddRules.MINE) -> throw IOException("aggiunta a mano")
+        id.startsWith(RadioExtra.MARK) -> RadioExtra.byId(id) // l'indirizzo di questa versione dell'app
+        else -> RadioRules.parse(get("/json/stations/byuuid/$id")).firstOrNull()
+    }
 
     private fun <T : Any> run(done: (T?) -> Unit, block: () -> T) {
         work.execute {

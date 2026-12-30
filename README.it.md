@@ -2810,6 +2810,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       Registratore a bobine, Pianoforte (si abbassano i tasti delle note che spiccano sulla media), Lampada lava. Stanno in `RadioStyle.kt`,
       uguali in OpenRadioTuner (Android e Windows): un ritocco va fatto in tutti e tre. `rnd` da' numeri a caso ma sempre gli stessi, cosi'
       stelle e finestre non saltano da un fotogramma all'altro.
+    - **Canali tematici** (30/12/2026, 0.41.0; `radio/RadioFamily.kt`, `car/ChannelsDialog.kt`; regole uguali in OpenRadioTuner): sotto
+      il disegno grande, accanto alle stazioni e nel lettore, un pulsante coi canali della stessa emittente: sito nello stesso dominio, o
+      senza sito ma col nome che comincia come una di loro. Si cercano negli elenchi gia' scaricati. I siti che ospitano radio di tutti non contano.
+    - **Radio che mancano dall'elenco** (30/12/2026, 0.41.0; come in OpenRadioTuner, da tenere uguali): Radio Browser non ha tutti i
+      canali. RTL 102.5 Caliente, Napule' e Very Normal Christmas stanno in `radio/RadioExtra.kt` coi flussi del sito dell'emittente e si
+      uniscono in memoria all'elenco dell'Italia (id `app-`); se Radio Browser li avra', restano i suoi. Per le altre, «Aggiungi una
+      radio» nelle impostazioni della radio (`RadioAdd.kt`): si prova l'indirizzo (MP3, AAC, HLS, `.m3u`, `.pls`) e, se suona, va fra le
+      preferite (id `mia-`); a Radio Browser non si dice. Togliendo la stella si perde l'indirizzo, quindi prima si chiede. Test `RadioExtraTest`, `RadioAddTest`.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

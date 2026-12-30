@@ -35,6 +35,7 @@ import dev.openboxauto.R
 import dev.openboxauto.ServiceBridge
 import dev.openboxauto.radio.Genre
 import dev.openboxauto.radio.Radio
+import dev.openboxauto.radio.RadioAdd
 import dev.openboxauto.radio.RadioCheck
 import dev.openboxauto.radio.RadioDirectory
 import dev.openboxauto.radio.RadioEq
@@ -102,6 +103,10 @@ open class CarRadioActivity : Activity() {
     private var shown: List<Station> = emptyList()
     /** La richiesta in corso: una risposta arrivata tardi non copre quella dopo. */
     private var asked = 0
+    /** I canali della stessa emittente di [familyOf], quella nel lettore; vuoto se e' sola o l'elenco non c'e' ancora. */
+    private var family: List<Station> = emptyList()
+    private var familyOf: String? = null
+    private var mine: List<Station> = emptyList()
     private var countryShown = ""
     private var wide: Boolean? = null
     private var onTabs = false
@@ -217,13 +222,15 @@ open class CarRadioActivity : Activity() {
         val name = TextView(this@CarRadioActivity).apply { RadioUi.line(this, if (big) 24f else 15f, Color.WHITE, true); if (big) maxLines = 2 }
         val song = TextView(this@CarRadioActivity).apply { RadioUi.line(this, if (big) 16f else 13f, 0xFFC8D0DA.toInt()); if (big) { minLines = 2; maxLines = 2 } }
         val words = LinearLayout(this@CarRadioActivity).apply { orientation = LinearLayout.VERTICAL; addView(name); addView(song) }
-        val star = plain(R.drawable.ic_star_border, R.string.radio_star) { (Radio.station ?: RadioPrefs.last(this@CarRadioActivity))?.let { RadioPrefs.toggleFavorite(this@CarRadioActivity, it) } }
+        val star = plain(R.drawable.ic_star_border, R.string.radio_star) { (Radio.station ?: RadioPrefs.last(this@CarRadioActivity))?.let { CardSettings.starRadio(this@CarRadioActivity, it) } }
         val previous = plain(R.drawable.ic_radio_previous, R.string.radio_previous) { Radio.step(-1) }
         val next = plain(R.drawable.ic_radio_next, R.string.radio_next) { Radio.step(1) }
         val play = RadioUi.button(this@CarRadioActivity, R.drawable.ic_radio_play, R.string.radio_play, true, style.accent) { Radio.toggle() }
             .apply { background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(style.accent) }, null) }
         val rewind = plain(R.drawable.ic_radio_back30, R.string.radio_back30) { Radio.rewind() }
         val live = RadioUi.live(this@CarRadioActivity, getString(R.string.radio_live), 13f) { Radio.goLive() }
+        /** Sotto il disegno grande, solo se l'emittente ha altri canali. */
+        val channels = soft("") { ChannelsDialog.show(this@CarRadioActivity, family, (root.paddingLeft - root.paddingRight) / 2, large) }.apply { visibility = View.GONE }
 
         fun paint() {
             val s = Radio.station ?: RadioPrefs.last(this@CarRadioActivity)
@@ -240,6 +247,8 @@ open class CarRadioActivity : Activity() {
             rewind.isEnabled = Radio.canRewind
             rewind.alpha = if (Radio.canRewind) 1f else 0.4f
             RadioUi.live(live, Radio.lag() > 0, style.accent)
+            channels.visibility = if (family.isEmpty()) View.GONE else View.VISIBLE
+            channels.text = getString(R.string.radio_channels, family.size)
         }
     }
 
@@ -257,6 +266,7 @@ open class CarRadioActivity : Activity() {
         if (low) { p.name.maxLines = 1; p.song.minLines = 1; p.song.maxLines = 1 }
         val drawing = RadioFxView(context, style)
         addView(drawing, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { bottomMargin = dp(10) })
+        addView(p.channels, LinearLayout.LayoutParams(MATCH, dp(if (large) 56 else if (low) 36 else 44)).apply { bottomMargin = dp(10) })
         addView(p.words, LinearLayout.LayoutParams(MATCH, WRAP))
         if (!low) addView(soft(style.label) { CardSettings.chooseRadioStyle(this@CarRadioActivity, true) { refresh() } },
             LinearLayout.LayoutParams(MATCH, dp(if (large) 56 else 44)).apply { topMargin = dp(10) })
@@ -367,12 +377,18 @@ open class CarRadioActivity : Activity() {
                 addView(close, LinearLayout.LayoutParams(dp(48), dp(48)).apply { gravity = Gravity.TOP; marginEnd = dp(6) })
                 // Circa quadrato: in un riquadro alto il braccio del giradischi si allungherebbe troppo.
                 val wide = (root.width - root.paddingLeft - root.paddingRight - dp(118)) / 2.1f
-                addView(drawing, LinearLayout.LayoutParams(0, minOf(root.height - dp(36), (wide * 1.15f).toInt()), 1f).apply { topMargin = dp(12); marginEnd = dp(24) })
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    clipChildren = false
+                    addView(drawing, LinearLayout.LayoutParams(MATCH, 0, 1f))
+                    addView(p.channels, LinearLayout.LayoutParams(MATCH, dp(if (large) 60 else 40)).apply { topMargin = dp(8) })
+                }, LinearLayout.LayoutParams(0, minOf(root.height - dp(36), (wide * 1.15f).toInt()), 1f).apply { topMargin = dp(12); marginEnd = dp(24) })
                 addView(part, LinearLayout.LayoutParams(0, MATCH, 1.1f))
             } else {
                 orientation = LinearLayout.VERTICAL
                 addView(close, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
                 addView(drawing, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { topMargin = dp(8); bottomMargin = dp(20) })
+                addView(p.channels, LinearLayout.LayoutParams(MATCH, dp(if (large) 60 else 44)).apply { bottomMargin = dp(16) })
                 addView(part, LinearLayout.LayoutParams(MATCH, WRAP))
             }
         }
@@ -561,6 +577,7 @@ open class CarRadioActivity : Activity() {
         RadioDirectory.lists(this, code) { l ->
             if (n != asked || isDestroyed) return@lists
             lists = l
+            if (l != null && family.isEmpty()) findFamily() // col primo elenco si puo' dire
             if (l != null) fill(l, n) else if (tab != FAVORITES) show(emptyList(), R.string.radio_no_list)
         }
     }
@@ -607,10 +624,19 @@ open class CarRadioActivity : Activity() {
         if (top) list.setSelection(0)
     }
 
+    private fun findFamily() {
+        val s = Radio.station ?: RadioPrefs.last(this)
+        familyOf = s?.id
+        family = emptyList()
+        if (s != null) RadioDirectory.family(this, s) { if (familyOf == s.id && !isDestroyed && it != family) { family = it; hero?.paint(); full?.paint() } }
+    }
+
     /** La radio, i preferiti o il paese sono cambiati. */
     private fun refresh() {
         if (wide == null) return
         if (RadioStyle.tuner(this).id != style.id || RadioShift.enabled(this) != shifts) { wide = null; return build() }
+        val added = RadioPrefs.favorites(this).filter(RadioAdd::mine)
+        if ((Radio.station ?: RadioPrefs.last(this))?.id != familyOf || added != mine) { mine = added; findFamily() }
         bar.paint()
         hero?.paint()
         full?.paint()
@@ -675,7 +701,7 @@ open class CarRadioActivity : Activity() {
             val fav = RadioPrefs.isFavorite(this@CarRadioActivity, s)
             row.star.setImageResource(if (fav) R.drawable.ic_star else R.drawable.ic_star_border)
             row.star.setColorFilter(if (fav) style.accent else RadioUi.MUTED)
-            row.star.setOnClickListener { RadioPrefs.toggleFavorite(this@CarRadioActivity, s) }
+            row.star.setOnClickListener { CardSettings.starRadio(this@CarRadioActivity, s) }
             return row.view
         }
     }

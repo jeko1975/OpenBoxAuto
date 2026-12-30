@@ -14,7 +14,7 @@ import kotlin.concurrent.thread
 /** Quale versione leggera, e quando cambiare. Senza Android (test: RadioNetTest). */
 internal object LightRules {
     /** Nel nome: cio' che dice la qualita' e non la radio. Un numero da solo no: e' una frequenza o un decennio. */
-    private val QUALITY = Regex("""(?i)(?<![\p{L}\d])(\d{2,3}\s*(kbit/s|kbits?|kbps|kbs|kb/s|kb|k)|mp3|aac\+?|aacp|he-?aac|ogg|vorbis|opus|flac|hls|m3u8|hq|lq|hd|hi-?fi|(high|low|alta|bassa)\s+(quality|qualit[aà]|bitrate)|stereo)(?![\p{L}\d])\+?""")
+    val QUALITY = Regex("""(?i)(?<![\p{L}\d])(\d{2,3}\s*(kbit/s|kbits?|kbps|kbs|kb/s|kb|k)|mp3|aac\+?|aacp|he-?aac|ogg|vorbis|opus|flac|hls|m3u8|hq|lq|hd|hi-?fi|(high|low|alta|bassa)\s+(quality|qualit[aà]|bitrate)|stereo)(?![\p{L}\d])\+?""")
 
     /**
      * La stessa radio: stesso nome senza la qualita', stesso sito, stesso paese. null se non si puo' dire: senza sito, o

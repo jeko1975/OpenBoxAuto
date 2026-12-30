@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.text.InputType
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
@@ -749,6 +750,7 @@ object CardSettings {
         rows += (a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: "")) to {
             radioToast(a.getString(R.string.radio_loading)); fetchRadios(a, true, onChosen)
         }
+        rows += a.getString(R.string.radio_add) to { addRadio(a, onChosen) }
         // Avvia o ferma: quello che dice la riga, anche se intanto la prova e' finita.
         rows += a.getString(if (testing) R.string.radio_check_stop else R.string.radio_check) to { if (testing) dev.openboxauto.radio.RadioCheck.stop() else checkRadios(a) }
         rows += dev.openboxauto.radio.RadioData.label(a) to {
@@ -792,6 +794,59 @@ object CardSettings {
                 onChosen()
                 fetchRadios(a, false, onChosen)
             }
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+    }
+
+    /** Una radio che manca dall'elenco, col suo indirizzo: se risponde va fra le preferite e suona. */
+    private fun addRadio(a: Activity, onChosen: () -> Unit) {
+        val prefs = dev.openboxauto.radio.RadioPrefs
+        fun field(hint: Int, type: Int) = EditText(a).apply {
+            setHint(hint)
+            inputType = type
+            setSingleLine()
+            imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        }
+        val url = field(R.string.radio_add_url, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        val name = field(R.string.radio_add_name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val note = android.widget.TextView(a).apply { textSize = 14f; setText(R.string.radio_add_hint); setPadding(PhoneUi.dp(a, 4), PhoneUi.dp(a, 8), PhoneUi.dp(a, 4), 0) }
+        val box = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(PhoneUi.dp(a, 20), PhoneUi.dp(a, 8), PhoneUi.dp(a, 20), 0)
+            for (v in listOf(url, name, note)) addView(v)
+        }
+        val dialog = AlertDialog.Builder(a)
+            .setTitle(R.string.radio_add)
+            .setView(android.widget.ScrollView(a).apply { addView(box) })
+            .setPositiveButton(R.string.radio_add_ok, null)
+            .setNegativeButton(R.string.dash_cancel, null)
+            .show()
+        // Messo dopo: la finestra resta aperta finche' non si sa se risponde.
+        val go = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        go.setOnClickListener {
+            if (url.text.isBlank()) { url.requestFocus(); return@setOnClickListener }
+            go.isEnabled = false
+            note.setText(R.string.radio_connecting)
+            dev.openboxauto.radio.RadioAdd.add(a.applicationContext, url.text.toString(), name.text.toString(), prefs.country(a)) { s ->
+                go.isEnabled = true
+                if (s == null) note.setText(R.string.radio_add_none)
+                else if (dialog.isShowing && !a.isDestroyed) {
+                    dialog.dismiss()
+                    dev.openboxauto.radio.Radio.play(s, prefs.favorites(a))
+                    onChosen()
+                }
+            }
+        }
+    }
+
+    /** La stella. Una radio aggiunta a mano, fuori dalle preferite, non sta da nessuna parte: prima si chiede. */
+    fun starRadio(a: Activity, s: dev.openboxauto.radio.Station) {
+        val prefs = dev.openboxauto.radio.RadioPrefs
+        if (!dev.openboxauto.radio.RadioAdd.mine(s) || !prefs.isFavorite(a, s)) return prefs.toggleFavorite(a, s)
+        AlertDialog.Builder(a)
+            .setTitle(R.string.radio_remove)
+            .setMessage(a.getString(R.string.radio_remove_text, s.name))
+            .setPositiveButton(R.string.radio_remove) { _, _ -> if (prefs.isFavorite(a, s)) prefs.toggleFavorite(a, s) }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()
     }

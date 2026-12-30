@@ -125,4 +125,13 @@ Son los bytes recibidos de verdad: escucha, prueba de emisoras, listas y logos.<
     <string name="radio_eq_treble">Más agudos</string>
     <string name="radio_eq_voice">Voces claras</string>
     <string name="radio_close">Cerrar</string>
+    <string name="radio_channels">Canales temáticos (%1$d)</string>
+    <string name="radio_add">Añadir una emisora</string>
+    <string name="radio_add_url">Dirección del flujo (http…)</string>
+    <string name="radio_add_name">Nombre</string>
+    <string name="radio_add_hint">Para las emisoras que faltan en la lista. Si el nombre empieza como el de una emisora, aparece también entre sus canales temáticos.</string>
+    <string name="radio_add_none">Ninguna emisora responde en esta dirección</string>
+    <string name="radio_add_ok">Añadir</string>
+    <string name="radio_remove">Quitar</string>
+    <string name="radio_remove_text">¿Quitar %1$s? La añadiste tú: su dirección se perderá.</string>
 </resources>

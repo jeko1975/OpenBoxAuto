@@ -166,11 +166,14 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   The page shows the stations as large logo cards, with Radio, Search and Favorites beside or below them and what is playing in a bar at the
   bottom: tap it for the full player, with the animated style, big controls and a seven-band equalizer (ready-made settings or your own
   curve). On a wide screen the animated style is also shown large on the right, next to the stations. Beside another Android Auto app the
-  page stays within the part you can see.
+  page stays within the part you can see. When a broadcaster has more channels in the list, a «Themed channels» button under the large
+  animation shows them all.
   A pause can keep your place: you can go back 30 seconds at a time, up to 5 minutes, then return to live. That sound stays in memory only
   and is gone when you change station or stop: nothing is recorded, and a pause downloads for 5 minutes at most.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
-  [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. It is not told
+  [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. A few themed
+  channels it lacks (RTL 102.5 Caliente, Napulè…) come with the app, and in the radio's settings «Add a station» takes any other by its
+  stream address: if it answers, it joins your favorites and stays on your phone only. Radio Browser is not told
   what you listen to, except when a station stops answering and the app asks for its new address; the text you search leaves the
   phone only if the countries you picked have no match. Many stations and logos still use
   plain HTTP, which is not encrypted.
