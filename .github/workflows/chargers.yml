@@ -1,0 +1,65 @@
+# Elenchi delle colonnine di ricarica (data/chargers/) rifatti da OpenStreetMap una volta al mese, con un
+# commit su main; a mano: Actions → "Elenchi colonnine" → Run workflow. Stesse regole di speedcams.yml:
+# un elenco rovinato, piu' vecchio o crollato di colpo non sostituisce quello buono, e se un paese non riesce gli
+# altri si pubblicano lo stesso e l'esecuzione finisce con la X rossa.
+name: Elenchi colonnine
+
+on:
+  schedule:
+    - cron: '17 3 3 * *'   # il 3 del mese, 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      paesi:
+        description: 'Solo questi paesi (es. IT ES); vuoto = tutti'
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chargers
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Elenchi da OpenStreetMap
+        timeout-minutes: 50
+        env:
+          PAESI: ${{ inputs.paesi }}
+        run: |
+          set -o pipefail
+          read -ra paesi <<< "$PAESI"
+          for p in "${paesi[@]}"; do
+            [[ $p =~ ^[A-Za-z]{2}$ ]] || { echo "::error::Paese non valido"; exit 1; }
+          done
+          [ ${#paesi[@]} -gt 0 ] || paesi=(--all)
+          python3 -u tools/chargers.py "${paesi[@]}" 2>&1 | tee -a "$RUNNER_TEMP/esito.txt"
+
+      - name: Commit su main
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '```'
+            cat "$RUNNER_TEMP/esito.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          git add data/chargers/*.tsv
+          if git diff --cached --quiet; then
+            echo "Nessun elenco cambiato."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "Colonnine: elenchi di OpenStreetMap del $(date -u +%d/%m/%Y)" \
+            -m "Fatto da GitHub Actions con tools/chargers.py."
+          # Se nel frattempo qualcuno ha spinto su main si rimette in fila; mai force.
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1

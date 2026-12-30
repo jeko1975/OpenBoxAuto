@@ -247,8 +247,8 @@ def build(elements):
     return sorted(out)
 
 
-def fetch(country):
-    data = urllib.parse.urlencode({"data": QUERY % (country, ROADS, ROADS)}).encode()
+def fetch(country, query=None):
+    data = urllib.parse.urlencode({"data": query or QUERY % (country, ROADS, ROADS)}).encode()
     req = urllib.request.Request(OVERPASS, data, {"User-Agent": "OpenBoxAuto-speedcams/1 (github.com/jeko1975/OpenBoxAuto)"})
     for wait in (60, 180, None):
         try:
@@ -269,13 +269,13 @@ class Rejected(Exception):
     """Elenco da non pubblicare: riprovare non serve."""
 
 
-def check(old, stamp, rows, force=False):
+def check(old, stamp, rows, force=False, form=ROW):
     """Ferma un elenco che non deve sostituire [old] (testo del file pubblicato, o None)."""
-    bad = next((r for r in rows if not ROW.fullmatch(r)), None)
+    bad = next((r for r in rows if not form.fullmatch(r)), None)
     if bad is not None:
         raise Rejected(f"riga rovinata: {bad!r}")
     if not rows:
-        raise Rejected("nessuna postazione")
+        raise Rejected("elenco vuoto")
     if not old:
         return
     head, *before = old.splitlines()
