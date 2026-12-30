@@ -23,7 +23,7 @@
     <string name="ecus_summary">Steuergeräte gefunden: %1$d, mit Fehlern: %2$d</string>
     <string name="ecus_cut">Die Abfrage wurde vorher beendet</string>
     <string name="ecus_none">Kein Steuergerät hat geantwortet. Bei manchen Autos liegen sie an anderen Pins der Buchse oder hinter einem Gateway, das diese Anfragen sperrt.</string>
-    <string name="ecus_unsupported">Nicht verfügbar: Das Auto nutzt kein CAN oder der Adapter kann es nicht</string>
+    <string name="ecus_unsupported">Für dieses Auto oder diesen Adapter nicht verfügbar. Bei Autos ohne CAN wähle zuerst die Marke in der Garage; die des Volkswagen-Konzerns, BMW und Mini aus diesen Jahren nutzen ein eigenes Protokoll.</string>
     <string name="ecus_refused">Nennt Fehler nur dem Herstellergerät</string>
     <string name="ecus_part">Teil %1$s</string>
     <string name="ecus_software">Software %1$s</string>

@@ -414,6 +414,7 @@ class Elm327(private val transport: ObdTransport) {
     fun <T> at(a: CanAddress, block: () -> T): T? {
         check(!headers && !psaAddress && target == null) { "lettura a ${a.short} dentro un'altra" }
         val base = protocol.lastOrNull() ?: return null
+        if (a.old) return if (base in Ecus.OLD_HEAD) atOld(a, base, block) else null
         if (base !in "6789") return null
         // Certe auto parlano a 11 e a 29 bit sugli stessi fili.
         val other = when { a.wide && base in "68" -> base + 1; !a.wide && base in "79" -> base - 1; else -> null }
@@ -442,6 +443,80 @@ class Elm327(private val transport: ObdTransport) {
         throw AdapterStateException("l'adattatore non torna alle richieste standard")
     }
 
+    private fun ok(cmd: String) = try { "OK" in send(cmd, 2000) } catch (e: IOException) { false }
+
+    /**
+     * Senza CAN l'adattatore apre il collegamento con la centralina da se', alla prima richiesta, con l'indirizzo
+     * dell'intestazione (avvio rapido) o di ATIIA (avvio lento). Prima si chiude quello di prima, se no il nuovo non
+     * partirebbe. ISO 9141 non ha un modo di chiamarne una sola: si prova l'avvio rapido del KWP.
+     */
+    private fun turnOld(a: CanAddress, base: Char): Boolean {
+        val setup = (if (base == '3') listOf("ATTP5") else if (ok("ATPC")) emptyList() else listOf("ATTP$base")) + a.on +
+            (if (base == '4') listOf("ATIIA${a.short}") else emptyList())
+        return setup.all { "OK" in send(it, 2000) }
+    }
+
+    private fun <T> atOld(a: CanAddress, base: Char, block: () -> T): T? {
+        target = a
+        try {
+            ok("ATAL") // risposte piu' lunghe di 7 byte; chi non lo conosce le taglia, e si vede
+            return if (turnOld(a, base)) block() else null
+        } finally {
+            leaveOld(base)
+        }
+    }
+
+    private fun leaveOld(base: Char) {
+        repeat(2) {
+            ok("ATPC")
+            val back = ok("ATTP$base")
+            val header = ok("ATSH" + Ecus.OLD_STANDARD.getValue(base))
+            val slow = base != '4' || ok("ATIIA33")
+            if (back && header && slow) {
+                target = null
+                if (base in "345") send("0100", 10_000) // il collegamento col motore si riapre adesso, con calma: le letture dopo hanno attese brevi
+                return
+            }
+        }
+        throw AdapterStateException("l'adattatore non torna alle richieste standard")
+    }
+
+    private fun presentOld(slots: List<Ecus.Slot>, base: Char): List<Ecus.Slot> {
+        val out = mutableListOf<Ecus.Slot>()
+        val cmd = Ecus.oldFaults(base).first()
+        val yes = "%02X".format(cmd.take(2).toInt(16) + 0x40)
+        try {
+            for (s in slots) {
+                target = s.address
+                if (turnOld(s.address, base) && send(cmd, 10_000).any { it.startsWith(yes) || it.startsWith("7F" + cmd.take(2)) }) out += s
+            }
+        } finally {
+            leaveOld(base)
+        }
+        return out
+    }
+
+    /** Come [ecu], senza CAN: le richieste sono di prima dell'UDS, e la prima che la centralina accetta basta. */
+    private fun ecuOld(slot: Ecus.Slot): Ecu? = at(slot.address) {
+        val base = protocol.last()
+        var there = false
+        var r = Reply(emptyList(), Outcome.NO_ANSWER)
+        for (cmd in Ecus.oldFaults(base)) {
+            r = ask(cmd)
+            there = there || answered || r.messages.isNotEmpty() || r.refused
+            if (!there && r.outcome != Outcome.FAILED) return@at null
+            if (r.outcome != Outcome.UNSUPPORTED) break
+        }
+        val codes = r.messages.map { Ecus.oldCodes(base, it.bytes) }
+        val info = linkedMapOf<Int, String>()
+        if (base in "345") for ((cmd, did) in Ecus.OLD_INFO) {
+            val m = ask(cmd).messages.firstOrNull { it.bytes.size > 2 && it.bytes[1] == cmd.drop(2).toInt(16) } ?: continue
+            Ecus.text(m.bytes.drop(2))?.let { info[did] = it }
+        }
+        if (r.outcome == Outcome.FAILED && !there && info.isEmpty()) return@at null
+        Ecu(slot.address, slot.kind, r.outcome, codes.flatMap { it.first }.distinct(), r.garbled || codes.any { it.second }, info)
+    }
+
     /**
      * Quali di [slots] rispondono: un solo ritorno alle richieste standard per tutto il gruppo. Quelle che da qui non si
      * provano ([easy]) si danno per presenti.
@@ -449,6 +524,7 @@ class Elm327(private val transport: ObdTransport) {
     fun present(slots: List<Ecus.Slot>): List<Ecus.Slot> {
         check(!headers && !psaAddress && target == null) { "ricerca dentro un'altra lettura" }
         val base = protocol.lastOrNull() ?: return emptyList()
+        if (slots.firstOrNull()?.address?.old == true) return presentOld(slots, base)
         val (direct, extended) = slots.partition { easy(it.address) }
         if (direct.isEmpty()) return extended
         val out = mutableListOf<Ecus.Slot>()
@@ -472,23 +548,23 @@ class Elm327(private val transport: ObdTransport) {
 
     /** Risposta della centralina di [at] a [cmd]; «aspetta» (7F .. 78) e poi niente: si richiede. */
     fun ask(cmd: String): Reply {
-        checkNotNull(target) { "$cmd senza una centralina" }
+        val old = checkNotNull(target) { "$cmd senza una centralina" }.old
         val mode = cmd.take(2).toInt(16)
         val wait = "7F%02X78".format(mode)
         var lines = emptyList<String>()
         for (i in 1..3) {
-            lines = send(cmd, 5000)
+            lines = send(cmd, if (old) 10_000 else 5000)
             if ("7F%02X21".format(mode) in lines) { Thread.sleep(300); continue } // occupata
             if (wait !in lines || lines.any { it != wait && !it.startsWith("NODATA") }) break
         }
         answered = lines.any { it.startsWith("7F%02X".format(mode)) }
-        return DiagDecoder.parse(mode, lines, can = true)
+        return DiagDecoder.parse(mode, lines, can = !old)
     }
 
     /**
      * Guasti e nome del ricambio della centralina; null se a quell'indirizzo non c'e' nessuno. Anche un rifiuto dice che c'e'.
      */
-    fun ecu(slot: Ecus.Slot): Ecu? = at(slot.address) {
+    fun ecu(slot: Ecus.Slot): Ecu? = if (slot.address.old) ecuOld(slot) else at(slot.address) {
         val r = ask(Ecus.FAULTS)
         if (r.messages.isEmpty() && !r.refused && r.outcome != Outcome.FAILED) return@at null
         val there = answered // anche un rifiuto passeggero dice che c'e'
@@ -706,7 +782,7 @@ class Elm327(private val transport: ObdTransport) {
      * servizio ("SEARCHING...", "BUS INIT: ...OK"). Il prompt '>' chiude la risposta.
      */
     fun send(cmd: String, timeoutMs: Long): List<String> {
-        ReadOnly.check(cmd, target != null)
+        ReadOnly.check(cmd, target)
         return exchange(cmd, timeoutMs)
     }
 
@@ -731,9 +807,9 @@ class Elm327(private val transport: ObdTransport) {
         val bare = cmd.replace(" ", "").uppercase()
         val right = when {
             bare.startsWith("AT") -> true
-            target != null -> bare in ReadOnly.TARGETED
+            target != null -> bare in if (target?.old == true) Ecus.OLD_REQUESTS else ReadOnly.TARGETED
             psaAddress -> bare in Psa.REQUESTS
-            else -> bare.startsWith("01") || bare !in Psa.REQUESTS && bare !in ReadOnly.TARGETED
+            else -> bare.startsWith("01") || bare !in Psa.REQUESTS && bare !in ReadOnly.TARGETED && bare !in Ecus.OLD_REQUESTS
         }
         check(right) { "$cmd all'indirizzo sbagliato" }
         val input = transport.input
@@ -817,9 +893,11 @@ class Elm327(private val transport: ObdTransport) {
 
         /** In piu', ma solo mentre si parla a una centralina sola ([Elm327.at]): indirizzi e letture delle tabelle. */
         fun allowedAt(cmd: String): Boolean = cmd in TARGETED || cmd in ADDRESSES
+        /** Lo stesso per un'auto senza CAN: le sue richieste, e solo quelle. */
+        fun allowedOld(cmd: String): Boolean = cmd in Ecus.OLD_REQUESTS || cmd in Ecus.OLD_COMMANDS
 
-        fun check(cmd: String, toOne: Boolean = false) {
-            if (!allowed(cmd) && !(toOne && allowedAt(cmd))) throw IllegalArgumentException("Comando OBD non ammesso (sola lettura): $cmd")
+        fun check(cmd: String, to: CanAddress? = null) {
+            if (!allowed(cmd) && !(to != null && if (to.old) allowedOld(cmd) else allowedAt(cmd))) throw IllegalArgumentException("Comando OBD non ammesso (sola lettura): $cmd")
         }
     }
 

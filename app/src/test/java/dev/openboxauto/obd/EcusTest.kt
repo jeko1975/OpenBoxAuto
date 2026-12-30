@@ -35,6 +35,41 @@ class EcusTest {
         assertNotNull(e.read(ObdPid.RPM))
     }
 
+    /** Auto senza CAN: una centralina per volta, ognuna con la richiesta che capisce, e poi di nuovo le letture del motore. */
+    @Test fun senzaCan() {
+        val before = SimulatorTransport.scenario
+        try {
+            for (s in listOf(SimScenario.KLINE, SimScenario.ISO)) {
+                SimulatorTransport.scenario = s
+                val e = elm()
+                val by = e.present(Ecus.slots("Opel", e.protocol)).mapNotNull { e.ecu(it) }.associateBy { it.address.short }
+                assertEquals(mapOf("10" to "engine", "28" to "abs", "58" to "airbag", "60" to "cluster"), by.mapValues { it.value.kind })
+                assertEquals(listOf(UdsFault("P0133", 0, 1), UdsFault("P0420", 0, 8)), by.getValue("10").faults)
+                assertEquals(listOf(UdsFault("C0035", 0, 1)), by.getValue("28").faults)
+                assertEquals(Outcome.OK to emptyList<UdsFault>(), by.getValue("58").let { it.outcome to it.faults })
+                assertEquals(Outcome.UNSUPPORTED, by.getValue("60").outcome)
+                assertEquals("SIM-ENGINE-01", by.getValue("10").info[0xF187])
+                assertFalse(by.values.any { it.partial })
+                assertNotNull(e.read(ObdPid.RPM))
+            }
+        } finally { SimulatorTransport.scenario = before }
+        // Senza marca, o con codici di un'altra numerazione (gruppo Volkswagen) o messaggi di un altro formato (BMW), niente.
+        for (make in listOf("", "Audi", "BMW")) assertTrue(make, Ecus.slots(make, "A5").isEmpty())
+        assertEquals("817AF1", Ecus.slots("Dacia", "5")[0].address.tx)
+        // J1850: Ford tre codici per messaggio, GM uno col suo stato.
+        fun codes(p: Char, hex: String) = Ecus.oldCodes(p, DiagDecoder.hexBytes(hex)).let { (c, cut) -> c.map { it.code } to cut }
+        assertEquals(listOf("P0133", "P0420") to false, codes('1', "53013304200000"))
+        assertEquals(listOf("P0133") to false, codes('2', "590133A1"))
+        assertEquals(emptyList<String>() to false, codes('2', "59000000"))
+        assertEquals(listOf("P0133") to true, codes('5', "58020133600420"))
+        // Le richieste di prima dell'UDS non vanno mai a tutte, ne' a una centralina CAN.
+        for (c in Ecus.OLD_REQUESTS) {
+            assertTrue(c, Regex("13|1[78][0-9A-F]*|19FFFF00|1A[0-9A-F]{2}").matches(c))
+            assertFalse(c, Elm327.ReadOnly.allowed(c) || Elm327.ReadOnly.allowedAt(c))
+        }
+        for (c in listOf("14FF00", "04", "3101", "3B87", "82", "ATWM8110F13E")) assertFalse(c, Elm327.ReadOnly.allowedOld(c))
+    }
+
     /** Cambio, gomme, energia (valori.txt): il simulatore da' ogni valore di ogni tabella. */
     @Test fun altriValori() {
         val e = elm()

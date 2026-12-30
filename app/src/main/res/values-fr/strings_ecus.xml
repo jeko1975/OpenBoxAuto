@@ -23,7 +23,7 @@
     <string name="ecus_summary">Calculateurs trouvés : %1$d, avec défauts : %2$d</string>
     <string name="ecus_cut">L\'analyse s\'est arrêtée avant la fin</string>
     <string name="ecus_none">Aucun calculateur n\'a répondu. Sur certaines voitures, ils sont sur d\'autres broches de la prise ou derrière une passerelle qui bloque ces requêtes.</string>
-    <string name="ecus_unsupported">Indisponible : la voiture n\'utilise pas le CAN ou l\'adaptateur ne sait pas le faire</string>
+    <string name="ecus_unsupported">Non disponible pour cette voiture ou cet adaptateur. Sur les voitures sans CAN, choisissez d\'abord la marque dans le garage ; celles de ces années du groupe Volkswagen, BMW et Mini utilisent un protocole à elles.</string>
     <string name="ecus_refused">Ne donne pas ses défauts sans l\'outil du constructeur</string>
     <string name="ecus_part">Pièce %1$s</string>
     <string name="ecus_software">logiciel %1$s</string>

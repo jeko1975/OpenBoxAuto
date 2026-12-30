@@ -7,8 +7,11 @@ package dev.openboxauto.obd
 data class CanAddress(val tx: String, val rx: String, val ext: String = "") {
     val wide: Boolean get() = tx.length == 8
 
+    /** Centralina di un'auto senza CAN: tre byte di intestazione ("8110F1": formato, centralina, noi). */
+    val old: Boolean get() = tx.length == 6
+
     /** Comandi che indirizzano l'adattatore a questa centralina sola. */
-    val on: List<String> get() = buildList {
+    val on: List<String> get() = if (old) listOf("ATSH$tx") else buildList {
         if (wide) { add("ATCP${tx.take(2)}"); add("ATSH${tx.drop(2)}") } else add("ATSH$tx")
         add("ATCRA$rx")
         if (ext.isNotEmpty()) add("ATCEA$ext")
@@ -18,7 +21,7 @@ data class CanAddress(val tx: String, val rx: String, val ext: String = "") {
     val flow: List<String> get() = listOf("ATFCSH$tx", "ATFCSD${ext}30000A")
 
     /** Nome corto: "7E4", "DB", "6F1/07". */
-    val short: String get() = if (wide && tx.startsWith("18DA")) tx.substring(4, 6) else if (ext.isEmpty()) tx else "$tx/$ext"
+    val short: String get() = if (old) tx.substring(2, 4) else if (wide && tx.startsWith("18DA")) tx.substring(4, 6) else if (ext.isEmpty()) tx else "$tx/$ext"
 }
 
 /** Un guasto dal servizio 19: codice, tipo di guasto (terzo byte) e stato. */
@@ -78,11 +81,52 @@ object Ecus {
     private val NAMES29 = mapOf(0x10 to "engine", 0x18 to "transmission", 0x28 to "abs", 0x30 to "steering", 0x40 to "body", 0x58 to "airbag", 0x60 to "cluster", 0x98 to "hvac")
     private val ALL29: List<Slot> = (0x01..0xEF).map { Slot(CanAddress("18DA%02XF1".format(it), "18DAF1%02X".format(it)), NAMES29[it].orEmpty()) }
 
-    /** Quali centraline cercare; vuoto se l'auto non usa il CAN. [protocol] come lo dice ATDPN. */
+    /** Auto senza CAN: marca -> (numero della centralina, tipo). Vuoto per chi ha codici che si leggerebbero sbagliati. */
+    private val OLD: Map<String, List<Pair<String, String>>> = lines.filter { it[0] == "old" }.flatMap { l ->
+        val some = l[2].split(' ').filter { it.isNotEmpty() }.map { it.take(2) to it.drop(3) }
+        l[1].split(';').map { it to some }
+    }.toMap()
+
+    /** Primo byte dell'intestazione, e quella delle richieste standard: per protocollo (1 J1850 PWM, 2 J1850 VPW, 3 ISO 9141, 4 e 5 KWP). */
+    val OLD_HEAD: Map<Char, String> = mapOf('1' to "C4", '2' to "6C", '3' to "81", '4' to "81", '5' to "81")
+    val OLD_STANDARD: Map<Char, String> = mapOf('1' to "616AF1", '2' to "686AF1", '3' to "686AF1", '4' to "C233F1", '5' to "C233F1")
+
+    /** Elenco dei guasti, sola lettura: KWP2000 per stato (18) e com'e' sulle Renault (17); J1850 delle Ford (13) e delle GM (19 con maschera e gruppo). */
+    fun oldFaults(protocol: Char): List<String> = when (protocol) {
+        '1' -> listOf("13")
+        '2' -> listOf("19FFFF00")
+        else -> listOf("1802FF00", "1800FF00", "17FF00")
+    }
+
+    /** Ricambio, hardware, software (solo KWP), col DID che dice la stessa cosa. */
+    val OLD_INFO: Map<String, Int> = mapOf("1A87" to 0xF187, "1A91" to 0xF191, "1A95" to 0xF195)
+    val OLD_REQUESTS: Set<String> = OLD_HEAD.keys.flatMap { oldFaults(it) }.toSet() + OLD_INFO.keys
+    val OLD_COMMANDS: Set<String> by lazy {
+        val numbers = OLD.values.flatten().map { it.first }.toSet()
+        (numbers.flatMap { n -> OLD_HEAD.values.map { "ATSH$it${n}F1" } + "ATIIA$n" } + OLD_STANDARD.values.map { "ATSH$it" } + listOf("ATIIA33", "ATPC", "ATAL")).toSet()
+    }
+
+    /** Codici di una risposta alle [oldFaults]; il secondo valore e' true se manca un pezzo. */
+    fun oldCodes(protocol: Char, b: List<Int>): Pair<List<UdsFault>, Boolean> {
+        fun fault(high: Int, low: Int, status: Int) = Dtc.decode(high, low)?.let { UdsFault(it, 0, status) }
+        if (protocol == '2') return listOfNotNull(if (b.size >= 3) fault(b[1], b[2], 0x08) else null) to (b.size < 3) // uno per messaggio, l'ultimo a zero
+        if (protocol == '1') return b.drop(1).chunked(2).filter { it.size == 2 }.mapNotNull { fault(it[0], it[1], 0x08) } to false // tre, i posti vuoti a zero
+        val n = b.getOrElse(1) { 0 }
+        // Stato KWP2000 (bit 5 e 6) nei bit del servizio 19: presente adesso, memorizzato, non ancora confermato.
+        return b.drop(2).chunked(3).take(n).filter { it.size == 3 }
+            .mapNotNull { fault(it[0], it[1], when (it[2] and 0x60) { 0x60 -> 0x01; 0x40 -> 0x04; else -> 0x08 }) } to (b.size < 2 || b.size - 2 < n * 3)
+    }
+
+    /**
+     * Quali centraline cercare. [protocol] come lo dice ATDPN. Senza CAN serve la marca: certe hanno codici che si
+     * leggerebbero sbagliati ([OLD]).
+     */
     fun slots(make: String, protocol: String): List<Slot> = when (protocol.lastOrNull()) {
         '6', '8' -> MAKES[make.trim().lowercase()] ?: ALL11
         // A 29 bit le marche con un elenco loro tengono spesso altre centraline a 11 (Nissan, Renault); con "*" sarebbero troppe.
         '7', '9' -> (MAKES[make.trim().lowercase()].orEmpty().let { own -> own.filter { it.address.wide || own.size < ALL11.size } } + ALL29).distinctBy { it.address }
+        '1', '2', '3', '4', '5' -> make.trim().lowercase().let { m -> if (m.isEmpty()) emptyList() else OLD[m] ?: OLD.getValue("*") }
+            .map { (n, kind) -> Slot(CanAddress(OLD_HEAD.getValue(protocol.last()) + n + "F1", ""), kind) }
         else -> emptyList()
     }
 

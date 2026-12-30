@@ -2818,6 +2818,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         un elenco loro: gruppo Hyundai, gruppo Volkswagen, Ford, Toyota, Renault-Nissan, PSA, BMW, MG, Geely-Volvo, Mitsubishi, Subaru, Fiat-Jeep, Mercedes, GM e altre (indirizzi confrontati con Caruspex, MIT); le altre provano 700-7DE.
         La **740 non si chiede a nessuna marca sconosciuta ne' alle MG**: sulle ZS EV puo' far suonare l'antifurto (manuale OVMS). Prima si
         cerca chi risponde, a gruppi di 8 (`Elm327.present`), poi si legge (`Elm327.ecu`). Niente sessioni di diagnosi ne' cancellazione.
+      - **Auto senza CAN** (dopo la 0.38.3; provate solo col simulatore): righe `old` di `moduli.txt`, `Elm327.atOld`. Linea K: `ATSH81xxF1` e la
+        prima richiesta apre il collegamento (coi protocolli 4 e 5; con ISO 9141 si prova il 5), guasti con `1802FF00`, `1800FF00` o `17FF00`, ricambio con
+        `1A87`. J1850: `13` per Ford, `19FFFF00` per GM. Serve la marca; gruppo Volkswagen, BMW e Mini esclusi: protocollo e codici loro.
       - **Batteria delle elettriche** (`obd/Ev.kt`, `ev.txt` dai dati OBDb, CC BY-SA 4.0: lo scrive `tools/ev.py` di OpenCarScan):
         circa 300 nomi di modello di 50 marche (elettriche, plug-in, ibride) e una tabella per marca intera, scelti con marca e modello del garage. Vale anche per le auto che non danno nessun PID standard.
         I valori sono `ObdPid` coi numeri E0-EB, quindi vanno in grafici, limiti e registrazioni.

@@ -44,3 +44,8 @@ fault|7A 7B 7D|leak
 fault|87 82 88|no_message
 fault|91 92 93 9A|performance
 fault|97|blocked
+# Auto senza CAN (linea K, J1850): old|marca|indirizzi. Per tutte i gruppi della norma ISO 14230 (gli stessi numeri della SAE J2178), per Renault quelli
+# di ddt4all. Il gruppo Volkswagen (KWP1281, e codici con una numerazione propria) e BMW e Mini (messaggi in un altro formato) restano fuori: riga vuota.
+old|*|10:engine 11:engine 12:engine 13 14 15 16 17 18:transmission 19:transmission 1A 1B 28:abs 29:abs 2A 2B 30:steering 31:steering 32 33 38 40:body 41:body 42 43 58:airbag 59:airbag 5A 5B 60:cluster 61:cluster 62 63 70 80 90 98:hvac 99:hvac A0 C0
+old|renault;dacia|7A:engine 6E:transmission 01:abs 04:steering 26:body 27:body 2C:airbag 51:cluster 29:hvac 08 0D 1C 1E 31 38 3A 57 58 71 72 AE 13 3F
+old|volkswagen;audi;seat;škoda;skoda;cupra;porsche;bmw;mini|

@@ -23,7 +23,7 @@
     <string name="ecus_summary">Centraline trovate: %1$d, con guasti: %2$d</string>
     <string name="ecus_cut">La ricerca si è fermata prima della fine</string>
     <string name="ecus_none">Nessuna centralina ha risposto. Su certe auto stanno su altri pin della presa, o dietro un gateway che blocca queste richieste.</string>
-    <string name="ecus_unsupported">Non disponibile: l\'auto non usa il CAN o l\'adattatore non lo sa fare</string>
+    <string name="ecus_unsupported">Non disponibile per quest\'auto o quest\'adattatore. Sulle auto senza CAN scegli prima la marca nel garage; quelle di quegli anni del gruppo Volkswagen, BMW e Mini usano un protocollo tutto loro.</string>
     <string name="ecus_refused">Non dice i guasti senza lo strumento del costruttore</string>
     <string name="ecus_part">Ricambio %1$s</string>
     <string name="ecus_software">software %1$s</string>

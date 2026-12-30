@@ -25,7 +25,7 @@
     <string name="ecus_summary">Control units found: %1$d, with faults: %2$d</string>
     <string name="ecus_cut">The scan stopped before the end</string>
     <string name="ecus_none">No control unit answered. On some cars they are on other pins of the socket, or behind a gateway that blocks these requests.</string>
-    <string name="ecus_unsupported">Not available: this car doesn\'t use CAN, or the adapter can\'t do it</string>
+    <string name="ecus_unsupported">Not available for this car or this adapter. On cars without CAN choose the make in the garage first; Volkswagen group, BMW and Mini cars of that age use a protocol of their own.</string>
     <string name="ecus_refused">Doesn\'t give its faults without the maker\'s tool</string>
     <string name="ecus_part">Part %1$s</string>
     <string name="ecus_software">software %1$s</string>

@@ -23,7 +23,7 @@
     <string name="ecus_summary">Centralitas encontradas: %1$d, con averías: %2$d</string>
     <string name="ecus_cut">El análisis se detuvo antes del final</string>
     <string name="ecus_none">Ninguna centralita ha respondido. En algunos coches están en otros pines de la toma o detrás de una pasarela que bloquea estas peticiones.</string>
-    <string name="ecus_unsupported">No disponible: el coche no usa CAN o el adaptador no sabe hacerlo</string>
+    <string name="ecus_unsupported">No disponible para este coche o este adaptador. En los coches sin CAN elige antes la marca en el garaje; los de esos años del grupo Volkswagen, BMW y Mini usan un protocolo propio.</string>
     <string name="ecus_refused">No da sus averías sin la herramienta del fabricante</string>
     <string name="ecus_part">Recambio %1$s</string>
     <string name="ecus_software">software %1$s</string>

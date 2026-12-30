@@ -94,7 +94,7 @@ class SimulatorTransport : ObdTransport {
             cmd == "ATH1" || cmd == "ATH0" -> { headers = cmd == "ATH1"; reply("${prefix}OK") }
             cmd == "ATRV" -> reply("$prefix%.1fV".format(java.util.Locale.ROOT, volts(rpmNow()) - 0.1))
             cmd.startsWith("ATSH") -> {
-                target = cmd.drop(4).takeIf { it != "7DF" && it != "DB33F1" }.orEmpty()
+                target = cmd.drop(4).takeIf { it !in listOf("7DF", "DB33F1", "C233F1", "686AF1") }.orEmpty()
                 psaAddress = psa && target == "6A8"
                 reply("${prefix}OK")
             }
@@ -128,6 +128,7 @@ class SimulatorTransport : ObdTransport {
 
     /** Le centraline finte: motore, cambio, ABS, quadro e un climatizzatore che non dice i guasti; piu' la batteria di [evCar]. */
     private fun ecuAnswer(cmd: String): List<String> {
+        if (scenario == SimScenario.KLINE || scenario == SimScenario.ISO) return listOf(oldAnswer(cmd) ?: "NO DATA")
         val bytes = evAnswer(cmd)
         val hex = bytes ?: when (cmd) {
             Ecus.FAULTS -> when (target) {
@@ -143,6 +144,22 @@ class SimulatorTransport : ObdTransport {
             else -> if (target in ECU_NAMES) "7F2231" else null
         } ?: return listOf("NO DATA")
         return SimulatedDiag(SimScenario.CLEAN, false).render(listOf(SimulatedDiag.Msg(0, hex)))
+    }
+
+    /** Senza CAN: un motore che vuole la richiesta 1800, un ABS, un airbag che si legge solo come le Renault, un quadro che non dice i guasti. */
+    private fun oldAnswer(cmd: String): String? {
+        val name = mapOf("8110F1" to "SIM-ENGINE-01", "8128F1" to "SIM-ABS-03", "8158F1" to "SIM-AIRBAG-06", "8160F1" to "SIM-CLUSTER-04")[target] ?: return null
+        val faults = when (target to cmd) {
+            "8110F1" to "1800FF00" -> "5802013360042020"
+            "8128F1" to "1802FF00" -> "58014035E0"
+            "8158F1" to "17FF00" -> "5700"
+            else -> null
+        }
+        return when {
+            faults != null -> if (cleared) faults.take(2) + "00" else faults
+            cmd == "1A87" -> "5A87" + name.toByteArray().joinToString("") { "%02X".format(it) }
+            else -> "7F${cmd.take(2)}12"
+        }
     }
 
     private fun positive(cmd: String, bits: BooleanArray) =
