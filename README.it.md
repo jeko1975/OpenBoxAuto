@@ -87,7 +87,7 @@ Se non accetti, non usare le funzioni OBD. Queste condizioni si aggiungono alle 
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4, della 0.35.5, della 0.35.6, della 0.36.0, della 0.37.0, della 0.38.0, della 0.38.1, della 0.38.2 e della 0.38.3 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4, della 0.35.5, della 0.35.6, della 0.36.0, della 0.37.0, della 0.38.0, della 0.38.1, della 0.38.2, della 0.38.3 e della 0.39.0 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -909,7 +909,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           che le abbia (se nessuna va, il registro elenca servizi e caratteristiche). Comandi a
           pezzi da 20 byte, risposte dalle notifiche: per `Elm327` e' lo stesso flusso di byte.
           Il Wi-Fi e' arrivato con la 0.23.0 (`obd/ObdWifi.kt`).
-          Dal confronto con una trentina di progetti aperti (dopo la 0.38.3): WiCAN (FEE0), TOPDON, Kiwi 3, DODYMPS, iOBD2
+          Dal confronto con una trentina di progetti aperti (0.39.0): WiCAN (FEE0), TOPDON, Kiwi 3, DODYMPS, iOBD2
           mini, FFE0 con scrittura su FFE2; mai scritture nei servizi che aggiornano il modulo Bluetooth (`skipped`);
           OBDLink CX e WiCAN si accoppiano da qui (`enableNotify`); indirizzi Wi-Fi conosciuti (`ObdWifi.PLACES`) e altre
           velocita' USB. Nessuno di questi e' provato su un adattatore vero.
@@ -2818,7 +2818,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         un elenco loro: gruppo Hyundai, gruppo Volkswagen, Ford, Toyota, Renault-Nissan, PSA, BMW, MG, Geely-Volvo, Mitsubishi, Subaru, Fiat-Jeep, Mercedes, GM e altre (indirizzi confrontati con Caruspex, MIT); le altre provano 700-7DE.
         La **740 non si chiede a nessuna marca sconosciuta ne' alle MG**: sulle ZS EV puo' far suonare l'antifurto (manuale OVMS). Prima si
         cerca chi risponde, a gruppi di 8 (`Elm327.present`), poi si legge (`Elm327.ecu`). Niente sessioni di diagnosi ne' cancellazione.
-      - **Auto senza CAN** (dopo la 0.38.3; provate solo col simulatore): righe `old` di `moduli.txt`, `Elm327.atOld`. Linea K: `ATSH81xxF1` e la
+      - **Auto senza CAN** (0.39.0; provate solo col simulatore): righe `old` di `moduli.txt`, `Elm327.atOld`. Linea K: `ATSH81xxF1` e la
         prima richiesta apre il collegamento (coi protocolli 4 e 5; con ISO 9141 si prova il 5), guasti con `1802FF00`, `1800FF00` o `17FF00`, ricambio con
         `1A87`. J1850: `13` per Ford, `19FFFF00` per GM. Serve la marca; gruppo Volkswagen, BMW e Mini esclusi: protocollo e codici loro.
       - **Batteria delle elettriche** (`obd/Ev.kt`, `ev.txt` dai dati OBDb, CC BY-SA 4.0: lo scrive `tools/ev.py` di OpenCarScan):
