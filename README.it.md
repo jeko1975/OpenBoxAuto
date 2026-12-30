@@ -87,7 +87,7 @@ Se non accetti, non usare le funzioni OBD. Queste condizioni si aggiungono alle 
 | Pixel 7 | 17 | Solo Desktop Head Unit, non in auto | Cruscotto, griglia delle app, schermo diviso, tocchi, Google Maps, Waze, Instagram e Meteo di Google in orizzontale |
 
 Il Desktop Head Unit e' l'emulatore di Google dello schermo dell'auto. Le novita' della 0.22.0, della
-0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4, della 0.35.5, della 0.35.6, della 0.36.0, della 0.37.0, della 0.38.0 e della 0.38.1 non sono ancora state provate in auto.
+0.23.0, della 0.24.0, della 0.25.0, della 0.26.0, della 0.27.0, della 0.28.0, della 0.29.0, della 0.30.0, della 0.31.0, della 0.31.1, della 0.32.0, della 0.33.0, della 0.33.1, della 0.34.0, della 0.34.1, della 0.35.0, della 0.35.1, della 0.35.2, della 0.35.3, della 0.35.4, della 0.35.5, della 0.35.6, della 0.36.0, della 0.37.0, della 0.38.0, della 0.38.1 e della 0.38.2 non sono ancora state provate in auto.
 
 **Hai un altro telefono o un'altra auto?** Dicci come va, anche se funziona tutto:
 [segnala che cosa hai provato](https://github.com/jeko1975/OpenBoxAuto/issues/new?title=Provato%20con%3A%20&body=Telefono%20e%20versione%20di%20Android%3A%0AAuto%20%28marca%2C%20modello%2C%20anno%3B%20niente%20targa%20o%20telaio%29%3A%0ACavo%20o%20senza%20fili%3A%0AVersione%20di%20OpenBoxAuto%3A%0AChe%20cosa%20funziona%3A%0AChe%20cosa%20no%3A%0A).
@@ -2822,7 +2822,7 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       - **Geely EM-i, EX5 e Volvo EX30** (0.38.1, 30/12/2026): centralina a `1DD01635`, da aciseau/geely-ex5-obd-mqtt-gateway e
         ifmeidan/ex-30-driver-display (MIT). Sulle EM-i **non ancora verificate**. A motore a 11 bit e batteria a 29 si cambia protocollo
         dentro `Elm327.at`; un'ibrida che si dichiara a benzina (PID 51) si interroga lo stesso (`Ev.excluded`).
-      - **Dopo la 0.38.1** (30/12/2026), dalle risposte registrate su auto vere negli archivi OBDb: scale dichiarate dall'auto (PID 4F e 50,
+      - **0.38.2** (30/12/2026), dalle risposte registrate su auto vere negli archivi OBDb: scale dichiarate dall'auto (PID 4F e 50,
         `ObdScales`); se piu' centraline danno valori diversi (ibride) vale quella col maggior numero di valori, e per la velocita' il piu' alto
         (`Elm327.best`); altri indirizzi in `moduli.txt`.
       - Prova: `DebugObdActivity --es source sim --es ev Nissan:Leaf`, poi `--ez scan true`; `EcusTest`.

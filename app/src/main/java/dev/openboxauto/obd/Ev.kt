@@ -63,7 +63,7 @@ object Ev {
     }
 
     /** Un'ibrida non ha la batteria dell'elettrica con lo stesso nome: le vale solo una tabella da ibrida. */
-    private val HYBRID = Regex("[iy]brid|\\bm?hev\\b|phev|plug|\\bgte\\b|\\bt[4-8]\\b|\\bem-i\\b")
+    private val HYBRID = Regex("[iy]brid|\\bm?hev\\b|phev|plug|\\bgte\\b|\\bt[4-8]\\b|\\bem[- ]?i\\b|starship")
 
     /** Nomi che sono anche di auto a benzina: la tabella si prova, ma non basta il nome per dire che e' elettrica. */
     private val SHARED = Regex("(ioniq|kona|niro|golf|up!?|500|208|corsa|zs|xc40)( .*)?")

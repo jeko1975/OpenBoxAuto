@@ -75,6 +75,9 @@ class EcusTest {
         assertTrue(Ev.of("BMW", "iX") !== Ev.of("BMW", "iX3"))
         assertNull(Ev.of("BMW", "X3"))
         assertNull(Ev.of("Geely", "Starray"))
+        // La stessa auto coi nomi di altri mercati.
+        for (m in listOf("EX5 EM-i", "Galaxy Starship 7", "Starship 7 EM-i Max", "Starray EMi", "EX5 PHEV", "E5 EM-i")) assertEquals(m, Ev.of("Geely", "Starray EM-i"), Ev.of("Geely", m))
+        for ((a, m) in listOf("Geely Galaxy" to "Starship 7", "Proton" to "e.MAS 7 PHEV", "Proton" to "eMas 7")) assertEquals(m, Ev.of("Geely", "Starray EM-i"), Ev.of(a, m))
         assertNull(Ev.of("Hyundai", ""))
         assertNull(Ev.of("Ford", "Mustang"))
         for (m in listOf("Golf", "500", "Corsa", "208", "Kona", "ZS", "up!", "XC40")) assertFalse(m, Ev.surely(m))

@@ -72,8 +72,9 @@ object ObdVehicle {
      * scrivere il modello a mano.
      */
     private val KNOWN_MODELS: Map<String, List<String>> = mapOf(
-        "geely" to listOf("Starray", "Starray EM-i", "EX5", "EX2", "Coolray", "Atlas", "Tugella", "Monjaro",
+        "geely" to listOf("Starray", "Starray EM-i", "EX5", "EX5 EM-i", "E5 EM-i", "Starship 7 EM-i", "EX2", "Coolray", "Atlas", "Tugella", "Monjaro",
             "Okavango", "Preface", "Emgrand", "Geometry A", "Geometry C", "Galaxy E5", "Galaxy L6", "Galaxy L7", "Boyue", "Xingyue L"),
+        "proton" to listOf("e.MAS 7", "e.MAS 7 PHEV", "X50", "X70", "X90", "S70", "Saga", "Persona", "Iriz"),
         "lynk & co" to listOf("01", "02", "03", "05", "06", "08", "09", "Z10"),
         "byd" to listOf("Atto 2", "Atto 3", "Dolphin", "Dolphin Surf", "Seal", "Seal U", "Seal U DM-i", "Sealion 7",
             "Han", "Tang", "Seal 6", "Song", "Qin", "Yuan Plus"),

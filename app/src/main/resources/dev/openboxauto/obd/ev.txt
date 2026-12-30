@@ -310,7 +310,7 @@ read|6|7D2|7DA||22182A|TEMP_MIN,0,8,1,-50,0,0
 read|6|7D2|7DA||221F0D|SPEED,0,8,1,0,0,0
 read|6|7D2|7DA||221F9A|VOLTAGE,16,16,0.015625,0,0,0;CURRENT,32,16,0.1,0,1,0
 read|6|7D2|7DA||221FA6|ODOMETER,0,32,0.1,0,0,0
-car|geely:em-i;geely:ex5;volvo:ex30
+car|geely:em-i;geely:em i;geely:emi;geely:starship 7;geely:starray phev;geely:starray hybrid;geely:ex5 phev;geely:ex5 hybrid;geely:e5 phev;geely:e5 hybrid;geely:ex5;geely:e5;geely galaxy:em-i;geely galaxy:starship 7;geely galaxy:e5;proton:e.mas 7 phev;proton:emas 7 phev;proton:e.mas 7;proton:emas 7;volvo:ex30
 read|7|1DD01635|1EC6AE80||224801|SOC,0,16,0.002,0,0,0
 read|7|1DD01635|1EC6AE80||224802|CURRENT,0,16,0.1,-1638.4,0,0
 read|7|1DD01635|1EC6AE80||224803|VOLTAGE,0,16,0.01,0,0,0
