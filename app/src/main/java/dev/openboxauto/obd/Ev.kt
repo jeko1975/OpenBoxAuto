@@ -123,6 +123,12 @@ object Ev {
         return 'm' !in of(make, model).flags || ELECTRIC.containsMatchIn(m) || !a.startsWith("mercedes") && !a.startsWith("jaguar") && LONE_E.containsMatchIn(m)
     }
 
+    /** Ibrida che si ricarica dalla presa e va a benzina: lo dice il nome. Restano fuori quelle che esistono anche a gasolio (Mercedes, Volvo D6). */
+    fun petrolPlugIn(make: String, model: String): Boolean =
+        !plain(make).startsWith("mercedes") && plain(model).let { PLUG.containsMatchIn(it) && !DIESEL.containsMatchIn(it) }
+    private val PLUG = Regex("phev|plug|\\bgte\\b|\\bt[68]\\b|\\bem ?i\\b|starship")
+    private val DIESEL = Regex("diesel|\\bd[0-9]?\\b|[tc]r?di\\b|hdi\\b")
+
     /** V: sotto e' la batteria di un'ibrida leggera, o un numero che non c'entra. */
     const val TRACTION = 100.0
     /** Tensione e corrente della batteria di trazione. */

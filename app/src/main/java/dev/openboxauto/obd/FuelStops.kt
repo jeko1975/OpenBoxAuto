@@ -45,11 +45,15 @@ object FuelStops {
         CARD in WidgetPrefs.enabledIds(context, false) || CARD in WidgetPrefs.enabledIds(context, true)
 
     /**
-     * Carburante dell'auto in uso: quello del garage, se no quello che dice l'auto collegata. Null
-     * = nessuno l'ha detto: qui non si suppone benzina come per i consumi.
+     * Carburante dell'auto in uso: quello del garage, se no quello che dice l'auto collegata, se no la benzina per
+     * le plug-in che si riconoscono dal nome ([Ev.petrolPlugIn]). Null = nessuno l'ha detto: qui non si suppone
+     * benzina come per i consumi.
      */
     fun fuel(context: Context): FuelType? =
-        FuelType.of(Garage.current(context)?.fuel) ?: FuelType.ofSae(Obd.state.fuelType)
+        Garage.current(context).let { c ->
+            FuelType.of(c?.fuel) ?: FuelType.ofSae(Obd.state.fuelType)
+                ?: FuelType.PETROL.takeIf { c != null && c.fuel.isEmpty() && Ev.petrolPlugIn(c.make, c.model) }
+        }
 
     /** I dati servono: scheda accesa e un carburante che c'e' nei prezzi. Se no non si scarica niente. */
     fun wantsData(context: Context): Boolean = cardEnabled(context) && fuel(context)?.let { t -> FuelCountry.entries.any { t in it.fuels } } == true

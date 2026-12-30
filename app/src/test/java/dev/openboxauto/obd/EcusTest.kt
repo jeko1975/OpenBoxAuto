@@ -35,6 +35,14 @@ class EcusTest {
         assertNotNull(e.read(ObdPid.RPM))
     }
 
+    /** Plug-in a benzina dal nome: la scheda Distributori sa cosa mostrare anche ad auto scollegata. */
+    @Test fun plugInABenzina() {
+        for ((make, model) in listOf("Geely" to "Starray EM-i Max+", "Geely" to "EX5 EM-i", "Volvo" to "XC60 T8", "Kia" to "Sportage PHEV", "Ford" to "Kuga Plug-in Hybrid"))
+            assertTrue(model, Ev.petrolPlugIn(make, model))
+        for ((make, model) in listOf("Geely" to "EX5", "Geely" to "Starray", "Mercedes-Benz" to "C 300 de plug-in", "Volvo" to "V60 D6 Plug-in", "Kia" to "Sportage mHEV", "Opel" to "Crossland X", "Volkswagen" to "Golf GTI"))
+            assertFalse(model, Ev.petrolPlugIn(make, model))
+    }
+
     /** Auto senza CAN: una centralina per volta, ognuna con la richiesta che capisce, e poi di nuovo le letture del motore. */
     @Test fun senzaCan() {
         val before = SimulatorTransport.scenario
