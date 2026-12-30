@@ -6,7 +6,8 @@
 - **Cause**: (1) `PairingReceiver` teneva aperto il broadcast (`goAsync`) per tutto l'accoppiamento e l'avvio del servizio, e Android
   concede 10 s; bastava anche la ricerca della porta, che ne dura 12. (2) L'avvio falliva due volte su tre: il comando aspettava il nome
   `openboxauto_shell`, che sh e setsid hanno gia' fra gli argomenti, quindi non aspettava e adbd uccideva il processo appena nato.
-- **Correzione**: il lavoro lo fa `PairJob` (JobService); il nome si cerca solo all'inizio della riga di comando.
+- **Correzione**: il lavoro lo fa `PairJob` (JobService); il nome si cerca solo all'inizio della riga di comando, e l'attesa finisce anche
+  se il processo sorvegliato sparisce (setsid si sdoppia: senza, 8 s persi a ogni avvio, visto provando la release).
 - **Prova**: `ManifestJobsTest`, `ShellCommandTest` e Realme (Android 11). Da rivedere sul Pixel, dove il lavoro e' di tipo urgente.
 
 ## 2026-12-30 — Distributori: niente prezzi con una plug-in scollegata (commit 1dd7123)

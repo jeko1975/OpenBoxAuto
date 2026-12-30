@@ -17,6 +17,9 @@ class ShellCommandTest {
         assertTrue(awaited.containsMatchIn(ShellMain.PROCESS_NAME))
     }
 
+    /** setsid puo' sdoppiarsi e uscire: sparito lui, non c'e' piu' niente da aspettare (Realme, 8 s persi). */
+    @Test fun nonAspettaUnProcessoSparito() = assertTrue("&& [ -e /proc/\$p ] && ! grep" in command)
+
     /** Il comando per il PC sta fra apici singoli. */
     @Test fun nienteVirgolette() = assertFalse('\'' in command || '"' in command)
 }
