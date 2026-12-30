@@ -33,7 +33,8 @@ enum class FuelType(val key: String, val afr: Double, val density: Double, @Stri
         /** Quelli che si scelgono nel garage (l'etanolo solo se lo dice l'auto). */
         val choosable = listOf(PETROL, DIESEL, LPG)
 
-        fun of(key: String?): FuelType? = entries.firstOrNull { it.key == key }
+        /** Anche di una doppia alimentazione ([DualFuel]): quello che si conta in litri. */
+        fun of(key: String?): FuelType? = entries.firstOrNull { it.key == key } ?: DualFuel.of(key)?.type
 
         /**
          * Codice del PID 51 (SAE J1979): 1 benzina, 4 gasolio, 5 GPL, 3 etanolo, 9-14 bifuel
@@ -46,6 +47,25 @@ enum class FuelType(val key: String, val afr: Double, val density: Double, @Stri
             3, 11, 18 -> ETHANOL
             else -> null
         }
+    }
+}
+
+/**
+ * Auto con due alimentazioni, in [Garage.Car.fuel] come una sola chiave. [type] e' il carburante dei consumi, dei prezzi e
+ * dei distributori: a gas quello che si usa quasi sempre (a benzina si parte e basta), nelle plug-in l'unico in litri.
+ */
+enum class DualFuel(val key: String, val type: FuelType, @StringRes val labelRes: Int) {
+    PETROL_ELECTRIC("petrol+electric", FuelType.PETROL, R.string.fuel_type_petrol_electric),
+    DIESEL_ELECTRIC("diesel+electric", FuelType.DIESEL, R.string.fuel_type_diesel_electric),
+    PETROL_LPG("petrol+lpg", FuelType.LPG, R.string.fuel_type_petrol_lpg);
+
+    /** Si ricarica dalla presa. */
+    val plugIn: Boolean get() = this != PETROL_LPG
+    /** Due serbatoi: il livello che da' l'auto e' quello della benzina, non quello del gas. */
+    val twoTanks: Boolean get() = this == PETROL_LPG
+
+    companion object {
+        fun of(key: String?): DualFuel? = entries.firstOrNull { it.key == key }
     }
 }
 
@@ -102,13 +122,14 @@ object FuelCalc {
     }
 
     /** Carburante e misure dell'auto in uso; [guessed] = nessuno l'ha detto, si suppone benzina. */
-    data class Car(val type: FuelType, val guessed: Boolean, val cc: Int, val tankL: Int)
+    data class Car(val type: FuelType, val guessed: Boolean, val cc: Int, val tankL: Int, val twoTanks: Boolean = false)
 
     fun car(context: Context, s: Obd.State): Car {
         val g = Garage.current(context)
         val chosen = FuelType.of(g?.fuel)
         val fromCar = FuelType.ofSae(s.fuelType)
-        return Car(chosen ?: fromCar ?: FuelType.PETROL, chosen == null && fromCar == null, g?.engineCc ?: 0, g?.tankL ?: 0)
+        return Car(chosen ?: fromCar ?: FuelType.PETROL, chosen == null && fromCar == null, g?.engineCc ?: 0, g?.tankL ?: 0,
+            DualFuel.of(g?.fuel)?.twoTanks == true)
     }
 
     /** Litri all'ora adesso; 0 a motore spento, null se mancano i dati. */
@@ -474,7 +495,8 @@ data class FuelData(
             val trip = if (fix == null) raw else raw.copy(liters = raw.liters * fix, buckets = raw.buckets.map { (l, m) -> l * fix to m })
             val car = FuelCalc.car(context, s)
             val level = s.values[ObdPid.FUEL.pid]?.takeIf { s.status == Obd.Status.CONNECTED }
-            val left = if (level != null && car.tankL > 0) level / 100 * car.tankL else null
+            // Con due serbatoi il livello e' della benzina e il consumo del gas: niente autonomia.
+            val left = if (level != null && car.tankL > 0 && !car.twoTanks) level / 100 * car.tankL else null
             val avg = FuelTrip.rangeAvgL100(context, raw)?.times(fix ?: 1.0)
             val range = if (left != null && avg != null && avg > 0) left / avg * 100 else null
             val price = FuelPrefs.price(context, car.type)

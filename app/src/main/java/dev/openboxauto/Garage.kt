@@ -48,7 +48,7 @@ object Garage {
         val obdSource: String = "",
         val obdName: String = "",
         val deadlines: Map<Deadline, LocalDate> = emptyMap(),
-        /** Carburante per la scheda Consumi ([dev.openboxauto.obd.FuelType.key]); "" = quello detto dall'auto, [Refuels.ELECTRIC] = nessuno. */
+        /** Carburante per la scheda Consumi ([dev.openboxauto.obd.FuelType.key]); "" = quello detto dall'auto, [Refuels.ELECTRIC] = nessuno, o due insieme ([dev.openboxauto.obd.DualFuel.key]). */
         val fuel: String = "",
         /** Capacita' del serbatoio in litri (autonomia della scheda Consumi), 0 = non detta. */
         val tankL: Int = 0,

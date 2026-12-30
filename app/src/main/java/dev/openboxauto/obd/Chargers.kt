@@ -99,7 +99,7 @@ object Chargers {
     fun wanted(context: Context): Boolean = when (show(context)) {
         Show.ALWAYS -> true
         Show.NEVER -> false
-        Show.AUTO -> electric(context) || Garage.current(context)?.let { Ev.plugIn(it.make, it.model) } == true
+        Show.AUTO -> electric(context) || Garage.current(context)?.let { DualFuel.of(it.fuel)?.plugIn == true || Ev.plugIn(it.make, it.model) } == true
     }
 
     enum class Status { OFF, OK, NO_PERMISSION, NO_POSITION, OUTSIDE, WAITING, EMPTY }

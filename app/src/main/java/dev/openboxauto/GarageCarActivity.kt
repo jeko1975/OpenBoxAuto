@@ -117,12 +117,13 @@ class GarageCarActivity : Activity() {
         // ---- consumi ----
         val fuel = PhoneUi.section(this, getString(R.string.fuel_garage_section))
         PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_type),
-            dev.openboxauto.obd.FuelType.of(c.fuel)?.label ?: getString(if (Refuels.fits(c)) R.string.fuel_type_auto else R.string.refuel_electric)) { chooseFuel() }
+            dev.openboxauto.obd.DualFuel.of(c.fuel)?.let { getString(it.labelRes) } ?: dev.openboxauto.obd.FuelType.of(c.fuel)?.label ?: getString(if (Refuels.fits(c)) R.string.fuel_type_auto else R.string.refuel_electric)) { chooseFuel() }
         if (Refuels.fits(c)) { // un'auto elettrica non ha serbatoio ne' cilindrata
             PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.BLUE, getString(R.string.refuel_title), RefuelUi.subtitle(this, c.id)) {
                 startActivity(RefuelActivity.intent(this, c.id))
             }
-            PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_tank),
+            // Con due serbatoi l'autonomia non si calcola: la capacita' non serve.
+            if (dev.openboxauto.obd.DualFuel.of(c.fuel)?.twoTanks != true) PhoneUi.row(fuel, R.drawable.ic_fuel, PhoneUi.GREY, getString(R.string.fuel_garage_tank),
                 if (c.tankL > 0) getString(R.string.fuel_garage_liters, c.tankL) else getString(R.string.fuel_garage_tank_hint)) {
                 askNumber(getString(R.string.fuel_garage_tank), c.tankL, 5..300) { v -> update { it.copy(tankL = v) } }
             }
@@ -198,11 +199,12 @@ class GarageCarActivity : Activity() {
         }
     }
 
-    /** Carburante per la scheda Consumi: quello detto dall'auto o uno scelto. */
+    /** Carburante per la scheda Consumi: quello detto dall'auto, uno scelto o due insieme. */
     private fun chooseFuel() {
         val types = dev.openboxauto.obd.FuelType.choosable
-        val keys = listOf("") + types.map { it.key } + Refuels.ELECTRIC
-        val labels = listOf(getString(R.string.fuel_type_auto)) + types.map { it.label } + getString(R.string.refuel_electric)
+        val duals = dev.openboxauto.obd.DualFuel.entries
+        val keys = listOf("") + types.map { it.key } + Refuels.ELECTRIC + duals.map { it.key }
+        val labels = listOf(getString(R.string.fuel_type_auto)) + types.map { it.label } + getString(R.string.refuel_electric) + duals.map { getString(it.labelRes) }
         AlertDialog.Builder(this)
             .setTitle(R.string.fuel_garage_type)
             .setSingleChoiceItems(labels.toTypedArray(), keys.indexOf(car?.fuel)) { d, which ->

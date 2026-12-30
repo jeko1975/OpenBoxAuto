@@ -55,6 +55,9 @@ object FuelStops {
                 ?: FuelType.PETROL.takeIf { c != null && c.fuel.isEmpty() && Ev.petrolPlugIn(c.make, c.model) }
         }
 
+    /** Il carburante del serbatoio di cui l'auto da' il livello: a benzina e GPL e' la benzina. */
+    fun tankFuel(context: Context): FuelType? = if (DualFuel.of(Garage.current(context)?.fuel)?.twoTanks == true) FuelType.PETROL else fuel(context)
+
     /** I dati servono: scheda accesa e un carburante che c'e' nei prezzi. Se no non si scarica niente. */
     fun wantsData(context: Context): Boolean = cardEnabled(context) && fuel(context)?.let { t -> FuelCountry.entries.any { t in it.fuels } } == true
 
@@ -209,7 +212,7 @@ object FuelStops {
      * se la scheda e' spenta o manca qualcosa, e allora l'avviso resta quello di sempre.
      */
     fun forLowFuel(context: Context, done: (FuelStop?) -> Unit) {
-        val type = if (cardEnabled(context)) fuel(context) else null
+        val type = if (cardEnabled(context)) tankFuel(context) else null
         val ask = type?.let { ask(context, it) } as? Ask ?: return done(null)
         val app = context.applicationContext
         worker.execute {

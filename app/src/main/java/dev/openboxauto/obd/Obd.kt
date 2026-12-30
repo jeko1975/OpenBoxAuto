@@ -373,7 +373,8 @@ object Obd {
                 }
                 // L'auto delle prove (evTest) non e' quella del garage: il suo nome lo dice la tabella.
                 if (apart == source.key) elm.together = false
-                val evSure = SimulatorTransport.evTest?.takeIf { it === evNamed }?.let { 'm' !in it.flags } ?: Ev.surely(ObdVehicle.effectiveMake(context), ObdVehicle.model(context))
+                val evSure = SimulatorTransport.evTest?.takeIf { it === evNamed }?.let { 'm' !in it.flags } ?: (Ev.surely(ObdVehicle.effectiveMake(context), ObdVehicle.model(context)) ||
+                    dev.openboxauto.Garage.current(context)?.fuel == dev.openboxauto.Refuels.ELECTRIC)
                 if (supported.isEmpty() && !evSure) silence?.let { throw it }
                 val evCar = evNamed.takeIf { evRefusedBy != source.key }
                 var ev = emptyMap<Int, Double>()

@@ -143,7 +143,7 @@ object FuelPrices {
         val c = FuelCountries.here(context, lat, lon) ?: return
         val costType = FuelCalc.car(context, Obd.state).type
         settle(context, c, costType)
-        val types = setOfNotNull(FuelStops.fuel(context).takeIf { stops }, costType.takeIf { cost }).filter { it in c.fuels }
+        val types = setOfNotNull(FuelStops.fuel(context).takeIf { stops }, FuelStops.tankFuel(context).takeIf { stops }, costType.takeIf { cost }).filter { it in c.fuels }
         if (c != FuelCountry.IT && types.isEmpty()) return
         val now = System.currentTimeMillis()
         val next = p.getLong(nextKey(c), 0L)

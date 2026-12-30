@@ -9,6 +9,9 @@
     <string name="fuel_type_diesel">Diesel</string>
     <string name="fuel_type_lpg">Autogas (LPG)</string>
     <string name="fuel_type_ethanol">Ethanol</string>
+    <string name="fuel_type_petrol_electric">Benzin + Strom (Plug-in)</string>
+    <string name="fuel_type_diesel_electric">Diesel + Strom (Plug-in)</string>
+    <string name="fuel_type_petrol_lpg">Benzin + Autogas (LPG)</string>
     <string name="fuel_type_auto">Wie das Auto meldet (OBD)</string>
     <string name="fuel_widget">Verbrauch (Verbrauch, Reichweite und Fahrtkosten über den OBD-Adapter)</string>
     <string name="fuel_card">Verbrauch</string>

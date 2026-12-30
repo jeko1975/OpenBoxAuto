@@ -9,6 +9,9 @@
     <string name="fuel_type_diesel">Gasolio</string>
     <string name="fuel_type_lpg">GPL</string>
     <string name="fuel_type_ethanol">Etanolo</string>
+    <string name="fuel_type_petrol_electric">Benzina + elettrica (plug-in)</string>
+    <string name="fuel_type_diesel_electric">Gasolio + elettrica (plug-in)</string>
+    <string name="fuel_type_petrol_lpg">Benzina + GPL</string>
     <string name="fuel_type_auto">Come dice l\'auto (OBD)</string>
     <string name="fuel_widget">Consumi (consumo, autonomia e costo del viaggio dall\'adattatore OBD)</string>
     <string name="fuel_card">Consumi</string>

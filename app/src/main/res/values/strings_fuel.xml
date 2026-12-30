@@ -18,6 +18,9 @@
     <string name="fuel_type_diesel">Diesel</string>
     <string name="fuel_type_lpg">LPG</string>
     <string name="fuel_type_ethanol">Ethanol</string>
+    <string name="fuel_type_petrol_electric">Petrol + electric (plug-in)</string>
+    <string name="fuel_type_diesel_electric">Diesel + electric (plug-in)</string>
+    <string name="fuel_type_petrol_lpg">Petrol + LPG</string>
     <string name="fuel_type_auto">As the car says (OBD)</string>
     <string name="fuel_widget">Fuel (consumption, range and trip cost from the OBD adapter)</string>
     <string name="fuel_card">Fuel</string>

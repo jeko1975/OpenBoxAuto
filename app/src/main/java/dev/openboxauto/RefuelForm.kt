@@ -20,6 +20,7 @@ import dev.openboxauto.obd.FuelPrefs
 import dev.openboxauto.obd.FuelCountry
 import dev.openboxauto.obd.FuelPrices
 import dev.openboxauto.obd.FuelStops
+import dev.openboxauto.obd.DualFuel
 import dev.openboxauto.obd.FuelType
 import dev.openboxauto.obd.Obd
 import java.time.LocalDate
@@ -44,7 +45,9 @@ class RefuelForm(private val a: Activity, private val carId: String, private val
 
     private val firstDay: LocalDate = old?.day(zone) ?: ask?.let { CarKm.date(it.at) } ?: LocalDate.now()
     private var day = firstDay
-    private var fuel = old?.fuel ?: FuelType.of(car?.fuel)?.key ?: latest?.fuel?.ifEmpty { null }
+    private val twoTanks = DualFuel.of(car?.fuel)?.twoTanks == true
+    // Con due serbatoi il pieno visto dal livello e' di benzina; se no si ripropone l'ultimo messo.
+    private var fuel = old?.fuel ?: (if (!twoTanks) null else if (ask != null) FuelType.PETROL.key else latest?.fuel?.ifEmpty { null }) ?: FuelType.of(car?.fuel)?.key ?: latest?.fuel?.ifEmpty { null }
         ?: Obd.state.fuelType?.takeIf { Garage.current(a)?.id == carId }?.let { FuelType.ofSae(it)?.key }.orEmpty()
     private var currency = old?.currency ?: latest?.currency ?: runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrDefault("EUR")
 
@@ -279,7 +282,7 @@ class RefuelForm(private val a: Activity, private val carId: String, private val
         val was = RefuelSummary.of(before, zone)
         val now = RefuelSummary.of(before.filter { it.id != r.id } + r, zone)
         val bad = now.stretches.firstOrNull { s -> s.problem == Stretch.Problem.ABSURD && was.stretches.none { it.problem == s.problem && it.to.id == s.to.id && it.l100 == s.l100 } }
-        val tank = car?.tankL ?: 0
+        val tank = if (twoTanks) 0 else car?.tankL ?: 0
         return listOfNotNull(
             (now.backward - was.backward).takeIf { it.isNotEmpty() }?.let { a.getString(R.string.refuel_doubt_km) },
             bad?.let { a.getString(R.string.refuel_doubt_absurd, RefuelUi.economy(a, it.l100!!), CarKm.label(a, it.km)) },

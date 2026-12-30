@@ -107,6 +107,26 @@ class FuelTest {
         assertEquals(FuelCalc.Car(FuelType.LPG, false, 1200, 50), FuelCalc.car(ctx, diesel)) // vale la scelta dell'utente
     }
 
+    /** Due alimentazioni: consumi e distributori sul carburante giusto, colonnine per le plug-in, niente autonomia con due serbatoi. */
+    @Test fun doppiaAlimentazione() {
+        fun use(fuel: String) = Garage.put(ctx, Garage.Car(id = "a", fuel = fuel, tankL = 50, engineCc = 1200))
+        for ((key, type) in listOf("petrol+electric" to FuelType.PETROL, "diesel+electric" to FuelType.DIESEL, "petrol+lpg" to FuelType.LPG)) {
+            use(key)
+            val gas = key == "petrol+lpg"
+            assertEquals(key, FuelCalc.Car(type, false, 1200, 50, gas), FuelCalc.car(ctx, Obd.State(fuelType = 1)))
+            assertEquals(key, type, FuelStops.fuel(ctx))
+            assertEquals(key, if (gas) FuelType.PETROL else type, FuelStops.tankFuel(ctx)) // il livello e' della benzina
+            assertEquals(key, !gas, Chargers.wanted(ctx))
+            assertFalse(key, Chargers.electric(ctx)) // i distributori restano
+            assertTrue(key, dev.openboxauto.Refuels.fits(Garage.current(ctx)!!))
+            assertEquals(key, Garage.Car.fromJson(Garage.current(ctx)!!.toJson()).fuel)
+            val s = Obd.State(Obd.Status.CONNECTED, values = v(ObdPid.FUEL to 50.0))
+            assertEquals(key, if (gas) null else 25.0, FuelData.of(ctx, s).tankLeftL)
+        }
+        assertEquals(DualFuel.entries.size, DualFuel.entries.map { it.key }.toSet().size)
+        assertNull(FuelType.of("altro+altro"))
+    }
+
     // ---- unita' ----
 
     @Test fun unita() {
