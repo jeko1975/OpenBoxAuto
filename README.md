@@ -410,8 +410,9 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   left out: its open price service forbids requests the user did not start and filtered results. It uses the same daily download as the
   Fuel card, filtered on the phone. With the card on, the low-fuel alert leads to the nearest
   station that is not expensive. With a plug-in hybrid in the garage it also lists the nearest charging stations, and with an electric
-  car only those: AC or DC, power and price per kWh **where OpenStreetMap has them**. The price is there for about 1 station in 100;
-  otherwise the card says it is not known. The country's list ([data/chargers](data/chargers/README.md)) is refreshed monthly and searched on the phone.
+  car only those: AC or DC, power and price per kWh **where OpenStreetMap has them**. OpenStreetMap has the price of about 1 station in 100, so in Italy
+  the card otherwise shows the operator's list price, marked with "~" and "list price": more than half of the stations have one. The lists are read daily from the
+  operators' sites; the price shown before charging is the one that counts. The country's list ([data/chargers](data/chargers/README.md)) is refreshed monthly and searched on the phone.
 - **Garage.** Your cars with number plate, make and model (searchable lists), year, VIN, OBD
   adapter, fuel, tank and displacement, and due dates (road tax, insurance, roadworthiness test, service). Due dates within
   30 days are shown in the garage and on the main page, and a phone notification reminds you

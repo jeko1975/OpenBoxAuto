@@ -1684,7 +1684,14 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
           elenchi di Italia, Francia e Spagna li fa `tools/chargers.py` e GitHub li rifa' il 3 di ogni mese (`chargers.yml`); il
           telefono scarica quello del paese una volta alla settimana in Wi-Fi e la posizione non esce. AC o DC, potenza e prezzo al
           kWh solo se OSM li dice: in Italia il tipo c'e' per 1.655 posti su 7.296, il prezzo per 86. Ordine: distanza, con 2 km in
-          piu' a chi non dice il tipo; prezzo spento dopo un anno. Prezzi completi solo dalla piattaforma del GSE, per ora non aperta.
+          piu' a chi non dice il tipo; prezzo spento dopo un anno. Il GSE raccoglie le tariffe ma sul suo sito le
+          tiene spente (`SHOW_TARIFFS` in config.json), e non le da' a chi chiede.
+        - **Listini dei gestori** (`obd/ChargerPrices.kt`, `data/chargers/prices_IT.tsv`, `tools/charger_prices.py`): GitHub li
+          rilegge ogni giorno (`charger-prices.yml`) da Enel, Plenitude, Neogy, Electrip e Powy; per gli altri vale il prezzo con l'app
+          Enel On Your Way. L'app li scarica una volta al giorno e li abbina per nome: 4.319 posti su 7.296. Segnati «~» e «listino»; vince il
+          prezzo di OSM se c'e' ed e' recente; spenti dopo 60 giorni. Se un sito cambia, restano le sue tariffe di prima e il processo
+          fallisce, cosi' GitHub avvisa. Plenitude vieta di estrarre la sua banca dati: si leggono solo i tre prezzi pubblicati,
+          mai l'elenco delle colonnine. OpenCarScan legge lo stesso file. Visti sul Realme (Milano, posizione inventata); non in auto.
           Viste sul Realme con posizioni inventate (Italia e Francia), tocco e menu compresi, e col Pixel sul DHU; non in auto.
         - Provato il 23/12 sul DHU col Pixel 7, dati veri e posizione inventata: elenco per prezzo e
           per distanza (gli stessi distributori calcolati a parte sugli stessi file), prezzo
