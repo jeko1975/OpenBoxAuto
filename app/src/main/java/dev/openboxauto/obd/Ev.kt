@@ -30,7 +30,11 @@ object Ev {
     /** Una richiesta coi suoi valori; [Field.pid] null = chilometri totali. */
     class Read(val address: CanAddress, val cmd: String, val fields: List<Field>)
 
-    class Car(val names: List<Pair<String, String>>, val reads: List<Read>)
+    /** [flags]: h = vale anche per le ibride, m = nome che hanno anche auto a benzina. */
+    class Car(val names: List<Pair<String, String>>, val reads: List<Read>, val flags: String = "") {
+        /** Tabella di un modello, e non di una marca intera, senza la tensione: se l'auto non dice che carburante usa si prova lo stesso. */
+        val unproved: Boolean get() = names.none { it.second == "*" } && reads.none { r -> r.fields.any { it.pid == ObdPid.EV_VOLTAGE } }
+    }
 
     val CARS: List<Car> = buildList {
         var names = emptyList<Pair<String, String>>()
@@ -41,7 +45,7 @@ object Ev {
                 if (p[0] == "car") {
                     names = p[1].split(';').map { it.substringBefore(':') to it.substringAfter(':') }
                     reads = mutableListOf()
-                    add(Car(names, reads))
+                    add(Car(names, reads, p.getOrElse(2) { "" }))
                 } else if (p[0] == "read") reads += Read(CanAddress(p[2], p[3], p[4]), p[5], p[6].split(';').map { f ->
                     val v = f.split(',')
                     Field(when (v[0]) { "SPEED" -> ObdPid.SPEED; "ODOMETER" -> null; else -> ObdPid.valueOf("EV_${v[0]}") },
@@ -54,20 +58,43 @@ object Ev {
     val REQUESTS: Set<String> = CARS.flatMap { c -> c.reads.map { it.cmd } }.toSet()
     val ADDRESSES: Set<CanAddress> = CARS.flatMap { c -> c.reads.map { it.address } }.toSet()
 
-    /** La tabella dell'auto; null se non c'e'. Molti nomi (Kona, 500, Corsa) sono anche di auto a benzina: li' nessuno risponde. */
-    fun of(make: String, model: String): Car? {
-        val a = make.trim().lowercase()
-        val b = model.trim().lowercase()
-        if (a.isEmpty() || b.isEmpty()) return null
-        return CARS.firstOrNull { c -> c.names.any { (m, n) -> m == a && matches(b, n) && (!HYBRID.containsMatchIn(b) || HYBRID.containsMatchIn(n)) } }
+    /** Quella di tutte le auto, l'ultima: il PID standard 9A. */
+    val ANY: Car get() = CARS.last()
+
+    /** La tabella dell'auto: del suo modello, se no della sua marca, se no [ANY]. */
+    fun of(make: String, model: String): Car {
+        val a = plain(make)
+        val b = plain(model)
+        val hybrid = HYBRID.containsMatchIn(b)
+        return CARS.first { c -> c === ANY || c.names.any { (m, n) ->
+            plain(m) == a && (n == "*" || b.isNotEmpty() && matches(b, plain(n))) && (!hybrid || 'h' in c.flags || HYBRID.containsMatchIn(n))
+        } }
     }
+
+    /** Minuscolo e senza trattini: «CR-V» e «CR V» sono la stessa auto. */
+    private fun plain(name: String) = name.trim().lowercase().replace(SPACES, " ")
+    private val SPACES = Regex("[\\s-]+")
 
     /** Un'ibrida non ha la batteria dell'elettrica con lo stesso nome: le vale solo una tabella da ibrida. */
     private val HYBRID = Regex("[iy]brid|\\bm?hev\\b|phev|plug|\\bgte\\b|\\bt[4-8]\\b|\\bem[- ]?i\\b|starship")
 
-    /** Nomi che sono anche di auto a benzina: la tabella si prova, ma non basta il nome per dire che e' elettrica. */
-    private val SHARED = Regex("(ioniq|kona|niro|golf|up!?|500|208|corsa|zs|xc40)( .*)?")
-    fun surely(model: String): Boolean = model.trim().lowercase().let { m -> !SHARED.matches(m) || Regex("elet?[ckt]|(^|[^\\p{L}])e([^\\p{L}]|$)|\\bb?ev\\b|recharge|phev|plug|500e|ioniq [569]").containsMatchIn(m) }
+    private val ELECTRIC = Regex("elet?[ckt]|\\bb?ev\\b|recharge|phev|plug|500e|(?<!mild )(?<!mild-)\\be?h?[iy]brid|\\bhev\\b|energi\\b|\\bgte\\b|\\bt8\\b|4xe|tfsi ?e\\b|[0-9]{2} ?d?x?e\\b|[0-9]{3}h\\b")
+    private val LONE_E = Regex("(^|[^\\p{L}])e([^\\p{L}]|$)")
+
+    /**
+     * Marca e modello bastano a dire che e' elettrica o ibrida? La «E» da sola vuol dire elettrica (e-208, Corsa-e), ma non
+     * sulla Classe E ne' sulla E-Pace.
+     */
+    fun surely(make: String, model: String): Boolean {
+        val m = model.trim().lowercase()
+        val a = make.trim().lowercase()
+        return 'm' !in of(make, model).flags || ELECTRIC.containsMatchIn(m) || !a.startsWith("mercedes") && !a.startsWith("jaguar") && LONE_E.containsMatchIn(m)
+    }
+
+    /** V: sotto e' la batteria di un'ibrida leggera, o un numero che non c'entra. */
+    const val TRACTION = 100.0
+    /** Tensione e corrente della batteria di trazione. */
+    const val HYBRID_PID = 0x9A
 
     private fun matches(model: String, name: String): Boolean = when (name[0]) {
         '=' -> model == name.drop(1)
@@ -76,8 +103,8 @@ object Ev {
         else -> Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(name)).containsMatchIn(model)
     }
 
-    /** Il carburante dichiarato (PID 51) esclude la batteria di trazione? Benzina, gasolio, gas... Ma un'ibrida puo' dire benzina: li' vale il nome. */
-    fun excluded(fuelType: Int?, model: String): Boolean = fuelType != null && fuelType in 1..7 && !surely(model)
+    /** Il carburante dichiarato (PID 51) dice che una batteria di trazione c'e': elettrica o ibrida. Un'ibrida pero' puo' dire benzina. */
+    fun electrified(fuelType: Int?): Boolean = fuelType == 8 || fuelType in 15..21
 
     /** Quello che si ricava dagli altri: potenza e differenza fra le celle. */
     fun derive(values: MutableMap<Int, Double>, readAt: MutableMap<Int, Long>, now: Long) {

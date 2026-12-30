@@ -2815,16 +2815,20 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         La **740 non si chiede a nessuna marca sconosciuta ne' alle MG**: sulle ZS EV puo' far suonare l'antifurto (manuale OVMS). Prima si
         cerca chi risponde, a gruppi di 8 (`Elm327.present`), poi si legge (`Elm327.ecu`). Niente sessioni di diagnosi ne' cancellazione.
       - **Batteria delle elettriche** (`obd/Ev.kt`, `ev.txt` dai dati OBDb, CC BY-SA 4.0: lo scrive `tools/ev.py` di OpenCarScan):
-        una quarantina di modelli, scelti con marca e modello del garage. Vale anche per le auto che non danno nessun PID standard.
+        circa 300 nomi di modello di 50 marche (elettriche, plug-in, ibride) e una tabella per marca intera, scelti con marca e modello del garage. Vale anche per le auto che non danno nessun PID standard.
         I valori sono `ObdPid` coi numeri E0-EB, quindi vanno in grafici, limiti e registrazioni.
       - **Sola lettura**: gli indirizzi (`ATSH`, `ATCRA`...) e i servizi 19, 21 e 22 passano solo dentro `Elm327.at`, dalle tabelle;
         se poi l'adattatore non torna alle richieste standard il collegamento riparte e con lui non si riprova.
       - **Geely EM-i, EX5 e Volvo EX30** (0.38.1, 30/12/2026): centralina a `1DD01635`, da aciseau/geely-ex5-obd-mqtt-gateway e
         ifmeidan/ex-30-driver-display (MIT). Sulle EM-i **non ancora verificate**. A motore a 11 bit e batteria a 29 si cambia protocollo
-        dentro `Elm327.at`; un'ibrida che si dichiara a benzina (PID 51) si interroga lo stesso (`Ev.excluded`).
+        dentro `Elm327.at`; un'ibrida che si dichiara a benzina (PID 51) si interroga lo stesso.
       - **0.38.2** (30/12/2026), dalle risposte registrate su auto vere negli archivi OBDb: scale dichiarate dall'auto (PID 4F e 50,
         `ObdScales`); se piu' centraline danno valori diversi (ibride) vale quella col maggior numero di valori, e per la velocita' il piu' alto
         (`Elm327.best`); altri indirizzi in `moduli.txt`.
+      - **Tutti i modelli** (30/12/2026): di ogni valore vale la **prima** lettura che risponde e il primo formato credibile. Segno `m` in
+        `ev.txt` = nome anche di auto a benzina: se ne' il nome (`Ev.surely`) ne' il PID 51 dicono elettrica o ibrida, serve prima una tensione
+        di almeno 100 V. Ultima tabella per tutte: PID 9A, solo se l'auto lo dichiara. Un'auto muta alle richieste standard si interroga
+        solo se il nome basta. Fonti in piu': profili WiCAN (GPL-3.0), LeapBat-SOH, esp32-obd2-phev.
       - Prova: `DebugObdActivity --es source sim --es ev Nissan:Leaf`, poi `--ez scan true`; `EcusTest`.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.

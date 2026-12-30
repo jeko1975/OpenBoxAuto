@@ -52,14 +52,13 @@ class EcusTest {
 
     /** Starray EM-i: motore a 11 bit, batteria a 29 sugli stessi fili. I byte di 4801 e 4803 sono letti da una EX30 vera. */
     @Test fun geely() {
-        val car = Ev.of("Geely", "Starray EM-i Max+")!!
+        val car = Ev.of("Geely", "Starray EM-i Max+")
         fun value(cmd: String, hex: String) = car.reads.first { it.cmd == cmd }.fields[0].decode(DiagDecoder.hexBytes(hex))!!
         assertEquals(36.628, value("224801", "478A"), 0.001)
         assertEquals(389.48, value("224803", "9824"), 0.001)
         assertEquals(0.0, value("224802", "4000"), 0.001)
         assertEquals(-61.0, value("224802", "3D9E"), 0.001)
-        assertFalse(Ev.excluded(1, "Starray EM-i Max+"))
-        assertTrue(Ev.excluded(1, "Kona"))
+        assertTrue(Ev.surely("Geely", "Starray EM-i Max+"))
         SimulatorTransport.evCar = car
         val e = elm()
         val some = Ecus.slots("Geely", "A6").filter { it.address.wide || it.address.tx == "7E0" || it.address.tx == "701" }
@@ -73,15 +72,25 @@ class EcusTest {
         assertNotNull(Ev.of("Ford", "Mustang Mach-E"))
         assertNotNull(Ev.of("BMW", "iX"))
         assertTrue(Ev.of("BMW", "iX") !== Ev.of("BMW", "iX3"))
-        assertNull(Ev.of("BMW", "X3"))
-        assertNull(Ev.of("Geely", "Starray"))
         // La stessa auto coi nomi di altri mercati.
         for (m in listOf("EX5 EM-i", "Galaxy Starship 7", "Starship 7 EM-i Max", "Starray EMi", "EX5 PHEV", "E5 EM-i")) assertEquals(m, Ev.of("Geely", "Starray EM-i"), Ev.of("Geely", m))
         for ((a, m) in listOf("Geely Galaxy" to "Starship 7", "Proton" to "e.MAS 7 PHEV", "Proton" to "eMas 7")) assertEquals(m, Ev.of("Geely", "Starray EM-i"), Ev.of(a, m))
-        assertNull(Ev.of("Hyundai", ""))
-        assertNull(Ev.of("Ford", "Mustang"))
-        for (m in listOf("Golf", "500", "Corsa", "208", "Kona", "ZS", "up!", "XC40")) assertFalse(m, Ev.surely(m))
-        for (m in listOf("e-Golf", "500e", "Corsa-e", "e-208", "Kona Electric", "ZS EV", "e-up!", "XC40 Recharge", "ID.3", "IONIQ 5", "Leaf")) assertTrue(m, Ev.surely(m))
+        // Tutte le marche hanno una tabella, l'ultima e' quella di tutte: il nome dice quale.
+        for ((make, model, name) in listOf(Triple("Hyundai", "Ioniq Plug-in", "hyundai:ioniq plug"), Triple("Hyundai", "Ioniq", "hyundai:ioniq"), Triple("Hyundai", "Kona Hybrid", "hyundai:kona"), Triple("Volkswagen", "Golf GTE", "volkswagen:*"), Triple("Volkswagen", "e-Golf", "volkswagen:golf"),
+            Triple("Volvo", "XC40 T5 Recharge", "volvo:xc40 t5"), Triple("Volvo", "XC40 Recharge", "volvo:xc40"), Triple("Kia", "Niro EV", "kia:niro"), Triple("BMW", "X3", "bmw:*"), Triple("BMW", "330e", "bmw:^3"),
+            Triple("BMW", "iX2", "bmw:ix2"), Triple("Geely", "Starray", "*:*"), Triple("Ford", "Mustang", "ford:*"), Triple("Ford", "Kuga PHEV", "ford:kuga"), Triple("Hyundai", "", "hyundai:*"),
+            Triple("", "", "*:*"), Triple("Omoda", "5 Hybrid", "*:*"), Triple("Toyota", "Yaris Cross", "toyota:yaris cross"), Triple("Toyota", "Yaris Hybrid", "toyota:yaris"), Triple("Toyota", "CHR", "toyota:*"),
+            Triple("Toyota", "C HR", "toyota:c-hr"), Triple("Honda", "CR V e:HEV", "honda:cr-v"), Triple("Renault", "5 E-Tech", "renault:5 e"), Triple("Opel", "Ampera-e", "opel:ampera-e"), Triple("Opel", "Ampera", "opel:ampera"),
+            Triple("Audi", "Q8 e-tron", "audi:q8 e-tron"), Triple("Audi", "Q8", "audi:q8"), Triple("Audi", "A6 e-tron", "audi:a6 e-tron"), Triple("Peugeot", "e-308", "peugeot:e-308"), Triple("Peugeot", "308 Hybrid", "peugeot:308"),
+            Triple("Citroën", "ë-C4", "citroën:*"), Triple("Leapmotor", "B05", "leapmotor:*"), Triple("BYD", "Seal U DM-i", "byd:*"), Triple("Mercedes-Benz", "EQE", "mercedes-benz:^eq"), Triple("Lancia", "Ypsilon", "lancia:*"),
+            Triple("Tesla", "Model 3", "*:*"))) assertTrue("$make $model", (name.substringBefore(':') to name.substringAfter(':')) in Ev.of(make, model).names)
+        // Il nome basta a dire che e' elettrica o ibrida? Se no la batteria vale solo con una tensione vera.
+        fun sure(n: String) = Ev.surely(n.substringBefore(' '), n.substringAfter(' '))
+        for (n in ("Volkswagen Golf;Fiat 500;Opel Corsa;Peugeot 208;Hyundai Kona;MG ZS;Volkswagen up!;Volvo XC40;Mercedes-Benz E 220 d;Mercedes-Benz Classe E;Jaguar E-Pace;BMW 320d;Toyota Yaris;" +
+            "Ford Puma Mild Hybrid;Geely Starray;Tesla ;Audi Q8 50 TDI").split(';')) assertFalse(n, sure(n))
+        for (n in ("Volkswagen e-Golf;Fiat 500e;Opel Corsa-e;Peugeot e-208;Hyundai Kona Electric;MG ZS EV;Volkswagen e-up!;Volvo XC40 Recharge;Volkswagen ID.3;Hyundai IONIQ 5;Nissan Leaf;BMW 330e;" +
+            "BMW X5 xDrive45e;Mercedes-Benz E 300 de;Mercedes-Benz EQA;Toyota Yaris Hybrid;Toyota Prius;Lexus NX 450h;Honda Jazz e:HEV;Jeep Compass 4xe;Audi Q5 TFSI e;Volvo XC60 T8;Volkswagen Tiguan eHybrid;Fiat Panda Ibrida;BYD Seal;Geely Starray EM-i").split(';')) assertTrue(n, sure(n))
+        assertEquals(listOf(8, 15, 17, 21), listOf(null, 1, 4, 7, 8, 9, 15, 17, 21, 22).filter { Ev.electrified(it) })
     }
 
     /** Numeri che non tornano non si mostrano. */
@@ -97,10 +106,10 @@ class EcusTest {
 
     /** Solo letture, e mai a tutte le centraline insieme. */
     @Test fun solaLettura() {
-        for (c in Elm327.ReadOnly.TARGETED) assertTrue(c, Regex("19020D|21[0-9A-F]{2}|22[0-9A-F]{4}").matches(c))
+        for (c in Elm327.ReadOnly.TARGETED) assertTrue(c, Regex("19020D|21[0-9A-F]{2}|22[0-9A-F]{4}|019A").matches(c))
         for (c in listOf("14FFFFFF", "1003", "2EF19000", "2F0000", "3101FF00", "3E00", "1902FF", "22F190", "ATSH123", "ATSP7", "ATPP0CSV23")) assertFalse(c, Elm327.ReadOnly.allowed(c))
         for (c in listOf("19020D", "22F187")) assertFalse(c, Elm327.ReadOnly.typed(c))
-        for (c in Elm327.ReadOnly.TARGETED - Psa.REQUESTS + listOf("ATSH7E4", "ATSHDA10F1", "ATCRA607", "ATCEA07", "ATCP18")) assertFalse(c, Elm327.ReadOnly.allowed(c))
+        for (c in Elm327.ReadOnly.TARGETED - Psa.REQUESTS - "019A" + listOf("ATSH7E4", "ATSHDA10F1", "ATCRA607", "ATCEA07", "ATCP18")) assertFalse(c, Elm327.ReadOnly.allowed(c))
         val e = elm()
         for (c in listOf("19020D", "22F187", "ATSH7E4")) assertThrows(c, IllegalArgumentException::class.java) { e.send(c, 100) }
         assertThrows(IllegalStateException::class.java) { e.at(CanAddress("7E0", "7E8")) { e.send("010C", 100) } }
@@ -128,10 +137,10 @@ class EcusTest {
         // Nissan e Renault recenti: motore a 29 bit, ABS e airbag ancora a 11.
         assertTrue(Ecus.slots("Nissan", "7").map { it.address.rx }.containsAll(listOf("760", "772")))
         assertTrue("785" in Ecus.slots("Mitsubishi", "6").map { it.address.rx })
-        fun name(make: String, model: String) = Ev.of(make, model)?.names?.first()?.second
-        assertEquals(listOf("ioniq plug", "ioniq", null, null, "golf", "xc40 t4", "polestar 2", "kona"), listOf(name("Hyundai", "Ioniq Plug-in"), name("Hyundai", "Ioniq"),
+        fun name(make: String, model: String) = Ev.of(make, model).names.first().second
+        assertEquals(listOf("ioniq plug", "ioniq", "palisade", "*", "golf", "xc40 t4", "xc40", "kona"), listOf(name("Hyundai", "Ioniq Plug-in"), name("Hyundai", "Ioniq"),
             name("Hyundai", "Kona Hybrid"), name("Volkswagen", "Golf GTE"), name("Volkswagen", "e-Golf"), name("Volvo", "XC40 T5 Recharge"), name("Volvo", "XC40 Recharge"), name("Kia", "Niro EV")))
-        fun value(make: String, model: String, cmd: String, hex: String) = Ev.of(make, model)!!.reads.first { it.cmd == cmd }.fields[0].decode(DiagDecoder.hexBytes(hex))
+        fun value(make: String, model: String, cmd: String, hex: String) = Ev.of(make, model).reads.first { it.cmd == cmd }.fields[0].decode(DiagDecoder.hexBytes(hex))
         assertEquals(300.0, value("Volkswagen", "ID.3", "222AB6", "012C012C00000000")!!, 0.0)
         assertEquals(20.0, value("Polestar", "Polestar 2", "224945", "00003C")!!, 0.0)
         assertEquals(10.0, value("Volvo", "XC40 T5", "224802", "01F4")!!, 0.0001)

@@ -147,7 +147,7 @@ class SimulatorTransport : ObdTransport {
         val t = (SystemClock.elapsedRealtime() - start) / 1000.0
         val speed = mode01(0x0D)?.toInt(16) ?: 0
         val bits = BooleanArray((r.fields.maxOf { it.bit + it.length } + 7) / 8 * 8)
-        for (f in r.fields) {
+        for (f in r.fields.distinctBy { it.pid }) { // di piu' formati dello stesso valore, il primo
             val v = when (f.pid) {
                 null -> 23_456.0
                 ObdPid.SPEED -> speed.toDouble()

@@ -349,9 +349,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   body...) for its faults, with the kind of fault, whether it is there now, and the part number. Read-only: it never opens a
   diagnostic session, and does not clear those faults. Units on other pins or behind a gateway do not answer. Tested with the
   simulator, not yet in a car.
-- **Electric cars.** Charge, health, voltage, current, power, temperatures and cell voltages of the traction battery on about 45
-  models, chosen by make and model in the garage, even when the car gives no standard OBD values. Tested with the simulator,
-  not yet in a car. Geely EM-i hybrids and EX5 included (from [geely-ex5-obd-mqtt-gateway](https://github.com/aciseau/geely-ex5-obd-mqtt-gateway)
+- **Electric cars.** Charge, health, voltage, current, power, temperatures and cell voltages of the traction battery on about 300
+  model names of 50 makes, electric and hybrid, plus a table for each whole make, chosen by make and model in the garage, even when the car gives no standard OBD values. When the name also belongs to a petrol
+  car, the battery is shown only if it answers with at least 100 V. Compared with answers recorded on real cars by OBDb, not yet tried in
+  a car; Smart, Xpeng, Zeekr, Lynk & Co, Ora, KGM, Maxus, Leapmotor and Fisker come only from other projects' reports. Geely EM-i hybrids and EX5 included (from [geely-ex5-obd-mqtt-gateway](https://github.com/aciseau/geely-ex5-obd-mqtt-gateway)
   and [ex-30-driver-display](https://github.com/ifmeidan/ex-30-driver-display), MIT); on the hybrids nobody has checked them yet.
 - **Fault history.** For each car and each trouble code: when the app first and last saw it, whether it came back,
   its kind (stored, pending, permanent, PSA computer), the mileage if known, and what happened after the app
@@ -661,7 +662,7 @@ SPAKE2, no code copied),
 [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) and
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
 [Open-Meteo](https://open-meteo.com/). PSA data identifiers and the electric cars' battery data (`ev.txt`) from [OBDb](https://github.com/OBDb)
-([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), control unit addresses checked against [Caruspex](https://github.com/SenseiIssei/Caruspex) (MIT), the PSA ones cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
+([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), control unit addresses checked against [Caruspex](https://github.com/SenseiIssei/Caruspex) (MIT), other electric car data from the [WiCAN](https://github.com/meatpiHQ/wican-fw) vehicle profiles (GPL-3.0) and from facts published by the authors of LeapBat-SOH and esp32-obd2-phev, the PSA addresses cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
 [arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Standard and manufacturer trouble codes from
 [dtc-database](https://github.com/Wal33D/dtc-database), the powertrain ones checked against
 [OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,

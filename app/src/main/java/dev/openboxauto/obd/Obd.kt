@@ -351,13 +351,17 @@ object Obd {
                     Diag.log("OBD: protocolli provati uno per uno: ${if (supported.isEmpty()) "nessuno risponde" else elm.protocol}")
                     if (supported.isEmpty()) { oneByOneFailed = source.key; oneByOneAt = SystemClock.elapsedRealtime() }
                 }
-                if (supported.isEmpty() && evNamed == null) silence?.let { throw it }
+                // L'auto delle prove (evTest) non e' quella del garage: il suo nome lo dice la tabella.
+                val evSure = SimulatorTransport.evTest?.takeIf { it === evNamed }?.let { 'm' !in it.flags } ?: Ev.surely(ObdVehicle.effectiveMake(context), ObdVehicle.model(context))
+                if (supported.isEmpty() && !evSure) silence?.let { throw it }
                 val evCar = evNamed.takeIf { evRefusedBy != source.key }
                 var ev = emptyMap<Int, Double>()
                 var evKm: Double? = null
-                if (supported.isEmpty() && evCar != null && elm.choose(if (evCar.reads[0].address.wide) '7' else '6')) {
+                var evReads = emptyList<List<Ev.Read>>()
+                fun keep(p: EvFound) { ev = p.values; evKm = p.km; evReads = p.reads.groupBy { it.address }.values.toList() }
+                if (supported.isEmpty() && evCar != null && evSure && elm.choose(if (evCar.reads[0].address.wide) '7' else '6')) {
                     // Molte elettriche non rispondono alle richieste standard: ci sono se risponde la batteria.
-                    probeEv(elm, source, evCar, speed = true).let { ev = it.first; evKm = it.second }
+                    keep(probeEv(elm, source, evCar, speed = true, sure = true))
                 }
                 if (supported.isEmpty() && ev.isEmpty()) {
                     publish(gen, State(Status.NO_CAR, device = name, adapter = elm.version, adapterVolts = restVolts, adapterVoltsAt = restAt, source = source.key))
@@ -374,9 +378,11 @@ object Obd {
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
                 val psa = probePsa(context, elm, source, supported)
                 val evSpeed = ObdPid.SPEED.pid !in supported
-                if (supported.isNotEmpty() && evCar != null && !Ev.excluded(fuelType, ObdVehicle.model(context))) probeEv(elm, source, evCar, evSpeed).let { ev = it.first; evKm = it.second }
+                // La tabella dell'auto e, se non risponde nessuno, il PID 9A di quelle che lo dichiarano.
+                if (supported.isNotEmpty() && evCar != null) for (c in listOfNotNull(evCar.takeIf { it !== Ev.ANY }, Ev.ANY.takeIf { Ev.HYBRID_PID in supported })) {
+                    if (ev.isEmpty()) keep(probeEv(elm, source, c, evSpeed, evSure || Ev.electrified(fuelType) || fuelType == null && c.unproved))
+                }
                 if (evCar != null) Diag.log("OBD: batteria di trazione: " + ev.keys.mapNotNull { ObdPid.of(it)?.name }.joinToString(" ").ifEmpty { "nessun dato" })
-                val evReads = evCar?.reads.orEmpty().filter { r -> r.fields.any { it.pid?.pid in ev } }.groupBy { it.address }.values.toList()
                 var evRound = 0
                 var evAt = 0L
                 val psaAt0 = SystemClock.elapsedRealtime()
@@ -546,7 +552,7 @@ object Obd {
         val sim = source.kind == ObdSource.Kind.SIMULATOR
         val model = ObdVehicle.model(context)
         return if (sim && SimulatorTransport.evTest != null) SimulatorTransport.evTest
-        else if (sim && !Ev.surely(model)) null else Ev.of(ObdVehicle.effectiveMake(context), model)
+        else if (sim && !Ev.surely(ObdVehicle.effectiveMake(context), model)) null else Ev.of(ObdVehicle.effectiveMake(context), model)
     }
 
     /** Valori di [reads] (con quelli ricavati) e chilometri totali; la velocita' solo con [speed]. */
@@ -562,9 +568,38 @@ object Obd {
         return out to km
     }
 
-    /** Tutti i valori della tabella; la velocita' da sola non dice che c'e' una batteria di trazione. */
-    private fun probeEv(elm: Elm327, source: ObdSource, car: Ev.Car, speed: Boolean): Pair<Map<Int, Double>, Double?> =
-        readEv(elm, source, car.reads, speed).takeIf { r -> r.first.keys.any { it != ObdPid.SPEED.pid } } ?: (emptyMap<Int, Double>() to null)
+    /** I valori della batteria trovati al collegamento e le letture che li danno. */
+    private class EvFound(val values: Map<Int, Double>, val km: Double?, val reads: List<Ev.Read>)
+
+    /**
+     * Di ogni valore vale la prima lettura che risponde: la tabella ne ha piu' d'una perche' la stessa auto cambia centralina con gli
+     * anni. La velocita' da sola non dice che c'e' una batteria di trazione. Se non si sa che e' elettrica o ibrida ([sure]) serve
+     * prima una tensione vera: un'auto a benzina col suo stesso nome non ne ha.
+     */
+    private fun probeEv(elm: Elm327, source: ObdSource, car: Ev.Car, speed: Boolean, sure: Boolean): EvFound {
+        val nothing = EvFound(emptyMap(), null, emptyList())
+        if (!sure && car.reads.none { r ->
+                val volts = r.fields.filter { it.pid == ObdPid.EV_VOLTAGE }
+                volts.isNotEmpty() && (readEv(elm, source, listOf(Ev.Read(r.address, r.cmd, volts)), false).first[ObdPid.EV_VOLTAGE.pid] ?: 0.0) >= Ev.TRACTION
+            }) return nothing
+        val found = linkedMapOf<ObdPid?, Pair<Double, Ev.Read>>()
+        for ((address, some) in car.reads.groupBy { it.address }) alone(source) {
+            elm.at(address) {
+                for (r in some) for ((p, v) in elm.ev(r)) {
+                    // Uno zero puo' essere di una centralina che quel dato non lo tiene: se un'altra ne da' uno vero vale quello.
+                    val old = found[p]
+                    if (old == null || old.first == 0.0 && v != 0.0 && p != ObdPid.EV_CURRENT && p != ObdPid.SPEED) found[p] = v to r
+                }
+            }
+        }
+        val km = found.remove(null)?.first
+        if (!speed) found.remove(ObdPid.SPEED)
+        if (found.keys.none { it != ObdPid.SPEED }) return nothing
+        val values = linkedMapOf<Int, Double>()
+        for ((p, v) in found) values[p!!.pid] = v.first
+        Ev.derive(values, mutableMapOf(), 0)
+        return EvFound(values, km, car.reads.mapNotNull { r -> r.fields.filter { found[it.pid]?.second === r }.takeIf { it.isNotEmpty() }?.let { Ev.Read(r.address, r.cmd, it) } })
+    }
 
     /** Una centralina che tace non ferma le altre; un adattatore che non torna indietro si', e con lui basta. */
     private fun alone(source: ObdSource, block: () -> Unit) = try {

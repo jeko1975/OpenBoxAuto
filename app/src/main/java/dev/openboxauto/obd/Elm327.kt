@@ -448,7 +448,10 @@ class Elm327(private val transport: ObdTransport) {
     fun ev(read: Ev.Read): Map<ObdPid?, Double> {
         val echo = DiagDecoder.hexBytes(read.cmd).let { listOf(it[0] + 0x40) + it.drop(1) }
         val data = ask(read.cmd).messages.firstOrNull { it.bytes.take(echo.size) == echo }?.bytes?.drop(echo.size) ?: return emptyMap()
-        return read.fields.mapNotNull { f -> f.decode(data)?.let { f.pid to it } }.toMap()
+        val out = linkedMapOf<ObdPid?, Double>()
+        // Lo stesso valore puo' avere piu' formati: vale il primo che da' un numero credibile.
+        for (f in read.fields) if (f.pid !in out) f.decode(data)?.let { out[f.pid] = it }
+        return out
     }
 
     private val headerKind: HeaderKind get() = when (protocol.lastOrNull()) {
@@ -654,7 +657,7 @@ class Elm327(private val transport: ObdTransport) {
             bare.startsWith("AT") -> true
             target != null -> bare in ReadOnly.TARGETED
             psaAddress -> bare in Psa.REQUESTS
-            else -> bare !in Psa.REQUESTS && bare !in ReadOnly.TARGETED
+            else -> bare.startsWith("01") || bare !in Psa.REQUESTS && bare !in ReadOnly.TARGETED
         }
         check(right) { "$cmd all'indirizzo sbagliato" }
         val input = transport.input
