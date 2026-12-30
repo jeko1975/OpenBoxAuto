@@ -1,5 +1,6 @@
 package dev.openboxauto.obd
 
+import dev.openboxauto.R
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +33,56 @@ class EcusTest {
         assertEquals("open", Ecus.TYPES[0x13])
         // Dopo, le richieste standard tornano a tutte.
         assertNotNull(e.read(ObdPid.RPM))
+    }
+
+    /** Cambio, gomme, energia (valori.txt): il simulatore da' ogni valore di ogni tabella. */
+    @Test fun altriValori() {
+        val e = elm()
+        for (c in Ev.EXTRA) {
+            SimulatorTransport.more = c.reads
+            for (r in c.reads) assertTrue("${c.names} ${r.cmd}", e.at(r.address) { e.ev(r) }!!.keys.containsAll(r.fields.map { it.pid }))
+        }
+        SimulatorTransport.more = emptyList()
+        fun ids(make: String, model: String) = Ev.others(make, model).flatMap { r -> r.fields.map { it.pid } }.toSet()
+        assertTrue(ids("Ford", "F-150").containsAll(listOf(ObdPid.GEAR_OIL, ObdPid.TYRE_FL, ObdPid.TYRE_RR)))
+        assertTrue(ObdPid.EV_ENERGY_IN in ids("Hyundai", "Kona Electric"))
+        assertEquals(emptySet<ObdPid?>(), ids("Geely", "Starray EM-i"))
+    }
+
+    @Test fun celle() {
+        SimulatorTransport.evCar = Ev.of("Nissan", "Leaf")
+        val e = elm()
+        for ((make, n) in listOf("Nissan" to 96, "Hyundai" to 64, "Volkswagen" to 108, "Toyota" to 96, "Honda" to 84)) {
+            val got = e.cells(Ev.cellsOf(make)[0]) { true }
+            assertEquals(make, (1..n).toList(), got.keys.toList())
+            assertEquals(make, 37, got.minBy { it.value }.key)
+            assertEquals(make, 3.71, got.getValue(37), 0.02)
+        }
+        assertTrue(Ev.cellsOf("Geely").isEmpty())
+        SimulatorTransport.evCar = null
+    }
+
+    @Test fun controlloRapido() {
+        fun of(vararg v: Pair<ObdPid, Double>, mil: Boolean? = false, d: Diagnosis? = Diagnosis(stored = CodeList(Outcome.OK))) =
+            QuickCheck.of(v.associate { it.first.pid to it.second }, null, mil, d).associate { it.text to it.level }
+        val ok = QuickCheck.Level.OK; val warn = QuickCheck.Level.WARN; val bad = QuickCheck.Level.BAD
+        val warm = arrayOf(ObdPid.RPM to 800.0, ObdPid.COOLANT to 90.0)
+        assertEquals(mapOf(R.string.qc_codes_none to ok, R.string.qc_normal to ok, R.string.qc_mix_ok to ok, R.string.qc_12v_ok to ok),
+            of(*warm, ObdPid.TRIM_SHORT_1 to 3.0, ObdPid.TRIM_LONG_1 to -5.0, ObdPid.VOLTAGE to 14.1))
+        assertEquals(bad, of(mil = true)[R.string.qc_codes_mil])
+        assertEquals(warn, of(d = null)[R.string.qc_codes_unread])
+        assertEquals(warn, of(*warm, ObdPid.TRIM_LONG_1 to 9.0, ObdPid.TRIM_SHORT_1 to 6.0)[R.string.qc_mix_lean])
+        assertEquals(bad, of(*warm, ObdPid.TRIM_LONG_1 to 1.0, ObdPid.TRIM_LONG_2 to -27.0)[R.string.qc_mix_rich])
+        // A motore freddo o spento la miscela non si giudica.
+        assertTrue(of(ObdPid.RPM to 800.0, ObdPid.COOLANT to 40.0, ObdPid.TRIM_LONG_1 to 30.0).keys.none { it == R.string.qc_mix_lean })
+        assertEquals(warn, of(ObdPid.RPM to 0.0, ObdPid.VOLTAGE to 12.1)[R.string.qc_12v_low])
+        assertEquals(bad, of(ObdPid.RPM to 800.0, ObdPid.VOLTAGE to 12.0)[R.string.qc_12v_weak])
+        assertEquals(warn, of(ObdPid.EV_SOH to 76.0)[R.string.qc_soh_low])
+        assertEquals(null, of(ObdPid.EV_CELL_DELTA to 90.0, ObdPid.EV_POWER to -40.0)[R.string.qc_cells]) // sotto sforzo no
+        assertEquals(warn, of(ObdPid.EV_CELL_DELTA to 90.0, ObdPid.EV_POWER to 0.4)[R.string.qc_cells])
+        assertEquals(warn, of(ObdPid.TYRE_FL to 2.4, ObdPid.TYRE_FR to 2.0)[R.string.qc_tyre_diff])
+        assertEquals(bad, of(ObdPid.TYRE_FL to 1.2, ObdPid.TYRE_FR to 2.4)[R.string.qc_tyre_low])
+        assertEquals(warn, QuickCheck.verdict(QuickCheck.of(emptyMap(), 12.1, false, Diagnosis(stored = CodeList(Outcome.OK)))))
     }
 
     @Test fun batteria() {

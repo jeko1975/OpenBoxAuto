@@ -219,7 +219,17 @@ enum class ObdPid(
     EV_CELL_MAX(0xE8, R.string.ev_cell_max, R.string.obd_unit_volt, 1, 3, { it[0].toDouble() }, 0x10000, 1.5..4.6),
     EV_CELL_MIN(0xE9, R.string.ev_cell_min, R.string.obd_unit_volt, 1, 3, { it[0].toDouble() }, 0x10000, 1.5..4.6),
     EV_CELL_DELTA(0xEA, R.string.ev_cell_delta, R.string.val_unit_mv, 1, 0, { it[0].toDouble() }, 0x10000, 0.0..3000.0),
-    EV_RANGE(0xEB, R.string.ev_range, R.string.psa_unit_km, 1, 0, { it[0].toDouble() }, 0x10000, 0.0..1500.0);
+    EV_RANGE(0xEB, R.string.ev_range, R.string.psa_unit_km, 1, 0, { it[0].toDouble() }, 0x10000, 0.0..1500.0),
+    /** Energia passata nella batteria da quando l'auto e' nuova. */
+    EV_ENERGY_IN(0xEC, R.string.ev_energy_in, R.string.val_unit_kwh, 1, 0, { it[0].toDouble() }, 0x10000, 1.0..900000.0),
+    EV_ENERGY_OUT(0xED, R.string.ev_energy_out, R.string.val_unit_kwh, 1, 0, { it[0].toDouble() }, 0x10000, 1.0..900000.0),
+    /** 1 = in carica. */
+    EV_CHARGING(0xEE, R.string.ev_charging, R.string.val_unit_none, 1, 0, { it[0].toDouble() }, 0x10000, 0.0..1.0),
+    GEAR_OIL(0xDB, R.string.gear_oil, DEGREES, 1, 0, { it[0].toDouble() }, 0x10000, -39.0..160.0),
+    TYRE_FL(0xDC, R.string.tyre_fl, R.string.val_unit_bar, 1, 1, { it[0].toDouble() }, 0x10000, 0.7..9.0),
+    TYRE_FR(0xDD, R.string.tyre_fr, R.string.val_unit_bar, 1, 1, { it[0].toDouble() }, 0x10000, 0.7..9.0),
+    TYRE_RL(0xDE, R.string.tyre_rl, R.string.val_unit_bar, 1, 1, { it[0].toDouble() }, 0x10000, 0.7..9.0),
+    TYRE_RR(0xDF, R.string.tyre_rr, R.string.val_unit_bar, 1, 1, { it[0].toDouble() }, 0x10000, 0.7..9.0);
 
     val request: Int get() = pid and 0xFF
 
@@ -262,7 +272,7 @@ enum class ObdPid(
 
     /** "1800", "13.9" nel formato della lingua di sistema; [value] e' metrico e in Celsius anche se si mostra altro. */
     fun format(value: Double, temp: TempUnit = Temperature.unit, imperial: Boolean = Units.imperial): String =
-        if (temperature) temp.number(value, decimals) else {
+        if (temperature) temp.number(value, decimals) else if (this == EV_CHARGING) tr(if (value > 0) R.string.val_yes else R.string.val_no) else {
             val d = decimals + if (imperial && Units.of(unitRes)?.more == true) 1 else 0
             String.format(Locale.getDefault(), "%.${d}f", shown(value, temp, imperial).let { if (kotlin.math.abs(it) < 0.5 * Math.pow(10.0, -d.toDouble())) 0.0 else it })
         }

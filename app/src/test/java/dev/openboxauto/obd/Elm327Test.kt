@@ -93,6 +93,36 @@ class Elm327Test {
         assertEquals(70.0, e.read(ObdPid.COOLANT_1)!!, 0.0)
     }
 
+    /** Piu' valori in una richiesta: stessi numeri di uno per volta; chi non le capisce non le riceve piu'. */
+    @Test fun piuValoriInsieme() {
+        val list = mapOf("0100" to "4100181A8000", "ATDPN" to "A6", "010C" to "410C0BE0", "010D" to "410D32", "0105" to "41057B")
+        val three = listOf(ObdPid.RPM, ObdPid.SPEED, ObdPid.COOLANT)
+        fun Elm327.all(p: List<ObdPid>) = buildList { readAll(p) { _, v -> add(v) } }
+        fun elm(answers: Map<String, String>): Pair<Elm327, Wire> {
+            val w = Wire { listOf((answers[it] ?: "NO DATA") + "\r\r>") }
+            return Elm327(w).also { it.supportedPids(); w.sent.clear() } to w
+        }
+        val (e, w) = elm(list + ("010C0D05" to "008\r0:410C0BE00D32\r1:057BAAAAAAAAAA"))
+        assertEquals(listOf(760.0, 50.0, 83.0), e.all(three))
+        assertEquals(listOf("010C0D05"), w.sent)
+        for (bad in listOf("NO DATA", "?", "7F0112", "410C0BE0", "410C0BE00D32057B99", "410C0BE00D3205", "410D320D32", "410C0BE00D32\r410D31", "00A\r0:410C0BE00D32\r1:057B")) {
+            val (x, wire) = elm(list + ("010C0D05" to bad))
+            repeat(5) { assertEquals(bad, listOf(760.0, 50.0, 83.0), x.all(three)) }
+            assertFalse(x.together)
+            assertEquals(3, wire.sent.count { it == "010C0D05" })
+        }
+        // Quello che manca si chiede da solo, gli altri restano insieme.
+        val (m, mw) = elm(list + mapOf("010C0D05" to "410C0BE00D32", "010C0D" to "410C0BE00D32"))
+        repeat(2) { assertEquals(listOf(760.0, 50.0, 83.0), m.all(three)) }
+        assertEquals(listOf("010C0D05", "0105", "010C0D", "0105"), mw.sent)
+        // Due centraline: i valori che danno tutte e due si chiedono da soli. Senza CAN tutti.
+        val (two, tw) = elm(list + ("0100" to "4100181A8000\r410000180000"))
+        two.all(three)
+        assertEquals(listOf("010C", "010D", "0105"), tw.sent)
+        assertFalse(elm(list + ("ATDPN" to "A5")).first.together)
+        assertTrue(Elm327.ReadOnly.allowed("010C0D05") && !Elm327.ReadOnly.allowed("010CFF") && !Elm327.ReadOnly.typed("010C0D"))
+    }
+
     /** I nomi usati da registrazioni e CSV: ogni valore ha il suo numero. */
     @Test fun numeriDiversi() {
         assertEquals(ObdPid.entries.size, ObdPid.entries.map { it.pid }.toSet().size)
@@ -333,7 +363,9 @@ class Elm327Test {
         assertEquals(listOf("0902"), two.filter { it.startsWith("09") })
         val three = (0..0xFFFFFF).asSequence().map { "%06X".format(it) }
             .filter { it.startsWith("02") || it.startsWith("19") || it.startsWith("22") || it[5] == '0' }.filter { Elm327.ReadOnly.allowed(it) }.toList()
-        val (freeze, psa) = three.partition { it.startsWith("02") }
+        val (together, others) = three.partition { it.startsWith("01") } // piu' valori insieme: solo quelli di lunghezza nota
+        assertTrue(together.isNotEmpty() && together.all { c -> c.drop(2).chunked(2).all { it.toInt(16) in Elm327.SIZE } })
+        val (freeze, psa) = others.partition { it.startsWith("02") }
         assertEquals(256, freeze.size)
         assertTrue(freeze.all { it.endsWith("00") })
         assertEquals(Psa.REQUESTS, psa.toSet()) // solo i dati PSA elencati e l'elenco dei guasti

@@ -27,13 +27,16 @@ class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? 
         private set
     /** Elenco intero dei test, non solo quelli fuori limite. */
     private var allTests = false
+    /** Controllo rapido chiesto e non ancora finito, e quello che ha trovato. */
+    private var asked = false
+    private var checked: List<QuickCheck.Finding>? = null
     private var many = false
     private var psa = false
     private var make = ""
     private fun by(ecu: String) = if (many && ecu.isNotEmpty()) " · " + tr(R.string.obd_diag_ecu, ecu) else ""
     /** Cosa si vede: se non cambia non serve ricostruire. */
     fun key(s: Obd.State): String =
-        listOf(s.status, s.mil, s.dtcs, s.dtcReading, s.dtcFailed, s.diag, s.diagReading, s.testsReading, s.scan, moving, allTests,
+        listOf(s.status, s.mil, s.dtcs, s.dtcReading, s.dtcFailed, s.diag, s.diagReading, s.testsReading, s.scan, s.cells, moving, allTests, asked, checked,
             FaultText.briefKey(FaultHistory.live)).joinToString("|")
 
     /**
@@ -105,6 +108,7 @@ class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? 
             }
             return@with
         }
+        if (!moving) quick(s, d)
         psa = ObdVehicle.isPsa(a, s)
         make = ObdVehicle.effectiveMake(a)
         // Chi ha risposto si scrive solo se sono in piu' d'uno.
@@ -128,7 +132,48 @@ class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? 
         freeze(d.freeze, s.diagReading)
         readiness(d.sinceClear, d.thisTrip, s.diagReading)
         tests(d.tests, connected, s.testsReading, changed)
+        cells(s, connected)
         ecus(s.scan, connected)
+    }
+
+    /** Il controllo rapido: si rilegge tutto, poi una riga per ogni cosa, le peggiori per prime. */
+    private fun LinearLayout.quick(s: Obd.State, d: Diagnosis) {
+        heading(tr(R.string.qc_title))
+        if (s.status != Obd.Status.CONNECTED) asked = false
+        if (asked && !s.dtcReading && !s.diagReading && d.pending != null) {
+            asked = false
+            checked = QuickCheck.of(s.values, s.adapterVolts, s.mil, d)
+        }
+        if (asked) return line(tr(R.string.qc_running), ObdUi.OFF)
+        val all = checked
+        if (all == null) line(tr(R.string.qc_hint), ObdUi.OFF, 12f) else {
+            val worst = QuickCheck.verdict(all)
+            line(tr(when (worst) { QuickCheck.Level.OK -> R.string.qc_ok; QuickCheck.Level.WARN -> R.string.qc_warn; QuickCheck.Level.BAD -> R.string.qc_bad }), color(worst), 18f, bold = true)
+            for (f in all) line((if (f.level == QuickCheck.Level.OK) "✓  " else "⚠  ") + text(f), if (f.level == QuickCheck.Level.OK) Color.WHITE else color(f.level), 14f, top = 3f)
+            line(tr(R.string.qc_note), ObdUi.OFF, 12f, top = 4f)
+        }
+        if (s.status == Obd.Status.CONNECTED) button(tr(if (all == null) R.string.qc_start else R.string.qc_again)) { asked = true; reread() }
+    }
+
+    private fun color(l: QuickCheck.Level) = when (l) { QuickCheck.Level.OK -> ObdUi.OK; QuickCheck.Level.WARN -> ObdUi.WAIT; QuickCheck.Level.BAD -> ObdUi.BAD }
+
+    /** Celle della batteria di trazione: solo dove la tabella della marca le ha. */
+    private fun LinearLayout.cells(s: Obd.State, connected: Boolean) {
+        if (s.supported?.any { it == ObdPid.EV_VOLTAGE.pid || it == ObdPid.EV_SOC.pid } != true || Ev.cellsOf(make).isEmpty()) return
+        heading(tr(R.string.cells_title))
+        val c = s.cells
+        when {
+            c == null -> line(tr(R.string.cells_hint), ObdUi.OFF, 12f)
+            c.running -> return line(tr(R.string.cells_reading), ObdUi.OFF)
+            c.volts.isEmpty() -> line(tr(R.string.cells_none), ObdUi.OFF)
+            else -> {
+                line(summary(c.volts), Color.WHITE, 14f)
+                addView(CellsView(a, c.volts, scale).apply { contentDescription = summary(c.volts) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(6f) })
+                line(tr(R.string.cells_axis, "%.3f".format(c.volts.values.average()), Math.round(CellsView.reach(c.volts) * 1000).toInt()), ObdUi.OFF, 12f)
+                line(tr(R.string.cells_note), ObdUi.OFF, 12f)
+            }
+        }
+        if (connected) button(tr(R.string.cells_read)) { Obd.requestCells() }
     }
 
     private fun LinearLayout.codes(title: Int, hint: Int, list: CodeList?, reading: Boolean, failed: Boolean = false) {
@@ -289,5 +334,16 @@ class ObdDiagView(private val a: Activity, private val onHistory: (() -> Unit)? 
         else if (connected) button(tr(R.string.ecus_again)) { Obd.requestScan() }
     }
 
-    private companion object { const val MOVING_KMH = 5.0 }
+    companion object {
+        private const val MOVING_KMH = 5.0
+
+        fun text(f: QuickCheck.Finding): String = tr(f.text, *f.args.map { if (it is ObdPid) it.label else if (it is QuickCheck.Shown) it.pid.text(it.value) else it }.toTypedArray())
+
+        /** «96 celle · minima 3,710 V (n. 37)…» */
+        fun summary(volts: Map<Int, Double>): String {
+            val low = volts.minBy { it.value }
+            val high = volts.maxBy { it.value }
+            return tr(R.string.cells_summary, volts.size, "%.3f".format(low.value), low.key, "%.3f".format(high.value), high.key, Math.round((high.value - low.value) * 1000).toInt())
+        }
+    }
 }

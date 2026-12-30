@@ -71,6 +71,8 @@ object Obd {
         val testsReading: Boolean = false,
         /** Diagnosi di tutte le centraline ([requestScan]), null se non chiesta. */
         val scan: EcuScan? = null,
+        /** Celle della batteria una per una ([requestCells]), null se non chieste. */
+        val cells: CellScan? = null,
         /** Tensione misurata dall'adattatore (ATRV) e quando: a ogni collegamento, poi solo se manca il PID 42. */
         val adapterVolts: Double? = null,
         val adapterVoltsAt: Long = 0L,
@@ -85,12 +87,17 @@ object Obd {
      */
     class Watch(val steps: List<Set<ObdPid>>, val faults: Boolean)
 
+    /** Volt di ogni cella, per numero; vuoto se l'auto non li da'. */
+    class CellScan(val running: Boolean, val volts: Map<Int, Double> = emptyMap(), val at: Long = 0)
+
     enum class Clear { NONE, RUNNING, DONE, REFUSED, FAILED }
 
     @Volatile
     var state = State()
         private set
 
+    /** Adattatore che a piu' valori insieme non ha risposto: con lui uno per volta. */
+    private var apart = ""
     private const val GRACE_MS = 30_000L
     private const val PERIOD_MS = 1000L
     /** Col cruscotto a tutto schermo: un giro dopo l'altro, con una pausa breve. */
@@ -139,6 +146,7 @@ object Obd {
     @Volatile private var diagRequested = false
     @Volatile private var testsRequested = false
     @Volatile private var scanRequested = false
+    @Volatile private var cellsRequested = false
     @Volatile private var sourceKey = ""
     /** Anelli di valori da leggere nel tempo che avanza ([readSpare]); vuoto = nessuna registrazione. */
     @Volatile var spare: List<List<ObdPid>> = emptyList()
@@ -150,6 +158,10 @@ object Obd {
     private const val PSA_LOG_MS = 5 * 60_000L
     /** Batteria delle elettriche: una centralina per volta. */
     private const val EV_STEP_MS = 1000L
+    /** Cambio, gomme ed energia: cambiano piano. */
+    private const val MORE_STEP_MS = 5000L
+    /** Meno celle di cosi' non sono una batteria di trazione. */
+    private const val MIN_CELLS = 8
     /** Adattatore che con le letture [Ev] o [Ecus] non torna a quelle standard: con lui non si riprova. */
     private var evRefusedBy = ""
     /** Adattatore ([ObdSource.key]) che dopo le letture PSA non torna a quelle standard: con lui non si riprova. */
@@ -244,6 +256,14 @@ object Obd {
         if (state.status != Status.CONNECTED || state.scan?.running == true) return
         scanRequested = true
         publish(state.copy(scan = EcuScan(0)))
+        synchronized(lock) { lock.notifyAll() }
+    }
+
+    /** Legge le celle della batteria una per una al prossimo giro. */
+    fun requestCells() {
+        if (state.status != Status.CONNECTED || state.cells?.running == true) return
+        cellsRequested = true
+        publish(state.copy(cells = CellScan(true)))
         synchronized(lock) { lock.notifyAll() }
     }
 
@@ -352,6 +372,7 @@ object Obd {
                     if (supported.isEmpty()) { oneByOneFailed = source.key; oneByOneAt = SystemClock.elapsedRealtime() }
                 }
                 // L'auto delle prove (evTest) non e' quella del garage: il suo nome lo dice la tabella.
+                if (apart == source.key) elm.together = false
                 val evSure = SimulatorTransport.evTest?.takeIf { it === evNamed }?.let { 'm' !in it.flags } ?: Ev.surely(ObdVehicle.effectiveMake(context), ObdVehicle.model(context))
                 if (supported.isEmpty() && !evSure) silence?.let { throw it }
                 val evCar = evNamed.takeIf { evRefusedBy != source.key }
@@ -383,6 +404,13 @@ object Obd {
                     if (ev.isEmpty()) keep(probeEv(elm, source, c, evSpeed, evSure || Ev.electrified(fuelType) || fuelType == null && c.unproved))
                 }
                 if (evCar != null) Diag.log("OBD: batteria di trazione: " + ev.keys.mapNotNull { ObdPid.of(it)?.name }.joinToString(" ").ifEmpty { "nessun dato" })
+                // Cambio, gomme ed energia si cercano a collegamento fatto, una centralina per giro: i valori soliti non aspettano.
+                val others = if (evRefusedBy == source.key) emptyList() else Ev.others(ObdVehicle.effectiveMake(context), ObdVehicle.model(context))
+                if (source.kind == ObdSource.Kind.SIMULATOR) SimulatorTransport.more = others
+                val todo = others.groupBy { it.address }.values.toMutableList()
+                val more = mutableListOf<List<Ev.Read>>()
+                var moreRound = 0
+                var moreAt = 0L
                 var evRound = 0
                 var evAt = 0L
                 val psaAt0 = SystemClock.elapsedRealtime()
@@ -395,6 +423,7 @@ object Obd {
                 diagRequested = false
                 testsRequested = false
                 scanRequested = false
+                cellsRequested = false
                 publish(gen, s)
                 backoff = 2000L
                 if (wantsAll) dtcRequested = true
@@ -430,6 +459,10 @@ object Obd {
                         s = scan(gen, elm, source)
                         publish(gen, s)
                     }
+                    if (cellsRequested) {
+                        s = readCells(gen, elm, source)
+                        publish(gen, s)
+                    }
                     raw?.let { r ->
                         raw = null
                         val lines = try { elm.send(r.cmd, 5000) } catch (e: java.io.IOException) { main.post { r.done(null) }; throw e }
@@ -460,18 +493,27 @@ object Obd {
                     val burn = listOf(ObdPid.FUEL_RATE, ObdPid.FUEL_MASS, ObdPid.MAF).firstOrNull { it.pid in supported }
                     val guarded = ValueAlerts.limits(context).keys
                     val (first, slow) = mine.partition { !wantsAll || it in ObdPid.FAST || it == burn || it in guarded || it in extraPids || it in step }
-                    fun read(p: ObdPid) {
-                        val v = elm.read(p)
+                    fun put(p: ObdPid, v: Double?) {
                         if (v == null) values.remove(p.pid) else {
                             values[p.pid] = v
                             readAt[p.pid] = SystemClock.elapsedRealtime()
                         }
                         if (p == ObdPid.SPEED && v != null) speedAt = SystemClock.elapsedRealtime()
                     }
-                    for (p in first) if (alive(gen)) read(p)
-                    for (n in slow.indices) {
-                        if (!alive(gen) || n >= SLOW_PER_ROUND && (fast || SystemClock.elapsedRealtime() - t0 > SLOW_MS)) break
-                        read(slow[slowAt++ % slow.size])
+                    try {
+                        var some = elm.some(first, slow, slowAt, SLOW_PER_ROUND)
+                        elm.readAll(first + some, { alive(gen) }, ::put)
+                        slowAt += some.size
+                        var n = some.size
+                        while (!fast && some.isNotEmpty() && n < slow.size && alive(gen) && SystemClock.elapsedRealtime() - t0 <= SLOW_MS) {
+                            some = elm.some(emptyList(), slow, slowAt, 2).take(slow.size - n)
+                            elm.readAll(some, { alive(gen) }, ::put)
+                            slowAt += some.size
+                            n += some.size
+                        }
+                    } catch (e: java.io.IOException) {
+                        if (elm.togetherFailed) apart = source.key
+                        throw e
                     }
                     if (psa.isNotEmpty() && t0 >= psaAt && alive(gen)) {
                         psaAt = t0 + PSA_STEP_MS
@@ -506,6 +548,36 @@ object Obd {
                                 }
                             }
                             Ev.derive(values, readAt, SystemClock.elapsedRealtime())
+                        }
+                    }
+                    if (alive(gen) && todo.isNotEmpty()) {
+                        val got = linkedMapOf<Int, Double>()
+                        val seen = more.flatten().flatMap { r -> r.fields.map { it.pid } }.toSet() + ev.keys.map { ObdPid.of(it) }
+                        val good = mutableListOf<Ev.Read>()
+                        for (r in todo.removeAt(0)) {
+                            val fields = r.fields.filter { it.pid !in seen && it.pid!!.pid !in got }
+                            if (fields.isEmpty()) continue
+                            val new = readEv(elm, source, listOf(Ev.Read(r.address, r.cmd, fields)), false).first
+                            got += new
+                            if (new.isNotEmpty()) good += Ev.Read(r.address, r.cmd, fields.filter { it.pid!!.pid in new })
+                        }
+                        if (good.isNotEmpty()) {
+                            more += good
+                            values += got
+                            got.keys.forEach { readAt[it] = SystemClock.elapsedRealtime() }
+                            Diag.log("OBD: altri valori: " + got.keys.mapNotNull { ObdPid.of(it)?.name }.joinToString(" "))
+                            publish(gen, state.copy(supported = state.supported.orEmpty() + got.keys))
+                        }
+                    } else if (more.isNotEmpty() && t0 >= moreAt && alive(gen)) {
+                        moreAt = t0 + MORE_STEP_MS
+                        val reads = more[moreRound++ % more.size]
+                        val got = readEv(elm, source, reads, false).first
+                        for (p in reads.flatMap { r -> r.fields.mapNotNull { it.pid } }) {
+                            val v = got[p.pid]
+                            if (v == null) values.remove(p.pid) else {
+                                values[p.pid] = v
+                                readAt[p.pid] = SystemClock.elapsedRealtime()
+                            }
                         }
                     }
                     // Tensione dall'adattatore se l'auto non la da', con lo stesso passo del PID 42.
@@ -607,6 +679,19 @@ object Obd {
     } catch (e: Elm327.AdapterStateException) {
         evRefusedBy = source.key
         throw e
+    }
+
+    /** Le celle una per una, dalla prima centralina che le da'. */
+    private fun readCells(gen: Int, elm: Elm327, source: ObdSource): State {
+        var found = emptyMap<Int, Double>()
+        if (evRefusedBy != source.key) for (some in Ev.cellsOf(ObdVehicle.effectiveMake(OpenBoxApp.instance))) {
+            alone(source) { found = elm.cells(some) { alive(gen) } }
+            if (found.size >= MIN_CELLS) break
+        }
+        cellsRequested = false
+        if (found.size < MIN_CELLS) found = emptyMap()
+        Diag.log("OBD: celle: ${found.size}" + if (found.isEmpty()) "" else ", da %.3f a %.3f V".format(java.util.Locale.ROOT, found.values.min(), found.values.max()))
+        return state.copy(cells = CellScan(false, found, System.currentTimeMillis()))
     }
 
     /** Diagnosi di tutte le centraline, una per volta: fra l'una e l'altra la velocita', e se l'auto si muove ci si ferma. */

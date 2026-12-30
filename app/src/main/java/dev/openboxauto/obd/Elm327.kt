@@ -60,10 +60,13 @@ class Elm327(private val transport: ObdTransport) {
     fun supportedPids(): Set<Int> {
         val out = sortedSetOf<Int>()
         var empty = false
+        single.clear()
         for (base in 0x00..0xA0 step 0x20) {
             if (base != 0 && base !in out) break
             val data = mode01(base, if (base == 0) 15000 else 3000)
             if (data.isEmpty()) break
+            val maps = data.map { DiagDecoder.bitmap(base, it.toList()).toSet() }.sortedBy { it.size }
+            single += maps.last() - maps.dropLast(1).flatten().toSet()
             // Piu' centraline possono rispondere: si uniscono le loro bitmap.
             for (bytes in data) {
                 if (bytes.size < 4) continue
@@ -73,6 +76,7 @@ class Elm327(private val transport: ObdTransport) {
             }
         }
         if (out.isNotEmpty() || empty) protocol = findProtocol()
+        together = protocol.lastOrNull() in '6'..'9'
         // Certe auto rispondono con l'elenco vuoto ma i valori li danno: si provano i soliti.
         if (out.isEmpty() && empty) for (p in USUAL) if (mode01(p, 2000).any { it.isNotEmpty() }) out += p
         fun first(pid: Int) = (if (pid in out) mode01(pid, 2000).firstOrNull { b -> b.any { it != 0 } } else null) ?: IntArray(0)
@@ -140,6 +144,63 @@ class Elm327(private val transport: ObdTransport) {
             served += pid.pid
         }
         return sharedData.firstNotNullOfOrNull { pid.value(it) }?.let { it * scales.of(pid) }
+    }
+
+    /** Piu' valori in una richiesta: solo su CAN, finche' auto e adattatore rispondono bene. */
+    var together = false
+    /** Valori che da' una centralina sola: gli altri si chiedono uno per volta, per scegliere quella giusta. */
+    private val single = mutableSetOf<Int>()
+    private var good = 0
+    private var bad = 0
+    /** L'adattatore a piu' valori insieme non ha mai risposto. */
+    val togetherFailed: Boolean get() = bad > 0 && good == 0
+
+    private fun easy(p: ObdPid) = together && p.request in single && p.request in SIZE
+
+    /** Quante richieste servono per leggerli. */
+    private fun cost(pids: List<ObdPid>): Int {
+        val (a, b) = pids.partition { easy(it) }
+        return (a.distinctBy { it.request }.size + TOGETHER - 1) / TOGETHER + b.distinctBy { it.request }.size
+    }
+
+    /** I valori lenti di questo giro, da [at] in poi: insieme ne entrano molti di piu' nello stesso tempo. */
+    fun some(first: List<ObdPid>, slow: List<ObdPid>, at: Int, extra: Int): List<ObdPid> {
+        val out = mutableListOf<ObdPid>()
+        val limit = cost(first) + if (together) extra - 1 else extra
+        for (i in slow.indices) {
+            val p = slow[(at + i) % slow.size]
+            if (cost(first + out + p) > limit) break
+            out += p
+        }
+        return out
+    }
+
+    /** I valori di [pids] con meno richieste che si puo'; quelli da soli si leggono finche' [go]. */
+    fun readAll(pids: List<ObdPid>, go: () -> Boolean = { true }, put: (ObdPid, Double?) -> Unit) {
+        val got = mutableMapOf<Int, IntArray>()
+        for (some in pids.filter { easy(it) }.map { it.request }.distinct().chunked(TOGETHER)) {
+            if (some.size > 1 && together && go()) got += group(some)
+        }
+        for (p in pids) if (go()) put(p, got[p.request]?.let { b -> p.value(b)?.let { it * scales.of(p) } } ?: if (p.request in got) null else read(p))
+    }
+
+    private fun group(some: List<Int>): Map<Int, IntArray> {
+        val lines = try {
+            send("01" + some.joinToString("") { "%02X".format(it) }, 2000).filter { !it.startsWith("NODATA") }
+        } catch (e: IOException) {
+            bad++
+            throw e
+        }
+        val whole = if (lines.size > 1 && lines.all { it.length == 3 || it[1] == ':' }) joined(lines) else lines.singleOrNull()
+        val out = whole?.takeIf { HEX.matches(it) }?.let { split(it, some) }
+        if (out == null) {
+            bad++
+            together = bad <= 2 + good / 20
+            return emptyMap()
+        }
+        good++
+        single -= some.toSet() - out.keys // chi manca si chiede da solo
+        return out
     }
 
     /** Se piu' centraline danno valori diversi (ibride): per la velocita' il piu' alto, per il resto quella del motore. */
@@ -454,6 +515,21 @@ class Elm327(private val transport: ObdTransport) {
         return out
     }
 
+    /** Volt delle celle di una centralina, per numero. */
+    fun cells(some: List<Ev.Cells>, go: () -> Boolean): Map<Int, Double> {
+        val out = sortedMapOf<Int, Double>()
+        at(some[0].address) {
+            for ((cmd, mine) in some.groupBy { it.cmd }) {
+                if (!go()) break
+                val echo = DiagDecoder.hexBytes(cmd).let { listOf(it[0] + 0x40) + it.drop(1) }
+                val data = ask(cmd).messages.firstOrNull { it.bytes.take(echo.size) == echo }?.bytes?.drop(echo.size)
+                if (data == null && out.isEmpty() && mine[0].first > 3) break // le prime non ci sono: non e' quest'auto
+                if (data != null) for (c in mine) out += c.decode(data)
+            }
+        }
+        return out
+    }
+
     private val headerKind: HeaderKind get() = when (protocol.lastOrNull()) {
         '7', '9' -> HeaderKind.CAN29
         else -> if (isCan) HeaderKind.CAN11 else HeaderKind.BUS
@@ -719,6 +795,8 @@ class Elm327(private val transport: ObdTransport) {
         /** Mode 09 solo per il numero di telaio: legge e basta. */
         private const val VIN_REQUEST = "0902"
         private val MODE01 = Regex("01[0-9A-F]{2}")
+        /** Piu' valori insieme ([readAll]): solo quelli di [SIZE]. */
+        private val GROUP = Regex("01([0-9A-F]{2}){2,6}")
         /** Dati salvati al momento del guasto: solo il frame 00. */
         private val MODE02 = Regex("02[0-9A-F]{2}00")
         /** Test interni: chiede l'esito di prove gia' fatte, non le avvia (quello e' il mode 08). */
@@ -729,7 +807,8 @@ class Elm327(private val transport: ObdTransport) {
         fun allowed(cmd: String): Boolean {
             val c = cmd.replace(" ", "").uppercase()
             return c in AT || c in CODES || c == VIN_REQUEST || c in Psa.REQUESTS ||
-                MODE01.matches(c) || MODE02.matches(c) || MODE06.matches(c)
+                MODE01.matches(c) || MODE02.matches(c) || MODE06.matches(c) ||
+                GROUP.matches(c) && c.drop(2).chunked(2).all { it.toInt(16) in SIZE }
         }
 
         /** Quelle che si possono scrivere a mano nel terminale: niente che cambi le impostazioni dell'adattatore. */
@@ -747,6 +826,28 @@ class Elm327(private val transport: ObdTransport) {
     companion object {
         private const val CLEAR_DTCS = "04"
         private const val ODOMETER = 0xA6
+        /** Quanti valori ammette la norma in una richiesta. */
+        private const val TOGETHER = 6
+        /** Byte di risposta dei valori che si possono chiedere insieme (SAE J1979); se la lunghezza cambia da un'auto all'altra non ci sono. */
+        internal val SIZE: Map<Int, Int> =
+            ((0x04..0x0B) + (0x0D..0x0F) + 0x11 + (0x2C..0x30) + 0x33 + (0x45..0x4C) + listOf(0x52, 0x5A, 0x5B, 0x5C, 0x61, 0x62, 0x84, 0x8D, 0x8E)).associateWith { 1 } +
+            (listOf(0x0C, 0x10, 0x1F, 0x21, 0x22, 0x23, 0x31, 0x32, 0x42, 0x43, 0x44, 0x4D, 0x4E, 0x53, 0x54, 0x59, 0x5D, 0x5E, 0x63, 0x9E, 0xA2) + (0x14..0x1B) + (0x3C..0x3F)).associateWith { 2 } +
+            ((0x24..0x2B) + (0x34..0x3B) + 0x9D).associateWith { 4 }
+
+        /** Da "410D320C0BE0...", la risposta a piu' valori insieme; null se non torna tutto fino all'ultimo byte. */
+        internal fun split(text: String, asked: List<Int>): Map<Int, IntArray>? {
+            val b = hexBytes(text)
+            if (b.firstOrNull() != 0x41) return null
+            val out = linkedMapOf<Int, IntArray>()
+            var i = 1
+            while (i < b.size) {
+                val n = SIZE[b[i]]?.takeIf { _ -> b[i] in asked && b[i] !in out } ?: return null
+                if (i + 1 + n > b.size) return null
+                out[b[i]] = b.subList(i + 1, i + 1 + n).toIntArray()
+                i += 1 + n
+            }
+            return out.takeIf { it.size > 1 }
+        }
         /** Da provare se l'auto dice di non averne nessuno. */
         private val USUAL = listOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x42, 0x46)
         private val PROTOCOL = Regex("A?[1-9A-C]")

@@ -371,6 +371,8 @@ class ObdRecordingActivity : Activity() {
         line(R.string.trip_max, ObdPid.SPEED.text(t.max))
         line(R.string.trip_fuel, t.litres?.let { "%.2f ".format(Locale.getDefault(), unit.volume(it)) + unit.volumeLabel })
         line(R.string.trip_use, t.per100?.let { num(unit.economy(it)) + " " + unit.economyLabel })
+        line(R.string.trip_energy, t.energy?.takeIf { it >= 0.05 }?.let { num(it) + " kWh" })
+        line(R.string.trip_energy_use, t.energyPer100?.takeIf { t.energy!! >= 0.05 }?.let { Units.energyUse(it) })
         line(R.string.trip_cost, t.litres?.let { l -> FuelPrefs.price(this, car!!.type)?.let { FuelPrefs.money(l * it.perLiter, it.day != null) } })
         PhoneUi.addSection(page, s)
         if (car == null) return

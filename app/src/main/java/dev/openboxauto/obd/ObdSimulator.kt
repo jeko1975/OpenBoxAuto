@@ -118,6 +118,10 @@ class SimulatorTransport : ObdTransport {
                 // Prima richiesta: ricerca del protocollo, come l'ELM327 con ATSP0.
                 reply(prefix + (if (first) "SEARCHING...\r" else "") + body, if (first) 1500 else 40)
             }
+            cmd.length in 6..14 && cmd.startsWith("01") && diag.protocol.last() in '6'..'9' -> { // piu' valori insieme
+                val some = cmd.drop(2).chunked(2).joinToString("") { x -> x.toIntOrNull(16)?.let { mode01(it) }?.let { x + it }.orEmpty() }
+                reply(prefix + if (some.isEmpty()) "NO DATA" else diag.render(listOf(SimulatedDiag.Msg(0, "41$some"))).joinToString("\r") { if (it.contains(' ')) it else fmt(it) }, 40)
+            }
             else -> reply("$prefix?")
         }
     }
@@ -141,13 +145,23 @@ class SimulatorTransport : ObdTransport {
         return SimulatedDiag(SimScenario.CLEAN, false).render(listOf(SimulatedDiag.Msg(0, hex)))
     }
 
+    private fun positive(cmd: String, bits: BooleanArray) =
+        "%02X".format(cmd.take(2).toInt(16) + 0x40) + cmd.drop(2) + bits.toList().chunked(8).joinToString("") { b -> "%02X".format(b.fold(0) { a, x -> a * 2 + if (x) 1 else 0 }) }
+
     /** La batteria di [evCar]: i valori messi nei bit che dice la tabella. */
     private fun evAnswer(cmd: String): String? {
-        val r = evCar?.reads?.firstOrNull { it.cmd == cmd && it.address.tx.endsWith(target) } ?: return null
+        val fields = (more + evCar?.reads.orEmpty()).filter { it.cmd == cmd && it.address.tx.endsWith(target) }.flatMap { it.fields }
+        val cells = if (evCar == null) emptyList() else Ev.CELLS.filter { it.cmd == cmd && it.address.tx.endsWith(target) }
+        if (fields.isEmpty() && cells.isEmpty()) return null
         val t = (SystemClock.elapsedRealtime() - start) / 1000.0
         val speed = mode01(0x0D)?.toInt(16) ?: 0
-        val bits = BooleanArray((r.fields.maxOf { it.bit + it.length } + 7) / 8 * 8)
-        for (f in r.fields.distinctBy { it.pid }) { // di piu' formati dello stesso valore, il primo
+        val bits = BooleanArray(((fields.map { it.bit + it.length } + cells.map { it.bit + it.step * (it.count - 1) + it.length }).max() + 7) / 8 * 8)
+        for (c in cells) for (i in 0 until c.count) { // vicine fra loro, tranne la 37
+            val cell = c.first + i
+            val n = Math.round(((if (cell == 37) 3.71 else 3.82 + cell % 7 * 0.002) - c.add) / c.scale)
+            for (k in 0 until c.length) bits[c.bit + i * c.step + k] = n shr (c.length - 1 - k) and 1L == 1L
+        }
+        for (f in fields.distinctBy { it.pid }) { // di piu' formati dello stesso valore, il primo
             val v = when (f.pid) {
                 null -> 23_456.0
                 ObdPid.SPEED -> speed.toDouble()
@@ -161,6 +175,12 @@ class SimulatorTransport : ObdTransport {
                 ObdPid.EV_TEMP_MIN -> 24.0
                 ObdPid.EV_CELL_MAX -> 3.84
                 ObdPid.EV_CELL_MIN -> 3.82
+                ObdPid.GEAR_OIL -> min(84.0, 25 + t * 0.4)
+                ObdPid.TYRE_FL, ObdPid.TYRE_FR -> 2.4
+                ObdPid.TYRE_RL -> 2.3
+                ObdPid.TYRE_RR -> 1.9
+                ObdPid.EV_ENERGY_IN -> 5120.0
+                ObdPid.EV_ENERGY_OUT -> 4890.0
                 else -> 0.0
             }
             val n = Math.round((v - f.add) / f.scale)
@@ -169,7 +189,7 @@ class SimulatorTransport : ObdTransport {
                 bits[f.bit + at] = n shr (f.length - 1 - i) and 1L == 1L
             }
         }
-        return "%02X".format(cmd.take(2).toInt(16) + 0x40) + cmd.drop(2) + bits.toList().chunked(8).joinToString("") { b -> "%02X".format(b.fold(0) { a, x -> a * 2 + if (x) 1 else 0 }) }
+        return positive(cmd, bits)
     }
 
     /** Servizio 22 della centralina motore PSA: una diesel con filtro e AdBlue; quello che non ha lo rifiuta (31). */
@@ -317,6 +337,9 @@ class SimulatorTransport : ObdTransport {
     }
 
     companion object {
+        /** Letture di cambio, gomme ed energia a cui l'auto finta risponde. */
+        @Volatile var more: List<Ev.Read> = emptyList()
+
         /** Telaio dell'auto finta: costruttore Geely (L6T), anno del modello 2025 (S), il resto a zero. */
         const val VIN = "L6T000000S0000001"
 

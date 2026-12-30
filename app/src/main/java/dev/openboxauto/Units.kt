@@ -38,6 +38,9 @@ object Units {
         return String.format(Locale.getDefault(), if (v < 100) "%.1f " else "%.0f ", v) + tr(if (imperial) R.string.val_unit_mile else R.string.psa_unit_km)
     }
 
+    /** Elettriche: kWh per 100 km, o per 100 miglia. */
+    fun energyUse(per100: Double): String = String.format(Locale.getDefault(), "%.1f", if (imperial) per100 * Trip.KM_PER_MILE else per100) + if (imperial) " kWh/100 mi" else " kWh/100 km"
+
     /** "1 h 05 min", "3 min 20 s" */
     fun lasting(seconds: Double): String {
         val s = Math.round(seconds)

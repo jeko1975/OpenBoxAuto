@@ -36,11 +36,30 @@ object Ev {
         val unproved: Boolean get() = names.none { it.second == "*" } && reads.none { r -> r.fields.any { it.pid == ObdPid.EV_VOLTAGE } }
     }
 
-    val CARS: List<Car> = buildList {
+    /** Celle di una risposta, una dopo l'altra: la prima e' la numero [first]. */
+    class Cells(val makes: List<String>, val address: CanAddress, val cmd: String, val first: Int, val bit: Int, val step: Int, val count: Int, val length: Int, val scale: Double, val add: Double) {
+        fun decode(data: List<Int>): Map<Int, Double> = (0 until count).mapNotNull { i ->
+            Field(ObdPid.EV_CELL_MAX, bit + i * step, length, scale, add, false, false).decode(data)?.let { first + i to it }
+        }.toMap()
+    }
+
+    /** Batteria: vale una tabella sola. */
+    val CARS: List<Car> = tables("ev.txt")
+    /** Cambio, gomme ed energia (valori.txt, lo scrive tools/valori.py): [Car.flags] e' il gruppo, e di ogni gruppo vale una tabella. */
+    val EXTRA: List<Car> = tables("valori.txt")
+    val CELLS: List<Cells> = lines("valori.txt").filter { it.startsWith("cell|") }.map { l ->
+        val p = l.split('|')
+        val n = p.subList(7, 12).map { it.toInt() }
+        Cells(p[1].split(';'), CanAddress(p[3], p[4], p[5]), p[6], n[0], n[1], n[2], n[3], n[4], p[12].toDouble(), p[13].toDouble())
+    }
+
+    private fun lines(file: String): List<String> = Ev::class.java.getResourceAsStream(file)!!.bufferedReader().readLines()
+
+    private fun tables(file: String): List<Car> = buildList {
         var names = emptyList<Pair<String, String>>()
         var reads = mutableListOf<Read>()
-        Ev::class.java.getResourceAsStream("ev.txt")!!.bufferedReader().useLines { all ->
-            for (l in all) {
+        run {
+            for (l in lines(file)) {
                 val p = l.split('|')
                 if (p[0] == "car") {
                     names = p[1].split(';').map { it.substringBefore(':') to it.substringAfter(':') }
@@ -48,15 +67,15 @@ object Ev {
                     add(Car(names, reads, p.getOrElse(2) { "" }))
                 } else if (p[0] == "read") reads += Read(CanAddress(p[2], p[3], p[4]), p[5], p[6].split(';').map { f ->
                     val v = f.split(',')
-                    Field(when (v[0]) { "SPEED" -> ObdPid.SPEED; "ODOMETER" -> null; else -> ObdPid.valueOf("EV_${v[0]}") },
+                    Field(when (v[0]) { "SPEED" -> ObdPid.SPEED; "ODOMETER" -> null; else -> ObdPid.valueOf(if (v[0].startsWith("GEAR_") || v[0].startsWith("TYRE_")) v[0] else "EV_${v[0]}") },
                         v[1].toInt(), v[2].toInt(), v[3].toDouble(), v[4].toDouble(), v[5] == "1", v[6] == "1")
                 })
             }
         }
     }
 
-    val REQUESTS: Set<String> = CARS.flatMap { c -> c.reads.map { it.cmd } }.toSet()
-    val ADDRESSES: Set<CanAddress> = CARS.flatMap { c -> c.reads.map { it.address } }.toSet()
+    val REQUESTS: Set<String> = ((CARS + EXTRA).flatMap { c -> c.reads.map { it.cmd } } + CELLS.map { it.cmd }).toSet()
+    val ADDRESSES: Set<CanAddress> = ((CARS + EXTRA).flatMap { c -> c.reads.map { it.address } } + CELLS.map { it.address }).toSet()
 
     /** Quella di tutte le auto, l'ultima: il PID standard 9A. */
     val ANY: Car get() = CARS.last()
@@ -70,6 +89,19 @@ object Ev {
             plain(m) == a && (n == "*" || b.isNotEmpty() && matches(b, plain(n))) && (!hybrid || 'h' in c.flags || HYBRID.containsMatchIn(n))
         } }
     }
+
+    /** Letture di cambio, gomme ed energia: di ogni gruppo la tabella del modello, se no quella della marca. */
+    fun others(make: String, model: String): List<Read> {
+        val a = plain(make)
+        val b = plain(model)
+        val out = linkedMapOf<String, List<Read>>()
+        for (c in EXTRA) if (c.flags !in out && c.names.any { (m, n) -> plain(m) == a && (n == "*" || b.isNotEmpty() && matches(b, plain(n))) }) out[c.flags] = c.reads
+        return out.values.flatten()
+    }
+
+    /** Celle che le auto della marca possono dare, per centralina. */
+    fun cellsOf(make: String): List<List<Cells>> =
+        CELLS.filter { c -> c.makes.any { plain(it) == plain(make) } }.groupBy { it.address to it.cmd.take(2) }.values.toList()
 
     /** Minuscolo e senza trattini: «CR-V» e «CR V» sono la stessa auto. */
     private fun plain(name: String) = name.trim().lowercase().replace(SPACES, " ")
