@@ -2803,6 +2803,9 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
         I valori sono `ObdPid` coi numeri E0-EB, quindi vanno in grafici, limiti e registrazioni.
       - **Sola lettura**: gli indirizzi (`ATSH`, `ATCRA`...) e i servizi 19, 21 e 22 passano solo dentro `Elm327.at`, dalle tabelle;
         se poi l'adattatore non torna alle richieste standard il collegamento riparte e con lui non si riprova.
+      - **Geely EM-i, EX5 e Volvo EX30** (dopo la 0.38.0): centralina a `1DD01635`, da aciseau/geely-ex5-obd-mqtt-gateway e
+        ifmeidan/ex-30-driver-display (MIT). Sulle EM-i **non ancora verificate**. A motore a 11 bit e batteria a 29 si cambia protocollo
+        dentro `Elm327.at`; un'ibrida che si dichiara a benzina (PID 51) si interroga lo stesso (`Ev.excluded`).
       - Prova: `DebugObdActivity --es source sim --es ev Nissan:Leaf`, poi `--ez scan true`; `EcusTest`.
 4. **Profili telefono**: scelta al collegamento, dashboard a widget, app a scelta (OBD).
 5. **Streaming**: display secure + Widevine L3, prove con Netflix, Prime, Disney+.

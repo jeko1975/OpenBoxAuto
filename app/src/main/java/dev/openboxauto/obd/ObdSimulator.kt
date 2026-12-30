@@ -132,6 +132,7 @@ class SimulatorTransport : ObdTransport {
                 "760" -> "5902FF" + if (cleared) "" else "40351309" + "C1008708"
                 "720" -> "5902FF" + if (cleared) "" else "D1401604"
                 "733" -> "7F1911"
+                "D01635" -> if (evCar?.reads?.any { it.address.tx.endsWith(target) } == true) "5902FF" else null
                 else -> null
             }
             "22F187", "22F189" -> ECU_NAMES[target]?.let { n -> "62" + cmd.drop(2) + (if (cmd == "22F187") n else "V0${n.last()}.10").toByteArray().joinToString("") { "%02X".format(it) } }

@@ -349,7 +349,8 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   simulator, not yet in a car.
 - **Electric cars.** Charge, health, voltage, current, power, temperatures and cell voltages of the traction battery on about 45
   models, chosen by make and model in the garage, even when the car gives no standard OBD values. Tested with the simulator,
-  not yet in a car.
+  not yet in a car. Geely EM-i hybrids and EX5 included (from [geely-ex5-obd-mqtt-gateway](https://github.com/aciseau/geely-ex5-obd-mqtt-gateway)
+  and [ex-30-driver-display](https://github.com/ifmeidan/ex-30-driver-display), MIT); on the hybrids nobody has checked them yet.
 - **Fault history.** For each car and each trouble code: when the app first and last saw it, whether it came back,
   its kind (stored, pending, permanent, PSA computer), the mileage if known, and what happened after the app
   cleared it. A failed or incomplete reading never counts as "fault gone", and the dates are those of the

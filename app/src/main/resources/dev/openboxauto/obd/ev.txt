@@ -1,4 +1,4 @@
-# Generato da tools/ev.py dai dati di OBDb (https://github.com/OBDb), CC BY-SA 4.0. Non modificare a mano.
+# Generato da tools/ev.py dai dati di OBDb (https://github.com/OBDb), CC BY-SA 4.0; in fondo le auto di EXTRA. Non modificare a mano.
 car|hyundai:ioniq 5;hyundai:ioniq 6;kia:ev3;kia:ev6
 read|6|744|74C||22E003|VOLTAGE,104,16,0.1,0,0,0
 read|6|7B3|7BB||220100|SPEED,232,8,1,0,0,0
@@ -301,3 +301,13 @@ read|6|7D2|7DA||22182A|TEMP_MIN,0,8,1,-50,0,0
 read|6|7D2|7DA||221F0D|SPEED,0,8,1,0,0,0
 read|6|7D2|7DA||221F9A|VOLTAGE,16,16,0.015625,0,0,0;CURRENT,32,16,0.1,0,1,0
 read|6|7D2|7DA||221FA6|ODOMETER,0,32,0.1,0,0,0
+car|geely:em-i;geely:ex5;volvo:ex30
+read|7|1DD01635|1EC6AE80||224801|SOC,0,16,0.002,0,0,0
+read|7|1DD01635|1EC6AE80||224802|CURRENT,0,16,0.1,-1638.4,0,0
+read|7|1DD01635|1EC6AE80||224803|VOLTAGE,0,16,0.01,0,0,0
+read|7|1DD01635|1EC6AE80||224907|CELL_MAX,8,16,0.001,0,0,0
+read|7|1DD01635|1EC6AE80||224908|CELL_MIN,8,16,0.001,0,0,0
+read|7|1DD01635|1EC6AE80||22491B|TEMP,0,16,0.01,-50,0,0
+read|7|1DD01635|1EC6AE80||224945|TEMP_MAX,8,16,0.01,-50,0,0
+read|7|1DD01635|1EC6AE80||22DD01|ODOMETER,0,24,1,0,0,0
+read|7|1DD01635|1EC6AE80||22EE06|SOH,0,16,0.02,0,0,0

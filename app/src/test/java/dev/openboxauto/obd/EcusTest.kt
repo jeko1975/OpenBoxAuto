@@ -50,6 +50,23 @@ class EcusTest {
         assertNotNull(e.read(ObdPid.RPM))
     }
 
+    /** Starray EM-i: motore a 11 bit, batteria a 29 sugli stessi fili. I byte di 4801 e 4803 sono letti da una EX30 vera. */
+    @Test fun geely() {
+        val car = Ev.of("Geely", "Starray EM-i Max+")!!
+        fun value(cmd: String, hex: String) = car.reads.first { it.cmd == cmd }.fields[0].decode(DiagDecoder.hexBytes(hex))!!
+        assertEquals(36.628, value("224801", "478A"), 0.001)
+        assertEquals(389.48, value("224803", "9824"), 0.001)
+        assertEquals(0.0, value("224802", "4000"), 0.001)
+        assertEquals(-61.0, value("224802", "3D9E"), 0.001)
+        assertFalse(Ev.excluded(1, "Starray EM-i Max+"))
+        assertTrue(Ev.excluded(1, "Kona"))
+        SimulatorTransport.evCar = car
+        val e = elm()
+        val some = Ecus.slots("Geely", "A6").filter { it.address.wide || it.address.tx == "7E0" || it.address.tx == "701" }
+        assertEquals(listOf("7E0", "1DD01635"), e.present(some).mapNotNull { e.ecu(it) }.map { it.address.tx })
+        assertNotNull(e.read(ObdPid.RPM))
+    }
+
     @Test fun nomi() {
         assertNotNull(Ev.of("Hyundai", "IONIQ 5"))
         assertEquals(Ev.of("Volkswagen", "ID.4"), Ev.of("volkswagen", "id.4 pro"))
@@ -94,7 +111,10 @@ class EcusTest {
         assertEquals("77A", Ecus.slots("Škoda", "6").first { it.kind == "gateway" }.address.rx)
         assertEquals(239, Ecus.slots("", "A7").size)
         assertTrue(Ecus.slots("Audi", "A3").isEmpty())
-        assertEquals(231, Ecus.slots("Geely", "6").size)
+        assertEquals(231, Ecus.slots("Fiat", "6").size)
+        assertEquals(listOf(237, 245), listOf("6", "7").map { Ecus.slots("Geely", it).size })
+        // La risposta del gruppo Geely si ricava dalla richiesta.
+        for (s in Ecus.slots("Geely", "6")) if (s.address.wide) assertEquals(0x1C000E80L + (s.address.tx.takeLast(4).toLong(16) shl 13), s.address.rx.toLong(16))
     }
 
     @Test fun testi() {

@@ -73,8 +73,8 @@ object Ev {
         else -> Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(name)).containsMatchIn(model)
     }
 
-    /** Il carburante dichiarato (PID 51) esclude la batteria di trazione? Benzina, gasolio, gas... */
-    fun excluded(fuelType: Int?): Boolean = fuelType != null && fuelType in 1..7
+    /** Il carburante dichiarato (PID 51) esclude la batteria di trazione? Benzina, gasolio, gas... Ma un'ibrida puo' dire benzina: li' vale il nome. */
+    fun excluded(fuelType: Int?, model: String): Boolean = fuelType != null && fuelType in 1..7 && !surely(model)
 
     /** Quello che si ricava dagli altri: potenza e differenza fra le celle. */
     fun derive(values: MutableMap<Int, Double>, readAt: MutableMap<Int, Long>, now: Long) {

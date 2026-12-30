@@ -302,13 +302,13 @@ class Elm327(private val transport: ObdTransport) {
     }
 
     /**
-     * Quali di [slots] rispondono: un solo ritorno alle richieste standard per tutto il gruppo. Quelle con un indirizzo
-     * nel messaggio (BMW) non si provano da qui: si danno per presenti.
+     * Quali di [slots] rispondono: un solo ritorno alle richieste standard per tutto il gruppo. Quelle che da qui non si
+     * provano ([easy]) si danno per presenti.
      */
     fun present(slots: List<Ecus.Slot>): List<Ecus.Slot> {
         check(!headers && !psaAddress && target == null) { "ricerca dentro un'altra lettura" }
         val base = protocol.lastOrNull() ?: return emptyList()
-        val (direct, extended) = slots.partition { it.address.ext.isEmpty() }
+        val (direct, extended) = slots.partition { easy(it.address) }
         if (direct.isEmpty()) return extended
         val out = mutableListOf<Ecus.Slot>()
         val last = direct.last().address
@@ -325,6 +325,9 @@ class Elm327(private val transport: ObdTransport) {
         }
         return out + extended
     }
+
+    /** Si prova cambiando solo l'indirizzo: no per le BMW (indirizzo nel messaggio) e per chi parla con un altro numero di bit. */
+    private fun easy(a: CanAddress): Boolean = a.ext.isEmpty() && a.wide == (protocol.lastOrNull() in listOf('7', '9'))
 
     /** Risposta della centralina di [at] a [cmd]; «aspetta» (7F .. 78) e poi niente: si richiede. */
     fun ask(cmd: String): Reply {
@@ -351,7 +354,7 @@ class Elm327(private val transport: ObdTransport) {
             Ecus.text(m.bytes.drop(3))?.let { info[did] = it }
         }
         // Un disturbo e nient'altro: se [present] non l'ha sentita non e' una centralina.
-        if (r.outcome == Outcome.FAILED && info.isEmpty() && slot.address.ext.isNotEmpty()) return@at null
+        if (r.outcome == Outcome.FAILED && info.isEmpty() && !easy(slot.address)) return@at null
         val good = r.messages.filter { it.bytes.size >= 3 && it.bytes[1] == 0x02 }
         val outcome = if (r.outcome == Outcome.OK && good.isEmpty()) Outcome.FAILED else r.outcome
         Ecu(slot.address, slot.kind, outcome, good.flatMap { Ecus.faults(it.bytes) }.distinct(),

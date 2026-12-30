@@ -370,7 +370,7 @@ object Obd {
                 if (fuelType != null) Diag.log("OBD: tipo di carburante dell'auto $fuelType")
                 val psa = probePsa(context, elm, source, supported)
                 val evSpeed = ObdPid.SPEED.pid !in supported
-                if (supported.isNotEmpty() && evCar != null && !Ev.excluded(fuelType)) probeEv(elm, source, evCar, evSpeed).let { ev = it.first; evKm = it.second }
+                if (supported.isNotEmpty() && evCar != null && !Ev.excluded(fuelType, ObdVehicle.model(context))) probeEv(elm, source, evCar, evSpeed).let { ev = it.first; evKm = it.second }
                 if (evCar != null) Diag.log("OBD: batteria di trazione: " + ev.keys.mapNotNull { ObdPid.of(it)?.name }.joinToString(" ").ifEmpty { "nessun dato" })
                 val evReads = evCar?.reads.orEmpty().filter { r -> r.fields.any { it.pid?.pid in ev } }.groupBy { it.address }.values.toList()
                 var evRound = 0

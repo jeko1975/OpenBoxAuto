@@ -56,8 +56,11 @@ object Ecus {
     private val lines = Ecus::class.java.getResourceAsStream("moduli.txt")!!.bufferedReader().use { r -> r.readLines() }
         .filter { it.isNotBlank() && it[0] != '#' }.map { it.split('|') }
 
+    private val ENGINE = (0x7E0..0x7E7).map { slot("%03X".format(it) + when (it) { 0x7E0 -> ":engine"; 0x7E1 -> ":transmission"; else -> "" }) }
+    private val ALL11: List<Slot> = ENGINE + (0x700..0x7DE).map { slot("%03X".format(it)) }
+
     private val MAKES: Map<String, List<Slot>> = lines.filter { it[0] == "make" }.flatMap { l ->
-        val slots = l[2].split(' ').map { slot(it) }
+        val slots = l[2].split(' ').flatMap { if (it == "*") ALL11 else listOf(slot(it)) }
         l[1].split(';').map { it to slots }
     }.toMap()
 
@@ -71,8 +74,6 @@ object Ecus {
         return Slot(CanAddress(tx, if ('>' in from) from.substringAfter('>') else "%03X".format(tx.toInt(16) + 8), ext), kind)
     }
 
-    private val ENGINE = (0x7E0..0x7E7).map { slot("%03X".format(it) + when (it) { 0x7E0 -> ":engine"; 0x7E1 -> ":transmission"; else -> "" }) }
-    private val ALL11: List<Slot> = ENGINE + (0x700..0x7DE).map { slot("%03X".format(it)) }
     /** Indirizzi della norma ISO 15765 a 29 bit: solo questi hanno un nome che vale per piu' marche. */
     private val NAMES29 = mapOf(0x10 to "engine", 0x18 to "transmission", 0x28 to "abs", 0x30 to "steering", 0x40 to "body", 0x58 to "airbag", 0x60 to "cluster", 0x98 to "hvac")
     private val ALL29: List<Slot> = (0x01..0xEF).map { Slot(CanAddress("18DA%02XF1".format(it), "18DAF1%02X".format(it)), NAMES29[it].orEmpty()) }
@@ -80,7 +81,7 @@ object Ecus {
     /** Quali centraline cercare; vuoto se l'auto non usa il CAN. [protocol] come lo dice ATDPN. */
     fun slots(make: String, protocol: String): List<Slot> = when (protocol.lastOrNull()) {
         '6', '8' -> MAKES[make.trim().lowercase()] ?: ALL11
-        '7', '9' -> ALL29
+        '7', '9' -> MAKES[make.trim().lowercase()].orEmpty().filter { it.address.wide } + ALL29
         else -> emptyList()
     }
 
