@@ -48,12 +48,14 @@ object ShellMain {
      * sopravvive alla chiusura della connessione. Il comando pero' aspetta (fino a 5 s) che il
      * processo abbia preso il suo nome: se sh finisce subito, adbd chiude la sessione e puo'
      * uccidere il figlio prima che setsid lo abbia staccato (succedeva con la connessione
-     * interna, piu' veloce di quella dal PC).
+     * interna, piu' veloce di quella dal PC). Il nome va cercato solo all'inizio (`^`): finche' non
+     * si e' staccato, sh e setsid lo hanno gia' fra gli argomenti e l'attesa finiva subito (Pixel 7,
+     * 30/12/2026: due avvii su tre uccisi). Niente virgolette: passa anche da [dev.openboxauto.adb.ServiceStarter.pcCommand].
      */
     fun command(apk: String): String =
         "CLASSPATH=$apk setsid /system/bin/app_process /system/bin " +
             "--nice-name=$PROCESS_NAME ${ShellMain::class.java.name} </dev/null >/dev/null 2>&1 & " +
-            "p=\$!; i=0; while [ \$i -lt 50 ] && ! grep -q $PROCESS_NAME /proc/\$p/cmdline 2>/dev/null; " +
+            "p=\$!; i=0; while [ \$i -lt 50 ] && ! grep -q ^$PROCESS_NAME /proc/\$p/cmdline 2>/dev/null; " +
             "do sleep 0.1; i=\$((i+1)); done"
 
     @JvmStatic
