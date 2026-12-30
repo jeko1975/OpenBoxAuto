@@ -131,8 +131,8 @@ object ObdRecorder {
         listOf(ObdPid.RPM),
         listOf(ObdPid.LOAD, ObdPid.THROTTLE, ObdPid.MAP),
         // Senza questi, spessi, il consumo del viaggio non si puo' calcolare.
-        listOf(ObdPid.FUEL_RATE, ObdPid.MAF),
-    ) + (ObdPid.entries - setOf(ObdPid.SPEED, ObdPid.RPM, ObdPid.LOAD, ObdPid.THROTTLE, ObdPid.MAP, ObdPid.FUEL_RATE, ObdPid.MAF))
+        listOf(ObdPid.FUEL_RATE, ObdPid.FUEL_MASS, ObdPid.MAF),
+    ) + (ObdPid.entries - setOf(ObdPid.SPEED, ObdPid.RPM, ObdPid.LOAD, ObdPid.THROTTLE, ObdPid.MAP, ObdPid.FUEL_RATE, ObdPid.FUEL_MASS, ObdPid.MAF))
         // Due alla volta: le auto recenti ne danno decine.
         .withIndex().groupBy({ it.index % 2 }, { it.value }).values
 

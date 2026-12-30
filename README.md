@@ -646,7 +646,7 @@ SPAKE2, no code copied),
 [UnknownAuto](https://github.com/GitMag/UnknownAuto/wiki) and
 [DiLink-Auto](https://github.com/andersonlucasg3/dilink-auto-android). Weather data by
 [Open-Meteo](https://open-meteo.com/). PSA data identifiers and the electric cars' battery data (`ev.txt`) from [OBDb](https://github.com/OBDb)
-([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), the PSA ones cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
+([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), control unit addresses checked against [Caruspex](https://github.com/SenseiIssei/Caruspex) (MIT), the PSA ones cross-checked with [CarScannerPSAConfigs](https://github.com/kt819a/CarScannerPSAConfigs); addresses and trouble codes from
 [arduino-psa-diag](https://github.com/ludwig-v/arduino-psa-diag). Standard and manufacturer trouble codes from
 [dtc-database](https://github.com/Wal33D/dtc-database), the powertrain ones checked against
 [OBDIICodes](https://github.com/fabiovila/OBDIICodes) (both MIT,

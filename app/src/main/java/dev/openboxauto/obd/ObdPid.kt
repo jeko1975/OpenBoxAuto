@@ -181,8 +181,8 @@ enum class ObdPid(
     DPF_OUT(0x17C, R.string.val_dpf_out, DEGREES, 2, 0, { (it[0] * 256 + it[1]) / 10.0 - 40 }, at = 3, bit = 2),
     NOX_1(0x83, R.string.val_nox, R.string.val_unit_ppm, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }, at = 1, bit = 1, args = listOf("1")),
     NOX_2(0x183, R.string.val_nox, R.string.val_unit_ppm, 2, 0, { (it[0] * 256 + it[1]) / 1.0 }, at = 3, bit = 2, args = listOf("2")),
-    ADBLUE(0x85, R.string.val_adblue, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, at = 5),
-    ADBLUE_SENSOR(0x9B, R.string.val_adblue_sensor, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, at = 3),
+    ADBLUE(0x85, R.string.val_adblue, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, at = 5, bit = 4),
+    ADBLUE_SENSOR(0x9B, R.string.val_adblue_sensor, R.string.obd_unit_percent, 1, 0, { it[0] * 100.0 / 255 }, at = 3, bit = 8),
     ADBLUE_DOSE(0xA5, R.string.val_adblue_dose, R.string.obd_unit_percent, 1, 1, { it[0] / 2.0 }, at = 1, bit = 1),
     EXHAUST_FLOW(0x9E, R.string.val_exhaust_flow, R.string.val_unit_kgh, 2, 0, { (it[0] * 256 + it[1]) / 5.0 }),
     // Batteria ibrida, cambio e contatori.
@@ -225,7 +225,9 @@ enum class ObdPid(
 
     /** Il valore dai byte di dati della risposta; null se quel sensore non c'e' o i byte non bastano. */
     fun value(data: IntArray): Double? =
-        if (data.size < at + bytes || !present(data)) null else decode(data.copyOfRange(at, at + bytes))
+        if (data.size < at + bytes || !present(data)) null
+        else if (request == 0x83 && data[at] == 0xFF && data[at + 1] == 0xFF) null // NOx: sonda ancora fredda
+        else decode(data.copyOfRange(at, at + bytes))
 
     fun present(data: IntArray): Boolean = bit == 0 || data.isNotEmpty() && data[0] and bit != 0
 

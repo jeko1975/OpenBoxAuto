@@ -235,6 +235,8 @@ object DiagDecoder {
         return when (b[2]) {
             0x10, 0x11, 0x12, 0x31, 0x7E, 0x7F -> Refusal.NOT_SUPPORTED
             0x78 -> Refusal.WAIT
+            // A una centralina sola: c'e', ma cosi' non risponde (accesso protetto). Il 22 (condizioni) e' passeggero.
+            0x13, 0x14, 0x33, 0x80 -> if (mode >= 0x19) Refusal.NOT_SUPPORTED else Refusal.OTHER
             else -> Refusal.OTHER
         }
     }

@@ -30,6 +30,7 @@ object TripCalc {
         val method = FuelCalc.method(r.series.keys, car.cc)
         val source = when (method) {
             FuelCalc.Method.RATE -> ObdPid.FUEL_RATE
+            FuelCalc.Method.MASS -> ObdPid.FUEL_MASS
             FuelCalc.Method.MAF -> ObdPid.MAF
             FuelCalc.Method.MAP -> ObdPid.MAP
             FuelCalc.Method.NONE -> return null

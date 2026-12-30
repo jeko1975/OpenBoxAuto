@@ -375,7 +375,7 @@ class ObdRecordingActivity : Activity() {
         PhoneUi.addSection(page, s)
         if (car == null) return
         if (t.litres == null) GarageUi.hint(page, getString(R.string.trip_no_fuel))
-        else if (ObdPid.FUEL_RATE.pid !in r.series) GarageUi.hint(page, getString(R.string.trip_estimate))
+        else if (ObdPid.FUEL_RATE.pid !in r.series && ObdPid.FUEL_MASS.pid !in r.series) GarageUi.hint(page, getString(R.string.trip_estimate))
     }
 
     /** A un altro telefono o al PC, dove lo apre OpenCarScan. */

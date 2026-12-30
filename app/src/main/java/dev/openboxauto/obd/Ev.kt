@@ -59,12 +59,15 @@ object Ev {
         val a = make.trim().lowercase()
         val b = model.trim().lowercase()
         if (a.isEmpty() || b.isEmpty()) return null
-        return CARS.firstOrNull { c -> c.names.any { (m, n) -> m == a && matches(b, n) } }
+        return CARS.firstOrNull { c -> c.names.any { (m, n) -> m == a && matches(b, n) && (!HYBRID.containsMatchIn(b) || HYBRID.containsMatchIn(n)) } }
     }
+
+    /** Un'ibrida non ha la batteria dell'elettrica con lo stesso nome: le vale solo una tabella da ibrida. */
+    private val HYBRID = Regex("[iy]brid|\\bm?hev\\b|phev|plug|\\bgte\\b|\\bt[4-8]\\b|\\bem-i\\b")
 
     /** Nomi che sono anche di auto a benzina: la tabella si prova, ma non basta il nome per dire che e' elettrica. */
     private val SHARED = Regex("(ioniq|kona|niro|golf|up!?|500|208|corsa|zs|xc40)( .*)?")
-    fun surely(model: String): Boolean = model.trim().lowercase().let { m -> !SHARED.matches(m) || Regex("elet?[ckt]|(^|[^\\p{L}])e([^\\p{L}]|$)|\\bev\\b|recharge|500e|ioniq [569]").containsMatchIn(m) }
+    fun surely(model: String): Boolean = model.trim().lowercase().let { m -> !SHARED.matches(m) || Regex("elet?[ckt]|(^|[^\\p{L}])e([^\\p{L}]|$)|\\bb?ev\\b|recharge|phev|plug|500e|ioniq [569]").containsMatchIn(m) }
 
     private fun matches(model: String, name: String): Boolean = when (name[0]) {
         '=' -> model == name.drop(1)

@@ -140,7 +140,7 @@ class Elm327Test {
 
     /** Non si chiede la pagina dopo se la bitmap non dice che c'e'. */
     @Test fun paginaDopoSoloSeCe() {
-        val w = Wire { listOf(if (it == "0100") "4100BE3EB810\r\r>" else "NO DATA\r\r>") }
+        val w = Wire { listOf(if (it == "0100") "4100BE3EB810\r\r>" else if (it == "ATDPN") "A6\r\r>" else "NO DATA\r\r>") }
         assertFalse(0x20 in Elm327(w).supportedPids())
         assertEquals(listOf("0100", "ATDPN"), w.sent)
     }
@@ -210,6 +210,81 @@ class Elm327Test {
         assertNull(saying("NO DATA").vin())
         assertNull(saying("014\r0: 49 02 01 4C 36 54\r1: 30 30 30 30 30 30 53").vin()) // manca un frame
         assertNull(saying("49 02 01 FF FF FF FF").vin())
+    }
+
+    /** Un adattatore vero o quasi: le risposte di [answers], con le intestazioni quelle di "H:...". */
+    private fun car(answers: Map<String, String>): Pair<Elm327, Wire> {
+        var h = false
+        val w = Wire { c ->
+            if (c == "ATH1") h = true
+            if (c == "ATH0") h = false
+            listOf((answers[if (h) "H:$c" else c] ?: answers[c] ?: if (c.startsWith("AT")) "OK" else "NO DATA") + "\r\r>")
+        }
+        return Elm327(w) to w
+    }
+
+    /** Due centraline che danno il telaio insieme: i pezzi intrecciati non ne fanno uno inventato. */
+    @Test fun telaioDaDue() {
+        val two = mapOf("0100" to "410000180000", "ATDPN" to "A6",
+            "0902" to "014\r0:490201575657\r014\r0:490201575657\r1:5A5A5A314B5A41\r1:5A5A5A314B5A41\r2:57303030303031\r2:57303030303031")
+        val heads = listOf("7E8", "7E9")
+        val with = listOf("1014490201575657", "215A5A5A314B5A41", "2257303030303031").flatMap { f -> heads.map { it + f } }.joinToString("\r")
+        val (e, w) = car(two + ("0100" to "410000180000") + ("H:0902" to with))
+        e.supportedPids()
+        assertEquals("WVWZZZ1KZAW000001", e.vin())
+        assertEquals("ATH0", w.sent.last())
+        // Se l'adattatore non sa dire chi risponde, niente telaio.
+        assertNull(car(two + ("0100" to "410000180000") + ("ATH1" to "?")).first.apply { supportedPids() }.vin())
+    }
+
+    /** Elenco dei valori vuoto: si provano i soliti. */
+    @Test fun elencoVuoto() {
+        val (e, _) = car(mapOf("0100" to "BUS INIT: ...OK\r41 00 00 00 00 00", "ATDPN" to "A5", "010C" to "41 0C 1A F8", "0105" to "41 05 7B"))
+        assertEquals(setOf(0x05, 0x0C), e.supportedPids())
+        assertEquals("A5", e.protocol)
+    }
+
+    @Test fun protocolloDalNome() {
+        val codes = mapOf("0100" to "410000180000", "H:03" to "7E806430201330420", "03" to "430201330420")
+        for (no in listOf("0", "A0", "?", "NO DATA")) {
+            val e = car(codes + ("ATDPN" to no) + ("ATDP" to "AUTO, ISO 15765-4 (CAN 11/500)")).first.apply { supportedPids() }
+            assertEquals("6", e.protocol)
+            assertEquals(listOf("P0133", "P0420"), e.diagnosis { e.codes(3) }.codes.map { it.code })
+        }
+        // Neanche il nome: nessun codice inventato.
+        val e = car(codes + mapOf("ATDPN" to "?", "ATDP" to "?", "ATH1" to "?")).first.apply { supportedPids() }
+        assertEquals(CodeList(Outcome.FAILED), e.diagnosis { e.codes(3) })
+        for ((n, name) in listOf("1" to "SAEJ1850PWM", "2" to "SAEJ1850VPW", "3" to "ISO9141-2", "4" to "ISO14230-4(KWP5BAUD)", "5" to "ISO14230-4(KWPFAST)", "9" to "ISO15765-4(CAN29/250)"))
+            assertEquals(n, Elm327.protocolByName(name))
+    }
+
+    /** Tutti FF vuol dire «non disponibile»: vale la centralina che il valore ce l'ha. */
+    @Test fun valoreNonDisponibile() {
+        assertEquals(50.0, saying("41 0D FF\r41 0D 32").read(ObdPid.SPEED)!!, 0.0)
+        assertEquals(50.0, saying("41 0D 32\r41 0D FF").read(ObdPid.SPEED)!!, 0.0)
+    }
+
+    @Test fun aspetta() {
+        var n = 0
+        val w = Wire { c -> listOf((if (c == "03") (if (n++ == 0) "7F0378" else "43010133") else if (c == "0100") "410000180000" else if (c == "ATDPN") "6" else "?") + "\r\r>") }
+        val e = Elm327(w).apply { supportedPids() }
+        assertEquals(listOf("P0133"), e.codes(3).codes.map { it.code })
+        // La cancellazione non si ripete mai: decide la rilettura.
+        for ((answer, after, ok) in listOf(Triple("7F 04 78", "43 00", true), Triple("7F 04 78", "43 01 01 33", false), Triple("44\r7F 04 22", "43 01 01 33", false), Triple("44", "", true))) {
+            val (c, wire) = car(mapOf("0100" to "410000180000", "ATDPN" to "6", "ATH1" to "?", "04" to answer, "03" to after))
+            c.supportedPids()
+            assertEquals(answer, ok, c.clearDtcs())
+            assertEquals(1, wire.sent.count { it == "04" })
+        }
+    }
+
+    /** Un saluto arrivato appena dopo ATZ: le risposte non restano spostate di una. */
+    @Test fun salutoInRitardo() {
+        val w = Wire { listOf(if (it == "ATZ") "WIFI OBD\r>" else if (it == "ATE0") "" else "OK\r\r>", if (it == "ATZ") "ELM327 v1.5\r\r>" else if (it == "ATE0") "OK\r\r>" else "") }
+        val e = Elm327(w).apply { init() }
+        assertNull(e.read(ObdPid.RPM))
+        assertEquals(listOf("ATZ", "ATE0"), w.sent.take(2))
+        assertEquals("ATSP0", w.sent.dropLast(1).last())
     }
 
     // ---- sola lettura ----

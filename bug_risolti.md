@@ -1,5 +1,18 @@
 # Bug risolti
 
+## 2026-12-30 — OBD: errori trovati confrontando il codice con altri progetti (commit SHA_QUI)
+
+Nessuno segnalato dall'uso; stesse correzioni in OpenCarScan. Provati con adattatori finti (`Elm327Test`, `EcusTest`), non in auto.
+
+- **Telaio inventato** se due centraline lo davano insieme: i pezzi si mescolavano. Ora si separano per centralina.
+- **Codici inventati** con un clone che non sa dire il protocollo: ora si legge il nome (`ATDP`), e se manca non si decodifica.
+- **«Auto non trovata»** se l'elenco dei valori arrivava vuoto: si provano i soliti.
+- **MG**: la ricerca centraline chiedeva la 740, che sulle ZS EV puo' far suonare l'antifurto. Non si chiede piu'.
+- **Centraline non trovate** su Mitsubishi, Nissan e Renault a 29 bit, Subaru, Fiat e Jeep, VW elettriche, Volvo.
+- **Valori**: autonomia delle VW elettriche in piu' del 61%, temperatura massima della Polestar 2, AdBlue a 0% senza sensore,
+  NOx 65535 a freddo, ibride lette con la tabella dell'elettrica omonima, FF di una centralina al posto del valore di un'altra.
+- **Altri**: «aspetta» (7F xx 78) alla cancellazione preso per un rifiuto; la ricerca dei protocolli uno per uno si spegneva per sempre.
+
 ## 2026-12-29 — OBD: le risposte su piu' righe andavano perse (commit a4aae8d)
 
 - **Sintomo**: i valori con una risposta lunga mancavano. Trovato confrontando OpenCarScan con altri progetti, non segnalato.

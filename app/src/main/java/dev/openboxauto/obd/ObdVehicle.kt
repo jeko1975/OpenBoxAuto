@@ -230,6 +230,9 @@ object Vin {
         return y
     }
 
+    /** Codici di fabbrica giapponesi e turchi di auto per l'Europa: Mazda e Ford. */
+    private val EUROPEAN = setOf("JMZ", "NM0")
+
     fun decode(vin: String): Decoded? {
         if (vin.length != 17) return null
         val cc = countryCode(vin)
@@ -237,7 +240,7 @@ object Vin {
             make = WMI[vin.substring(0, 3)],
             country = cc?.let { Locale("", it).displayCountry },
             // In Europa il decimo carattere non e' per forza l'anno: lo si prende solo dove lo e'.
-            year = if (cc in setOf("US", "CA", "MX", "CN", "KR", "JP") || cc == null) year(vin[9]) else null,
+            year = if ((cc in setOf("US", "CA", "MX", "CN", "KR", "JP") || cc == null) && vin.take(3) !in EUROPEAN) year(vin[9]) else null,
         )
     }
 }

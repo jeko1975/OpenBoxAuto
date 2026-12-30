@@ -111,10 +111,39 @@ class EcusTest {
         assertEquals("77A", Ecus.slots("Škoda", "6").first { it.kind == "gateway" }.address.rx)
         assertEquals(239, Ecus.slots("", "A7").size)
         assertTrue(Ecus.slots("Audi", "A3").isEmpty())
-        assertEquals(231, Ecus.slots("Fiat", "6").size)
-        assertEquals(listOf(237, 245), listOf("6", "7").map { Ecus.slots("Geely", it).size })
+        assertEquals(230, Ecus.slots("Honda", "6").size)
+        assertEquals(listOf(243, 252), listOf("6", "7").map { Ecus.slots("Geely", it).size })
         // La risposta del gruppo Geely si ricava dalla richiesta.
         for (s in Ecus.slots("Geely", "6")) if (s.address.wide) assertEquals(0x1C000E80L + (s.address.tx.takeLast(4).toLong(16) shl 13), s.address.rx.toLong(16))
+    }
+
+    /** Gli errori trovati confrontando le tabelle con quelle di altri progetti. */
+    @Test fun tabelleConfrontate() {
+        // La 740 delle MG puo' far suonare l'antifurto: ne' con la marca ne' senza.
+        for (m in listOf("MG", "Roewe", "", "Honda", "Geely", "Fiat")) for (p in listOf("6", "7")) assertFalse(m, "748" in Ecus.slots(m, p).map { it.address.rx })
+        for (m in listOf("MG", "Nissan", "Geely", "Audi", "Fiat")) for (p in listOf("6", "7")) Ecus.slots(m, p).map { it.address }.let { assertEquals(it.toSet().size, it.size) }
+        // Nissan e Renault recenti: motore a 29 bit, ABS e airbag ancora a 11.
+        assertTrue(Ecus.slots("Nissan", "7").map { it.address.rx }.containsAll(listOf("760", "772")))
+        assertTrue("785" in Ecus.slots("Mitsubishi", "6").map { it.address.rx })
+        fun name(make: String, model: String) = Ev.of(make, model)?.names?.first()?.second
+        assertEquals(listOf("ioniq plug", "ioniq", null, null, "golf", "xc40 t4", "polestar 2", "kona"), listOf(name("Hyundai", "Ioniq Plug-in"), name("Hyundai", "Ioniq"),
+            name("Hyundai", "Kona Hybrid"), name("Volkswagen", "Golf GTE"), name("Volkswagen", "e-Golf"), name("Volvo", "XC40 T5 Recharge"), name("Volvo", "XC40 Recharge"), name("Kia", "Niro EV")))
+        fun value(make: String, model: String, cmd: String, hex: String) = Ev.of(make, model)!!.reads.first { it.cmd == cmd }.fields[0].decode(DiagDecoder.hexBytes(hex))
+        assertEquals(300.0, value("Volkswagen", "ID.3", "222AB6", "012C012C00000000")!!, 0.0)
+        assertEquals(20.0, value("Polestar", "Polestar 2", "224945", "00003C")!!, 0.0)
+        assertEquals(10.0, value("Volvo", "XC40 T5", "224802", "01F4")!!, 0.0001)
+        fun pid(p: ObdPid, hex: String) = p.value(DiagDecoder.hexBytes(hex).toIntArray())
+        assertNull(pid(ObdPid.ADBLUE_SENSOR, "04003C00"))
+        assertEquals(100.0, pid(ObdPid.ADBLUE_SENSOR, "08003CFF")!!, 0.0)
+        assertNull(pid(ObdPid.NOX_1, "01FFFF0000"))
+        assertEquals(100.0, pid(ObdPid.NOX_1, "0100640000")!!, 0.0)
+        assertEquals(listOf(null, null), listOf("JMZBN14L201000001", "NM0XXXTTFX1000001").map { Vin.decode(it)?.year })
+    }
+
+    @Test fun rifiuti() {
+        // Accesso protetto: la centralina c'e', non e' un errore di lettura. Sui codici standard invece e' un errore.
+        assertEquals(Outcome.UNSUPPORTED, DiagDecoder.parse(0x19, listOf("7F1933"), true).outcome)
+        assertEquals(Outcome.FAILED, DiagDecoder.parse(0x03, listOf("7F0322"), true).outcome)
     }
 
     @Test fun testi() {

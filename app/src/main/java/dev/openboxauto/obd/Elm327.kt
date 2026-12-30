@@ -31,9 +31,24 @@ class Elm327(private val transport: ObdTransport) {
 
     /** Inizializzazione: reset, niente eco/a capo/spazi/intestazioni, protocollo automatico. */
     fun init() {
+        settle()
         val reset = send("ATZ", 4000)
         version = reset.lastOrNull { it.contains("ELM", ignoreCase = true) } ?: reset.lastOrNull().orEmpty()
-        for (cmd in listOf("ATE0", "ATL0", "ATS0", "ATH0", "ATSP0")) send(cmd, 2000)
+        // Senza OK la risposta era di un comando prima (un saluto arrivato tardi): le altre sarebbero tutte spostate di uno.
+        for (i in 1..3) if (send("ATE0", 2000).any { "OK" in it }) break else settle()
+        for (cmd in listOf("ATL0", "ATS0", "ATH0", "ATSP0")) send(cmd, 2000)
+    }
+
+    /** Butta quello che l'adattatore manda da se' appena collegato (certi Wi-Fi e Bluetooth salutano), fino al prompt o a 300 ms. */
+    private fun settle() {
+        val input = transport.input
+        val end = SystemClock.elapsedRealtime() + 300
+        while (SystemClock.elapsedRealtime() < end) {
+            val n = input.available()
+            if (n == 0) { Thread.sleep(8); continue }
+            val read = input.read(buf, 0, minOf(buf.size, n))
+            if (read < 0 || (0 until read).any { buf[it].toInt() == '>'.code }) return
+        }
     }
 
     /**
@@ -44,6 +59,7 @@ class Elm327(private val transport: ObdTransport) {
      */
     fun supportedPids(): Set<Int> {
         val out = sortedSetOf<Int>()
+        var empty = false
         for (base in 0x00..0xA0 step 0x20) {
             if (base != 0 && base !in out) break
             val data = mode01(base, if (base == 0) 15000 else 3000)
@@ -52,20 +68,35 @@ class Elm327(private val transport: ObdTransport) {
             for (bytes in data) {
                 if (bytes.size < 4) continue
                 val bits = (bytes[0].toLong() shl 24) or (bytes[1].toLong() shl 16) or (bytes[2].toLong() shl 8) or bytes[3].toLong()
+                if (base == 0) empty = true
                 for (i in 0 until 32) if (bits and (1L shl (31 - i)) != 0L) out += base + i + 1
             }
         }
-        if (out.isNotEmpty()) protocol = runCatching { send("ATDPN", 2000).firstOrNull().orEmpty() }.getOrDefault("")
+        if (out.isNotEmpty() || empty) protocol = findProtocol()
+        // Certe auto rispondono con l'elenco vuoto ma i valori li danno: si provano i soliti.
+        if (out.isEmpty() && empty) for (p in USUAL) if (mode01(p, 2000).any { it.isNotEmpty() }) out += p
         addSensors(out)
         return out
+    }
+
+    /** L'adattatore non sa dire il protocollo: i codici si leggono in modo diverso su CAN, a indovinare se ne inventano. */
+    private var protocolUnknown = false
+
+    /** Il numero del protocollo; certi cloni non lo sanno (ATDPN: "0" o "?"), ma il nome si'. */
+    private fun findProtocol(): String {
+        fun ask(cmd: String) = try { send(cmd, 2000) } catch (e: IOException) { emptyList() }
+        val number = ask("ATDPN").firstOrNull { PROTOCOL.matches(it) }
+        val found = number ?: ask("ATDP").firstNotNullOfOrNull { protocolByName(it) }.orEmpty()
+        protocolUnknown = found.isEmpty()
+        return found
     }
 
     /** Dei PID con piu' valori ([ObdPid.at]) tiene solo quelli che l'auto ha: lo dice il primo byte della risposta. */
     private fun addSensors(have: MutableSet<Int>) {
         val shared = ObdPid.entries.filter { it.did == 0 && (it.bit != 0 || it.pid != it.request) && it.request in have }
         for ((request, values) in shared.groupBy { it.request }) {
-            val data = if (values.all { it.bit == 0 }) null else mode01(request, 2000).firstOrNull()
-            for (p in values) if (if (p.bit == 0) true else data != null && p.present(data)) have += p.pid else have -= p.pid
+            val data = if (values.all { it.bit == 0 }) null else mode01(request, 2000)
+            for (p in values) if (if (p.bit == 0) true else data != null && data.any { p.present(it) }) have += p.pid else have -= p.pid
         }
     }
 
@@ -78,7 +109,10 @@ class Elm327(private val transport: ObdTransport) {
         for (p in PROTOCOLS) {
             if ("OK" !in send("ATTP$p", 2000)) continue
             val found = try { supportedPids() } catch (e: NoCarException) { emptySet() }
-            if (found.isNotEmpty()) return found
+            if (found.isNotEmpty()) {
+                if (protocolUnknown) { protocol = "$p"; protocolUnknown = false }
+                return found
+            }
         }
         send("ATSP0", 2000)
         return emptySet()
@@ -255,6 +289,8 @@ class Elm327(private val transport: ObdTransport) {
 
     /** Le richieste vanno (o forse vanno) solo a questa centralina. */
     private var target: CanAddress? = null
+    /** L'ultima [ask] ha avuto almeno un rifiuto. */
+    private var answered = false
 
     /**
      * Protocollo con cui torna il filtro alla fine di [at], quando ATDPN non l'ha detto: un'auto elettrica che non
@@ -337,8 +373,10 @@ class Elm327(private val transport: ObdTransport) {
         var lines = emptyList<String>()
         for (i in 1..3) {
             lines = send(cmd, 5000)
+            if ("7F%02X21".format(mode) in lines) { Thread.sleep(300); continue } // occupata
             if (wait !in lines || lines.any { it != wait && !it.startsWith("NODATA") }) break
         }
+        answered = lines.any { it.startsWith("7F%02X".format(mode)) }
         return DiagDecoder.parse(mode, lines, can = true)
     }
 
@@ -348,13 +386,14 @@ class Elm327(private val transport: ObdTransport) {
     fun ecu(slot: Ecus.Slot): Ecu? = at(slot.address) {
         val r = ask(Ecus.FAULTS)
         if (r.messages.isEmpty() && !r.refused && r.outcome != Outcome.FAILED) return@at null
+        val there = answered // anche un rifiuto passeggero dice che c'e'
         val info = linkedMapOf<Int, String>()
         for (did in Ecus.INFO) {
             val m = ask("22%04X".format(did)).messages.firstOrNull { it.bytes.size > 3 && it.bytes[1] * 256 + it.bytes[2] == did } ?: continue
             Ecus.text(m.bytes.drop(3))?.let { info[did] = it }
         }
         // Un disturbo e nient'altro: se [present] non l'ha sentita non e' una centralina.
-        if (r.outcome == Outcome.FAILED && info.isEmpty() && !easy(slot.address)) return@at null
+        if (r.outcome == Outcome.FAILED && info.isEmpty() && !there && !easy(slot.address)) return@at null
         val good = r.messages.filter { it.bytes.size >= 3 && it.bytes[1] == 0x02 }
         val outcome = if (r.outcome == Outcome.OK && good.isEmpty()) Outcome.FAILED else r.outcome
         Ecu(slot.address, slot.kind, outcome, good.flatMap { Ecus.faults(it.bytes) }.distinct(),
@@ -379,6 +418,7 @@ class Elm327(private val transport: ObdTransport) {
      * toglie la centralina quando il controllo torna a posto, non la cancellazione).
      */
     fun codes(mode: Int): CodeList {
+        if (protocolUnknown) return CodeList(Outcome.FAILED)
         if (mode == MODE_PERMANENT && !isCan) return CodeList(Outcome.UNSUPPORTED)
         return DiagDecoder.codes(request(mode, "%02X".format(mode)), isCan)
     }
@@ -466,8 +506,14 @@ class Elm327(private val transport: ObdTransport) {
 
     /** Una richiesta della diagnosi con le risposte di tutte le centraline. */
     private fun request(mode: Int, cmd: String): Reply {
-        val lines = send(cmd, 5000)
-        if (lines.any { it.startsWith("UNABLETOCONNECT") }) throw NoCarException()
+        val wait = "7F%02X78".format(mode)
+        var lines = emptyList<String>()
+        for (i in 1..3) {
+            lines = send(cmd, 5000)
+            if (lines.any { it.startsWith("UNABLETOCONNECT") }) throw NoCarException()
+            // Solo «aspetta» e poi piu' niente: l'adattatore ha smesso di ascoltare, si richiede.
+            if (lines.none { wait in it } || lines.any { wait !in it && !it.startsWith("NODATA") }) break
+        }
         // Intestazioni accese ma non stampate: un clone che dice OK a tutto.
         if (headers && (lines.any { DiagDecoder.hasHeader(it, headerKind) } || lines.any { it.startsWith("NODATA") })) {
             return DiagDecoder.parseHeaders(mode, lines, headerKind)
@@ -484,6 +530,8 @@ class Elm327(private val transport: ObdTransport) {
         check(!headers) { "telaio con le intestazioni accese" }
         val lines = send("0902", 5000)
         if (lines.any { it.startsWith("NODATA") || it.startsWith("UNABLETOCONNECT") }) return null
+        // Piu' centraline insieme: senza sapere di chi e' ogni pezzo ne verrebbe un telaio inventato.
+        if (lines.count { "490201" in it } > 1) return vinByEcu()
         val hex = StringBuilder()
         for (raw in lines) {
             if (!HEX_OR_FRAME.matches(raw)) continue
@@ -492,9 +540,17 @@ class Elm327(private val transport: ObdTransport) {
             if (h.startsWith("4902")) h = h.substring(minOf(6, h.length)) // 49 02 e numero d'ordine
             hex.append(h)
         }
-        val text = hexBytes(hex.toString()).filter { it in 0x30..0x39 || it in 0x41..0x5A }
-            .joinToString("") { it.toChar().toString() }
-        return VIN.find(text)?.value
+        return vinIn(hexBytes(hex.toString()))
+    }
+
+    private fun vinIn(bytes: List<Int>): String? =
+        VIN.find(bytes.filter { it in 0x30..0x39 || it in 0x41..0x5A }.joinToString("") { it.toChar().toString() })?.value
+
+    /** Il telaio della prima centralina che lo da' intero. Fuori dal CAN sono cinque messaggi: senza intestazioni non si sa di chi. */
+    private fun vinByEcu(): String? {
+        val all = diagnosis { request(9, "0902") }.messages
+        val each = if (isCan) all.map { listOf(it) } else all.filter { it.ecu.isNotEmpty() }.groupBy { it.ecu }.values
+        return each.firstNotNullOfOrNull { m -> vinIn(m.flatMap { it.bytes.drop(3) }) }
     }
 
     // ---- basso livello ----
@@ -518,6 +574,8 @@ class Elm327(private val transport: ObdTransport) {
         if (lines.any { it.startsWith("UNABLETOCONNECT") }) throw NoCarException()
         return (lines + listOfNotNull(joined(lines))).filter { it.startsWith(prefix) && HEX.matches(it) }
             .map { hexBytes(it.substring(prefix.length)).toIntArray() }
+            // Tutti FF e' «non disponibile»: se un'altra centralina ha il valore, vale quello.
+            .sortedBy { b -> b.isNotEmpty() && b.all { it == 0xFF } }
     }
 
     /**
@@ -533,11 +591,16 @@ class Elm327(private val transport: ObdTransport) {
      * Cancella i codici di errore e spegne la spia (mode 04): l'unico comando che cambia qualcosa
      * nell'auto, fuori dalla lista di [ReadOnly]. Lo chiama solo [Obd] dopo il pulsante con la
      * doppia conferma, rileggendo prima velocita' (0) e giri (motore spento o al minimo).
-     * True se l'auto conferma ("44").
+     * True se l'auto conferma ("44"). Se dice «aspetta», o una centralina conferma e un'altra rifiuta, il comando non si
+     * ripete: lo dicono i codici riletti.
      */
     fun clearDtcs(): Boolean {
         check(!headers) { "cancellazione con le intestazioni accese" }
-        return exchange(CLEAR_DTCS, 5000).any { it.startsWith("44") }
+        val lines = exchange(CLEAR_DTCS, 5000)
+        val done = lines.any { it.startsWith("44") }
+        if (lines.none { it.startsWith("7F0478") } && !(done && lines.any { it.startsWith("7F04") })) return done
+        Thread.sleep(1000)
+        return diagnosis { codes(MODE_STORED) }.let { it.outcome == Outcome.OK && !it.partial && it.codes.isEmpty() }
     }
 
     private fun exchange(cmd: String, timeoutMs: Long): List<String> {
@@ -597,7 +660,7 @@ class Elm327(private val transport: ObdTransport) {
      * chiedere il resto di una risposta lunga ([psaFaults]).
      */
     object ReadOnly {
-        private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATRV",
+        private val AT = setOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0", "ATDPN", "ATDP", "ATRV",
             "ATSH6A8", "ATCRA688", "ATSH7DF", "ATAR", "ATCRA", "ATFCSH6A8", "ATFCSD30000A", "ATFCSM1", "ATFCSM0") +
             PROTOCOLS.map { "ATTP$it" }
         /** Letture di [Ecus] e [Ev]: solo dentro [at]. */
@@ -637,6 +700,19 @@ class Elm327(private val transport: ObdTransport) {
     companion object {
         private const val CLEAR_DTCS = "04"
         private const val ODOMETER = 0xA6
+        /** Da provare se l'auto dice di non averne nessuno. */
+        private val USUAL = listOf(0x01, 0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x42, 0x46)
+        private val PROTOCOL = Regex("A?[1-9A-C]")
+
+        /** Da "AUTO, ISO 15765-4 (CAN 11/500)" (gia' senza spazi) al numero; null se non si riconosce. */
+        internal fun protocolByName(name: String): String? = when {
+            "15765" in name -> when { "29/250" in name -> "9"; "11/250" in name -> "8"; "29/500" in name -> "7"; "11/500" in name -> "6"; else -> null }
+            "PWM" in name -> "1"
+            "VPW" in name -> "2"
+            "9141" in name -> "3"
+            "14230" in name -> if ("FAST" in name) "5" else "4"
+            else -> null
+        }
         /** CAN a 500 e 250 kbit, poi KWP, ISO 9141 e J1850. */
         internal const val PROTOCOLS = "687954321"
         private val PSA_ON = listOf("ATSH6A8", "ATCRA688")

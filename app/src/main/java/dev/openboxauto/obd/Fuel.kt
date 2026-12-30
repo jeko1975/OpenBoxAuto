@@ -60,7 +60,7 @@ enum class FuelType(val key: String, val afr: Double, val density: Double, @Stri
  */
 object FuelCalc {
 
-    enum class Method { RATE, MAF, MAP, NONE }
+    enum class Method { RATE, MASS, MAF, MAP, NONE }
 
     /** Riempimento dei cilindri stimato per il metodo MAP (motore aspirato medio). */
     private const val VE = 0.85
@@ -74,6 +74,7 @@ object FuelCalc {
     fun method(supported: Set<Int>?, cc: Int): Method = when {
         supported == null -> Method.NONE
         ObdPid.FUEL_RATE.pid in supported -> Method.RATE
+        ObdPid.FUEL_MASS.pid in supported -> Method.MASS
         ObdPid.MAF.pid in supported -> Method.MAF
         supported.containsAll(MAP_PIDS) && cc > 0 -> Method.MAP
         else -> Method.NONE
@@ -81,7 +82,7 @@ object FuelCalc {
 
     /** L'auto da' pressione, giri e temperatura ma nel garage manca la cilindrata. */
     fun needsDisplacement(supported: Set<Int>?, cc: Int): Boolean =
-        supported != null && ObdPid.FUEL_RATE.pid !in supported && ObdPid.MAF.pid !in supported &&
+        supported != null && ObdPid.FUEL_RATE.pid !in supported && ObdPid.FUEL_MASS.pid !in supported && ObdPid.MAF.pid !in supported &&
             supported.containsAll(MAP_PIDS) && cc <= 0
 
     /**
@@ -90,9 +91,10 @@ object FuelCalc {
      */
     fun wantedPids(context: Context, supported: Set<Int>?): Set<ObdPid> {
         val base = setOf(ObdPid.SPEED, ObdPid.FUEL, ObdPid.RPM)
-        if (supported == null) return base + setOf(ObdPid.FUEL_RATE, ObdPid.MAF, ObdPid.MAP, ObdPid.INTAKE, ObdPid.LAMBDA)
+        if (supported == null) return base + setOf(ObdPid.FUEL_RATE, ObdPid.FUEL_MASS, ObdPid.MAF, ObdPid.MAP, ObdPid.INTAKE, ObdPid.LAMBDA)
         return base + when (method(supported, Garage.current(context)?.engineCc ?: 0)) {
             Method.RATE -> emptySet()
+            Method.MASS -> setOf(ObdPid.FUEL_MASS)
             Method.MAF -> setOf(ObdPid.MAF, ObdPid.LAMBDA)
             Method.MAP -> setOf(ObdPid.MAP, ObdPid.INTAKE, ObdPid.LAMBDA)
             Method.NONE -> emptySet()
@@ -116,6 +118,7 @@ object FuelCalc {
         val lambda = values[ObdPid.LAMBDA.pid]?.takeIf { it in 0.5..4.0 } ?: 1.0
         return when (method) {
             Method.RATE -> values[ObdPid.FUEL_RATE.pid]
+            Method.MASS -> values[ObdPid.FUEL_MASS.pid]?.let { it / car.type.density * 3600 }
             Method.MAF -> values[ObdPid.MAF.pid]?.let { air(it, lambda, car.type) }
             Method.MAP -> {
                 val map = values[ObdPid.MAP.pid]

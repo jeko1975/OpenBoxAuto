@@ -57,10 +57,10 @@ object Ecus {
         .filter { it.isNotBlank() && it[0] != '#' }.map { it.split('|') }
 
     private val ENGINE = (0x7E0..0x7E7).map { slot("%03X".format(it) + when (it) { 0x7E0 -> ":engine"; 0x7E1 -> ":transmission"; else -> "" }) }
-    private val ALL11: List<Slot> = ENGINE + (0x700..0x7DE).map { slot("%03X".format(it)) }
+    private val ALL11: List<Slot> = ENGINE + ((0x700..0x7DE) - 0x740).map { slot("%03X".format(it)) } // la 740 delle MG puo' far suonare l'antifurto
 
     private val MAKES: Map<String, List<Slot>> = lines.filter { it[0] == "make" }.flatMap { l ->
-        val slots = l[2].split(' ').flatMap { if (it == "*") ALL11 else listOf(slot(it)) }
+        val slots = l[2].split(' ').flatMap { if (it == "*") ALL11 else listOf(slot(it)) }.distinctBy { it.address }
         l[1].split(';').map { it to slots }
     }.toMap()
 
@@ -81,7 +81,8 @@ object Ecus {
     /** Quali centraline cercare; vuoto se l'auto non usa il CAN. [protocol] come lo dice ATDPN. */
     fun slots(make: String, protocol: String): List<Slot> = when (protocol.lastOrNull()) {
         '6', '8' -> MAKES[make.trim().lowercase()] ?: ALL11
-        '7', '9' -> MAKES[make.trim().lowercase()].orEmpty().filter { it.address.wide } + ALL29
+        // A 29 bit le marche con un elenco loro tengono spesso altre centraline a 11 (Nissan, Renault); con "*" sarebbero troppe.
+        '7', '9' -> (MAKES[make.trim().lowercase()].orEmpty().let { own -> own.filter { it.address.wide || own.size < ALL11.size } } + ALL29).distinctBy { it.address }
         else -> emptyList()
     }
 
