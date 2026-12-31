@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo/openboxauto-demo-2.webp" width="800" alt="Second animated demo of OpenBoxAuto: internet radio with station cards, full player, animated styles and equalizer, full-screen weather, snow ahead along the route, messages read aloud and answered by voice, calls to chosen contacts, speed camera alert, fuel stations with prices, parking expiry, gate button when almost home, backgrounds and night colours">
-  <br><b>Part 2:</b> radio, weather, messages, calls, alerts, fuel prices, smart home. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-2.mp4">Download the video</a> (MP4, 82 s, no sound, 15 MB)
+  <img src="docs/demo/openboxauto-demo-2.webp" width="800" alt="Second animated demo of OpenBoxAuto: internet radio with station cards, full player, twenty-two animated styles shown in large, themed channels and equalizer, full-screen weather, snow ahead along the route, messages read aloud and answered by voice, calls to chosen contacts, speed camera alert, fuel stations with prices, parking expiry, gate button when almost home, backgrounds and night colours">
+  <br><b>Part 2:</b> radio, weather, messages, calls, alerts, fuel prices, smart home. <a href="https://github.com/jeko1975/OpenBoxAuto/raw/main/docs/demo/openboxauto-demo-2.mp4">Download the video</a> (MP4, 95 s, no sound, 16 MB)
   <br><sub>Same emulator, demo data: contacts, messages, home buttons and alerts are made up.</sub>
 </p>
 
