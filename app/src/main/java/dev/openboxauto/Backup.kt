@@ -93,6 +93,7 @@ object Backup {
             TripLog.KEY_TEST, TripLog.KEY_TEST_DB, // diario dei viaggi finti delle prove
             RefuelReminder.KEY_PENDING, RefuelReminder.KEY_TEST, // domanda sul rifornimento in sospeso, prove
             dev.openboxauto.radio.RadioResume.KEY_WAS_ON, // la radio suonava quando l'auto si e' scollegata
+            "radio_bluetooth", "radio_recent", // Bluetooth dell'auto (vale su questo telefono) e cronologia di stazioni e brani
             "obd_vin", // telaio della prima versione della scheda OBD (personale; Garage lo sposta)
         ),
     )

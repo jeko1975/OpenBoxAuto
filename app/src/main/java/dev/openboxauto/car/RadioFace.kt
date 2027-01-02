@@ -32,11 +32,11 @@ internal class RadioFace(private val context: Context, private val style: RadioS
     private val art = StationArt(context, fake)
     private val name = TextView(context).apply { RadioUi.line(this, 16f, Color.WHITE, true) }
     private val sub = TextView(context).apply { RadioUi.line(this, 13f, 0xFFB4BDC9.toInt()) }
-    private val play = RadioUi.button(context, R.drawable.ic_radio_play, R.string.radio_play, true, style.accent) { toggle() }
-    private val previous = RadioUi.button(context, R.drawable.ic_radio_previous, R.string.radio_previous) { step(-1) }
-    private val next = RadioUi.button(context, R.drawable.ic_radio_next, R.string.radio_next) { step(1) }
-    private val rewind = RadioUi.button(context, R.drawable.ic_radio_back30, R.string.radio_back30) { back() }
-    private val toLive = RadioUi.live(context, "LIVE", 13f) { live() }.also { RadioUi.live(it, true, style.accent) }
+    private val play = RadioUi.button(context, R.drawable.ic_radio_play, R.string.radio_play, true, style.accent, card = true) { toggle() }
+    private val previous = RadioUi.button(context, R.drawable.ic_radio_previous, R.string.radio_previous, card = true) { step(-1) }
+    private val next = RadioUi.button(context, R.drawable.ic_radio_next, R.string.radio_next, card = true) { step(1) }
+    private val rewind = RadioUi.button(context, R.drawable.ic_radio_back30, R.string.radio_back30, card = true) { back() }
+    private val toLive = RadioUi.live(context, "LIVE", 13f) { live() }.also { RadioUi.live(it, true, style.accent, true) }
     private val controls = LinearLayout(context).apply { gravity = Gravity.CENTER }
     private val texts = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -131,9 +131,9 @@ internal class RadioFace(private val context: Context, private val style: RadioS
             return 0xFF000000.toInt() or mix(16) or mix(8) or mix(0)
         }
 
-        /** Il fondo del riquadro nello stile. */
-        fun back(context: Context, style: RadioStyle.Style) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(tint(style.back, style.accent), style.back))
+        /** Il fondo del riquadro nello stile; [light] nella pagina col tema chiaro. */
+        fun back(context: Context, style: RadioStyle.Style, light: Boolean = false) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            if (light) intArrayOf(tint(Color.WHITE, Skin.accent(context)), Color.WHITE) else intArrayOf(tint(style.back, style.accent), style.back))
             .apply { cornerRadius = 18 * context.resources.displayMetrics.density }
     }
 }

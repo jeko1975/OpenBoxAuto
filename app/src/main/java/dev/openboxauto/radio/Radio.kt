@@ -68,6 +68,7 @@ object Radio {
     private const val SOUGHT_MS = 1_500L
     private const val ACTION_BACK = "dev.openboxauto.radio.BACK30"
     private const val ACTION_LIVE = "dev.openboxauto.radio.LIVE"
+    private const val ACTION_STAR = "dev.openboxauto.radio.STAR"
     /** Le HLS hanno gia' pronti gli ultimi pezzi: si parte da cosi' indietro e la scorta c'e' subito. */
     private const val HLS_BEHIND_MS = 45_000L
 
@@ -144,13 +145,13 @@ object Radio {
 
     val on: Boolean get() = state == State.PLAYING || state == State.CONNECTING
 
-    // ---- comandi ----
-
     fun play(s: Station, from: List<Station> = emptyList()) {
+        RadioGroups.playing = null
         queue = from.ifEmpty { queue.takeIf { q -> q.any { it.id == s.id } } ?: emptyList() }
         if (s.id != station?.id) song = ""
         station = s
         RadioPrefs.setLast(app, s)
+        RadioHistory.played(app, s)
         silentSince = SystemClock.elapsedRealtime()
         tries = 0
         everPlayed = false
@@ -160,7 +161,7 @@ object Radio {
         source = s
         judge = NetJudge()
         stalls = 0
-        noLight = false
+        noLight = RadioCast.on
         edge = false
         note = null
         pausedBy = null
@@ -185,6 +186,7 @@ object Radio {
         pausedBy = by
         pausedAt = SystemClock.elapsedRealtime()
         main.removeCallbacks(retry)
+        RadioCast.pause()
         // Solo la pausa chiesta da chi ascolta tiene il segno: con le casse staccate o un'altra app non si scarica per niente.
         if ((by == By.USER || by == By.SESSION) && fed && (load?.span ?: 0) > 0 && RadioShift.enabled(app)) hold() else { song = ""; player?.stop() }
         set(State.PAUSED)
@@ -240,7 +242,7 @@ object Radio {
     internal fun shiftChanged() { if (!RadioShift.enabled(app)) { forget("spento"); shift.live(SystemClock.elapsedRealtime(), at()) }; changed() }
 
     /** Si puo' tornare indietro in questo momento? */
-    val canRewind: Boolean get() = (load?.span ?: 0) > 0 && RadioShift.enabled(app) && (held || state == State.PLAYING)
+    val canRewind: Boolean get() = !RadioCast.on && (load?.span ?: 0) > 0 && RadioShift.enabled(app) && (held || state == State.PLAYING)
 
     /** Indietro rispetto alla diretta, in ms; 0 = in diretta. */
     fun lag(): Long {
@@ -288,10 +290,11 @@ object Radio {
     /** Avanti (1) e indietro (-1): fra i preferiti se la radio e' un preferito, se no nell'elenco da cui viene. */
     fun step(by: Int) {
         val fav = RadioPrefs.favorites(app)
-        val list = if (fav.size > 1 && (queue.isEmpty() || fav.any { it.id == station?.id })) fav else queue.ifEmpty { fav }
+        val group = RadioGroups.playing?.takeIf { g -> RadioGroups.stations(app, g).any { it.id == station?.id } }
+        val list = if (group != null) RadioGroups.stations(app, group) else if (fav.size > 1 && (queue.isEmpty() || fav.any { it.id == station?.id })) fav else queue.ifEmpty { fav }
         // Le mute si saltano: si riprovano toccandole.
         val now = station ?: RadioPrefs.last(app)
-        RadioRules.neighbour(list.filter { it.id == now?.id || !RadioHealth.muted(it) }, now, by)?.let { play(it, list) }
+        RadioRules.neighbour(list.filter { it.id == now?.id || !RadioHealth.muted(it) }, now, by)?.let { play(it, list); RadioGroups.playing = group }
     }
 
     /** Chiude tutto: niente piu' sessione ne' notifica. L'ultima radio resta nelle preferenze. */
@@ -306,6 +309,7 @@ object Radio {
         load = null
         song = ""
         problem = null
+        RadioCast.drop()
         set(State.OFF)
         session?.isActive = false
     }
@@ -363,7 +367,7 @@ object Radio {
     private class WithBeat(context: Context) : DefaultRenderersFactory(context) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
             DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(arrayOf(TeeAudioProcessor(RadioBeat), EqProcessor { RadioEq.gains(context) })).build()
+                .setAudioProcessors(arrayOf(TeeAudioProcessor(RadioBeat), EqProcessor({ RadioEq.sound(context) }) { RadioEq.gains(context) })).build()
     }
 
     private fun connect() {
@@ -374,11 +378,54 @@ object Radio {
         soughtAt = 0
         sourceSince = SystemClock.elapsedRealtime()
         titles.clear()
+        if (RadioCast.on) { turn++; player?.stop(); return RadioCast.load(s) }
         val p = openPlayer()
         p.setMediaSource(stream(s))
         p.prepare()
         p.play()
     }
+
+    // ---- su una cassa o un televisore ----
+
+    /** Si e' cambiato dove si ascolta: quello che suonava passa di la', o torna qui. */
+    internal fun moved() {
+        letGo()
+        noLight = RadioCast.on
+        source = station
+        if (!on) { player?.stop(); return publish() }
+        note = null
+        silentSince = SystemClock.elapsedRealtime()
+        tries = 0
+        everPlayed = false
+        song = ""
+        main.removeCallbacks(retry)
+        set(State.CONNECTING)
+        connect()
+    }
+
+    /** Che cosa dice il dispositivo. Puo' comandarlo anche qualcun altro: in pausa e di nuovo in onda le seguiamo. */
+    internal fun cast(n: CastWire.Now) {
+        Diag.log("Radio: di la' dice $n")
+        when (n) {
+            CastWire.Now.PLAYING -> {
+                silentSince = 0L; tries = 0; everPlayed = true; pausedBy = null; problem = null
+                station?.let(RadioHealth::works)
+                if (!on) RadioService.start(app)
+                set(State.PLAYING)
+            }
+            CastWire.Now.WAITING -> if (on) { if (silentSince == 0L) silentSince = SystemClock.elapsedRealtime(); set(State.CONNECTING) }
+            CastWire.Now.PAUSED -> if (on) { pausedBy = By.SESSION; pausedAt = SystemClock.elapsedRealtime(); main.removeCallbacks(retry); set(State.PAUSED) }
+            CastWire.Now.ENDED, CastWire.Now.FAILED -> if (on) again("di la' non la suona")
+        }
+    }
+
+    /** Il collegamento e' caduto: qui non si parte da soli, magari si e' in un'altra stanza. */
+    internal fun castLost() {
+        if (on) { pausedBy = By.SESSION; pausedAt = SystemClock.elapsedRealtime(); main.removeCallbacks(retry); set(State.PAUSED) } else publish()
+    }
+
+    internal fun volumeThere(v: android.media.VolumeProvider) { session?.setPlaybackToRemote(v) }
+    internal fun volumeHere() { session?.setPlaybackToLocal(RadioCast.here) }
 
     private val events = object : Player.Listener {
         /** In pausa la memoria e' piena (o il flusso e' caduto): non si scarica piu' niente. */
@@ -436,7 +483,7 @@ object Radio {
 
     private fun showTitle() {
         val t = titles.at(player?.currentPosition ?: return) ?: return
-        if (t != song && on) { song = t; publish() }
+        if (t != song && on) { song = t; station?.let { RadioHistory.song(app, it, t) }; publish() }
     }
 
     /** Suono gia' ricevuto e non ancora uscito, in ms. */
@@ -531,6 +578,7 @@ object Radio {
         note?.let { return context.getString(it, kbit) }
         val behind = lag()
         return listOfNotNull(
+            RadioCast.device?.name,
             if (behind > 0) "\u2212" + ShiftRules.clock(behind) else null, // −1:20
             if (light != null) context.getString(R.string.radio_kbit, kbit) else null,
             song.ifEmpty { if (behind > 0) null else context.getString(R.string.radio_on_air) },
@@ -574,10 +622,11 @@ object Radio {
 
     private fun fail() {
         val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
-        problem = if (cm?.activeNetwork == null) R.string.radio_no_network else R.string.radio_not_answering
+        problem = if (RadioCast.on) R.string.radio_cast_refused else if (cm?.activeNetwork == null) R.string.radio_no_network else R.string.radio_not_answering
         // Mai partita, e internet c'era: ce lo si ricorda, nell'elenco si vede.
-        if (!everPlayed && netWorks) station?.let(RadioHealth::failed)
+        if (!everPlayed && netWorks && !RadioCast.on) station?.let(RadioHealth::failed)
         player?.stop()
+        RadioCast.pause()
         song = ""
         set(State.FAILED)
     }
@@ -609,7 +658,8 @@ object Radio {
             }
             override fun onStop() = stop("comando")
             override fun onRewind() = rewind()
-            override fun onCustomAction(action: String, extras: Bundle?) { if (action == ACTION_BACK) rewind() else if (action == ACTION_LIVE) goLive() }
+            override fun onCustomAction(action: String, extras: Bundle?) { if (action == ACTION_BACK) rewind() else if (action == ACTION_LIVE) goLive()
+                else if (action == ACTION_STAR) station?.let { RadioPrefs.toggleFavorite(app, it) } }
             override fun onSkipToNext() = step(1)
             override fun onSkipToPrevious() = step(-1)
             override fun onPlayFromSearch(query: String?, extras: Bundle?) = playNamed(query.orEmpty())
@@ -636,6 +686,10 @@ object Radio {
                     PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH or
                     if (canRewind) PlaybackState.ACTION_REWIND else 0)
                 .apply {
+                    station?.let { s ->
+                        val on = RadioPrefs.isFavorite(app, s)
+                        addCustomAction(ACTION_STAR, tr(R.string.radio_star), if (on) R.drawable.ic_star else R.drawable.ic_star_border)
+                    }
                     if (canRewind) addCustomAction(ACTION_BACK, tr(R.string.radio_back30), R.drawable.ic_radio_back30)
                     if (lag() > 0) addCustomAction(ACTION_LIVE, tr(R.string.radio_live), R.drawable.ic_radio_live)
                 }

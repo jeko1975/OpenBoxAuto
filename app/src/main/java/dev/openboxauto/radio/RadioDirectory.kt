@@ -129,6 +129,10 @@ object RadioDirectory {
         choose(if (lists.isEmpty()) null else lists.flatMap { it.all })
     }
 
+    /** Gli elenchi gia' scaricati delle nazioni scelte, uno dopo l'altro. Legge da disco: non sul thread principale. */
+    internal fun have(context: Context): List<Station> = RadioPrefs.countries(context).filter { file(context, it).exists() }
+        .flatMap { c -> loaded[c]?.list?.all ?: RadioExtra.with(c, Station.list(file(context, c).readText())) }
+
     /** I canali della stessa emittente di [s] ([RadioFamily]), dagli elenchi gia' scaricati: alla rete non si chiede niente. */
     fun family(context: Context, s: Station, done: (List<Station>) -> Unit) = run({ done(it.orEmpty()) }) {
         val c = listOf(s.country, "").firstOrNull { file(context, it).exists() }

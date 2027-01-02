@@ -6,7 +6,7 @@ package dev.openboxauto.radio
  */
 internal object RadioFamily {
     /** Un sito con piu' radio di cosi' e' un catalogo, non un'emittente. */
-    private const val MOST = 100
+    const val MOST = 100
     private val BRACKETS = Regex("""[\[(][^\])]*\b\d{2,3}\s*k[^\])]*[\])]""", RegexOption.IGNORE_CASE)
     private val SPLIT = Regex("""[^\p{L}\p{M}\p{N}_]+""")
     private val ENDS = Regex("""^https?://|\?.*$|/$""")

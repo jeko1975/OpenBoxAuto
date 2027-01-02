@@ -11,8 +11,8 @@ android {
         applicationId = "dev.openboxauto"
         minSdk = 29
         targetSdk = 36 // il minimo per il Play Store dal 31/08/2026
-        versionCode = 65
-        versionName = "0.41.4"
+        versionCode = 66
+        versionName = "0.42.0"
         // Il ricevitore AirPlay (src/main/cpp): telefoni a 64 e 32 bit, ed emulatore.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }

@@ -2825,6 +2825,23 @@ che impostano FLAG_SECURE non vengano oscurate. Il codice terra' separate le due
       uniscono in memoria all'elenco dell'Italia (id `app-`); se Radio Browser li avra', restano i suoi. Per le altre, «Aggiungi una
       radio» nelle impostazioni della radio (`RadioAdd.kt`): si prova l'indirizzo (MP3, AAC, HLS, `.m3u`, `.pls`) e, se suona, va fra le
       preferite (id `mia-`); a Radio Browser non si dice. Togliendo la stella si perde l'indirizzo, quindi prima si chiede. Test `RadioExtraTest`, `RadioAddTest`.
+    - **0.42.0** (2/1/2027; radio allineata a OpenRadioTuner 0.8.0; provata sul Realme e col DHU, non ancora in auto):
+      - **Stesse funzioni, tranne quattro**: timer, sveglia, widget della Home e copia delle preferite restano solo in OpenRadioTuner, per scelta
+        dell'utente. I file di `radio/` e le finestre in `car/` (`SettingsUi`, `ExtrasUi`, `MenuUi`, `CastUi`, `SkinUi`, `Skin`) vengono da
+        li': un ritocco va fatto in tutti e due. `SettingsUi` sostituisce `EqDialog.kt`, `ChannelsDialog.kt` e le finestre radio di `CardSettings.kt`.
+      - **Suono** (`RadioEq.kt`): piu' preselezioni, le proprie salvate col nome (tenendole premute si tolgono), stesso volume su tutte le
+        stazioni, mono, bilanciamento, suono spaziale (Cuffie, Ampio, Stanza, Sala, Concerto) con l'intensita'.
+      - **42 stili**; «Voce K.I.T.T.» della radio ora si chiama «Voce dell'auto» (id `kitt`, le scelte restano). Il cruscotto OBD non cambia.
+      - **Gruppi, recenti, brani ascoltati, a caso** (`RadioGroups.kt`, `RadioHistory.kt`): da un gruppo, avanti e indietro restano nel gruppo.
+        Cronologia e Bluetooth scelto restano fuori dalle copie delle impostazioni.
+      - **Casse** (`RadioCast.kt`, `CastWire.kt`, `RadioDlna.kt`, `DlnaWire.kt`): Chromecast, Sonos e DLNA, solo dal telefono. In auto non si
+        vedono neppure condivisione, ricerca del brano e «Aggiungi alla schermata Home», che aprirebbero altre app.
+      - **Bluetooth** (`RadioBluetooth.kt`): il ricevitore e' spento finche' non si sceglie un dispositivo.
+      - **Tema chiaro e colore dei comandi** (`Skin.kt`), a scelta: valgono per la pagina e le sue finestre; la scheda del cruscotto resta scura.
+        `Skin.light` e' uno solo per tutta l'app, perche' pagina in auto e pagina sul telefono possono essere aperte insieme.
+      - Le finestre si aprono al centro della parte che si vede (`Skin.place`). Col riquadro largo quello che sta in cima parte 24 dp piu' a
+        destra: la freccia «Indietro» di Android Auto copriva il primo tasto.
+      - **Non provati**: in auto, a orecchio, lo schermo diviso con queste finestre, casse vere e Bluetooth dell'auto.
     - **App bloccate in verticale** (es. Meteo di ColorOS): sul display dell'auto Android
       ruota il display (800x400 → 400x800) e l'app si vede in una striscia al centro. Bloccando
       la rotazione (`wm set-fix-to-user-rotation -d <id> enabled`) ColorOS la ristringe

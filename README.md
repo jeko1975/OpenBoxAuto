@@ -154,9 +154,10 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   the one set in Android; in Settings or on the page you can pick others, even several: each one then gets a tab above its categories. There
   you can also update the lists (otherwise once a week). Logos come from the list or, where it has none, from the station's own website: on Wi-Fi
   they are downloaded by themselves after the list, otherwise as you see them. «Test stations» opens them all without sound: those that don't
-  play stay in the list, dimmed, with the date, and a tap tries them again. Twenty-two animated styles, chosen separately for the card and for the
+  play stay in the list, dimmed, with the date, and a tap tries them again. Forty-two animated styles, chosen separately for the card and for the
   page with live previews: sound bars, radio waves, vintage dial, magic eye, VU meter, turntable, cassette, 80s stereo, neon, oscilloscope,
-  K.I.T.T., halo, LED matrix, flames, 80s sunset, city at night, space travel, loudspeaker, reel-to-reel, piano, lava lamp. They move with the sound being played (not the microphone) and stop when it is paused. The card comes in four sizes: the larger it
+  car voice, halo, LED matrix, flames, 80s sunset, city at night, space travel, loudspeaker, reel-to-reel, piano, lava lamp, and since 0.42.0
+  northern lights, rain, fireworks, sea, aquarium, radar, snowfall, hot-air balloons, volcano and more. They move with the sound being played (not the microphone) and stop when it is paused. The card comes in four sizes: the larger it
   is, the more favorites it shows. It is music for Android Auto too: its music tile and the wheel's next/previous go through the
   favorites. It keeps playing with the phone's screen off, reconnects after a gap in coverage and pauses when the car disconnects.
   Under «Listening» (all off by default): it can resume by itself in the car, only if it was playing when the car disconnected and
@@ -168,12 +169,18 @@ mutes message alerts. The modes change the screen, never the driving. EJECT is j
   curve). On a wide screen the animated style is also shown large on the right, next to the stations. Beside another Android Auto app the
   page stays within the part you can see. When a broadcaster has more channels in the list, a «Themed channels» button under the large
   animation shows them all.
+  Since 0.42.0 it has the same functions as [OpenRadioTuner](https://github.com/jeko1975/OpenRadioTuner), except its sleep timer, alarm,
+  Home widget and favorites file: more equalizer settings, your own ones saved by name, same volume on all stations, mono and balance; spatial
+  sound (headphones, wide, room, hall, concert) with its strength; groups of favorites, recent stations, songs heard, a station at random;
+  an optional light theme and a color of your choice; resuming when the car's Bluetooth you picked connects. On the phone you can also send
+  the radio to a Chromecast, Sonos or DLNA speaker on your network, share a station, put it on the Home screen, and add one by sharing its
+  address or its website from another app. Spatial sound is a simulation done by the app, not a surround format.
   A pause can keep your place: you can go back 30 seconds at a time, up to 5 minutes, then return to live. That sound stays in memory only
   and is gone when you change station or stop: nothing is recorded, and a pause downloads for 5 minutes at most.
   It needs the Internet and uses mobile data (128 kbit/s is about 58 MB an hour); it is not an FM or DAB tuner. The list comes from
   [Radio Browser](https://www.radio-browser.info), kept by volunteers: some stations may be missing or silent. A few themed
   channels it lacks (RTL 102.5 Caliente, Napulè…) come with the app, and in the radio's settings «Add a station» takes any other by its
-  stream address: if it answers, it joins your favorites and stays on your phone only. Radio Browser is not told
+  stream address or its website: if it answers, it joins your favorites and stays on your phone only. Radio Browser is not told
   what you listen to, except when a station stops answering and the app asks for its new address; the text you search leaves the
   phone only if the countries you picked have no match. Many stations and logos still use
   plain HTTP, which is not encrypted.

@@ -67,6 +67,9 @@ object RadioResume {
     private val main = Handler(Looper.getMainLooper())
     private val app: Context get() = OpenBoxApp.instance
     private var car = false
+    /** Android Auto, e il Bluetooth scelto: basta uno dei due. */
+    private var auto = false
+    private var bluetooth = false
     private var since = 0L
     private var netWatch: ConnectivityManager.NetworkCallback? = null
     private val look = Runnable { look() }
@@ -87,21 +90,31 @@ object RadioResume {
         set(v) { if (v != wasOn) LauncherPrefs.prefs(app).edit().putBoolean(KEY_WAS_ON, v).apply() }
 
     /** Lo stato di Android Auto, a ogni cambio (Parking.init). */
-    fun onConnection(connected: Boolean) {
-        if (connected == car) return
+    fun onConnection(connected: Boolean) { auto = connected; changed(enabled(app)) }
+
+    /** Il Bluetooth dell'auto ([RadioBluetooth]): chi l'ha scelto vuole che riparta. */
+    internal fun onBluetooth(connected: Boolean) { bluetooth = connected; changed(true) }
+
+    /** [resume]: con questo collegamento si puo' ripartire. */
+    private fun changed(resume: Boolean) {
+        val connected = auto || bluetooth
+        if (connected == car) { if (car && resume && !Radio.on && wasOn && since == 0L) settle(); return }
         car = connected
         quit()
         if (!connected) {
             wasOn = ResumeRules.wasPlaying(Radio.on, Radio.state == Radio.State.FAILED, wasOn, Radio.pausedBy,
                 SystemClock.elapsedRealtime() - Radio.pausedAt, music())
             Diag.log("Radio: auto scollegata, ${if (wasOn) "suonava" else "non suonava"} (${Radio.pausedBy})")
-            Radio.pause(Radio.By.CAR)
+            if (!RadioCast.on) Radio.pause(Radio.By.CAR)
             Radio.forget("auto scollegata")
         } else if (Radio.on) wasOn = true
-        else if (enabled(app) && wasOn) {
-            since = SystemClock.elapsedRealtime()
-            main.postDelayed(look, ResumeRules.SETTLE_MS)
-        } else wasOn = false
+        else if (resume && wasOn) settle()
+        else if (!enabled(app) && !RadioBluetooth.enabled(app)) wasOn = false
+    }
+
+    private fun settle() {
+        since = SystemClock.elapsedRealtime()
+        main.postDelayed(look, ResumeRules.SETTLE_MS)
     }
 
     /** La radio e' partita, o qualcuno l'ha fermata: da qui si sa se al prossimo viaggio la si rivuole. */
@@ -143,6 +156,7 @@ object RadioResume {
 
     /** Non si aspetta piu' niente. */
     private fun quit() {
+        since = 0
         main.removeCallbacks(look)
         netWatch?.let { w -> runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(w) } }
         netWatch = null

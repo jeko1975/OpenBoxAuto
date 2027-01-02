@@ -90,10 +90,10 @@ object RadioPrefs {
         save(context, if (list.any { it.id == s.id }) list.filter { it.id != s.id } else list + s)
     }
 
-    /** I preferiti nell'ordine di [ids]. */
+    /** I preferiti nell'ordine di [ids]; se sono solo una parte (un gruppo) gli altri restano dove sono. */
     fun order(context: Context, ids: List<String>) {
         val list = favorites(context)
-        Station.ordered(list, ids).let { if (it != list) save(context, it) }
+        Station.placed(list, ids).let { if (it != list) save(context, it) }
     }
 
     /** Dati nuovi di una radio salvata (indirizzo cambiato). */

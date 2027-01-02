@@ -303,6 +303,16 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- La radio riparte col Bluetooth scelto: spento finche' non se ne sceglie uno (RadioBluetooth).
+             Il messaggio lo puo' mandare solo Android. -->
+        <receiver
+            android:name=".radio.BluetoothReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Promemoria delle scadenze del garage (GarageReminder.kt). -->
         <service
             android:name=".GarageReminderJob"
@@ -422,11 +432,18 @@
         <activity
             android:name=".car.PhoneRadioActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/radio_name"
             android:launchMode="singleTop"
             android:taskAffinity="dev.openboxauto.phone"
-            android:theme="@style/Theme.OpenBox" />
+            android:theme="@style/Theme.OpenBox">
+            <!-- «Condividi» da un'altra app: l'indirizzo di una radio da aggiungere. -->
+            <intent-filter android:label="@string/radio_add">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
         <!-- Cruscotto OBD a tutto schermo, uno per riquadro come il meteo. -->
         <activity
             android:name=".car.CarObdActivity"

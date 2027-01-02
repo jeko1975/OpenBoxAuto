@@ -135,7 +135,7 @@ object CardSettings {
             "stations" -> if (granted(a, Manifest.permission.ACCESS_FINE_LOCATION)) stationsMenu(a, onChanged)
             else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION), 2)
-            "radio" -> chooseRadioCountry(a) { onChanged() }
+            "radio" -> dev.openboxauto.car.SettingsUi.open(a, false) { onChanged() }
             // Gli indirizzi si scrivono sul telefono: la finestra non si vede sullo schermo dell'auto (FLAG_SECURE).
             WidgetPrefs.SMART_HOME -> if (a is CarDashboardActivity && a !is PhoneDashboardActivity)
                 Toast.makeText(a, a.getString(R.string.smart_empty_car), Toast.LENGTH_LONG).show()
@@ -721,7 +721,7 @@ object CardSettings {
     }
 
     /** Quante celle prende la scheda: piu' e' grande, piu' preferite mostra. */
-    private fun chooseRadioSize(a: Activity, onChosen: () -> Unit) {
+    fun chooseRadioSize(a: Activity, onChosen: () -> Unit) {
         val sizes = RadioSize.all
         AlertDialog.Builder(a)
             .setTitle(R.string.radio_set_size)
@@ -732,157 +732,6 @@ object CardSettings {
             }
             .setNegativeButton(R.string.dash_cancel, null)
             .show()
-    }
-
-    /** La radio: stili, misura della scheda, di quali nazioni, aggiornare gli elenchi, provare le stazioni. Dalla pagina ([tuner]) solo cio' che la riguarda. */
-    fun chooseRadioCountry(a: Activity, tuner: Boolean = false, onChosen: () -> Unit) {
-        val prefs = dev.openboxauto.radio.RadioPrefs
-        val testing = dev.openboxauto.radio.RadioCheck.running
-        val rows = mutableListOf<Pair<String, () -> Unit>>()
-        if (!tuner) {
-            rows += "${a.getString(R.string.radio_set_card)}: ${RadioStyle.card(a).label}" to { chooseRadioStyle(a, false, onChosen) }
-            rows += "${a.getString(R.string.radio_set_size)}: ${WidgetPrefs.sizeLabel(RadioSize.get(a))}" to { chooseRadioSize(a, onChosen) }
-        }
-        rows += "${a.getString(R.string.radio_set_tuner)}: ${RadioStyle.tuner(a).label}" to { chooseRadioStyle(a, true, onChosen) }
-        rows += a.getString(R.string.radio_eq) to { dev.openboxauto.car.EqDialog.show(a) }
-        rows += a.getString(R.string.radio_listen) to { chooseRadioListening(a) }
-        rows += a.getString(R.string.radio_country) to { chooseCountries(a, onChosen) }
-        rows += (a.getString(R.string.radio_update) + (prefs.listDate(a)?.let { " ($it)" } ?: "")) to {
-            radioToast(a.getString(R.string.radio_loading)); fetchRadios(a, true, onChosen)
-        }
-        rows += a.getString(R.string.radio_add) to { addRadio(a, onChosen) }
-        // Avvia o ferma: quello che dice la riga, anche se intanto la prova e' finita.
-        rows += a.getString(if (testing) R.string.radio_check_stop else R.string.radio_check) to { if (testing) dev.openboxauto.radio.RadioCheck.stop() else checkRadios(a) }
-        rows += dev.openboxauto.radio.RadioData.label(a) to {
-            AlertDialog.Builder(a).setTitle(R.string.radio_data_title).setMessage(dev.openboxauto.radio.RadioData.detail(a)).setPositiveButton(android.R.string.ok, null).show()
-        }
-        AlertDialog.Builder(a)
-            .setTitle(prefs.countries(a).joinToString { prefs.countryName(it) })
-            .setItems(rows.map { it.first }.toTypedArray()) { _, which -> rows[which].second() }
-            .setNegativeButton(R.string.dash_cancel, null)
-            .show()
-    }
-
-    /** Come si comporta la radio in viaggio: interruttori, di base spenti. */
-    private fun chooseRadioListening(a: Activity) {
-        val resume = dev.openboxauto.radio.RadioResume
-        val light = dev.openboxauto.radio.RadioLight
-        val shift = dev.openboxauto.radio.RadioShift
-        val rows = listOf<Triple<Int, Boolean, (Boolean) -> Unit>>(
-            Triple(R.string.radio_auto_resume, resume.enabled(a)) { resume.enable(a, it) },
-            Triple(R.string.radio_light, light.enabled(a)) { light.enable(a, it) },
-            Triple(R.string.radio_shift, shift.enabled(a)) { shift.enable(a, it) },
-        )
-        AlertDialog.Builder(a)
-            .setTitle(R.string.radio_listen)
-            .setMultiChoiceItems(rows.map { a.getString(it.first) }.toTypedArray(), BooleanArray(rows.size) { rows[it].second }) { _, i, on -> rows[i].third(on) }
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
-
-    private fun radioToast(text: String) = android.widget.Toast.makeText(dev.openboxauto.OpenBoxApp.instance, text, android.widget.Toast.LENGTH_LONG).show()
-
-    /** Una o piu' nazioni (di base quella di Android): quelle nuove si scaricano subito. Nessuna = come Android. */
-    private fun chooseCountries(a: Activity, onChosen: () -> Unit) {
-        val prefs = dev.openboxauto.radio.RadioPrefs
-        val (choices, on) = prefs.choices(a)
-        AlertDialog.Builder(a)
-            .setTitle(R.string.radio_country)
-            .setMultiChoiceItems(choices.map { it.second }.toTypedArray(), on) { _, i, yes -> on[i] = yes }
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                prefs.setCountries(a, choices.filterIndexed { i, _ -> on[i] }.map { it.first }.ifEmpty { listOf(dev.openboxauto.radio.RadioRules.AUTO) })
-                onChosen()
-                fetchRadios(a, false, onChosen)
-            }
-            .setNegativeButton(R.string.dash_cancel, null)
-            .show()
-    }
-
-    /** Una radio che manca dall'elenco, col suo indirizzo: se risponde va fra le preferite e suona. */
-    private fun addRadio(a: Activity, onChosen: () -> Unit) {
-        val prefs = dev.openboxauto.radio.RadioPrefs
-        fun field(hint: Int, type: Int) = EditText(a).apply {
-            setHint(hint)
-            inputType = type
-            setSingleLine()
-            imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
-        }
-        val url = field(R.string.radio_add_url, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
-        val name = field(R.string.radio_add_name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
-        val note = android.widget.TextView(a).apply { textSize = 14f; setText(R.string.radio_add_hint); setPadding(PhoneUi.dp(a, 4), PhoneUi.dp(a, 8), PhoneUi.dp(a, 4), 0) }
-        val box = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(PhoneUi.dp(a, 20), PhoneUi.dp(a, 8), PhoneUi.dp(a, 20), 0)
-            for (v in listOf(url, name, note)) addView(v)
-        }
-        val dialog = AlertDialog.Builder(a)
-            .setTitle(R.string.radio_add)
-            .setView(android.widget.ScrollView(a).apply { addView(box) })
-            .setPositiveButton(R.string.radio_add_ok, null)
-            .setNegativeButton(R.string.dash_cancel, null)
-            .show()
-        // Messo dopo: la finestra resta aperta finche' non si sa se risponde.
-        val go = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        go.setOnClickListener {
-            if (url.text.isBlank()) { url.requestFocus(); return@setOnClickListener }
-            go.isEnabled = false
-            note.setText(R.string.radio_connecting)
-            dev.openboxauto.radio.RadioAdd.add(a.applicationContext, url.text.toString(), name.text.toString(), prefs.country(a)) { s ->
-                go.isEnabled = true
-                if (s == null) note.setText(R.string.radio_add_none)
-                else if (dialog.isShowing && !a.isDestroyed) {
-                    dialog.dismiss()
-                    dev.openboxauto.radio.Radio.play(s, prefs.favorites(a))
-                    onChosen()
-                }
-            }
-        }
-    }
-
-    /** La stella. Una radio aggiunta a mano, fuori dalle preferite, non sta da nessuna parte: prima si chiede. */
-    fun starRadio(a: Activity, s: dev.openboxauto.radio.Station) {
-        val prefs = dev.openboxauto.radio.RadioPrefs
-        if (!dev.openboxauto.radio.RadioAdd.mine(s) || !prefs.isFavorite(a, s)) return prefs.toggleFavorite(a, s)
-        AlertDialog.Builder(a)
-            .setTitle(R.string.radio_remove)
-            .setMessage(a.getString(R.string.radio_remove_text, s.name))
-            .setPositiveButton(R.string.radio_remove) { _, _ -> if (prefs.isFavorite(a, s)) prefs.toggleFavorite(a, s) }
-            .setNegativeButton(R.string.dash_cancel, null)
-            .show()
-    }
-
-    private fun fetchRadios(a: Activity, update: Boolean, onChosen: () -> Unit) {
-        val app = a.applicationContext
-        val prefs = dev.openboxauto.radio.RadioPrefs
-        val codes = prefs.countries(a)
-        dev.openboxauto.radio.RadioDirectory.many(app, codes, update) { got ->
-            radioToast(codes.joinToString("\n") { c -> got[c]?.let { app.getString(R.string.radio_updated, prefs.countryName(c), it.all.size) }
-                ?: "${prefs.countryName(c)}: ${app.getString(R.string.radio_no_update)}" })
-            if (!a.isDestroyed) onChosen()
-        }
-    }
-
-    /** Prova tutte le stazioni delle nazioni scelte, o solo quelle che l'ultima volta non hanno suonato. */
-    private fun checkRadios(a: Activity) {
-        val app = a.applicationContext
-        val prefs = dev.openboxauto.radio.RadioPrefs
-        val codes = prefs.countries(a)
-        dev.openboxauto.radio.RadioDirectory.many(app, codes, false) { got ->
-            if (a.isDestroyed || a.isFinishing) return@many
-            val all = got.values.flatMap { it.all }.distinctBy { it.id }
-            if (all.isEmpty()) { radioToast(app.getString(R.string.radio_no_update)); return@many }
-            val mute = all.filter(dev.openboxauto.radio.RadioHealth::muted)
-            fun go(list: List<dev.openboxauto.radio.Station>) = dev.openboxauto.radio.RadioCheck.start(app, list) { n ->
-                if (n != null) radioToast(app.getString(R.string.radio_check_done, list.size, n))
-            }
-            AlertDialog.Builder(a)
-                .setTitle(R.string.radio_check)
-                .setMessage(a.getString(R.string.radio_check_text, all.size, got.keys.joinToString { prefs.countryName(it) }, maxOf(1, all.size * dev.openboxauto.radio.RadioCheck.KB_EACH / 1000)))
-                .setPositiveButton(R.string.radio_check_start) { _, _ -> go(all) }
-                .apply { if (mute.isNotEmpty()) setNeutralButton(a.getString(R.string.radio_check_mute, mute.size)) { _, _ -> go(mute) } }
-                .setNegativeButton(R.string.dash_cancel, null)
-                .show()
-        }
     }
 
     /** Stile della scheda Navigazione (auto e dashboard del telefono). */

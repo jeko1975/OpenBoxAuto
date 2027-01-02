@@ -82,7 +82,7 @@ class RadioCard(private val activity: Activity, val view: LinearLayout, onOpen: 
     }
 }
 
-/** I pezzi comuni alla scheda e alla pagina. */
+/** I pezzi comuni alla scheda e alla pagina. Con «card» i colori sono quelli della scheda, sempre scura; se no quelli di [Skin]. */
 internal object RadioUi {
     const val MUTED = 0xFF9AA4B1.toInt()
 
@@ -103,14 +103,14 @@ internal object RadioUi {
         Radio.State.OFF -> ""
     }
 
-    fun button(context: Context, icon: Int, label: Int, strong: Boolean = false, accent: Int = RadioCard.ACCENT, onClick: () -> Unit) = ImageView(context).apply {
+    fun button(context: Context, icon: Int, label: Int, strong: Boolean = false, accent: Int = RadioCard.ACCENT, card: Boolean = false, onClick: () -> Unit) = ImageView(context).apply {
         setImageResource(icon)
         contentDescription = context.getString(label)
         scaleType = ImageView.ScaleType.CENTER
         val d = resources.displayMetrics.density
-        val shape = GradientDrawable().apply { setColor(if (strong) accent else 0xFF2A313C.toInt()); cornerRadius = 21 * d }
-        if (strong) setColorFilter(0xFF1A1016.toInt())
-        background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF), shape, null)
+        val shape = GradientDrawable().apply { setColor(if (strong) accent else if (card) 0xFF2A313C.toInt() else Skin.chip); cornerRadius = 21 * d }
+        if (card) { if (strong) setColorFilter(0xFF1A1016.toInt()) } else setColorFilter(if (strong) Skin.ink else Skin.text)
+        background = RippleDrawable(android.content.res.ColorStateList.valueOf(if (card) 0x40FFFFFF else Skin.ripple), shape, null)
         setOnClickListener { onClick() }
     }
 
@@ -123,10 +123,10 @@ internal object RadioUi {
         setOnClickListener { onClick() }
     }
 
-    fun live(t: TextView, on: Boolean, accent: Int) {
-        val shape = GradientDrawable().apply { setColor(if (on) accent else 0xFF1C222B.toInt()); cornerRadius = 21 * t.resources.displayMetrics.density }
+    fun live(t: TextView, on: Boolean, accent: Int, card: Boolean = false) {
+        val shape = GradientDrawable().apply { setColor(if (on) accent else if (card) 0xFF1C222B.toInt() else Skin.panel); cornerRadius = 21 * t.resources.displayMetrics.density }
         t.background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF), shape, null)
-        t.setTextColor(if (on) 0xFF1A1016.toInt() else MUTED)
+        t.setTextColor(if (card) (if (on) 0xFF1A1016.toInt() else MUTED) else if (on) Skin.ink else Skin.muted)
         t.isEnabled = on
     }
 

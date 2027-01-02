@@ -145,6 +145,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Il Bluetooth con cui riparte la radio, scelto dalle sue impostazioni. */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        dev.openboxauto.car.SettingsUi.allowed(this, requestCode, grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Prima apertura: configurazione guidata, che chiede anche i permessi.
@@ -261,7 +267,7 @@ class MainActivity : ComponentActivity() {
         lateinit var radioRow: PhoneUi.Row
         radioRow = PhoneUi.row(car, R.drawable.ic_radio, dev.openboxauto.car.RadioCard.ACCENT, getString(R.string.radio_widget),
             dev.openboxauto.radio.RadioPrefs.countryLabel(this)) {
-            CardSettings.chooseRadioCountry(this) { radioRow.subtitle.text = dev.openboxauto.radio.RadioPrefs.countryLabel(this) }
+            dev.openboxauto.car.SettingsUi.open(this, false) { radioRow.subtitle.text = dev.openboxauto.radio.RadioPrefs.countryLabel(this) }
         }
         // Mentre prova le stazioni, a che punto e'.
         radioRow.subtitle.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {

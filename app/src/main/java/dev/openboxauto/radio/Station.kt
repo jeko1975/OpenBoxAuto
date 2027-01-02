@@ -49,6 +49,14 @@ data class Station(
             return list.sortedBy { at[it.id] ?: ids.size }
         }
 
+        /** Le radio [ids] si scambiano fra loro i posti che hanno in [list]; le altre non si muovono. */
+        fun placed(list: List<Station>, ids: List<String>): List<Station> {
+            val by = list.associateBy { it.id }
+            val next = ids.distinct().mapNotNull(by::get).iterator()
+            val some = ids.toSet()
+            return list.map { if (it.id in some) next.next() else it }
+        }
+
         fun write(list: List<Station>): String = JSONArray().apply { list.forEach { put(it.toJson()) } }.toString()
     }
 }

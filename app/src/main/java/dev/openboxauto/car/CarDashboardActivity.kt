@@ -508,6 +508,12 @@ open class CarDashboardActivity : Activity() {
         if (first) refreshWeather()
     }
 
+    /** Il Bluetooth con cui riparte la radio, scelto dalle sue impostazioni. */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        dev.openboxauto.car.SettingsUi.allowed(this, requestCode, grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Sull'auto il cruscotto si dichiara visibile sopra il blocco del telefono (il suo display

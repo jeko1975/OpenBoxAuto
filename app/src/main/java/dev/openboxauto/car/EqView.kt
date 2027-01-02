@@ -32,7 +32,7 @@ internal class EqView(context: Context, private val accent: Int, gains: IntArray
     override fun onDraw(c: Canvas) {
         p.style = Paint.Style.STROKE
         p.strokeWidth = d
-        p.color = 0x24FFFFFF
+        p.color = Skin.held
         for (i in g.indices) c.drawLine(x(i), top, x(i), bottom, p)
         c.drawLine(x(0), y(0), x(g.size - 1), y(0), p)
         line.rewind()
@@ -51,9 +51,9 @@ internal class EqView(context: Context, private val accent: Int, gains: IntArray
         for (i in g.indices) {
             p.color = accent
             c.drawCircle(x(i), y(g[i]), (if (i == held) 11 else 8) * d, p)
-            p.color = 0xFFFFFFFF.toInt()
+            p.color = Skin.text
             c.drawText(if (g[i] > 0) "+${g[i]}" else if (g[i] < 0) "\u2212${-g[i]}" else "0", x(i), 14 * d, p)
-            p.color = RadioUi.MUTED
+            p.color = Skin.muted
             val hz = RadioEq.BANDS[i]
             c.drawText(if (hz < 1000) "$hz" else if (hz % 1000 == 0) "${hz / 1000}k" else "${hz / 1000}.${hz % 1000 / 100}k", x(i), height - 6 * d, p)
         }

@@ -69,6 +69,65 @@ class RadioEqTest {
         e.queueInput(androidx.media3.common.audio.AudioProcessor.EMPTY_BUFFER)
     }
 
+    /** Un pezzo di onda quadra alta [high], a sinistra; a destra [other]. Torna l'ultima coppia. */
+    private fun through(e: EqProcessor, high: Int, other: Int, seconds: Int): Pair<Int, Int> {
+        e.configure(androidx.media3.common.audio.AudioProcessor.AudioFormat(48_000, 2, androidx.media3.common.C.ENCODING_PCM_16BIT))
+        e.flush()
+        var last = 0 to 0
+        repeat(seconds * 50) {
+            val b = java.nio.ByteBuffer.allocateDirect(960 * 4).order(java.nio.ByteOrder.nativeOrder())
+            repeat(960) { b.putShort(high.toShort()); b.putShort(other.toShort()) }
+            b.flip()
+            e.queueInput(b)
+            e.output.asShortBuffer().let { o -> while (o.hasRemaining()) last = o.get().toInt() to o.get().toInt() }
+        }
+        return last
+    }
+
+    @Test fun monoEBilanciamento() {
+        fun with(s: RadioEq.Sound) = through(EqProcessor({ s }) { IntArray(7) }, 1000, 3000, 1)
+        assertEquals(2000 to 2000, with(RadioEq.Sound(mono = true)))
+        assertEquals(1000 to 0, with(RadioEq.Sound(balance = -10)))
+        assertEquals(500 to 3000, with(RadioEq.Sound(balance = 5)))
+    }
+
+    /** Una stazione forte e una piano finiscono allo stesso volume, e niente si rompe. */
+    @Test fun volumeUniforme() {
+        fun with(v: Int) = through(EqProcessor({ RadioEq.Sound(level = true) }) { IntArray(7) }, v, v, 10).first
+        assertEquals(3932.0, with(12_000).toDouble(), 60.0) // 0,12 del massimo
+        assertEquals(3932.0, with(2_000).toDouble(), 60.0)
+        assertEquals(1250.0, with(500).toDouble(), 20.0) // non oltre due volte e mezza
+        val l = Leveler()
+        repeat(50) { l.step(0.05, 0.2, 0.1) }
+        assert(l.step(0.05, 0.9, 0.1) * 0.9 <= 0.98)
+        assertEquals(1.0, Leveler().step(0.0, 0.0, 0.1), 0.0)
+    }
+
+    /** Gli stessi numeri di windows/test/test_spazio.py: i due programmi suonano uguali. */
+    @Test fun suonoSpaziale() {
+        for ((kind, sum, all) in listOf(Triple("ears", 0.47461, 3.16529), Triple("wide", 0.84459, 4.91504), Triple("room", 1.35423, 3.61851), Triple("hall", 1.27739, 2.96174), Triple("concert", 1.17102, 2.45939))) {
+            val s = Space(48_000)
+            repeat(4800) { s.run(0f, 0f, kind, 10) }
+            var a = 0.0
+            var b = 0.0
+            repeat(9600) { i ->
+                s.run(if (i == 0) 1f else 0f, if (i == 0) -0.5f else 0f, kind, 10)
+                a += s.l - 0.5 * s.r
+                b += kotlin.math.abs(s.l) + 2.0 * kotlin.math.abs(s.r)
+            }
+            assertEquals(kind, sum, a, 0.002)
+            assertEquals(kind, all, b, 0.002)
+            repeat(4800) { s.run(0.3f, -0.2f, "", 10) }
+            assert(s.quiet && s.l == 0.3f && s.r == -0.2f)
+        }
+    }
+
+    /** Nella catena del lettore: mono resta mono, e niente si rompe a volume pieno. */
+    @Test fun suonoSpazialeNelLettore() {
+        fun with(s: RadioEq.Sound) = through(EqProcessor({ s }) { IntArray(7) }, 30_000, 30_000, 2)
+        for (k in listOf("ears", "wide", "room", "hall", "concert")) with(RadioEq.Sound(space = k, strength = 10)).let { (l, r) -> assert(l in 15_000..32_767 && r in 15_000..32_767) { "$k $l $r" } }
+    }
+
     @Test fun lettura() {
         assertArrayEquals(intArrayOf(1, -2, 0, 12, 0, 0, 3), RadioEq.parse("1,-2,0,99,0,0,3"))
         assertArrayEquals(IntArray(7), RadioEq.parse("1,2"))
